@@ -23,7 +23,7 @@ def main() -> None:
     s.add_argument("pasta", type=Path)
     s.add_argument("--modelo", help="outro modelo de transcrição da OpenRouter")
     s.add_argument("--rotulo", help="nome da rodada no arquivo de resultado (padrão: nome da pasta)")
-    s.add_argument("--conjunto", help="só um conjunto do gabarito: gabarito, desenvolvimento, cego, falha")
+    s.add_argument("--conjunto", help="só um conjunto do gabarito: gabarito, desenvolvimento, lido, cego, falha")
     s = sub.add_parser("julgar", help="resume a coluna julgamento de um CSV")
     s.add_argument("csv", type=Path)
     sub.add_parser("sintetizar", help="voz sintética local; não entra no resultado oficial")

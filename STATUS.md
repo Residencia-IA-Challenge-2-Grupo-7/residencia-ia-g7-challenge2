@@ -8,10 +8,10 @@
 
 ## Agora
 
-- **Semana 5, multimodal (Cauan, 24/11), branches locais `fix/horarios-fala-coloquial` e `feat/semana5-voz` (sem PR ainda):** texto e áudio. Registro em [semana-05.md](docs/semanas/semana-05.md), entrega em [ASSISTENTE_MULTIMODAL.md](docs/entregas/semana-05/ASSISTENTE_MULTIMODAL.md).
+- **Semana 5, multimodal (Cauan, 24/11), branches `fix/horarios-fala-coloquial` e `feat/semana5-voz` (no GitHub, sem PR ainda):** texto e áudio. Registro em [semana-05.md](docs/semanas/semana-05.md), entrega em [ASSISTENTE_MULTIMODAL.md](docs/entregas/semana-05/ASSISTENTE_MULTIMODAL.md).
   - **Voz só no campo de horários** da Tela 2 ([ADR 0017](docs/decisoes/0017-voz-no-campo-de-horarios.md), **proposta: falta o acordo do grupo**; o guia oficial ainda diz "sem voz"). Whisper pela OpenRouter com ZDR, áudio só em memória, consentimento e cotas; `src/voz/` e `src/telas/static/voz.js`.
   - **Campo 2 corrigido** ([experimento](docs/experimentos/2026-11-24-horarios-fala.md)): hora que as regras não usam vira pergunta, em vez de "dia todo".
-  - **Medido só com voz sintética:** 46 de 46 ([experimento](docs/experimentos/2026-11-24-voz-horarios.md)). Faltam o conjunto cego, mais vozes ([como acrescentar](eval/voz/README.md)) e o teste no celular.
+  - **Medido só com voz sintética:** 46 de 46 ([experimento](docs/experimentos/2026-11-24-voz-horarios.md)). Faltam as 60 gravações de duas pessoas ([roteiro](eval/voz/roteiro.md), com o conjunto cego), a revisão do gabarito delas por outra pessoa e o teste no celular.
   - **Demonstração:** `make demo-multimodal` (`OFFLINE=1` sem rede).
   - **RNF-14:** os agentes levaram 64,9 s em uma das rodadas da demonstração; o juiz dos cartões é a etapa lenta.
 

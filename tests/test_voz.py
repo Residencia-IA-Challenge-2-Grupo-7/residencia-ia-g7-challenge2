@@ -425,4 +425,45 @@ def test_audio_novo_so_precisa_de_arquivo_e_gabarito(tmp_path, monkeypatch):
 def test_gabaritos_do_repositorio_carregam_sem_id_repetido():
     from src.voz import medir as m
     g = m.carregar_gabarito()
-    assert len(g) >= 46 and {x["conjunto"] for x in g.values()} >= {"gabarito", "desenvolvimento", "falha"}
+    assert len(g) >= 95
+    assert {x["conjunto"] for x in g.values()} == {"gabarito", "desenvolvimento", "lido", "cego", "falha"}
+
+
+def test_falas_a_gravar_tem_gabarito_valido():
+    """Confere a forma, sem rodar o interpretador: as frases novas não podem orientar as regras."""
+    from datetime import datetime
+
+    from src.interpretador.campos import PERGUNTAS
+    from src.voz import medir as m
+    from src.voz.wer import criticos_faltando
+    for id_, g in m.carregar_gabarito().items():
+        if g["conjunto"] not in ("lido", "cego", "falha"):
+            continue
+        assert criticos_faltando(g["criticos"], g["texto"]) == [], id_
+        if "pergunta" in g["esperado"]:
+            assert g["esperado"]["pergunta"] in PERGUNTAS, id_
+            continue
+        assert any(pode for _, _, pode in g["esperado"]["janelas"]), id_
+        for ini, fim, _ in g["esperado"]["janelas"]:
+            assert ini < fim and g["agora"] < datetime.fromisoformat(fim), id_
+
+
+def test_roteiro_de_gravacao_bate_com_o_gabarito():
+    """O roteiro repete as frases para quem grava: se um mudar sem o outro, a medição fica errada."""
+    import re
+
+    from src.voz import medir as m
+    g = m.carregar_gabarito()
+    blocos = re.split(r"^### (m\d)$", (m.EVAL / "voz" / "roteiro.md").read_text(encoding="utf-8"), flags=re.M)
+    pessoas = dict(zip(blocos[1::2], blocos[2::2]))
+    assert set(pessoas) == {"m2", "m3"}
+    lidas = []
+    for texto in pessoas.values():
+        itens = re.findall(r"^\| `([A-Z]\d{2})\.m4a` \| (.+) \|$", texto, flags=re.M)
+        assert len(itens) == len({i for i, _ in itens}) == 30
+        for id_, dito in itens:
+            if g[id_]["texto"]:
+                assert dito.removeprefix("Leia: ") == g[id_]["texto"]
+        lidas += [i for i, _ in itens if g[i]["conjunto"] == "lido"]
+        assert sum(g[i]["conjunto"] == "cego" for i, _ in itens) == 10
+    assert sorted(lidas) == sorted(i for i, x in g.items() if x["conjunto"] == "lido")  # cada frase com uma pessoa só

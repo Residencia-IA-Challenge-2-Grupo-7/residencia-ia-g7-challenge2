@@ -1,6 +1,6 @@
 # Áudios de teste da voz
 
-Mede o caminho inteiro do [ADR 0017](../../docs/decisoes/0017-voz-no-campo-de-horarios.md): áudio → texto → janelas do campo 2. Para julgar áudios novos não é preciso mexer no código.
+Mede o caminho inteiro do [ADR 0017](../../docs/decisoes/0017-voz-no-campo-de-horarios.md): áudio → texto → janelas do campo 2. Para julgar áudios novos não é preciso mexer no código. As 60 gravações pedidas a duas pessoas estão no [roteiro](roteiro.md).
 
 ## Consentimento (LGPD, RNF-01)
 
@@ -17,15 +17,16 @@ Voz é dado pessoal. Antes de gravar, cada pessoa confirma por escrito, no chat 
 1. **Gabarito primeiro.** Escreva o esperado antes de ver o resultado, uma linha por fala em [falas.jsonl](falas.jsonl):
 
    ```json
-   {"id": "C01", "conjunto": "cego", "texto": "o que foi dito, palavra por palavra", "criticos": ["sexta", "19"], "esperado": [{"janelas": [["2026-11-06 19:00", "2026-11-07 00:00", true]]}]}
+   {"id": "C37", "conjunto": "lido", "texto": "o que foi dito, palavra por palavra", "criticos": ["sexta", "19"], "esperado": [{"janelas": [["2026-11-06 19:00", "2026-11-07 00:00", true]]}]}
    ```
 
-   - `id`: uma ou duas letras e 2 ou 3 dígitos, sem repetir. Sugestão: `C01`, `C02`… para o conjunto cego.
+   - `id`: uma ou duas letras e 2 ou 3 dígitos, sem repetir. Já usados: `C` (lidas), `S` (fala livre) e `F` (falhas).
+   - `texto` vazio na fala livre: o acerto é medido, o WER não.
    - As datas valem para **quinta, 05/11/2026, 10h**, a menos que a linha traga `"agora": "2026-12-01T10:00:00"`.
    - Meia-noite é `00:00` do dia seguinte. O terceiro valor é `true` (pode) ou `false` (não pode).
    - Quando o certo é o app perguntar: `{"pergunta": "falta_dia"}`, `hora_ambigua`, `horario_invalido` ou `so_negativa`.
 
-2. **Áudio** em `data/raw/voz/<conjunto>/<código da pessoa>/<ID>.<ext>` (fora do git), em webm, m4a, mp4, ogg ou wav. Várias gravações do mesmo ID podem levar sufixo: `C01-rua.m4a`.
+2. **Áudio** em `data/raw/voz/<conjunto>/<código da pessoa>/<ID>.<ext>` (fora do git), em webm, m4a, mp4, ogg ou wav. Várias gravações do mesmo ID podem levar sufixo: `S01-rua.m4a`.
 
 3. **Conferir** (sem rede) e **medir**:
 
@@ -42,10 +43,11 @@ Voz é dado pessoal. Antes de gravar, cada pessoa confirma por escrito, no chat 
 |---|---|---|
 | `gabarito` | 17 frases de disponibilidade de 05/11 ([frases.jsonl](../interpretador/frases.jsonl)) | Não mais: as regras foram corrigidas olhando para elas |
 | `desenvolvimento` | 24 frases coloquiais ([horarios_fala.jsonl](../interpretador/horarios_fala.jsonl)) | Não |
-| `cego` | Falas livres gravadas **depois** de congelar o interpretador (commit `2b90167`) | **Sim.** Ainda vazio |
+| `lido` | C01–C36: frases novas, escritas depois de congelar o interpretador (commit `2b90167`) e lidas em voz alta | Em parte: foram escritas com as regras já conhecidas |
+| `cego` | S01–S10: a pessoa recebe uma agenda e fala do seu jeito | **Sim.** Gabarito pronto, faltam os áudios |
 | `falha` | Silêncio, ruído, instrução falada, outro idioma, fala sem horário | Só para as falhas |
 
-Se uma frase do conjunto cego levar a mudar uma regra, ela passa para `desenvolvimento` e outra fala entra no lugar.
+Se uma frase de `lido` ou `cego` levar a mudar uma regra, ela passa para `desenvolvimento` e outra fala entra no lugar.
 
 ## O que vai para o git
 

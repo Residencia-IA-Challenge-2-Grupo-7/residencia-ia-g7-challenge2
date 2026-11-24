@@ -14,11 +14,12 @@
 - **Medição:** 46 de 46 com voz sintética; o vocabulário com horas fazia o modelo ouvir "19h" em "nove" e foi trocado ([experimento](../experimentos/2026-11-24-voz-horarios.md)).
 - **Demonstração:** `make demo-multimodal`. Trocar só a fala de uma pessoa muda a janela do grupo.
 - **Para julgar mais áudios:** [eval/voz/README.md](../../eval/voz/README.md). Só arquivo e gabarito, sem mexer no código.
+- **Roteiro de gravação:** 30 gravações para cada uma de duas pessoas ([roteiro](../../eval/voz/roteiro.md)): 18 frases lidas, 10 falas livres (conjunto cego) e 2 testes de falha. O gabarito foi escrito sem rodar o interpretador sobre elas.
 
 ### Pendências
 
 - Acordo do grupo sobre o ADR 0017; depois, atualizar o `GUIA_OFICIAL_PROJETO.md` (ainda diz "sem voz") e a situação do ADR 0009.
-- Gravações: conjunto cego e mais pessoas, com o termo novo; confirmação de quem gravou em 05/11.
+- Gravações de `m2` e `m3`, com o termo novo, e revisão do gabarito por outra pessoa; confirmação de quem gravou em 05/11.
 - Teste com microfone real no Android e no iPhone.
 - Chave da OpenRouter no servidor publicado: sem ela, o botão não aparece.
 - RNF-14: os agentes passaram de 60 s em uma rodada (64,9 s). O juiz dos cartões precisa de limite de tempo com reserva por regras.
