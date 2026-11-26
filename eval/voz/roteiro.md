@@ -5,7 +5,7 @@ Duas pessoas (`m2` e `m3`), **30 gravações cada**, cerca de 20 minutos. Substi
 | Parte | Quantas | Para quê |
 |---|---|---|
 | Leia exatamente | 18, diferentes para cada pessoa | Medir a transcrição (palavras erradas) e as regras em frases novas |
-| Diga com as suas palavras | 10, iguais para as duas pessoas | Medir o acerto com fala livre: é o conjunto cego |
+| Diga com as suas palavras | 10 | Medir o acerto com fala livre: é o conjunto cego |
 | Testes de falha | 2 | Silêncio do ambiente, instrução falada e fala sem horário |
 
 ## Antes de gravar
@@ -20,7 +20,7 @@ Voz é dado pessoal (LGPD, RNF-01). Mande por escrito, no chat do grupo, a autor
 - Se errar, grave de novo por cima. Hesitar, dizer "é…" ou falar rápido não é erro.
 - Não diga nomes, endereços nem valores. Evite outras vozes no fundo.
 - **Leia exatamente:** não troque palavras. `19h30` = "dezenove e trinta".
-- **Diga com as suas palavras:** faça de conta que **hoje é quinta, 5 de novembro, 10h da manhã** e que você está contando aos amigos quando pode. Diga o dia e o horário, na ordem e do jeito que quiser ("sete da noite", "depois das 19", "a partir das sete…"). A seta (→) separa início e fim. Não leia a linha em voz alta e não ouça a gravação da outra pessoa antes.
+- **Diga com as suas palavras:** faça de conta que **hoje é quinta, 5 de novembro, 10h da manhã** e que está mandando um áudio para os amigos dizendo quando pode. **Olhe a linha, tire os olhos da tela e fale** como falaria de verdade ("sábado à tarde, mas até as cinco", "domingo depois das sete da noite"). Não precisa dizer a data quando o dia da semana basta. ▸ separa início e fim; `…` quer dizer sem hora para acabar; ❌ é um dia em que você não pode, e vale dizer isso. Não ouça a gravação da outra pessoa antes.
 - Mande os 30 arquivos a quem vai medir, por um canal privado, numa pasta com o seu código.
 
 ## Para quem mede
@@ -34,7 +34,7 @@ Voz é dado pessoal (LGPD, RNF-01). Mande por escrito, no chat do grupo, a autor
    python -m src.voz medir data/raw/voz/equipe-s5      # envia à OpenRouter, sem retenção
    ```
 
-O gabarito está em [falas.jsonl](falas.jsonl) e foi escrito pela tabela de períodos (manhã 8h–12h, tarde 13h–18h, noite 19h–24h), **antes** de o interpretador rodar sobre estas frases. Precisa da revisão de uma pessoa do grupo. As regras estão congeladas no commit `2b90167`; mudança feita por causa destas gravações tira a frase da medição.
+O gabarito está em [falas.jsonl](falas.jsonl) e foi escrito pela tabela de períodos (manhã 8h–12h, tarde 13h–18h, noite 19h–24h), **antes** de o interpretador rodar sobre estas frases. Precisa da revisão de uma pessoa do grupo. As regras foram corrigidas em 26/11 com as gravações da m2 (commit `09121df`), e as frases usadas nisso passaram ao conjunto `desenvolvimento`: as 10 falas livres da m2 e C06, C08, C10, C13, C16, C17 e C35. As falas livres da m3 (S11–S20) são novas. Mudança feita por causa delas tira a frase da medição.
 
 O resultado sai separado por conjunto (`lido`, `cego`, `falha`). As frases lidas (C) foram escritas com as regras já conhecidas, então o acerto nelas vale menos que o das falas livres (S).
 
@@ -116,16 +116,16 @@ O resultado sai separado por conjunto (`lido`, `cego`, `falha`). As frases lidas
 
 | Arquivo | Sua agenda |
 |---|---|
-| `S01.m4a` | sex. 06/11: sai do trabalho às 18:30 → sem hora para voltar |
-| `S02.m4a` | sáb. 07/11: 14:00 → 20:00 |
-| `S03.m4a` | sáb. 07/11: 18:00 → sem hora para voltar · dom. 08/11: dia todo |
-| `S04.m4a` | sex. 06/11: 19:00 → 22:00 (precisa voltar cedo) |
-| `S05.m4a` | dom. 08/11: qualquer hora, só que até as 16:00 |
-| `S06.m4a` | sáb. 07/11: ❌ não pode (diga isso também) · dom. 08/11: 15:00 → sem hora para voltar |
-| `S07.m4a` | seg. 09/11, ter. 10/11 e qua. 11/11: 20:30 → sem hora para voltar |
-| `S08.m4a` | ter. 10/11: sai da aula às 22:00 → sem hora para voltar |
-| `S09.m4a` | amanhã (sex. 06/11): 12:00 → 17:30 |
-| `S10.m4a` | sáb. 21/11 (diga a data): 17:00 → 23:00 |
+| `S11.m4a` | **sáb 07/11** · tarde, mas só até 17:00 |
+| `S12.m4a` | **dom 08/11** · 10:00 ▸ 14:00 |
+| `S13.m4a` | **sex 06/11** ❌ · **sáb 07/11** ❌ · **dom 08/11** · 19:00 ▸ … |
+| `S14.m4a` | **qua 11/11** · o trabalho acaba 18:00 ▸ … |
+| `S15.m4a` | **seg 09/11 até qui 12/11** · 21:00 ▸ … |
+| `S16.m4a` | **hoje** · 20:00 ▸ 23:00 |
+| `S17.m4a` | **sáb 14/11** · dia todo |
+| `S18.m4a` | **sex 06/11** · 18:00 ▸ 20:00 e 22:00 ▸ … |
+| `S19.m4a` | **dom 08/11** · manhã |
+| `S20.m4a` | **ter 10/11** e **qui 12/11** · noite |
 
 #### Testes de falha (2)
 

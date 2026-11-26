@@ -14,7 +14,7 @@
 - **Medição:** 46 de 46 com voz sintética; o vocabulário com horas fazia o modelo ouvir "19h" em "nove" e foi trocado ([experimento](../experimentos/2026-11-24-voz-horarios.md)).
 - **Demonstração:** `make demo-multimodal`. Trocar só a fala de uma pessoa muda a janela do grupo.
 - **Para julgar mais áudios:** [eval/voz/README.md](../../eval/voz/README.md). Só arquivo e gabarito, sem mexer no código.
-- **26/11, voz real da m2** ([experimento](../experimentos/2026-11-26-voz-real-m2.md)): transcrição sem erro nas frases lidas, mas o interpretador acertou 12 de 18 lidas e 1 de 10 falas livres, com 12 erros silenciosos no total (data dita como "6 de novembro" apaga o horário sem perguntar). O interpretador e o backend da voz foram para a main no PR #92: nas mesmas falas, 15 certas contra 10 do antigo.
+- **26/11, voz real da m2** ([experimento](../experimentos/2026-11-26-voz-real-m2.md)): transcrição sem erro nas frases lidas, mas o interpretador acertou 12 de 18 lidas e 1 de 10 falas livres, com 12 erros silenciosos no total (data dita como "6 de novembro" apaga o horário sem perguntar). O interpretador e o backend da voz foram para a main no PR #92: nas mesmas falas, 15 certas contra 10 do antigo. Depois, as regras foram corrigidas para datas ditas, "sem hora pra voltar", "ir embora às 20h" e "quer dizer" (30 de 30, mas agora são frases de desenvolvimento), e a m3 ganhou 10 falas livres novas.
 - **Roteiro de gravação:** 30 gravações para cada uma de duas pessoas ([roteiro](../../eval/voz/roteiro.md)): 18 frases lidas, 10 falas livres (conjunto cego) e 2 testes de falha. O gabarito foi escrito sem rodar o interpretador sobre elas.
 
 ### Pendências

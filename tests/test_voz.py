@@ -458,12 +458,13 @@ def test_roteiro_de_gravacao_bate_com_o_gabarito():
     pessoas = dict(zip(blocos[1::2], blocos[2::2]))
     assert set(pessoas) == {"m2", "m3"}
     lidas = []
-    for texto in pessoas.values():
+    for pessoa, texto in pessoas.items():
         itens = re.findall(r"^\| `([A-Z]\d{2})\.m4a` \| (.+) \|$", texto, flags=re.M)
         assert len(itens) == len({i for i, _ in itens}) == 30
         for id_, dito in itens:
             if g[id_]["texto"]:
                 assert dito.removeprefix("Leia: ") == g[id_]["texto"]
         lidas += [i for i, _ in itens if g[i]["conjunto"] == "lido"]
-        assert sum(g[i]["conjunto"] == "cego" for i, _ in itens) == 10
+        # as falas livres da m2 corrigiram as regras em 26/11 e viraram desenvolvimento; as da m3 são novas
+        assert sum(g[i]["conjunto"] == "cego" for i, _ in itens) == (10 if pessoa == "m3" else 0)
     assert sorted(lidas) == sorted(i for i, x in g.items() if x["conjunto"] == "lido")  # cada frase com uma pessoa só
