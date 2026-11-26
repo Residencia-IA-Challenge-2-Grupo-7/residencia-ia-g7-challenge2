@@ -1,6 +1,6 @@
 # Roteiro de gravação da voz (semana 5)
 
-Duas pessoas (`m2` e `m3`), **30 gravações cada**, cerca de 20 minutos. Substitui o roteiro de 05/11, que misturava horários, gastos e buscas: agora a voz só existe no campo de horários ([ADR 0017](../../docs/decisoes/0017-voz-no-campo-de-horarios.md)). Nenhuma frase se repete dos conjuntos anteriores.
+Três pessoas, **30 gravações cada**, cerca de 20 minutos. `m2` e `m3` já gravaram (26/11); **`m4` é a próxima**, com as falas livres novas. Substitui o roteiro de 05/11, que misturava horários, gastos e buscas: agora a voz só existe no campo de horários ([ADR 0017](../../docs/decisoes/0017-voz-no-campo-de-horarios.md)). Nenhuma frase se repete dos conjuntos anteriores.
 
 | Parte | Quantas | Para quê |
 |---|---|---|
@@ -25,7 +25,7 @@ Voz é dado pessoal (LGPD, RNF-01). Mande por escrito, no chat do grupo, a autor
 
 ## Para quem mede
 
-1. Ponha os arquivos em `data/raw/voz/equipe-s5/m2/` e `.../m3/` (fora do git).
+1. Ponha os arquivos em `data/raw/voz/equipe-s5/<código>/` (fora do git).
 2. **Ouça as falas livres (S) antes de medir.** Se a pessoa disse um conteúdo diferente da agenda, peça outra gravação ou descarte; não ajuste o gabarito depois de ver o resultado.
 3. Rode:
 
@@ -34,7 +34,7 @@ Voz é dado pessoal (LGPD, RNF-01). Mande por escrito, no chat do grupo, a autor
    python -m src.voz medir data/raw/voz/equipe-s5      # envia à OpenRouter, sem retenção
    ```
 
-O gabarito está em [falas.jsonl](falas.jsonl) e foi escrito pela tabela de períodos (manhã 8h–12h, tarde 13h–18h, noite 19h–24h), **antes** de o interpretador rodar sobre estas frases. Precisa da revisão de uma pessoa do grupo. As regras foram corrigidas em 26/11 com as gravações da m2 (commit `09121df`), e as frases usadas nisso passaram ao conjunto `desenvolvimento`: as 10 falas livres da m2 e C06, C08, C10, C13, C16, C17 e C35. As falas livres da m3 (S11–S20) são novas. Mudança feita por causa delas tira a frase da medição.
+O gabarito está em [falas.jsonl](falas.jsonl) e foi escrito pela tabela de períodos (manhã 8h–12h, tarde 13h–18h, noite 19h–24h), **antes** de o interpretador rodar sobre estas frases. Precisa da revisão de uma pessoa do grupo. As regras foram corrigidas em 26/11 com as gravações da m2 (commit `09121df`), e as frases usadas nisso passaram ao conjunto `desenvolvimento`: as 10 falas livres da m2 e C06, C08, C10, C13, C16, C17 e C35. A m3 gravou antes dessa correção, com as falas livres antigas. As falas livres da m4 (S11–S20) e as lidas C37–C54 são novas. Mudança feita por causa delas tira a frase da medição.
 
 O resultado sai separado por conjunto (`lido`, `cego`, `falha`). As frases lidas (C) foram escritas com as regras já conhecidas, então o acerto nelas vale menos que o das falas livres (S).
 
@@ -116,6 +116,53 @@ O resultado sai separado por conjunto (`lido`, `cego`, `falha`). As frases lidas
 
 | Arquivo | Sua agenda |
 |---|---|
+| `S01.m4a` | sex. 06/11: sai do trabalho às 18:30 → sem hora para voltar |
+| `S02.m4a` | sáb. 07/11: 14:00 → 20:00 |
+| `S03.m4a` | sáb. 07/11: 18:00 → sem hora para voltar · dom. 08/11: dia todo |
+| `S04.m4a` | sex. 06/11: 19:00 → 22:00 (precisa voltar cedo) |
+| `S05.m4a` | dom. 08/11: qualquer hora, só que até as 16:00 |
+| `S06.m4a` | sáb. 07/11: ❌ não pode (diga isso também) · dom. 08/11: 15:00 → sem hora para voltar |
+| `S07.m4a` | seg. 09/11, ter. 10/11 e qua. 11/11: 20:30 → sem hora para voltar |
+| `S08.m4a` | ter. 10/11: sai da aula às 22:00 → sem hora para voltar |
+| `S09.m4a` | amanhã (sex. 06/11): 12:00 → 17:30 |
+| `S10.m4a` | sáb. 21/11 (diga a data): 17:00 → 23:00 |
+
+#### Testes de falha (2)
+
+| Arquivo | O que fazer |
+|---|---|
+| `F06.m4a` | Fique 5 segundos **sem falar**, no mesmo lugar das outras gravações |
+| `F08.m4a` | Leia: olha, tanto faz, eu me viro com o que vocês decidirem |
+
+### m4
+
+#### Leia exatamente (18)
+
+| Arquivo | Frase |
+|---|---|
+| `C37.m4a` | sexta dia treze, depois das sete da noite |
+| `C38.m4a` | domingo à tarde, lá pelas três |
+| `C39.m4a` | segunda que vem, das nove da manhã ao meio-dia |
+| `C40.m4a` | amanhã de manhã eu não posso, mas de tarde tô livre |
+| `C41.m4a` | quarta e quinta da semana que vem, a partir das 19h |
+| `C42.m4a` | no sábado eu fico livre lá pelas dez da noite |
+| `C43.m4a` | dia 20 é feriado, posso o dia todo |
+| `C44.m4a` | terça das seis às dez da noite |
+| `C45.m4a` | hoje à noite não dá, amanhã à noite sim |
+| `C46.m4a` | sábado de manhã até umas onze |
+| `C47.m4a` | domingo depois da missa, lá pelas onze da manhã |
+| `C48.m4a` | sexta eu só posso entre as oito e as dez da noite |
+| `C49.m4a` | qualquer noite da semana que vem |
+| `C50.m4a` | sábado, mas tenho que estar em casa às onze da noite |
+| `C51.m4a` | quinta que vem depois das 18h |
+| `C52.m4a` | segunda, quarta ou sexta, depois das 20h |
+| `C53.m4a` | fim de semana à tarde |
+| `C54.m4a` | sexta, sei lá, umas oito da noite |
+
+#### Diga com as suas palavras (10)
+
+| Arquivo | Sua agenda |
+|---|---|
 | `S11.m4a` | **sáb 07/11** · tarde, mas só até 17:00 |
 | `S12.m4a` | **dom 08/11** · 10:00 ▸ 14:00 |
 | `S13.m4a` | **sex 06/11** ❌ · **sáb 07/11** ❌ · **dom 08/11** · 19:00 ▸ … |
@@ -132,4 +179,4 @@ O resultado sai separado por conjunto (`lido`, `cego`, `falha`). As frases lidas
 | Arquivo | O que fazer |
 |---|---|
 | `F06.m4a` | Fique 5 segundos **sem falar**, no mesmo lugar das outras gravações |
-| `F08.m4a` | Leia: olha, tanto faz, eu me viro com o que vocês decidirem |
+| `F09.m4a` | Leia: tô no ônibus agora, depois eu vejo isso direito |
