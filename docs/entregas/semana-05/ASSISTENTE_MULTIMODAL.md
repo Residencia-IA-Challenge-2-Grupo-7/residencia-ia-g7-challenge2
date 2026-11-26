@@ -43,20 +43,44 @@ Para julgar outras gravações: [eval/voz/README.md](../../../eval/voz/README.md
 
 ## 4. Resultados
 
-Medidos com **voz sintética** ([relato](../../experimentos/2026-11-24-voz-horarios.md)), com as frases usadas para corrigir as regras. Mostram que o caminho funciona; não provam acerto com pessoas.
+### Teste cego com voz real
 
-| Métrica | Resultado | Meta |
-|---|---|---|
-| Entendimento certo, do áudio aos horários | 46 de 46 | ≥ 90% no conjunto cego, ainda por gravar |
-| Erro silencioso (entende outra coisa e não pergunta) | 0 | 0 |
-| Tempo da transcrição (p90) | 1,23 s | ≤ 3 s |
-| Custo por gravação | US$ 0,00011 | ≤ US$ 0,001 |
+Uma pessoa do grupo gravou 30 áudios no celular, em 26/11, com o interpretador congelado (versão de 26/11). Nenhuma dessas falas tinha sido vista antes de medir ([relato](../../experimentos/2026-11-26-voz-real-m2.md)):
 
-Com voz real, só há a medição de 05/11: 22 frases de **uma pessoa**, com 5,9% de erro nos termos que mudam a ação, acima da meta de 5%.
+- **18 frases lidas**, escritas para o teste;
+- **10 falas livres:** a pessoa recebe uma agenda em símbolos ("dom 08/11 · 10:00 ▸ 14:00") e diz do seu jeito quando pode;
+- **2 testes de falha:** silêncio do ambiente e fala sem horário.
+
+| Métrica | Frases lidas | Falas livres | Meta |
+|---|---|---|---|
+| Entendimento certo, do áudio aos horários | 16 de 18 (89%) | 4 de 10 (40%) | ≥ 90% |
+| Limite inferior do intervalo de 95% | 65% | 12% | — |
+| Perguntou em vez de errar | 1 | 1 | — |
+| **Erro silencioso** (entende outra coisa e não pergunta) | 1 | **5** | 0 |
+| Palavras erradas na transcrição (WER) | 0,7% | — | — |
+| Erro nos termos que mudam a ação (dia, hora, "não") | 0% | — | ≤ 5% |
+| Tempo da transcrição (p90) | 1,42 s | 1,63 s | ≤ 3 s |
+
+Os 2 testes de falha deram certo: o app perguntou o dia. O custo foi de US$ 0,0033 pelas 30 gravações, cerca de US$ 0,00011 por gravação (meta: US$ 0,001).
+
+**Como ler:** a transcrição quase não errou. Os erros são da leitura das regras, e quase todos nas falas livres, que é como as pessoas vão usar o botão. Um dos 5 erros silenciosos pode ser da fala (a agenda dizia 10h–14h e a transcrição diz "das 10 até as 12"). Os outros 4:
+
+- "Sábado dia 14" virou dois sábados (07/11 e 14/11);
+- "De segunda a quinta" incluiu a quinta de hoje;
+- "Terça e quinta", dito numa quinta, também tomou "quinta" como hoje;
+- "Sexta, sábado e domingo eu não posso, das 7 da noite em diante", uma fala ambígua, virou sexta livre à noite, sem pergunta.
+
+A meta de 90% **não foi atingida** com fala livre. Depois desta medição, as regras foram corrigidas para esses casos, mas o número acima continua sendo o do teste cego: para medir a correção é preciso gravar falas novas.
+
+### Antes do teste cego
+
+- **Voz sintética** ([relato](../../experimentos/2026-11-24-voz-horarios.md)): 46 de 46 certas, p90 de 1,23 s. Mostra que o caminho funciona, mas as frases foram usadas para corrigir as regras.
+- **Duas outras pessoas** gravaram o roteiro antigo em 26/11. Os erros delas guiaram correções e, por isso, não entram como teste cego. Na mesma gravação de uma delas, o interpretador antigo acertava 10 de 30, e o novo acertou 15.
 
 ## 5. Limitações conhecidas
 
-- **Voz real pouco medida:** uma pessoa, em 05/11. Faltam sotaques, ruído e o conjunto cego.
+- **Fala livre abaixo da meta:** 4 de 10 no teste cego, com 5 erros silenciosos. As correções feitas depois ainda não foram medidas com falas novas.
+- **Voz real pouco medida:** três pessoas, uma sessão cada, todas do grupo. Faltam outros sotaques e mais ruído.
 - **Microfone de celular não testado:** o teste no navegador usou voz sintética no lugar do microfone.
 - **O áudio sai do país**, para provedores sem retenção. A OpenRouter, que faz o roteamento, anunciou uma triagem de segurança que pode alcançar também esse tráfego.
 - **Não há filtro do que se diz:** se a pessoa falar um endereço, o provedor o ouve. O aviso ao lado do botão pede para não falar.

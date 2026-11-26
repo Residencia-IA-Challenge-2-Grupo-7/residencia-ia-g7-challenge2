@@ -465,6 +465,8 @@ def test_roteiro_de_gravacao_bate_com_o_gabarito():
             if g[id_]["texto"]:
                 assert dito.removeprefix("Leia: ") == g[id_]["texto"]
         lidas += [i for i, _ in itens if g[i]["conjunto"] == "lido"]
-        # m2 e m3 gravaram as falas livres antigas, que corrigiram as regras em 26/11; as da m4 são novas
-        assert sum(g[i]["conjunto"] == "cego" for i, _ in itens) == (10 if pessoa == "m4" else 0)
+        # m2 e m3 gravaram as falas livres antigas, que corrigiram as regras em 26/11. As da m4 foram o conjunto cego
+        # do relatório; as que levaram a corrigir regras depois passaram a desenvolvimento
+        if pessoa != "m4":
+            assert not any(g[i]["conjunto"] == "cego" for i, _ in itens)
     assert sorted(lidas) == sorted(i for i, x in g.items() if x["conjunto"] == "lido")  # cada frase com uma pessoa só

@@ -49,6 +49,10 @@ Voz é dado pessoal. Antes de gravar, cada pessoa confirma por escrito, no chat 
 
 Se uma frase de `lido` ou `cego` levar a mudar uma regra, ela passa para `desenvolvimento` e outra fala entra no lugar.
 
+## Resultado oficial do conjunto cego
+
+O relatório da semana 5 usa as 30 gravações da `m4` (26/11), medidas com o interpretador do commit `09121df`, antes de qualquer correção feita com elas: `eval/resultados/voz-equipe-s5-m4-whisper-large-v3-turbo-2026-11-26.json`. Depois, as regras foram corrigidas olhando para os erros dessa medição, e C37, C39, S13, S15, S17 e S20 passaram a `desenvolvimento`. Um novo número de acerto com fala livre precisa de gravações novas.
+
 ## O que vai para o git
 
 Só `eval/resultados/voz-*.json`, com números e o veredito de cada ID, **sem o que foi dito**. Áudios e CSV com transcrição ficam em `data/raw/voz/`.
