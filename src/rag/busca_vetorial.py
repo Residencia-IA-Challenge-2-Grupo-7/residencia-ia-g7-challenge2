@@ -50,8 +50,12 @@ def _modelo() -> str:
 def carregar_vetores(caminho: str | None = None) -> tuple[tuple[str, ...], np.ndarray]:
     """Ids dos lugares e a matriz de vetores normalizados (uma linha por lugar)."""
     dados = json.loads(Path(caminho or CAMINHO_VETORES).read_text(encoding="utf-8"))
-    ids = tuple(d["id"] for d in dados)
-    matriz = np.array([d["embedding_vector"] for d in dados], dtype=np.float32)
+    validos = [
+        d for d in dados
+        if isinstance(d.get("embedding_vector"), list) and len(d["embedding_vector"]) > 0
+    ]
+    ids = tuple(d["id"] for d in validos)
+    matriz = np.array([d["embedding_vector"] for d in validos], dtype=np.float32)
     matriz /= np.linalg.norm(matriz, axis=1, keepdims=True)
     return ids, matriz
 
