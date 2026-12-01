@@ -11,15 +11,11 @@ import re
 
 from src.agentes.contratos import Consulta
 from src.interpretador.numeros import canon
+from src.rag.taxonomia import TIPOS_DA_BASE
 from src.salas import integracoes as integ
 from src.salas.sugestoes import TERMOS_RESTRICAO
 from src.telemetria.telemetria import calcular_similaridade_leticia
 
-TIPOS_DA_BASE = {
-    "comer_beber": {"Bar / Boteco / Pub", "Restaurante / Gastronomia", "Cafeteria / Doceria"},
-    "ar_livre_gratuito": {"Ao Ar Livre / Parque"},
-    "local_evento": {"Experiência / Evento"},
-}
 CAMPOS_LEGIVEIS = ("nome", "tipo_de_role", "regiao_administrativa", "vibes", "resumo_sensorial")
 
 
