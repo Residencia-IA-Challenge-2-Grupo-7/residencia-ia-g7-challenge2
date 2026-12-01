@@ -3,10 +3,17 @@
 > Arquivo vivo. Toda sessão (humana ou de agente) lê no início e atualiza no fim.
 > Mantenha curto: o histórico fica em `docs/semanas/` e no `git log`.
 
-**Atualizado em:** 2026-11-24
-**Semana do roadmap:** 4 — Primeiro Protótipo Multiagente (LangGraph + Ferramentas Determinísticas)
+**Atualizado em:** 2026-12-01
+**Semana do roadmap:** 5/6 — Ampliação da Base de Conhecimento e Evolução do Esquema
 
 ## Agora
+
+- **Infraestrutura de expansão da base de rolês — Estratégia E (Maria Carolina, 01/12), na branch `feat/expansao-base-esquema`:**
+  - `src/rag/taxonomia.py`: fonte única da verdade da taxonomia em dois níveis (`macro_categoria` + `subcategoria` cobrindo gastronomia, esporte, arte/cultura, turismo, natureza, vida noturna e família), dos 8 rótulos `TIPOS_DE_ROLE_PERMITIDOS` (preservando os 5 legados e adicionando `Esporte / Lazer Ativo`, `Arte / Cultura` e `Turismo / Patrimônio`), esquemas Pydantic estritos (`ExtracaoFator1`, `LugarValidado`, `EventoValidado`) e deduplicação por `place_id` ou distância Haversine + nome normalizado;
+  - `src/rag/coletor_tiktok_2fa.py`: remoção do viés exclusivo de gastronomia, suporte a gratuidade confirmada na Trava 2 (`custo_medio_rs = 0.0`, `faixa_de_preco = "Gratuito"`), remoção da nota padrão inventada (`4.7`, RNF-03), registro de `coord_precisao` e proveniência, e parametrização de perfis curadores;
+  - `src/agentes/ferramentas.py`, `src/agentes/pesquisa.py`, `src/interpretador/campos.py`, `src/rag/banco_vetorial.py`, `src/salas/horario_lugar.py` e `src/salas/sugestoes.py`: centralização dos mapas de tipos, detecção de preferências de esporte/cultura/turismo, leitura de horários estruturados (`horarios[]`) e expiração automática de eventos (`expira_em`);
+  - `src/db/schema.sql`: novas tabelas `lugares` e `eventos` com proveniência, RLS habilitado e migração condicional para `pgvector`;
+  - `tests/test_estrategia_e_esquema.py`: nova suíte validando taxonomia, gratuidade, deduplicação, horários estruturados e tabelas SQL; **1.068 testes passam** (`pytest tests --ignore=tests/test_smoke.py`).
 
 - **Relatório técnico da semana 4 (Cauan, 20/11), issue #76, branch `docs/76-relatorio-semana4`:** concluído e entregue; por acordo do grupo, o relatório ficou com o Cauan.
   - [RELATORIO_TECNICO_SEMANA_04.md](docs/entregas/semana-04/RELATORIO_TECNICO_SEMANA_04.md), com o `.tex` em ABNT para o Overleaf, o PDF e o ZIP, no formato da semana 3;
