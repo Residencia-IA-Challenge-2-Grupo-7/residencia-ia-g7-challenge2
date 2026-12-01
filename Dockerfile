@@ -28,5 +28,9 @@ ENV PYTHONPATH=/app:/app/src \
 # 8. Porta padrao exposta
 EXPOSE 8000
 
-# 9. Comando padrao de inicializacao do servidor web (adaptavel a porta da nuvem ou 8000 local)
+# 9. Healthcheck leve usando stdlib Python (sem precisar de curl)
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
+  CMD python -c "import os, urllib.request; urllib.request.urlopen(f'http://127.0.0.1:{os.environ.get(\"PORT\", \"8000\")}/health', timeout=3)" || exit 1
+
+# 10. Comando padrao de inicializacao do servidor web (adaptavel a porta da nuvem ou 8000 local)
 CMD ["sh", "-c", "uvicorn src.main:app --host 0.0.0.0 --port ${PORT:-8000}"]
