@@ -7,6 +7,7 @@ import time
 from typing import Literal, Optional
 from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field
 
 from src.interface import COMPARATIVO_PAGE, ENTREGAVEIS_PAGE, HTML_PAGE, LANDING_PAGE
@@ -25,6 +26,21 @@ from src.voz.rotas import router as voz_router
 logger = logging.getLogger(__name__)
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+FRONTEND_DIR = os.path.join(BASE_DIR, "frontend")
+FRONTEND_DIST_DIR = os.path.join(FRONTEND_DIR, "dist")
+FRONTEND_ASSETS_DIR = next(
+    (
+        caminho
+        for caminho in (
+            os.path.join(FRONTEND_DIST_DIR, "assets"),
+            os.path.join(FRONTEND_DIR, "public", "assets"),
+            os.path.join(FRONTEND_DIR, "assets"),
+        )
+        if os.path.isdir(caminho)
+    ),
+    None,
+)
+_FRONTEND_HTML_HEADERS = {"Cache-Control": "no-cache"}
 
 app = FastAPI(
     title="Orquestrador de Roles - RAG API",
@@ -35,6 +51,16 @@ app.include_router(salas_router)
 app.include_router(voz_router)  # voz no campo de horários da Tela 2 (ADR 0017): /api/voz e /api/salas/{codigo}/voz
 app.include_router(telas_router)  # Telas 1 a 3 do app (issue #42): /app, /sala/{codigo}, /sala/{codigo}/perfil
 app.mount("/static/telas", telas_estaticos, name="telas_estaticos")
+if FRONTEND_ASSETS_DIR:
+    app.mount("/assets", StaticFiles(directory=FRONTEND_ASSETS_DIR), name="frontend_assets")
+
+
+def _frontend_spa() -> HTMLResponse:
+    dist_index = os.path.join(FRONTEND_DIST_DIR, "index.html")
+    if os.path.isfile(dist_index):
+        with open(dist_index, "r", encoding="utf-8") as f:
+            return HTMLResponse(content=f.read(), headers=_FRONTEND_HTML_HEADERS)
+    return HTMLResponse(content=LANDING_PAGE, headers=_FRONTEND_HTML_HEADERS)
 
 
 class ConsultaRAGRequest(BaseModel):
@@ -46,12 +72,39 @@ class ConsultaRAGRequest(BaseModel):
 @app.get("/", response_class=HTMLResponse)
 def home(request: Request):
     """
-    Entrega a pagina inicial do Orquestrador de Roles com botao para /rag e /comparativo.
+    Entrega o frontend React + TypeScript do Qual o Plano? (frontend/dist/index.html).
     Se o cliente pedir explicitamente application/json (ex: curl/testes), retorna JSON.
     """
     accept = request.headers.get("accept", "")
     if "application/json" in accept and "text/html" not in accept:
         return status_api()
+    return _frontend_spa()
+
+
+@app.get("/favicon.ico", include_in_schema=False)
+def frontend_favicon():
+    if FRONTEND_ASSETS_DIR:
+        caminho = os.path.join(FRONTEND_ASSETS_DIR, "logos", "favicon.ico")
+        if os.path.isfile(caminho):
+            return FileResponse(caminho, media_type="image/x-icon")
+    raise HTTPException(status_code=404, detail="favicon.ico não encontrado.")
+
+
+@app.get("/como-funciona", response_class=HTMLResponse, include_in_schema=False)
+@app.get("/meus-dados", response_class=HTMLResponse, include_in_schema=False)
+@app.get("/votacao", response_class=HTMLResponse, include_in_schema=False)
+@app.get("/resultado", response_class=HTMLResponse, include_in_schema=False)
+@app.get("/criar_sala.html", response_class=HTMLResponse, include_in_schema=False)
+@app.get("/meus_dados.html", response_class=HTMLResponse, include_in_schema=False)
+@app.get("/home_sala_v2.html", response_class=HTMLResponse, include_in_schema=False)
+@app.get("/resultado_role.html", response_class=HTMLResponse, include_in_schema=False)
+def frontend_spa_routes():
+    return _frontend_spa()
+
+
+@app.get("/hub", response_class=HTMLResponse)
+def hub_tecnico():
+    """Rota preservada para o hub técnico anterior com links para RAG, Comparativo e Entregáveis."""
     return HTMLResponse(content=LANDING_PAGE)
 
 
