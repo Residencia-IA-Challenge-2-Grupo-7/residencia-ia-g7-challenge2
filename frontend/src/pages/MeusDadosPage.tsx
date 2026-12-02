@@ -1,36 +1,207 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import {
+  ApiError,
+  confirmarDados,
+  corrigirDados,
+  entrarSala,
+  getRoomCredentials,
+  obterStatusVoz,
+  saveRoomCredentials,
+  transcreverVozHorarios,
+} from '../api/salasApi';
 import { BrasiliaProgress } from '../components/BrasiliaProgress';
-import { ScheduleGrid } from '../components/ScheduleGrid';
+import { ParticipantSwitcher } from '../components/ParticipantSwitcher';
+import { ScheduleGrid, slotsToApiHorarios } from '../components/ScheduleGrid';
 import { Stepper } from '../components/Stepper';
 import { TurmaPanel } from '../components/TurmaPanel';
-import type { AppRoute, FriendMember, SecretFormState, TransportMode } from '../types/role';
+import type {
+  AppRoute,
+  FriendMember,
+  PainelSala,
+  PerfilDono,
+  SavedParticipantSession,
+  SecretFormState,
+  TransportMode,
+  VisaoParticipante,
+} from '../types/role';
 
 const TRANSPORTS: TransportMode[] = ['Uber / 99', 'Metrô DF', 'Carro próprio'];
 
 interface MeusDadosPageProps {
+  roomCode: string;
+  isDemo: boolean;
+  panel: PainelSala | null;
+  myView: VisaoParticipante | null;
+  savedParticipants: SavedParticipantSession[];
+  showParticipantSwitcher?: boolean;
+  roomLoading: boolean;
+  roomError: { status: number; message: string } | null;
+  defaultParticipantName: string;
   formState: SecretFormState;
   onChangeForm: (next: SecretFormState) => void;
+  onSwitchParticipant: (participantId: string) => void;
+  onNewParticipant: () => void;
+  onRefreshRoom: () => Promise<PainelSala | null>;
+  onOpenDemo: () => void;
   onInvite: () => void;
   onNavigate: (route: AppRoute) => void;
   onToast: (message: string) => void;
 }
 
+const AVATAR_CLASSES = ['av-1', 'av-2', 'av-3', 'av-4'] as const;
+
+function buildInitials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return '??';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+}
+
 export function MeusDadosPage({
+  roomCode,
+  isDemo,
+  panel,
+  myView,
+  savedParticipants,
+  showParticipantSwitcher = false,
+  roomLoading,
+  roomError,
+  defaultParticipantName,
   formState,
   onChangeForm,
+  onSwitchParticipant,
+  onNewParticipant,
+  onRefreshRoom,
+  onOpenDemo,
   onInvite,
   onNavigate,
   onToast,
 }: MeusDadosPageProps) {
-  const [savedNow, setSavedNow] = useState(false);
+  const [participantName, setParticipantName] = useState(defaultParticipantName);
+  const [isAdult, setIsAdult] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [interpretedPerfil, setInterpretedPerfil] = useState<PerfilDono | null>(null);
+  const [savedDemo, setSavedDemo] = useState(false);
 
-  const members: FriendMember[] = [
+  // Voice transcription (ADR 0017)
+  const [voiceAvailable, setVoiceAvailable] = useState(false);
+  const [voiceMaxSec, setVoiceMaxSec] = useState(25);
+  const [voiceConsent, setVoiceConsent] = useState(false);
+  const [voiceRecording, setVoiceRecording] = useState(false);
+  const [voiceBusy, setVoiceBusy] = useState(false);
+  const [voiceText, setVoiceText] = useState('');
+  const recorderRef = useRef<MediaRecorder | null>(null);
+  const voiceTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    setParticipantName(defaultParticipantName);
+  }, [defaultParticipantName, roomCode, myView?.participante_id]);
+
+  useEffect(() => {
+    setInterpretedPerfil(myView?.perfil ?? null);
+    setFormError(null);
+  }, [roomCode, myView?.participante_id]);
+
+  useEffect(() => {
+    if (isDemo) {
+      setVoiceAvailable(false);
+      return;
+    }
+    let active = true;
+    obterStatusVoz()
+      .then((res) => {
+        if (!active) return;
+        setVoiceAvailable(Boolean(res.disponivel));
+        if (res.max_s) setVoiceMaxSec(res.max_s);
+      })
+      .catch(() => {
+        if (active) setVoiceAvailable(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [isDemo]);
+
+  useEffect(() => {
+    return () => {
+      if (voiceTimerRef.current !== null) window.clearTimeout(voiceTimerRef.current);
+      if (recorderRef.current && recorderRef.current.state === 'recording') {
+        recorderRef.current.stop();
+      }
+    };
+  }, []);
+
+  const stopRecording = () => {
+    if (voiceTimerRef.current !== null) {
+      window.clearTimeout(voiceTimerRef.current);
+      voiceTimerRef.current = null;
+    }
+    if (recorderRef.current && recorderRef.current.state === 'recording') {
+      recorderRef.current.stop();
+    }
+    setVoiceRecording(false);
+  };
+
+  const handleToggleVoice = async () => {
+    if (voiceRecording) {
+      stopRecording();
+      return;
+    }
+    if (!voiceConsent) {
+      const ok = window.confirm(
+        'Consentimento de privacidade (RF-02): seu áudio será enviado apenas para transcrever seus horários e não fica salvo. Deseja gravar?',
+      );
+      if (!ok) return;
+      setVoiceConsent(true);
+    }
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
+      onToast('Seu navegador não suporta gravação de áudio. Use o calendário.');
+      return;
+    }
+
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const chunks: BlobPart[] = [];
+      const recorder = new MediaRecorder(stream);
+      recorderRef.current = recorder;
+
+      recorder.ondataavailable = (ev) => {
+        if (ev.data.size > 0) chunks.push(ev.data);
+      };
+
+      recorder.onstop = async () => {
+        stream.getTracks().forEach((t) => t.stop());
+        const blob = new Blob(chunks, { type: recorder.mimeType || 'audio/webm' });
+        if (blob.size === 0) return;
+        setVoiceBusy(true);
+        try {
+          const res = await transcreverVozHorarios(roomCode, blob);
+          setVoiceText(res.texto);
+          onToast(res.aviso || 'Horários transcritos! Confira abaixo antes de salvar.');
+        } catch (err) {
+          onToast(err instanceof ApiError ? err.message : 'Falha ao transcrever áudio.');
+        } finally {
+          setVoiceBusy(false);
+        }
+      };
+
+      recorder.start();
+      setVoiceRecording(true);
+      voiceTimerRef.current = window.setTimeout(stopRecording, voiceMaxSec * 1000);
+    } catch {
+      onToast('Não consegui acessar o microfone. Use os quadradinhos do calendário.');
+    }
+  };
+
+  const demoMembers: FriendMember[] = [
     {
       id: 'joao',
       initials: 'JS',
       avatarClass: 'av-1',
       name: 'João',
-      statusLine: 'Preencheu · Asa Norte',
+      statusLine: 'Confirmado na sala',
       tagText: 'Pronto',
       tagTone: 'ok',
     },
@@ -39,7 +210,7 @@ export function MeusDadosPage({
       initials: 'PM',
       avatarClass: 'av-2',
       name: 'Pedro',
-      statusLine: 'Preencheu · Sudoeste',
+      statusLine: 'Confirmado na sala',
       tagText: 'Pronto',
       tagTone: 'ok',
     },
@@ -48,7 +219,7 @@ export function MeusDadosPage({
       initials: 'BL',
       avatarClass: 'av-3',
       name: 'Bia',
-      statusLine: 'Preencheu · Águas Claras',
+      statusLine: 'Confirmado na sala',
       tagText: 'Pronto',
       tagTone: 'ok',
     },
@@ -57,26 +228,203 @@ export function MeusDadosPage({
       initials: 'ME',
       avatarClass: 'av-4',
       name: 'Marina (Você)',
-      statusLine: savedNow ? 'Enviado em sigilo' : 'Editando agora',
-      tagText: savedNow ? 'Pronto' : 'Preenchendo',
-      tagTone: savedNow ? 'ok' : 'warn',
+      statusLine: savedDemo ? 'Enviado em sigilo' : 'Editando agora',
+      tagText: savedDemo ? 'Pronto' : 'Preenchendo',
+      tagTone: savedDemo ? 'ok' : 'warn',
     },
   ];
 
-  const handleSave = () => {
+  const realMembers: FriendMember[] = (panel?.participantes ?? []).map((p, idx) => {
+    const isMe = myView?.participante_id === p.id;
+    return {
+      id: p.id,
+      initials: buildInitials(p.nome),
+      avatarClass: AVATAR_CLASSES[idx % AVATAR_CLASSES.length],
+      name: isMe ? `${p.nome} (Você)` : p.nome,
+      statusLine: p.preencheu ? 'Dados confirmados em segredo' : 'Preenchendo formulário',
+      tagText: p.preencheu ? 'Pronto' : 'Preenchendo',
+      tagTone: p.preencheu ? 'ok' : 'warn',
+    };
+  });
+
+  const members = isDemo ? demoMembers : realMembers;
+  const totalCount = isDemo ? 4 : Math.max(1, members.length);
+  const readyCount = isDemo
+    ? savedDemo
+      ? 4
+      : 3
+    : (panel?.participantes.filter((p) => p.preencheu).length ?? 0);
+  const progressPct = isDemo
+    ? savedDemo
+      ? 100
+      : 75
+    : members.length > 0
+      ? Math.round((readyCount / totalCount) * 100)
+      : 0;
+  const progressLabel = isDemo
+    ? savedDemo
+      ? '4 de 4 enviaram!'
+      : '3 de 4 já enviaram'
+    : members.length > 0
+      ? `${readyCount} de ${members.length} confirmaram`
+      : 'Aguardando participantes';
+
+  const alreadyJoined = !isDemo && Boolean(myView?.participante_id);
+  const pendencias = interpretedPerfil?.pendencias ?? {};
+  const hasPendencias = Object.keys(pendencias).length > 0;
+
+  const handleSave = async () => {
+    setFormError(null);
+
     if (!formState.budget.trim()) {
-      onToast('Digite quanto pode gastar no campo 1.');
+      setFormError('Informe quanto pode gastar no campo 1.');
       document.getElementById('budgetInput')?.focus();
       return;
     }
-    if (formState.selectedSlots.length === 0) {
-      onToast('Marque ao menos um quadradinho no calendário.');
+    if (!formState.origin.trim()) {
+      setFormError('Informe de onde você vai sair no DF no campo 2.');
+      document.getElementById('originInput')?.focus();
       return;
     }
-    setSavedNow(true);
-    onToast('Dados secretos salvos! Abrindo votação...');
-    window.setTimeout(() => onNavigate('/votacao'), 450);
+
+    const horariosTexto = voiceText.trim() || slotsToApiHorarios(formState.selectedSlots);
+    if (!horariosTexto) {
+      setFormError('Marque ao menos um horário no calendário (ou fale por áudio).');
+      return;
+    }
+
+    if (isDemo) {
+      setSavedDemo(true);
+      onToast('Dados secretos salvos! Abrindo votação...');
+      window.setTimeout(() => onNavigate('/votacao'), 450);
+      return;
+    }
+
+    const cleanName = participantName.trim();
+    if (!alreadyJoined) {
+      if (!cleanName) {
+        setFormError('Digite seu nome ou apelido para entrar na sala.');
+        document.getElementById('participantNameInput')?.focus();
+        return;
+      }
+      if (!isAdult) {
+        setFormError('O Orquestrador de Rolês é exclusivo para maiores de 18 anos.');
+        return;
+      }
+    }
+
+    const payload = {
+      origem: formState.origin.trim(),
+      horarios: horariosTexto,
+      teto: formState.budget.trim(),
+      preferencias: [formState.vibe.trim(), `Transporte: ${formState.transport}`]
+        .filter(Boolean)
+        .join(' · '),
+    };
+
+    setSubmitting(true);
+    try {
+      const creds = getRoomCredentials(roomCode);
+      let perfilRecebido: PerfilDono;
+      if (alreadyJoined && creds.participante_id && creds.token) {
+        const res = await corrigirDados(roomCode, creds.participante_id, creds.token, payload);
+        perfilRecebido = res.perfil;
+      } else {
+        const res = await entrarSala(roomCode, {
+          nome: cleanName,
+          maior_de_idade: true,
+          ...payload,
+        });
+        saveRoomCredentials(roomCode, {
+          participante_id: res.participante_id,
+          token: res.token,
+          nome_sugerido: cleanName,
+        });
+        perfilRecebido = res.perfil;
+      }
+
+      setInterpretedPerfil(perfilRecebido);
+      await onRefreshRoom();
+
+      if (Object.keys(perfilRecebido.pendencias || {}).length > 0) {
+        onToast('Confira as perguntas destacadas antes de confirmar.');
+      } else {
+        onToast('Resumo pronto! Clique em "Confirmar em segredo" para liberar seu status.');
+      }
+    } catch (err) {
+      const msg =
+        err instanceof ApiError
+          ? err.message
+          : 'Não foi possível enviar seus dados agora. Tente novamente.';
+      setFormError(msg);
+    } finally {
+      setSubmitting(false);
+    }
   };
+
+  const handleConfirm = async () => {
+    if (isDemo) {
+      onNavigate('/votacao');
+      return;
+    }
+    const creds = getRoomCredentials(roomCode);
+    if (!creds.participante_id || !creds.token) return;
+
+    setConfirming(true);
+    setFormError(null);
+    try {
+      await confirmarDados(roomCode, creds.participante_id, creds.token);
+      await onRefreshRoom();
+      onToast('Dados confirmados em segredo! Indo para a votação...');
+      onNavigate('/votacao');
+    } catch (err) {
+      const apiErr = err instanceof ApiError ? err : null;
+      const pend =
+        apiErr?.detail &&
+        typeof apiErr.detail === 'object' &&
+        !Array.isArray(apiErr.detail) &&
+        apiErr.detail.pendencias
+          ? (apiErr.detail.pendencias as Record<string, string>)
+          : null;
+      if (pend) {
+        setInterpretedPerfil((prev) => (prev ? { ...prev, pendencias: pend } : prev));
+      } else {
+        setFormError(apiErr?.message ?? 'Erro ao confirmar dados.');
+      }
+    } finally {
+      setConfirming(false);
+    }
+  };
+
+  if (!isDemo && roomError) {
+    return (
+      <div className="workspace">
+        <main className="main-col">
+          <header className="stage-header">
+            <div className="stage-header-title">
+              <h1>Sala {roomCode}</h1>
+            </div>
+            <Stepper activeStep={2} inline onNavigate={onNavigate} />
+          </header>
+          <section className="panel-card status-state-card">
+            <h2>{roomError.status === 404 ? 'Sala não encontrada' : 'Erro ao carregar sala'}</h2>
+            <p className="card-sub">{roomError.message}</p>
+            <div className="btn-row">
+              <button type="button" className="btn-primary" onClick={() => void onRefreshRoom()}>
+                Tentar de novo
+              </button>
+              <button type="button" className="btn-secondary" onClick={onOpenDemo}>
+                Abrir sala DEMO
+              </button>
+              <button type="button" className="btn-secondary" onClick={() => onNavigate('/')}>
+                Voltar para Início
+              </button>
+            </div>
+          </section>
+        </main>
+      </div>
+    );
+  }
 
   return (
     <div className="workspace">
@@ -85,84 +433,202 @@ export function MeusDadosPage({
           <div className="stage-header-title">
             <h1>Seus dados secretos</h1>
             <span className="info-tag ok">🔒 Só você e o agente veem</span>
+            {!isDemo && panel && <span className="info-tag">Sala {panel.codigo}</span>}
           </div>
           <Stepper activeStep={2} inline onNavigate={onNavigate} />
         </header>
 
-        <section className="panel-card form-card">
-          <div className="fields-layout">
-            <div className="left-fields">
-              <div className="field">
-                <label htmlFor="budgetInput">
-                  1. Quanto posso gastar <span className="hint">(texto livre, só você vê)</span>
-                </label>
-                <input
-                  id="budgetInput"
-                  type="text"
-                  className="text-input"
-                  placeholder="Ex: Até R$ 70 por pessoa"
-                  value={formState.budget}
-                  onChange={(e) => onChangeForm({ ...formState, budget: e.target.value })}
-                />
-              </div>
+        {!isDemo && showParticipantSwitcher && (
+          <ParticipantSwitcher
+            savedParticipants={savedParticipants}
+            activeParticipantId={myView?.participante_id}
+            activeParticipantName={myView?.nome}
+            onSwitch={onSwitchParticipant}
+            onAddNew={onNewParticipant}
+          />
+        )}
 
-              <div className="field">
-                <label htmlFor="originInput">2. De onde saio e como chego</label>
-                <div className="chip-toggles" style={{ marginBottom: '4px' }}>
-                  {TRANSPORTS.map((mode) => (
-                    <button
-                      key={mode}
-                      type="button"
-                      className={`chip-toggle ${formState.transport === mode ? 'selected' : ''}`}
-                      onClick={() => onChangeForm({ ...formState, transport: mode })}
-                    >
-                      {mode}
-                    </button>
-                  ))}
-                </div>
-                <input
-                  id="originInput"
-                  type="text"
-                  className="text-input"
-                  value={formState.origin}
-                  onChange={(e) => onChangeForm({ ...formState, origin: e.target.value })}
-                />
-              </div>
-
-              <div className="field grow">
-                <label htmlFor="vibeInput">
-                  3. O que tô afim / restrições <span className="hint">(clima, comida, som)</span>
-                </label>
-                <textarea
-                  id="vibeInput"
-                  className="text-area"
-                  value={formState.vibe}
-                  onChange={(e) => onChangeForm({ ...formState, vibe: e.target.value })}
-                />
-              </div>
-            </div>
-
-            <ScheduleGrid
-              selectedSlots={formState.selectedSlots}
-              onChangeSlots={(slots) => onChangeForm({ ...formState, selectedSlots: slots })}
-              onCleared={() => onToast('Horários limpos.')}
-            />
-          </div>
-
-          <div className="form-footer">
-            <span style={{ fontSize: '12.5px', fontWeight: 600, color: 'var(--muted)' }}>
-              Você ainda pode ajustar até a galera fechar a rodada.
-            </span>
-            <div style={{ display: 'flex', gap: '10px' }}>
+        {!isDemo && panel?.status === 'orquestrado' ? (
+          <section className="panel-card status-state-card">
+            <h2>Este rolê já foi orquestrado!</h2>
+            <p className="card-sub">
+              A votação da sala {panel.codigo} já foi encerrada. Confira o destino escolhido com a
+              turma.
+            </p>
+            <div className="btn-row">
+              <button type="button" className="btn-primary" onClick={() => onNavigate('/resultado')}>
+                Ver resultado final →
+              </button>
               <button type="button" className="btn-secondary" onClick={() => onNavigate('/')}>
-                ← Voltar
-              </button>
-              <button type="button" className="btn-primary" onClick={handleSave}>
-                Salvar e ir pra votação →
+                Voltar para Início
               </button>
             </div>
-          </div>
-        </section>
+          </section>
+        ) : (
+          <section className="panel-card form-card">
+            {roomLoading && !panel && !isDemo && (
+              <div className="inline-feedback info">Carregando informações da sala {roomCode}…</div>
+            )}
+
+            {formError && (
+              <div className="inline-feedback err" role="alert">
+                {formError}
+              </div>
+            )}
+
+            {!isDemo && interpretedPerfil && !hasPendencias && (
+              <div className="summary-preview-bar" role="status">
+                <div>
+                  <strong>Resumo secreto entendido:</strong>{' '}
+                  <span>{interpretedPerfil.resumo}</span>
+                </div>
+                <div className="btn-row">
+                  <button
+                    type="button"
+                    className="btn-primary"
+                    disabled={confirming}
+                    onClick={() => void handleConfirm()}
+                  >
+                    {confirming
+                      ? 'Confirmando…'
+                      : myView?.confirmado
+                        ? 'Reconfirmar e ir pra votação →'
+                        : 'Confirmar em segredo ✓'}
+                  </button>
+                </div>
+              </div>
+            )}
+
+            <div className="fields-layout">
+              <div className="left-fields">
+                {!isDemo && !alreadyJoined && (
+                  <div className="inline-id-row">
+                    <div className="field" style={{ flex: 1 }}>
+                      <label htmlFor="participantNameInput">Seu nome na sala</label>
+                      <input
+                        id="participantNameInput"
+                        type="text"
+                        className="text-input compact-input"
+                        placeholder="Ex: Marina"
+                        maxLength={40}
+                        value={participantName}
+                        onChange={(e) => setParticipantName(e.target.value)}
+                      />
+                    </div>
+                    <label className="checkbox-row" style={{ paddingTop: '18px' }}>
+                      <input
+                        type="checkbox"
+                        checked={isAdult}
+                        onChange={(e) => setIsAdult(e.target.checked)}
+                      />
+                      +18 anos
+                    </label>
+                  </div>
+                )}
+
+                <div className="field">
+                  <label htmlFor="budgetInput">
+                    1. Quanto posso gastar <span className="hint">(texto livre, só você vê)</span>
+                  </label>
+                  <input
+                    id="budgetInput"
+                    type="text"
+                    className="text-input"
+                    placeholder="Ex: Até R$ 70 por pessoa"
+                    value={formState.budget}
+                    onChange={(e) => onChangeForm({ ...formState, budget: e.target.value })}
+                  />
+                  {pendencias.teto && (
+                    <div className="inline-feedback err" role="alert">
+                      ❓ {pendencias.teto}
+                    </div>
+                  )}
+                </div>
+
+                <div className="field">
+                  <label htmlFor="originInput">2. De onde saio e como chego</label>
+                  <div className="chip-toggles" style={{ marginBottom: '4px' }}>
+                    {TRANSPORTS.map((mode) => (
+                      <button
+                        key={mode}
+                        type="button"
+                        className={`chip-toggle ${formState.transport === mode ? 'selected' : ''}`}
+                        onClick={() => onChangeForm({ ...formState, transport: mode })}
+                      >
+                        {mode}
+                      </button>
+                    ))}
+                  </div>
+                  <input
+                    id="originInput"
+                    type="text"
+                    className="text-input"
+                    placeholder="Ex: Asa Norte (SQN 210)"
+                    value={formState.origin}
+                    onChange={(e) => onChangeForm({ ...formState, origin: e.target.value })}
+                  />
+                  {pendencias.origem && (
+                    <div className="inline-feedback err" role="alert">
+                      ❓ {pendencias.origem}
+                    </div>
+                  )}
+                </div>
+
+                <div className="field grow">
+                  <label htmlFor="vibeInput">
+                    3. O que tô afim / restrições <span className="hint">(clima, comida, som)</span>
+                  </label>
+                  <textarea
+                    id="vibeInput"
+                    className="text-area"
+                    value={formState.vibe}
+                    onChange={(e) => onChangeForm({ ...formState, vibe: e.target.value })}
+                  />
+                </div>
+              </div>
+
+              <ScheduleGrid
+                selectedSlots={formState.selectedSlots}
+                onChangeSlots={(slots) => onChangeForm({ ...formState, selectedSlots: slots })}
+                onCleared={() => onToast('Horários limpos.')}
+                voiceAvailable={!isDemo && voiceAvailable}
+                voiceRecording={voiceRecording}
+                voiceBusy={voiceBusy}
+                onToggleVoice={() => void handleToggleVoice()}
+                voiceText={voiceText}
+                onChangeVoiceText={setVoiceText}
+                pendingQuestion={pendencias.horarios}
+              />
+            </div>
+
+            <div className="form-footer">
+              <span style={{ fontSize: '12.5px', fontWeight: 600, color: 'var(--muted)' }}>
+                {alreadyJoined
+                  ? 'Alterou algo? Salve e confirme novamente antes da votação.'
+                  : 'Você ainda pode ajustar até a galera fechar a rodada.'}
+              </span>
+              <div style={{ display: 'flex', gap: '10px' }}>
+                <button type="button" className="btn-secondary" onClick={() => onNavigate('/')}>
+                  ← Voltar
+                </button>
+                <button
+                  type="button"
+                  className="btn-primary"
+                  disabled={submitting}
+                  onClick={() => void handleSave()}
+                >
+                  {submitting
+                    ? 'Interpretando…'
+                    : isDemo
+                      ? 'Salvar e ir pra votação →'
+                      : alreadyJoined
+                        ? 'Atualizar dados secretos →'
+                        : 'Enviar e conferir resumo →'}
+                </button>
+              </div>
+            </div>
+          </section>
+        )}
       </main>
 
       <aside className="right-panel" aria-label="Turma e preenchimento">
@@ -175,8 +641,8 @@ export function MeusDadosPage({
 
         <BrasiliaProgress
           title="Preenchimento da turma"
-          label={savedNow ? '4 de 4 enviaram!' : '3 de 4 já enviaram'}
-          percentage={savedNow ? 100 : 75}
+          label={progressLabel}
+          percentage={progressPct}
           stickToBottom
         />
       </aside>

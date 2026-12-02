@@ -221,6 +221,53 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, a:focus-visib
   font-weight: 700;
 }
 
+.nav-auth-cta {
+  background: var(--aqua);
+  border-color: var(--aqua-border);
+  color: var(--aqua-ink);
+  font-weight: 700;
+}
+
+.nav-auth-cta:hover {
+  background: var(--aqua-hover);
+  border-color: var(--aqua-ink);
+}
+
+.user-account-pill {
+  height: 40px;
+  padding: 0 14px 0 6px;
+  border-radius: var(--radius-pill);
+  border: 1.5px solid var(--peach-border);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 13.5px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: background 0.14s, border-color 0.14s;
+}
+
+.user-account-pill:hover {
+  background: var(--peach);
+}
+
+.avatar-dot {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--peach);
+  border: 1.5px solid var(--peach-border);
+  color: var(--peach-ink);
+  font-size: 11.5px;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+}
+
 .icon-btn {
   width: 40px;
   height: 40px;
@@ -1906,6 +1953,173 @@ dialog.app-dialog::backdrop { background: rgba(37, 27, 58, 0.45); }
 }
 
 .toast.show { transform: translateX(-50%) translateY(0); }
+
+.inline-feedback {
+  border-radius: var(--radius-md);
+  padding: 9px 12px;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.inline-feedback.err {
+  background: var(--coral);
+  border: 1.5px solid var(--coral-border);
+  color: var(--coral-ink);
+}
+
+.inline-feedback.warn {
+  background: var(--peach);
+  border: 1.5px solid var(--peach-border);
+  color: var(--peach-ink);
+}
+
+.inline-feedback.info {
+  background: var(--sky);
+  border: 1.5px solid var(--sky-border);
+  color: var(--sky-ink);
+}
+
+.inline-id-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.compact-input {
+  padding: 7px 11px;
+  font-size: 13px;
+}
+
+.summary-preview-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  background: var(--sage);
+  border: 1.5px solid var(--sage-border);
+  color: var(--sage-ink);
+  border-radius: var(--radius-md);
+  padding: 10px 14px;
+  font-size: 13px;
+}
+
+.status-state-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.voice-inline-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.btn-compact.is-recording {
+  background: var(--coral);
+  border-color: var(--coral-border);
+  color: var(--coral-ink);
+}
+
+.participant-switcher {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 6px 12px;
+  background: var(--surface);
+  border: 1.5px solid var(--border-soft);
+  border-radius: var(--radius-pill);
+}
+
+.switcher-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.btn-compact.switcher-active {
+  background: var(--lilac-vivid);
+  border-color: var(--lilac-ink);
+  color: #FFFFFF;
+}
+
+.auth-screen {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  padding: 8px 0;
+}
+
+.auth-card {
+  width: min(500px, 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 22px 24px;
+}
+
+.auth-brand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 6px;
+}
+
+.auth-logo {
+  height: 46px;
+  width: auto;
+  object-fit: contain;
+}
+
+.auth-two-cols {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.auth-guest-strip {
+  margin-top: 4px;
+  padding-top: 12px;
+  border-top: 1.5px solid var(--border-soft);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.auth-guest-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.empty-state-box {
+  background: var(--surface-alt);
+  border: 1.5px dashed var(--border-crisp);
+  border-radius: var(--radius-md);
+  padding: 18px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: var(--muted);
+}
+
+.empty-state-box strong {
+  font-size: 14px;
+  color: var(--ink);
+}
+
+.empty-state-box p {
+  font-size: 13px;
+  line-height: 1.45;
+  margin: 0;
+}
 
 @media (max-width: 1180px) {
   .how-horizontal-grid {

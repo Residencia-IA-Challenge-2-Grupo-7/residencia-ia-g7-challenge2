@@ -1,33 +1,143 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import {
+  ApiError,
+  fecharVotacao,
+  formatBrl,
+  formatPriceRange,
+  gerarSugestoes,
+  getRoomCredentials,
+  votarSala,
+} from '../api/salasApi';
 import { BrasiliaProgress } from '../components/BrasiliaProgress';
 import { MapAndHistoryAccordions } from '../components/MapAndHistoryAccordions';
+import { ParticipantSwitcher } from '../components/ParticipantSwitcher';
 import { Stepper } from '../components/Stepper';
 import { TurmaPanel } from '../components/TurmaPanel';
 import { HISTORY_ITEMS, VOTING_MAP_PINS, VOTING_ROUNDS } from '../data/mockRoom';
-import type { AppRoute, FriendMember, TikTokPreviewData, VotingPlaceOption } from '../types/role';
+import type {
+  AppRoute,
+  DfMapPin,
+  FriendMember,
+  PainelSala,
+  SavedParticipantSession,
+  SugestaoPublica,
+  TikTokPreviewData,
+  VisaoParticipante,
+  VotingPlaceOption,
+} from '../types/role';
 
 interface VotacaoPageProps {
-  votedPlaceId: string | null;
-  onVoteChange: (placeId: string | null) => void;
+  roomCode: string;
+  isDemo: boolean;
+  panel: PainelSala | null;
+  myView: VisaoParticipante | null;
+  savedParticipants: SavedParticipantSession[];
+  showParticipantSwitcher?: boolean;
+  isOrganizer: boolean;
+  roomLoading: boolean;
+  roomError: { status: number; message: string } | null;
+  demoVotedPlaceId: string | null;
+  onDemoVoteChange: (placeId: string | null) => void;
+  onSwitchParticipant: (participantId: string) => void;
+  onNewParticipant: () => void;
+  onPanelUpdated: (nextPanel: PainelSala) => void;
+  onRefreshRoom: (silent?: boolean) => Promise<PainelSala | null>;
+  onOpenDemo: () => void;
   onOpenTikTok: (preview: TikTokPreviewData) => void;
   onInvite: () => void;
   onNavigate: (route: AppRoute) => void;
   onToast: (message: string) => void;
 }
 
+const AVATAR_CLASSES = ['av-1', 'av-2', 'av-3', 'av-4'] as const;
+
+function buildInitials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return '??';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+}
+
+function parseFraction(text: string | undefined): { done: number; total: number } {
+  if (!text) return { done: 0, total: 0 };
+  const match = text.match(/(\d+)\s+de\s+(\d+)/);
+  if (!match) return { done: 0, total: 0 };
+  return { done: Number(match[1]), total: Number(match[2]) };
+}
+
+function iconForTipo(tipo: string): string {
+  const t = tipo.toLowerCase();
+  if (t.includes('café') || t.includes('cafe') || t.includes('padaria')) return '☕';
+  if (t.includes('parque') || t.includes('ar livre') || t.includes('lazer')) return '🌳';
+  if (t.includes('restaurante') || t.includes('jantar') || t.includes('pizza')) return '🍽️';
+  return '🍻';
+}
+
+function suggestionsToPins(sugestoes: SugestaoPublica[]): DfMapPin[] {
+  const spots: Array<{ top: string; left: string }> = [
+    { top: '44%', left: '54%' },
+    { top: '28%', left: '46%' },
+    { top: '62%', left: '48%' },
+    { top: '48%', left: '34%' },
+  ];
+  return sugestoes.map((s, idx) => {
+    const pos = spots[idx % spots.length];
+    const tempo =
+      s.tempo_medio_chegada_min != null ? `~${s.tempo_medio_chegada_min} min` : 'DF';
+    return {
+      id: s.id,
+      label: `${s.id} · ${s.nome.split(' ')[0]}`,
+      infoText: `${s.nome} · ${s.regiao_administrativa || s.ra || 'DF'} · ${tempo}`,
+      top: pos.top,
+      left: pos.left,
+    };
+  });
+}
+
 export function VotacaoPage({
-  votedPlaceId,
-  onVoteChange,
+  roomCode,
+  isDemo,
+  panel,
+  myView,
+  savedParticipants,
+  showParticipantSwitcher = false,
+  isOrganizer,
+  roomLoading,
+  roomError,
+  demoVotedPlaceId,
+  onDemoVoteChange,
+  onSwitchParticipant,
+  onNewParticipant,
+  onPanelUpdated,
+  onRefreshRoom,
+  onOpenDemo,
   onOpenTikTok,
   onInvite,
   onNavigate,
   onToast,
 }: VotacaoPageProps) {
   const [roundIdx, setRoundIdx] = useState(0);
-  const currentRound = VOTING_ROUNDS[roundIdx];
-  const hasVoted = votedPlaceId !== null;
+  const [selectedChoices, setSelectedChoices] = useState<string[]>([]);
+  const [actionBusy, setActionBusy] = useState<null | 'generate' | 'vote' | 'close'>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
 
-  const members: FriendMember[] = [
+  useEffect(() => {
+    setSelectedChoices(myView?.meus_votos ?? []);
+  }, [myView?.meus_votos, roomCode]);
+
+  // Periodic polling while room is active
+  useEffect(() => {
+    if (isDemo || !panel || panel.status === 'orquestrado') return;
+    const id = window.setInterval(() => {
+      void onRefreshRoom(true);
+    }, 8000);
+    return () => window.clearInterval(id);
+  }, [isDemo, panel, onRefreshRoom]);
+
+  const currentRound = VOTING_ROUNDS[roundIdx];
+  const hasDemoVoted = demoVotedPlaceId !== null;
+
+  const demoMembers: FriendMember[] = [
     {
       id: 'joao',
       initials: 'JS',
@@ -60,11 +170,29 @@ export function VotacaoPage({
       initials: 'ME',
       avatarClass: 'av-4',
       name: 'Marina (Você)',
-      statusLine: hasVoted ? 'Voto confirmado' : 'Falta escolher 1 opção',
-      tagText: hasVoted ? 'Votou' : 'Pendente',
-      tagTone: hasVoted ? 'ok' : 'warn',
+      statusLine: hasDemoVoted ? 'Voto confirmado' : 'Falta escolher 1 opção',
+      tagText: hasDemoVoted ? 'Votou' : 'Pendente',
+      tagTone: hasDemoVoted ? 'ok' : 'warn',
     },
   ];
+
+  const realMembers: FriendMember[] = (panel?.participantes ?? []).map((p, idx) => {
+    const isMe = myView?.participante_id === p.id;
+    const voted = isMe && (myView?.meus_votos.length ?? 0) > 0;
+    return {
+      id: p.id,
+      initials: buildInitials(p.nome),
+      avatarClass: AVATAR_CLASSES[idx % AVATAR_CLASSES.length],
+      name: isMe ? `${p.nome} (Você)` : p.nome,
+      statusLine: voted
+        ? 'Voto registrado'
+        : p.preencheu
+          ? 'Dados confirmados'
+          : 'Preenchendo dados',
+      tagText: voted ? 'Votou' : p.preencheu ? 'Pronto' : 'Preenchendo',
+      tagTone: voted || p.preencheu ? 'ok' : 'warn',
+    };
+  });
 
   const cycleRound = (delta: number) => {
     const nextIdx = (roundIdx + delta + VOTING_ROUNDS.length) % VOTING_ROUNDS.length;
@@ -72,176 +200,549 @@ export function VotacaoPage({
     onToast(`Exibindo: ${VOTING_ROUNDS[nextIdx].tag}`);
   };
 
-  const toggleVote = (option: VotingPlaceOption) => {
-    if (votedPlaceId === option.id) {
-      onVoteChange(null);
+  const toggleDemoVote = (option: VotingPlaceOption) => {
+    if (demoVotedPlaceId === option.id) {
+      onDemoVoteChange(null);
       onToast('Voto removido. Escolha uma opção.');
     } else {
-      onVoteChange(option.id);
+      onDemoVoteChange(option.id);
       onToast(`Voto salvo em ${option.title}!`);
     }
   };
+
+  const toggleRealChoice = (optionId: string) => {
+    if (!panel || panel.status !== 'votacao') return;
+    if (!myView?.confirmado) {
+      onToast('Confirme seus dados secretos antes de votar.');
+      return;
+    }
+    setSelectedChoices((prev) =>
+      prev.includes(optionId) ? prev.filter((id) => id !== optionId) : [...prev, optionId],
+    );
+  };
+
+  const handleGenerateSuggestions = async () => {
+    const creds = getRoomCredentials(roomCode);
+    if (!creds.token_organizador) return;
+    setActionError(null);
+    setActionBusy('generate');
+    try {
+      const updated = await gerarSugestoes(roomCode, creds.token_organizador);
+      onPanelUpdated(updated);
+      onToast(
+        updated.sugestoes.length > 0
+          ? `${updated.sugestoes.length} sugestões geradas para votação!`
+          : 'Nenhum local atendeu a todas as restrições do grupo.',
+      );
+    } catch (err) {
+      setActionError(err instanceof ApiError ? err.message : 'Erro ao gerar sugestões.');
+    } finally {
+      setActionBusy(null);
+    }
+  };
+
+  const handleConfirmVote = async () => {
+    const creds = getRoomCredentials(roomCode);
+    if (!creds.participante_id || !creds.token || selectedChoices.length === 0) return;
+    setActionError(null);
+    setActionBusy('vote');
+    try {
+      const updated = await votarSala(roomCode, creds.participante_id, creds.token, selectedChoices);
+      onPanelUpdated(updated);
+      await onRefreshRoom(true);
+      onToast(
+        updated.status === 'orquestrado'
+          ? 'Todos votaram! Rolê fechado!'
+          : `Voto salvo (${selectedChoices.join(', ')})!`,
+      );
+    } catch (err) {
+      setActionError(err instanceof ApiError ? err.message : 'Não foi possível registrar seu voto.');
+    } finally {
+      setActionBusy(null);
+    }
+  };
+
+  const handleCloseVoting = async () => {
+    const creds = getRoomCredentials(roomCode);
+    if (!creds.token_organizador) return;
+    setActionError(null);
+    setActionBusy('close');
+    try {
+      const updated = await fecharVotacao(roomCode, creds.token_organizador);
+      onPanelUpdated(updated);
+      onToast('Votação encerrada! Confira o vencedor.');
+      onNavigate('/resultado');
+    } catch (err) {
+      setActionError(err instanceof ApiError ? err.message : 'Erro ao encerrar votação.');
+    } finally {
+      setActionBusy(null);
+    }
+  };
+
+  if (!isDemo && roomError) {
+    return (
+      <div className="workspace">
+        <main className="main-col">
+          <header className="stage-header">
+            <div className="stage-header-title">
+              <h1>Sala {roomCode}</h1>
+            </div>
+            <Stepper activeStep={3} inline onNavigate={onNavigate} />
+          </header>
+          <section className="panel-card status-state-card">
+            <h2>{roomError.status === 404 ? 'Sala não encontrada' : 'Erro ao carregar sala'}</h2>
+            <p className="card-sub">{roomError.message}</p>
+            <div className="btn-row">
+              <button type="button" className="btn-primary" onClick={() => void onRefreshRoom()}>
+                Tentar de novo
+              </button>
+              <button type="button" className="btn-secondary" onClick={onOpenDemo}>
+                Ver sala DEMO
+              </button>
+              <button type="button" className="btn-secondary" onClick={() => onNavigate('/')}>
+                Início
+              </button>
+            </div>
+          </section>
+        </main>
+      </div>
+    );
+  }
+
+  const voteStats = isDemo
+    ? { done: hasDemoVoted ? 4 : 3, total: 4 }
+    : panel?.status === 'coletando'
+      ? parseFraction(panel.preencheram)
+      : parseFraction(panel?.votaram);
+  const progressPct =
+    voteStats.total > 0 ? Math.round((voteStats.done / voteStats.total) * 100) : 0;
+  const progressTitle =
+    !isDemo && panel?.status === 'coletando' ? 'Preenchimento da turma' : 'Votos da turma';
+  const progressLabel = isDemo
+    ? hasDemoVoted
+      ? '4 de 4 votaram!'
+      : '3 de 4 já votaram'
+    : !panel
+      ? 'Carregando…'
+      : panel.status === 'coletando'
+        ? `${panel.preencheram} confirmaram`
+        : `${panel.votaram} votaram`;
+
+  const realSuggestions = panel?.sugestoes ?? [];
+  const canVoteReal = !isDemo && panel?.status === 'votacao' && Boolean(myView?.confirmado);
 
   return (
     <div className="workspace">
       <main className="main-col">
         <header className="stage-header">
           <div className="stage-header-title">
-            <h1>Votação da turma</h1>
+            <h1>{!isDemo && panel?.status === 'coletando' ? 'Sala de espera' : 'Votação da turma'}</h1>
             <button
               type="button"
               className="btn-compact"
               onClick={() => onNavigate('/meus-dados')}
             >
-              Ajustar meus dados
+              {myView ? 'Ajustar meus dados' : 'Preencher meus dados'}
             </button>
+            {!isDemo && (
+              <button
+                type="button"
+                className="btn-compact"
+                onClick={() => void onRefreshRoom()}
+                disabled={roomLoading}
+              >
+                {roomLoading ? 'Atualizando…' : '↻ Atualizar'}
+              </button>
+            )}
           </div>
           <Stepper activeStep={3} inline onNavigate={onNavigate} />
         </header>
 
-        {hasVoted && (
-          <div className="finish-banner">
-            <span>4/4 votos fechados! A Brasília chegou no destino.</span>
-            <button
-              type="button"
-              className="btn-primary"
-              onClick={() => onNavigate('/resultado')}
-            >
-              Ver resultado final →
-            </button>
+        {!isDemo && showParticipantSwitcher && (
+          <ParticipantSwitcher
+            savedParticipants={savedParticipants}
+            activeParticipantId={myView?.participante_id}
+            activeParticipantName={myView?.nome}
+            onSwitch={onSwitchParticipant}
+            onAddNew={onNewParticipant}
+          />
+        )}
+
+        {actionError && (
+          <div className="inline-feedback err" role="alert">
+            {actionError}
           </div>
         )}
 
-        <div className="section-head">
-          <div className="section-head-left">
-            <h2>3 opções selecionadas para o grupo</h2>
-            <span className="info-tag ok">{currentRound.tag}</span>
-          </div>
-          <div className="carousel-controls">
-            <button
-              type="button"
-              className="btn-compact"
-              onClick={() => cycleRound(-1)}
-              aria-label="Opções anteriores"
-            >
-              ‹
-            </button>
-            <button
-              type="button"
-              className="btn-compact"
-              onClick={() => cycleRound(1)}
-              aria-label="Mais opções"
-            >
-              ›
-            </button>
-            <button type="button" className="btn-compact" onClick={() => cycleRound(1)}>
-              Recalcular
-            </button>
-          </div>
-        </div>
+        {isDemo ? (
+          <>
+            {hasDemoVoted && (
+              <div className="finish-banner">
+                <span>4/4 votos fechados! A Brasília chegou no destino.</span>
+                <button
+                  type="button"
+                  className="btn-primary"
+                  onClick={() => onNavigate('/resultado')}
+                >
+                  Ver resultado final →
+                </button>
+              </div>
+            )}
 
-        <section className="roles-grid" aria-label="Cartões de votação">
-          {currentRound.options.map((option) => {
-            const isVoted = votedPlaceId === option.id;
-            const votes = option.baseVotes + (isVoted ? 1 : 0);
-            const firstWord = option.title.split(' ')[0];
+            <div className="section-head">
+              <div className="section-head-left">
+                <h2>3 opções selecionadas para o grupo</h2>
+                <span className="info-tag ok">{currentRound.tag}</span>
+              </div>
+              <div className="carousel-controls">
+                <button
+                  type="button"
+                  className="btn-compact"
+                  onClick={() => cycleRound(-1)}
+                  aria-label="Opções anteriores"
+                >
+                  ‹
+                </button>
+                <button
+                  type="button"
+                  className="btn-compact"
+                  onClick={() => cycleRound(1)}
+                  aria-label="Mais opções"
+                >
+                  ›
+                </button>
+                <button type="button" className="btn-compact" onClick={() => cycleRound(1)}>
+                  Recalcular
+                </button>
+              </div>
+            </div>
 
-            return (
-              <article
-                key={option.id}
-                className={`${option.featured ? 'card-featured' : 'card-place'} ${
-                  isVoted ? 'is-voted' : ''
-                }`}
-              >
-                <div>
-                  <div className="card-top-tags">
-                    {option.badgeTop && <span className="info-tag ok">{option.badgeTop}</span>}
-                    <span className={`info-tag ${option.featured ? 'on-dark' : ''}`}>
-                      {option.timeLabel}
-                    </span>
-                    <span className={`info-tag ${option.featured ? 'on-dark' : ''}`}>
-                      {option.priceLabel}
-                    </span>
-                  </div>
+            <section className="roles-grid" aria-label="Cartões de votação">
+              {currentRound.options.map((option) => {
+                const isVoted = demoVotedPlaceId === option.id;
+                const votes = option.baseVotes + (isVoted ? 1 : 0);
+                const firstWord = option.title.split(' ')[0];
 
-                  <div className="place-header">
-                    <div className="place-icon-box" aria-hidden="true">
-                      {option.icon}
-                    </div>
+                return (
+                  <article
+                    key={option.id}
+                    className={`${option.featured ? 'card-featured' : 'card-place'} ${
+                      isVoted ? 'is-voted' : ''
+                    }`}
+                  >
                     <div>
-                      <h3 className="place-title">{option.title}</h3>
-                      <div className="place-address">{option.address}</div>
+                      <div className="card-top-tags">
+                        {option.badgeTop && <span className="info-tag ok">{option.badgeTop}</span>}
+                        <span className={`info-tag ${option.featured ? 'on-dark' : ''}`}>
+                          {option.timeLabel}
+                        </span>
+                        <span className={`info-tag ${option.featured ? 'on-dark' : ''}`}>
+                          {option.priceLabel}
+                        </span>
+                      </div>
+
+                      <div className="place-header">
+                        <div className="place-icon-box" aria-hidden="true">
+                          {option.icon}
+                        </div>
+                        <div>
+                          <h3 className="place-title">{option.title}</h3>
+                          <div className="place-address">{option.address}</div>
+                        </div>
+                      </div>
+
+                      <p className="place-desc">{option.description}</p>
                     </div>
-                  </div>
 
-                  <p className="place-desc">{option.description}</p>
+                    {option.featured ? (
+                      <div className="rationale-dark">
+                        <strong>Por que o agente recomendou</strong>
+                        <span>{option.rationale}</span>
+                      </div>
+                    ) : (
+                      <div className="rationale-light">{option.rationale}</div>
+                    )}
+
+                    <div>
+                      <div className="vote-count-line" style={{ marginBottom: '8px' }}>
+                        <span>
+                          Votos atuais: <strong>{votes}</strong>
+                        </span>
+                        <span style={{ color: option.featured ? 'var(--aqua)' : 'var(--muted)' }}>
+                          {option.statusHint}
+                        </span>
+                      </div>
+
+                      <div className="card-actions">
+                        <button
+                          type="button"
+                          className={`btn-primary ${isVoted ? 'voted-state' : ''}`}
+                          onClick={() => toggleDemoVote(option)}
+                        >
+                          {isVoted
+                            ? '✓ Voto registrado'
+                            : option.featured
+                              ? `Votar no ${firstWord}`
+                              : 'Votar'}
+                        </button>
+                        <button
+                          type="button"
+                          className={`btn-secondary ${option.featured ? 'on-dark' : ''}`}
+                          onClick={() =>
+                            onOpenTikTok({
+                              title: option.title,
+                              subtitle: option.address,
+                              handle: option.tiktokHandle,
+                              description: option.tiktokDesc,
+                            })
+                          }
+                        >
+                          TikTok
+                        </button>
+                      </div>
+                    </div>
+                  </article>
+                );
+              })}
+            </section>
+          </>
+        ) : (
+          <>
+            {panel?.status === 'orquestrado' && (
+              <div className="finish-banner">
+                <span>{panel.resultado?.mensagem || '🎉 Rolê orquestrado com sucesso!'}</span>
+                <button
+                  type="button"
+                  className="btn-primary"
+                  onClick={() => onNavigate('/resultado')}
+                >
+                  Ver resultado final →
+                </button>
+              </div>
+            )}
+
+            {(panel?.avisos?.length ?? 0) > 0 && (
+              <div className="inline-feedback warn" role="status">
+                {panel?.avisos.join(' ')}
+              </div>
+            )}
+
+            {realSuggestions.length === 0 ? (
+              <section className="panel-card status-state-card">
+                <div className="card-header">
+                  <h2>{panel ? `${panel.nome_role} · ${panel.codigo}` : 'Carregando sala…'}</h2>
+                  <span className="info-tag warn">
+                    {panel ? `${panel.preencheram} confirmaram` : 'Sincronizando'}
+                  </span>
                 </div>
+                <p className="card-sub">
+                  {panel?.pode_gerar_sugestoes
+                    ? 'Já temos perfis confirmados suficientes! O organizador pode gerar as opções justas com o motor RAG e a regra da Menor Miséria.'
+                    : 'Convide pelo menos 2 pessoas e confirme os 4 campos secretos para liberar o cálculo das sugestões.'}
+                </p>
 
-                {option.featured ? (
-                  <div className="rationale-dark">
-                    <strong>Por que o agente recomendou</strong>
-                    <span>{option.rationale}</span>
-                  </div>
-                ) : (
-                  <div className="rationale-light">{option.rationale}</div>
-                )}
-
-                <div>
-                  <div className="vote-count-line" style={{ marginBottom: '8px' }}>
-                    <span>
-                      Votos atuais: <strong>{votes}</strong>
-                    </span>
-                    <span style={{ color: option.featured ? 'var(--aqua)' : 'var(--muted)' }}>
-                      {option.statusHint}
-                    </span>
-                  </div>
-
-                  <div className="card-actions">
+                <div className="btn-row">
+                  {!myView?.confirmado && (
                     <button
                       type="button"
-                      className={`btn-primary ${isVoted ? 'voted-state' : ''}`}
-                      onClick={() => toggleVote(option)}
+                      className="btn-primary"
+                      onClick={() => onNavigate('/meus-dados')}
                     >
-                      {isVoted
-                        ? '✓ Voto registrado'
-                        : option.featured
-                          ? `Votar no ${firstWord}`
-                          : 'Votar'}
+                      Preencher / confirmar meus dados →
                     </button>
+                  )}
+
+                  {isOrganizer && (
                     <button
                       type="button"
-                      className={`btn-secondary ${option.featured ? 'on-dark' : ''}`}
-                      onClick={() =>
-                        onOpenTikTok({
-                          title: option.title,
-                          subtitle: option.address,
-                          handle: option.tiktokHandle,
-                          description: option.tiktokDesc,
-                        })
-                      }
+                      className="btn-primary"
+                      disabled={!panel?.pode_gerar_sugestoes || actionBusy === 'generate'}
+                      onClick={() => void handleGenerateSuggestions()}
                     >
-                      TikTok
+                      {actionBusy === 'generate'
+                        ? 'Gerando sugestões (aguarde)…'
+                        : '✨ Gerar sugestões de rolê'}
                     </button>
+                  )}
+
+                  <button type="button" className="btn-secondary" onClick={onInvite}>
+                    Convidar amigos
+                  </button>
+                </div>
+              </section>
+            ) : (
+              <>
+                <div className="section-head">
+                  <div className="section-head-left">
+                    <h2>{realSuggestions.length} opções selecionadas para o grupo</h2>
+                    <span className="info-tag ok">
+                      {panel?.janela_escolhida
+                        ? `${panel.janela_escolhida.horario} · ${panel.janela_escolhida.quantos_podem}`
+                        : 'Melhor combinação do grupo'}
+                    </span>
+                  </div>
+                  <div className="carousel-controls">
+                    {canVoteReal && (
+                      <button
+                        type="button"
+                        className="btn-primary"
+                        disabled={selectedChoices.length === 0 || actionBusy === 'vote'}
+                        onClick={() => void handleConfirmVote()}
+                      >
+                        {actionBusy === 'vote'
+                          ? 'Salvando voto…'
+                          : selectedChoices.length > 0
+                            ? `Confirmar voto (${selectedChoices.join(', ')})`
+                            : 'Escolha 1 ou mais opções'}
+                      </button>
+                    )}
+                    {isOrganizer && panel?.status === 'votacao' && (
+                      <button
+                        type="button"
+                        className="btn-compact"
+                        disabled={actionBusy === 'close'}
+                        onClick={() => void handleCloseVoting()}
+                      >
+                        {actionBusy === 'close' ? 'Fechando…' : 'Encerrar votação'}
+                      </button>
+                    )}
                   </div>
                 </div>
-              </article>
-            );
-          })}
-        </section>
+
+                <section
+                  className="roles-grid"
+                  style={
+                    realSuggestions.length === 4
+                      ? { gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' }
+                      : undefined
+                  }
+                  aria-label="Cartões de votação"
+                >
+                  {realSuggestions.map((s, idx) => {
+                    const featured = idx === 0;
+                    const isSelected = selectedChoices.includes(s.id);
+                    const votes = panel?.placar[s.id] ?? 0;
+                    const myCost = myView?.meu_custo_e_tempo[s.id];
+                    const meuInfoTexto =
+                      myCost && myCost.tempo_min != null
+                        ? `Seu trajeto: ~${myCost.tempo_min} min · ${formatBrl(myCost.custo_rs)}`
+                        : s.tempo_medio_chegada_min != null
+                          ? `Média: ~${s.tempo_medio_chegada_min} min`
+                          : s.quantos_podem;
+
+                    return (
+                      <article
+                        key={s.id}
+                        className={`${featured ? 'card-featured' : 'card-place'} ${
+                          isSelected ? 'is-voted' : ''
+                        }`}
+                      >
+                        <div>
+                          <div className="card-top-tags">
+                            {featured && <span className="info-tag ok">Opção {s.id} · Top</span>}
+                            <span className={`info-tag ${featured ? 'on-dark' : ''}`}>
+                              {s.horario}
+                            </span>
+                            <span className={`info-tag ${featured ? 'on-dark' : ''}`}>
+                              {formatPriceRange(s.faixa_gasto_rs)}
+                            </span>
+                          </div>
+
+                          <div className="place-header">
+                            <div className="place-icon-box" aria-hidden="true">
+                              {iconForTipo(s.tipo)}
+                            </div>
+                            <div>
+                              <h3 className="place-title">
+                                {s.id}. {s.nome}
+                              </h3>
+                              <div className="place-address">
+                                {s.regiao_administrativa || s.ra || 'DF'} · {s.endereco || 'Brasília'}
+                              </div>
+                            </div>
+                          </div>
+
+                          <p className="place-desc">
+                            {s.tipo} · {s.quantos_podem}
+                            {s.vibes.length > 0 ? ` · ${s.vibes.slice(0, 3).join(', ')}` : ''}
+                          </p>
+                        </div>
+
+                        {featured ? (
+                          <div className="rationale-dark">
+                            <strong>Por que o agente recomendou</strong>
+                            <span>{s.explicacao}</span>
+                          </div>
+                        ) : (
+                          <div className="rationale-light">{s.explicacao}</div>
+                        )}
+
+                        <div>
+                          <div className="vote-count-line" style={{ marginBottom: '8px' }}>
+                            <span>
+                              Votos atuais: <strong>{votes}</strong>
+                            </span>
+                            <span style={{ color: featured ? 'var(--aqua)' : 'var(--muted)' }}>
+                              {meuInfoTexto}
+                            </span>
+                          </div>
+
+                          <div className="card-actions">
+                            <button
+                              type="button"
+                              className={`btn-primary ${isSelected ? 'voted-state' : ''}`}
+                              disabled={!canVoteReal}
+                              onClick={() => toggleRealChoice(s.id)}
+                            >
+                              {isSelected ? `✓ Opção ${s.id} marcada` : `Votar na ${s.id}`}
+                            </button>
+                            {s.tiktok_url && (
+                              <button
+                                type="button"
+                                className={`btn-secondary ${featured ? 'on-dark' : ''}`}
+                                onClick={() =>
+                                  onOpenTikTok({
+                                    title: s.nome,
+                                    subtitle: `${s.regiao_administrativa || 'DF'} · ${s.endereco}`,
+                                    handle: 'TikTok validado (2FA)',
+                                    description: s.explicacao,
+                                    url: s.tiktok_url,
+                                  })
+                                }
+                              >
+                                TikTok
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      </article>
+                    );
+                  })}
+                </section>
+              </>
+            )}
+          </>
+        )}
       </main>
 
       <aside className="right-panel" aria-label="Turma, progresso e mapa">
-        <TurmaPanel title="Sua turma" members={members} onInvite={onInvite} />
-
-        <BrasiliaProgress
-          title="Votos da turma"
-          label={hasVoted ? '4 de 4 votaram!' : '3 de 4 já votaram'}
-          percentage={hasVoted ? 100 : 75}
+        <TurmaPanel
+          title="Sua turma"
+          members={isDemo ? demoMembers : realMembers}
+          onInvite={onInvite}
         />
+
+        <BrasiliaProgress title={progressTitle} label={progressLabel} percentage={progressPct} />
 
         <MapAndHistoryAccordions
           showMap
-          pins={VOTING_MAP_PINS}
+          pins={
+            isDemo
+              ? VOTING_MAP_PINS
+              : realSuggestions.length > 0
+                ? suggestionsToPins(realSuggestions)
+                : VOTING_MAP_PINS
+          }
           historyItems={HISTORY_ITEMS.slice(0, 2)}
           onNavigate={onNavigate}
         />

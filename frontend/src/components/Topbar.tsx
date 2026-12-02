@@ -1,13 +1,33 @@
-import type { AppRoute, ModalKind } from '../types/role';
+import type { AppRoute, AuthUser, ModalKind } from '../types/role';
 
 interface TopbarProps {
   badgeText: string;
   currentRoute: AppRoute;
+  user: AuthUser | null;
+  showTestTab?: boolean;
   onNavigate: (route: AppRoute) => void;
   onOpenModal: (modal: Exclude<ModalKind, null>) => void;
+  onRequestAuth: () => void;
 }
 
-export function Topbar({ badgeText, currentRoute, onNavigate, onOpenModal }: TopbarProps) {
+function getInitials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return 'QP';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+}
+
+export function Topbar({
+  badgeText,
+  currentRoute,
+  user,
+  showTestTab = false,
+  onNavigate,
+  onOpenModal,
+  onRequestAuth,
+}: TopbarProps) {
+  const firstName = user ? user.nome.split(' ')[0] : '';
+
   return (
     <header className="topbar">
       <div className="topbar-left">
@@ -39,36 +59,32 @@ export function Topbar({ badgeText, currentRoute, onNavigate, onOpenModal }: Top
         >
           Como funciona
         </button>
-        <button type="button" className="nav-pill" onClick={() => onOpenModal('profile')}>
-          Perfil
-        </button>
-        <button
-          type="button"
-          className="icon-btn"
-          onClick={() => onOpenModal('notif')}
-          title="Notificações"
-          aria-label="Notificações"
-        >
-          🔔
-          <span className="notif-dot" aria-hidden="true" />
-        </button>
-        <button
-          type="button"
-          className="icon-btn"
-          onClick={() => onOpenModal('settings')}
-          title="Configurações"
-          aria-label="Configurações"
-        >
-          ⚙️
-        </button>
-        <button
-          type="button"
-          className="avatar-btn"
-          onClick={() => onOpenModal('profile')}
-          title="Conta de Marina"
-        >
-          ME
-        </button>
+        {showTestTab && (
+          <button
+            type="button"
+            className={`nav-pill ${currentRoute === '/teste' ? 'active' : ''}`}
+            onClick={() => onNavigate('/teste')}
+            title="Área de testes / DEMO separada do deploy oficial"
+          >
+            🧪 Teste
+          </button>
+        )}
+
+        {user ? (
+          <button
+            type="button"
+            className="user-account-pill"
+            onClick={() => onOpenModal('profile')}
+            title={`Perfil de ${user.nome}`}
+          >
+            <span className="avatar-dot">{getInitials(user.nome)}</span>
+            <span>{firstName}</span>
+          </button>
+        ) : (
+          <button type="button" className="nav-pill nav-auth-cta" onClick={onRequestAuth}>
+            Entrar / Criar conta
+          </button>
+        )}
       </nav>
     </header>
   );

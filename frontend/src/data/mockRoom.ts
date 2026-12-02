@@ -222,6 +222,14 @@ export const INITIAL_SLOTS: string[] = [
   ...Array.from({ length: 7 }, (_, idx) => `5-${38 + idx}`),
 ];
 
+export const EMPTY_SECRET_FORM: SecretFormState = {
+  budget: '',
+  transport: 'Uber / 99',
+  origin: '',
+  vibe: '',
+  selectedSlots: [],
+};
+
 export const INITIAL_SECRET_FORM: SecretFormState = {
   budget: 'Até R$ 70 por pessoa',
   transport: 'Uber / 99',

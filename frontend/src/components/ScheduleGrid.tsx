@@ -2,6 +2,7 @@ import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'rea
 import type { TimePeriod } from '../types/role';
 
 const DAYS = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'] as const;
+const API_DAYS = ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado', 'Domingo'] as const;
 
 const PERIODS: Record<TimePeriod, { label: string; buttonLabel: string; startHour: number }> = {
   morning: { label: 'Manhã', buttonLabel: 'Manhã (06h–12h)', startHour: 6 },
@@ -46,13 +47,72 @@ export function summarizeSelectedSlots(selected: string[]): string {
   return byDay.length > 0 ? byDay.join(' · ') : 'Nenhum horário selecionado ainda';
 }
 
+export function slotsToApiHorarios(selected: string[]): string {
+  const set = new Set(selected);
+  const parts: string[] = [];
+  const now = new Date();
+  const todayGridIdx = (now.getDay() + 6) % 7; // Mon=0 .. Sun=6
+  const nowMins = now.getHours() * 60 + now.getMinutes();
+
+  for (let d = 0; d < 7; d++) {
+    const slots: number[] = [];
+    for (let s = 0; s < 48; s++) {
+      if (set.has(`${d}-${s}`)) slots.push(s);
+    }
+    if (slots.length === 0) continue;
+
+    let start = slots[0];
+    let prev = slots[0];
+    const ranges: Array<[number, number]> = [];
+    for (let i = 1; i < slots.length; i++) {
+      if (slots[i] === prev + 1) {
+        prev = slots[i];
+      } else {
+        ranges.push([start, prev + 1]);
+        start = slots[i];
+        prev = slots[i];
+      }
+    }
+    ranges.push([start, prev + 1]);
+
+    const baseDay = API_DAYS[d];
+    for (const [sIni, sFim] of ranges) {
+      let dayExpr: string = baseDay;
+      if (d === todayGridIdx) {
+        dayExpr = sIni * 30 > nowMins ? 'hoje' : `${baseDay} que vem`;
+      }
+      parts.push(`${dayExpr} das ${formatGlobalSlot(sIni)} às ${formatGlobalSlot(sFim)}`);
+    }
+  }
+
+  return parts.join(', ');
+}
+
 interface ScheduleGridProps {
   selectedSlots: string[];
   onChangeSlots: (slots: string[]) => void;
   onCleared?: () => void;
+  voiceAvailable?: boolean;
+  voiceRecording?: boolean;
+  voiceBusy?: boolean;
+  onToggleVoice?: () => void;
+  voiceText?: string;
+  onChangeVoiceText?: (next: string) => void;
+  pendingQuestion?: string;
 }
 
-export function ScheduleGrid({ selectedSlots, onChangeSlots, onCleared }: ScheduleGridProps) {
+export function ScheduleGrid({
+  selectedSlots,
+  onChangeSlots,
+  onCleared,
+  voiceAvailable = false,
+  voiceRecording = false,
+  voiceBusy = false,
+  onToggleVoice,
+  voiceText = '',
+  onChangeVoiceText,
+  pendingQuestion,
+}: ScheduleGridProps) {
   const [period, setPeriod] = useState<TimePeriod>('night');
   const dragStateRef = useRef<{
     anchorRow: number;
@@ -168,11 +228,23 @@ export function ScheduleGrid({ selectedSlots, onChangeSlots, onCleared }: Schedu
                 className="btn-compact"
                 onClick={() => {
                   onChangeSlots([]);
+                  onChangeVoiceText?.('');
                   onCleared?.();
                 }}
               >
                 Limpar
               </button>
+              {voiceAvailable && onToggleVoice && (
+                <button
+                  type="button"
+                  className={`btn-compact ${voiceRecording ? 'is-recording' : ''}`}
+                  disabled={voiceBusy}
+                  onClick={onToggleVoice}
+                  title="Falar seus dias e horários por áudio"
+                >
+                  {voiceBusy ? 'Lendo voz…' : voiceRecording ? '⏹ Parar' : '🎙 Falar'}
+                </button>
+              )}
             </div>
           </div>
 
@@ -215,8 +287,27 @@ export function ScheduleGrid({ selectedSlots, onChangeSlots, onCleared }: Schedu
             })}
           </div>
 
-          <div className="cal-summary" title={summaryText}>
-            Selecionado: {summaryText}
+          {voiceText && onChangeVoiceText && (
+            <div className="voice-inline-row">
+              <span className="hint" style={{ fontWeight: 700 }}>Áudio:</span>
+              <input
+                type="text"
+                className="text-input compact-input"
+                value={voiceText}
+                onChange={(e) => onChangeVoiceText(e.target.value)}
+                aria-label="Texto transcrito dos horários"
+              />
+            </div>
+          )}
+
+          {pendingQuestion && (
+            <div className="inline-feedback err" role="alert">
+              ❓ {pendingQuestion}
+            </div>
+          )}
+
+          <div className="cal-summary" title={voiceText || summaryText}>
+            Selecionado: {voiceText ? `${voiceText}${selectedSlots.length ? ` · ${summaryText}` : ''}` : summaryText}
           </div>
         </div>
       </div>

@@ -16,6 +16,7 @@ import importlib
 import inspect
 import json
 import math
+import os
 import re
 from decimal import Decimal
 from functools import lru_cache
@@ -176,5 +177,21 @@ def aderencia(texto: str, lugar: dict) -> float | None:
 
 @lru_cache(maxsize=1)
 def carregar_lugares() -> tuple[dict, ...]:
+    fonte = (os.environ.get("RAG_FONTE") or "").strip().lower()
+    usar_db = (fonte == "supabase" or (fonte != "json" and (os.environ.get("ROLES_REPOSITORIO") or "").strip().lower() == "supabase"))
+    if usar_db and os.environ.get("DATABASE_URL"):
+        try:
+            from src.db.supabase_client import SupabaseClient
+
+            cli = SupabaseClient()
+            try:
+                itens = cli.listar_lugares_rag()
+            finally:
+                cli.fechar()
+            if itens:
+                return tuple(itens)
+        except Exception:
+            pass
+
     arq = RAIZ / "data" / "banco_aprovado_2fa.json"
     return tuple(json.loads(arq.read_text(encoding="utf-8"))) if arq.exists() else ()

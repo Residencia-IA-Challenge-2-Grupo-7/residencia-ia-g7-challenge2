@@ -1,31 +1,50 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { ACTIVE_GROUPS, HISTORY_ITEMS } from '../data/mockRoom';
-import type { AppRoute, RoomModalTab } from '../types/role';
+import { ApiError, CODIGO_DEMO, buildInviteUrl, normalizeRoomCode } from '../api/salasApi';
+import type { AppRoute, PainelSala, RoomModalTab, RoomStatus, SavedRoomMeta } from '../types/role';
 
 interface HomePageProps {
-  roomName: string;
+  defaultOrganizer: string;
   createdRoomCode: string | null;
-  onCreateRoom: (name: string, windowText: string) => string;
-  onJoinCode: (code: string) => void;
+  savedRooms: SavedRoomMeta[];
+  onCreateRoom: (name: string, organizer: string, maiorDeIdade: boolean) => Promise<PainelSala>;
+  onJoinCode: (code: string) => Promise<PainelSala>;
+  onSelectRoom: (code: string, target: AppRoute) => void;
   onNavigate: (route: AppRoute) => void;
   onToast: (message: string) => void;
 }
 
+const STATUS_TO_UI: Record<
+  RoomStatus,
+  { badgeText: string; badgeTone: 'ok' | 'warn' | 'melon'; targetRoute: AppRoute }
+> = {
+  coletando: { badgeText: 'Preencher', badgeTone: 'melon', targetRoute: '/meus-dados' },
+  votacao: { badgeText: 'Votar agora', badgeTone: 'warn', targetRoute: '/votacao' },
+  orquestrado: { badgeText: 'Confirmado', badgeTone: 'ok', targetRoute: '/resultado' },
+};
+
 export function HomePage({
-  roomName,
+  defaultOrganizer,
   createdRoomCode,
+  savedRooms,
   onCreateRoom,
   onJoinCode,
+  onSelectRoom,
   onNavigate,
   onToast,
 }: HomePageProps) {
   const [modalOpen, setModalOpen] = useState(false);
   const [modalTab, setModalTab] = useState<RoomModalTab>('create');
-  const [newRoomName, setNewRoomName] = useState(roomName);
-  const [windowHint, setWindowHint] = useState('Esta semana (Sex a Dom)');
-  const [secretBudget, setSecretBudget] = useState(true);
+  const [newRoomName, setNewRoomName] = useState('');
+  const [organizerName, setOrganizerName] = useState(defaultOrganizer);
+  const [isAdult, setIsAdult] = useState(true);
   const [joinCode, setJoinCode] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [modalError, setModalError] = useState<string | null>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
+
+  useEffect(() => {
+    setOrganizerName(defaultOrganizer);
+  }, [defaultOrganizer]);
 
   useEffect(() => {
     const dlg = dialogRef.current;
@@ -36,47 +55,99 @@ export function HomePage({
 
   const openRoomPopup = (tab: RoomModalTab) => {
     setModalTab(tab);
+    setModalError(null);
     setModalOpen(true);
   };
 
-  const handleCreateSubmit = (e: FormEvent) => {
+  const handleCreateSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    const cleaned = newRoomName.trim() || 'Rolê da Turma';
-    const generated = onCreateRoom(cleaned, windowHint);
-    onToast(`Sala "${cleaned}" criada! Código ${generated}`);
+    const cleanedRoom = newRoomName.trim();
+    const cleanedOrg = organizerName.trim();
+    setModalError(null);
+
+    if (!cleanedRoom || !cleanedOrg) {
+      setModalError('Preencha o nome do rolê e o seu nome.');
+      return;
+    }
+    if (!isAdult) {
+      setModalError('O Orquestrador de Rolês é exclusivo para maiores de 18 anos.');
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const sala = await onCreateRoom(cleanedRoom, cleanedOrg, true);
+      onToast(`Sala "${sala.nome_role}" criada! Código ${sala.codigo}`);
+    } catch (err) {
+      const msg = err instanceof ApiError ? err.message : 'Não foi possível criar a sala agora.';
+      setModalError(msg);
+    } finally {
+      setSubmitting(false);
+    }
   };
 
-  const handleJoinSubmit = (e: FormEvent) => {
+  const handleJoinSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    const code = joinCode.trim().toUpperCase();
-    if (!code) return;
-    onJoinCode(code);
-    setModalOpen(false);
-    onToast(`Entrando na sala ${code}...`);
-    onNavigate('/meus-dados');
+    const code = normalizeRoomCode(joinCode);
+    setModalError(null);
+
+    if (!code || !/^[A-Z0-9-]{4,12}$/.test(code)) {
+      setModalError('Digite o código da sala (ex: ROLE-7KQ2 ou as 4 letras finais).');
+      return;
+    }
+
+    if (code === CODIGO_DEMO) {
+      setModalOpen(false);
+      onSelectRoom(CODIGO_DEMO, '/votacao');
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const sala = await onJoinCode(code);
+      setModalOpen(false);
+      const target = STATUS_TO_UI[sala.status].targetRoute;
+      onToast(`Entrando em "${sala.nome_role}" (${sala.codigo})...`);
+      onNavigate(target);
+    } catch (err) {
+      const msg =
+        err instanceof ApiError
+          ? err.message
+          : `Não encontrei a sala ${code}. Confira o código com quem convidou.`;
+      setModalError(msg);
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const copyRoomLink = () => {
-    const code = createdRoomCode ?? 'BSB-842';
-    const url = `${window.location.origin}/?sala=${code}`;
+    if (!createdRoomCode) return;
+    const url = buildInviteUrl(createdRoomCode);
     if (navigator.clipboard?.writeText) {
       navigator.clipboard.writeText(url).catch(() => {});
     }
     onToast(`Link copiado: ${url}`);
   };
 
+  const activeRooms = savedRooms.filter((r) => r.status !== 'orquestrado');
+  const concludedRooms = savedRooms.filter((r) => r.status === 'orquestrado');
+
   return (
     <div className="home-workspace">
       <div className="page-head">
         <div>
-          <h1>Qual o Plano, Marina?</h1>
+          <h1>
+            {defaultOrganizer.trim()
+              ? `Qual o Plano, ${defaultOrganizer.trim().split(' ')[0]}?`
+              : 'Qual o Plano?'}
+          </h1>
           <p>Crie um novo rolê, entre com um código ou acompanhe seus grupos ativos no DF.</p>
         </div>
         <span className="info-tag ok">Sem login obrigatório para convidados</span>
       </div>
 
       <div className="home-columns">
-        {/* Esquerda: Criar sala ou Entrar em existente (abre popup) + DEMO */}
+        {/* Esquerda: Criar sala ou Entrar em existente (abre popup) */}
         <div className="home-col-stack">
           <section className="panel-card stretch">
             <div className="card-header">
@@ -120,7 +191,7 @@ export function HomePage({
                   <button
                     type="button"
                     className="btn-primary"
-                    onClick={() => onNavigate('/meus-dados')}
+                    onClick={() => onSelectRoom(createdRoomCode, '/meus-dados')}
                   >
                     Meus dados →
                   </button>
@@ -128,20 +199,6 @@ export function HomePage({
               </div>
             )}
           </section>
-
-          <div className="demo-strip">
-            <div>
-              <strong>Quer testar o fluxo completo?</strong>
-              <span>Simule uma votação com a turma em Brasília.</span>
-            </div>
-            <button
-              type="button"
-              className="btn-primary"
-              onClick={() => onNavigate('/votacao')}
-            >
-              Abrir DEMO →
-            </button>
-          </div>
         </div>
 
         {/* Meio: Meus grupos ativos em destaque */}
@@ -154,28 +211,43 @@ export function HomePage({
                   Entre em uma sala para votar, preencher horários ou conferir o destino fechado.
                 </p>
               </div>
-              <span className="info-tag">{ACTIVE_GROUPS.length} salas no ar</span>
+              <span className="info-tag">
+                {activeRooms.length === 1 ? '1 sala ativa' : `${activeRooms.length} salas ativas`}
+              </span>
             </div>
-            <div className="groups-list">
-              {ACTIVE_GROUPS.map((group) => (
-                <button
-                  key={group.id}
-                  type="button"
-                  className={`group-item group-tone-${group.badgeTone}`}
-                  onClick={() => onNavigate(group.targetRoute)}
-                >
-                  <div className="group-main">
-                    <strong>{group.name}</strong>
-                    <span>{group.subtitle}</span>
-                  </div>
-                  <span
-                    className={`info-tag ${group.badgeTone === 'default' ? '' : group.badgeTone}`}
-                  >
-                    {group.badgeText}
-                  </span>
-                </button>
-              ))}
-            </div>
+
+            {activeRooms.length === 0 ? (
+              <div className="empty-state-box">
+                <strong>Nenhuma sala ativa ainda</strong>
+                <p>
+                  Clique em <strong>+ Criar nova sala</strong> ao lado ou cole o código de um
+                  convite para começar seu próximo rolê.
+                </p>
+              </div>
+            ) : (
+              <div className="groups-list">
+                {activeRooms.map((room) => {
+                  const ui = STATUS_TO_UI[room.status] ?? STATUS_TO_UI.coletando;
+                  return (
+                    <button
+                      key={room.codigo}
+                      type="button"
+                      className={`group-item group-tone-${ui.badgeTone}`}
+                      onClick={() => onSelectRoom(room.codigo, ui.targetRoute)}
+                    >
+                      <div className="group-main">
+                        <strong>{room.nomeRole}</strong>
+                        <span>
+                          Sala {room.codigo}
+                          {room.preencheram ? ` · ${room.preencheram} confirmaram` : ''}
+                        </span>
+                      </div>
+                      <span className={`info-tag ${ui.badgeTone}`}>{ui.badgeText}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </section>
         </div>
 
@@ -187,19 +259,26 @@ export function HomePage({
               <span className="info-tag ok">Concluídos</span>
             </div>
             <p className="card-sub">Últimos encontros fechados pelo grupo no DF.</p>
-            <div className="history-list">
-              {HISTORY_ITEMS.map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  className="history-item"
-                  onClick={() => item.route && onNavigate(item.route)}
-                >
-                  <strong>{item.title}</strong>
-                  <span>{item.meta}</span>
-                </button>
-              ))}
-            </div>
+            {concludedRooms.length === 0 ? (
+              <div className="empty-state-box">
+                <strong>Nenhum rolê fechado ainda</strong>
+                <p>Quando uma votação terminar, o resumo do encontro fica salvo aqui.</p>
+              </div>
+            ) : (
+              <div className="history-list">
+                {concludedRooms.map((room) => (
+                  <button
+                    key={room.codigo}
+                    type="button"
+                    className="history-item"
+                    onClick={() => onSelectRoom(room.codigo, '/resultado')}
+                  >
+                    <strong>{room.nomeRole}</strong>
+                    <span>Sala {room.codigo} · Concluído</span>
+                  </button>
+                ))}
+              </div>
+            )}
           </section>
         </div>
       </div>
@@ -233,7 +312,10 @@ export function HomePage({
             role="tab"
             aria-selected={modalTab === 'create'}
             className={`modal-tab-btn ${modalTab === 'create' ? 'active' : ''}`}
-            onClick={() => setModalTab('create')}
+            onClick={() => {
+              setModalTab('create');
+              setModalError(null);
+            }}
           >
             Criar sala
           </button>
@@ -242,14 +324,36 @@ export function HomePage({
             role="tab"
             aria-selected={modalTab === 'join'}
             className={`modal-tab-btn ${modalTab === 'join' ? 'active' : ''}`}
-            onClick={() => setModalTab('join')}
+            onClick={() => {
+              setModalTab('join');
+              setModalError(null);
+            }}
           >
             Recebeu um código?
           </button>
         </div>
 
+        {modalError && (
+          <div className="inline-feedback err" role="alert" style={{ marginBottom: '12px' }}>
+            {modalError}
+          </div>
+        )}
+
         {modalTab === 'create' ? (
           <form className="form-stack" onSubmit={handleCreateSubmit}>
+            <div className="field">
+              <label htmlFor="popupOrganizerName">Seu nome (organizador)</label>
+              <input
+                id="popupOrganizerName"
+                type="text"
+                className="text-input"
+                placeholder="Ex: Marina"
+                maxLength={40}
+                value={organizerName}
+                onChange={(e) => setOrganizerName(e.target.value)}
+                required
+              />
+            </div>
             <div className="field">
               <label htmlFor="popupRoomName">Nome do rolê</label>
               <input
@@ -257,32 +361,23 @@ export function HomePage({
                 type="text"
                 className="text-input"
                 placeholder="Ex: Sextou na 109 Sul"
+                maxLength={80}
                 value={newRoomName}
                 onChange={(e) => setNewRoomName(e.target.value)}
                 required
               />
             </div>
-            <div className="field">
-              <label htmlFor="popupRoomWhen">Janela sugerida</label>
-              <input
-                id="popupRoomWhen"
-                type="text"
-                className="text-input"
-                value={windowHint}
-                onChange={(e) => setWindowHint(e.target.value)}
-              />
-            </div>
             <label className="checkbox-row">
               <input
                 type="checkbox"
-                checked={secretBudget}
-                onChange={(e) => setSecretBudget(e.target.checked)}
+                checked={isAdult}
+                onChange={(e) => setIsAdult(e.target.checked)}
               />
-              Manter orçamento e região individuais em sigilo
+              Confirmo que tenho 18 anos ou mais (RF-01)
             </label>
             <div className="btn-row">
-              <button type="submit" className="btn-primary">
-                Gerar sala e código →
+              <button type="submit" className="btn-primary" disabled={submitting}>
+                {submitting ? 'Criando sala…' : 'Gerar sala e código →'}
               </button>
             </div>
 
@@ -290,7 +385,7 @@ export function HomePage({
               <div className="code-box">
                 <div>
                   <div style={{ fontSize: '12px', fontWeight: 700, color: 'var(--muted)' }}>
-                    Sala pronta! Compartilhe:
+                    Sala pronta! Compartilhe o código:
                   </div>
                   <code>{createdRoomCode}</code>
                 </div>
@@ -303,7 +398,7 @@ export function HomePage({
                     className="btn-primary"
                     onClick={() => {
                       setModalOpen(false);
-                      onNavigate('/meus-dados');
+                      onSelectRoom(createdRoomCode, '/meus-dados');
                     }}
                   >
                     Ir para Meus dados →
@@ -323,15 +418,15 @@ export function HomePage({
                 id="popupJoinCode"
                 type="text"
                 className="text-input"
-                placeholder="Ex: BSB-429"
+                placeholder="Ex: ROLE-7KQ2 ou 7KQ2"
                 maxLength={12}
                 value={joinCode}
                 onChange={(e) => setJoinCode(e.target.value)}
                 required
               />
             </div>
-            <button type="submit" className="btn-primary">
-              Entrar na sala →
+            <button type="submit" className="btn-primary" disabled={submitting}>
+              {submitting ? 'Buscando sala…' : 'Entrar na sala →'}
             </button>
           </form>
         )}
