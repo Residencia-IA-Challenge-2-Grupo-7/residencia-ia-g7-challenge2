@@ -11,6 +11,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field
 
 from src.interface import COMPARATIVO_PAGE, ENTREGAVEIS_PAGE, HTML_PAGE, LANDING_PAGE
+from src.auth.rotas import router as auth_router
 from src.rag.comparador_ab import ErroComparativo, executar_comparacao_ab, listar_golden
 from src.salas.rotas import router as salas_router
 from src.telas.rotas import estaticos as telas_estaticos
@@ -47,6 +48,7 @@ app = FastAPI(
     description="API do Orquestrador de Roles com Telemetria Langfuse (Grupo 7 - Challenge 2)",
     version="0.2.0",
 )
+app.include_router(auth_router)
 app.include_router(salas_router)
 app.include_router(voz_router)  # voz no campo de horários da Tela 2 (ADR 0017): /api/voz e /api/salas/{codigo}/voz
 app.include_router(telas_router)  # Telas 1 a 3 do app (issue #42): /app, /sala/{codigo}, /sala/{codigo}/perfil
@@ -91,6 +93,7 @@ def frontend_favicon():
 
 
 @app.get("/como-funciona", response_class=HTMLResponse, include_in_schema=False)
+@app.get("/teste", response_class=HTMLResponse, include_in_schema=False)
 @app.get("/meus-dados", response_class=HTMLResponse, include_in_schema=False)
 @app.get("/votacao", response_class=HTMLResponse, include_in_schema=False)
 @app.get("/resultado", response_class=HTMLResponse, include_in_schema=False)
