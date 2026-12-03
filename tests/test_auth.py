@@ -6,7 +6,10 @@ import pytest
 from fastapi import HTTPException
 from fastapi.testclient import TestClient
 
-from src.auth.rotas import GerenciadorAuth
+from src.auth.repositorio import RepositorioAuthMemoria
+from src.auth.rotas import GerenciadorAuth, _criar_repositorio_auth, _token_hash, trocar_repositorio_auth
+from src.db.repositorio_auth import RepositorioAuthSQL
+from src.db.supabase_client import SupabaseClient
 from src.main import app
 
 cliente = TestClient(app)
@@ -180,3 +183,69 @@ def test_organizador_que_abre_a_propria_sala_continua_organizador():
 
     assert r.status_code == 200
     assert [s["papel"] for s in r.json()["salas_vinculadas"] if s["codigo"] == cod] == ["organizador"]
+
+
+def test_repositorio_de_auth_segue_roles_repositorio(monkeypatch):
+    monkeypatch.delenv("ROLES_REPOSITORIO", raising=False)
+    assert isinstance(_criar_repositorio_auth(), RepositorioAuthMemoria)
+
+    monkeypatch.setenv("ROLES_REPOSITORIO", "Supabase")  # maiúsculas e espaços não importam
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    monkeypatch.delenv("ENVIRONMENT", raising=False)
+    assert isinstance(_criar_repositorio_auth(), RepositorioAuthSQL)
+
+    monkeypatch.setenv("ROLES_REPOSITORIO", "redis")
+    with pytest.raises(RuntimeError, match="ROLES_REPOSITORIO"):
+        _criar_repositorio_auth()
+
+
+def test_login_apaga_sessoes_encerradas():
+    relogio = RelogioFalso()
+    repo = RepositorioAuthMemoria()
+    auth = GerenciadorAuth(repo, dias_sessao=30, relogio=relogio)
+    _, token_velho = auth.cadastrar("Marina", "marina@exemplo.com", "segredo123", True)
+
+    relogio.agora += timedelta(days=31)
+    auth.login("marina@exemplo.com", "segredo123")
+
+    assert repo.obter_sessao(_token_hash(token_velho)) is None
+
+
+@pytest.fixture
+def auth_no_banco(tmp_path):
+    """A API gravando num SQLite temporário; `reiniciar()` troca por um repositório novo no mesmo arquivo."""
+    arquivo = tmp_path / "auth.db"
+    clientes = []
+
+    def reiniciar():
+        clientes.append(SupabaseClient(db_path=arquivo))
+        trocar_repositorio_auth(RepositorioAuthSQL(clientes[-1]))
+
+    reiniciar()
+    yield reiniciar
+    trocar_repositorio_auth(None)
+    for c in clientes:
+        c.fechar()
+
+
+def test_api_mantem_conta_sessao_e_salas_depois_de_reiniciar(auth_no_banco):
+    r = cliente.post(
+        "/api/auth/cadastro",
+        json={"nome": "Marina", "email": "marina@exemplo.com", "senha": "segredo123", "maior_de_idade": True},
+    )
+    token = r.json()["token"]
+    cod = cliente.post(
+        "/api/salas",
+        json={"nome_role": "Sexta", "organizador": "Marina", "maior_de_idade": True},
+    ).json()["codigo"]
+    cliente.post("/api/auth/salas", headers={"X-Auth-Token": token}, json={"codigo": cod, "papel": "organizador"})
+
+    auth_no_banco()  # "reinicia" a parte de contas: nada fica na memória do repositório antigo
+
+    r_me = cliente.get("/api/auth/me", headers={"X-Auth-Token": token})
+    assert r_me.status_code == 200
+    assert r_me.json()["usuario"]["email"] == "marina@exemplo.com"
+    assert [s["codigo"] for s in r_me.json()["salas_vinculadas"]] == [cod]
+
+    r_login = cliente.post("/api/auth/login", json={"email": "marina@exemplo.com", "senha": "segredo123"})
+    assert r_login.status_code == 200

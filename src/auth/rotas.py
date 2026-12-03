@@ -3,6 +3,7 @@
 Senhas usam PBKDF2-HMAC-SHA256 com salt aleatório por usuário (nunca em texto puro).
 Sessões usam `secrets.token_urlsafe(24)` enviado no cabeçalho `X-Auth-Token` (nunca na URL), valem
 `AUTH_SESSAO_DIAS` dias (padrão 30) e o logout as revoga.
+Onde tudo fica guardado segue o mesmo interruptor das salas: `ROLES_REPOSITORIO=memoria` (padrão) ou `supabase`.
 Convidados continuam podendo entrar em qualquer sala por código sem criar conta.
 O armazenamento fica em `src/auth/repositorio.py` (issue #117).
 """
@@ -149,6 +150,8 @@ class GerenciadorAuth:
         usuario = self._repo.obter_por_email(email_limpo)
         if usuario is None or not _confere_senha(senha or "", usuario.senha_hash):
             raise HTTPException(status_code=401, detail={"mensagem": "E-mail ou senha incorretos."})
+        # Cada login varre as sessões vencidas ou revogadas de todos (LGPD); com o índice em expira_em é barato.
+        self._repo.apagar_sessoes_encerradas(self._relogio())
         return usuario, self._abrir_sessao(usuario.id)
 
     def autenticar(self, token: str | None) -> Usuario:
@@ -194,11 +197,31 @@ class GerenciadorAuth:
         return self.salas_do_usuario(usuario.id)
 
 
-_auth = GerenciadorAuth()
+def _criar_repositorio_auth() -> RepositorioAuth:
+    """O repositório escolhido por `ROLES_REPOSITORIO`, o mesmo interruptor das salas (`src/state.py`)."""
+    tipo = os.environ.get("ROLES_REPOSITORIO", "memoria").strip().lower()
+    if tipo == "memoria":
+        return RepositorioAuthMemoria()
+    if tipo == "supabase":
+        # Import só aqui: quem roda em memória não precisa carregar o cliente do banco.
+        from src.db.repositorio_auth import RepositorioAuthSQL
+
+        return RepositorioAuthSQL()  # não conecta agora: a conexão abre no primeiro uso
+    raise RuntimeError(f"ROLES_REPOSITORIO={tipo!r} não tem repositório de auth. Use 'memoria' ou 'supabase'.")
+
+
+# Criado na importação: um ROLES_REPOSITORIO ou AUTH_SESSAO_DIAS inválido impede a API de subir.
+_auth = GerenciadorAuth(_criar_repositorio_auth())
 
 
 def obter_auth() -> GerenciadorAuth:
     return _auth
+
+
+def trocar_repositorio_auth(repositorio: RepositorioAuth | None) -> None:
+    """Para testes: passa a usar outro repositório (None volta ao escolhido pelo ambiente)."""
+    global _auth
+    _auth = GerenciadorAuth(repositorio if repositorio is not None else _criar_repositorio_auth())
 
 
 class _Base(BaseModel):
