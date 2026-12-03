@@ -11,6 +11,12 @@ venv/
 .ipynb_checkpoints/
 .pytest_cache/
 
+# Frontend (Node / Vite)
+node_modules/
+frontend/dist/
+.vite/
+*.tsbuildinfo
+
 # Dados e índices (versionar só amostras pequenas; documentar a origem)
 data/raw/
 data/processed/

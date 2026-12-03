@@ -1,0 +1,238 @@
+export type AppRoute = '/' | '/como-funciona' | '/meus-dados' | '/votacao' | '/resultado' | '/teste';
+
+export type RoomModalTab = 'create' | 'join';
+
+export type TimePeriod = 'morning' | 'afternoon' | 'night';
+
+export type TransportMode = 'Uber / 99' | 'Metrô DF' | 'Ônibus' | 'Carro próprio';
+
+export const TRANSPORT_MODES: TransportMode[] = [
+  'Uber / 99',
+  'Metrô DF',
+  'Ônibus',
+  'Carro próprio',
+];
+
+export type ModalKind = 'auth' | 'profile' | 'invite' | 'tiktok' | null;
+
+export interface GroupSummary {
+  id: string;
+  name: string;
+  subtitle: string;
+  badgeText: string;
+  badgeTone: 'default' | 'ok' | 'warn' | 'melon';
+  targetRoute: AppRoute;
+}
+
+export interface FriendMember {
+  id: string;
+  initials: string;
+  avatarClass: 'av-1' | 'av-2' | 'av-3' | 'av-4';
+  name: string;
+  statusLine: string;
+  tagText: string;
+  tagTone: 'ok' | 'warn' | 'default';
+}
+
+export interface VotingPlaceOption {
+  id: string;
+  featured?: boolean;
+  badgeTop?: string;
+  timeLabel: string;
+  priceLabel: string;
+  icon: string;
+  title: string;
+  address: string;
+  description: string;
+  rationale: string;
+  baseVotes: number;
+  statusHint: string;
+  tiktokHandle: string;
+  tiktokDesc: string;
+  pinId: string;
+}
+
+export interface VotingRound {
+  id: number;
+  tag: string;
+  options: VotingPlaceOption[];
+}
+
+export interface DfMapPin {
+  id: string;
+  label: string;
+  infoText: string;
+  top: string;
+  left: string;
+}
+
+export interface HistoryEntry {
+  id: string;
+  title: string;
+  meta: string;
+  route?: AppRoute;
+}
+
+export interface SecretFormState {
+  budget: string;
+  transport: TransportMode;
+  origin: string;
+  vibe: string;
+  selectedSlots: string[];
+}
+
+export interface ProfilePreferences {
+  displayName: string;
+  homeNeighborhood: string;
+  defaultTransport: string;
+  whatsappSummary: boolean;
+  hideIndividualBudget: boolean;
+}
+
+export interface TikTokPreviewData {
+  title: string;
+  subtitle: string;
+  handle: string;
+  description: string;
+  url?: string | null;
+}
+
+export type RoomStatus = 'coletando' | 'votacao' | 'orquestrado';
+
+export interface ParticipanteResumo {
+  id: string;
+  nome: string;
+  preencheu: boolean;
+}
+
+export interface SugestaoPublica {
+  id: string;
+  posicao: number;
+  lugar_id: string;
+  nome: string;
+  tipo: string;
+  ra: string | null;
+  regiao_administrativa: string;
+  endereco: string;
+  inicio: string;
+  fim: string;
+  horario: string;
+  horario_situacao: string;
+  quantos_podem: string;
+  consumo_estimado_rs: string;
+  faixa_gasto_rs: { min: string; max: string };
+  tempo_medio_chegada_min: number | null;
+  tempo_maximo_chegada_min: number | null;
+  nota_justica: number;
+  explicacao: string;
+  tiktok_url: string | null;
+  fonte: string;
+  vibes: string[];
+}
+
+export interface ResultadoSala {
+  sugestao_id: string;
+  votos: number;
+  desempate_por_justica: boolean;
+  mensagem: string;
+  resumo_whatsapp: string;
+  link_agenda?: string | null;
+}
+
+export interface PainelSala {
+  codigo: string;
+  nome_role: string;
+  organizador: string;
+  status: RoomStatus;
+  link_convite: string;
+  limite_participantes: number;
+  participantes: ParticipanteResumo[];
+  preencheram: string;
+  pode_gerar_sugestoes: boolean;
+  janela_escolhida: { horario: string; quantos_podem: string } | null;
+  sugestoes: SugestaoPublica[];
+  placar: Record<string, number>;
+  votaram: string;
+  resultado: ResultadoSala | null;
+  avisos: string[];
+}
+
+export interface PerfilDono {
+  ra: string | null;
+  regiao: string | null;
+  janelas: { inicio: string; fim: string; disponivel: boolean; texto: string }[];
+  teto: string | null;
+  tipos: string[];
+  vibes: string[];
+  restricoes: string[];
+  transporte: string[];
+  pet: boolean;
+  pendencias: Record<string, string>;
+  resumo: string;
+  completo: boolean;
+}
+
+export interface MeuCustoTempo {
+  custo_rs?: string | number;
+  tempo_min?: number;
+  meio?: string;
+}
+
+export interface VisaoParticipante {
+  participante_id: string;
+  nome: string;
+  confirmado: boolean;
+  perfil: PerfilDono | null;
+  meus_votos: string[];
+  meu_custo_e_tempo: Record<string, MeuCustoTempo | null>;
+}
+
+export interface SavedParticipantSession {
+  participante_id: string;
+  token: string;
+  nome: string;
+}
+
+export interface RoomCredentials {
+  token_organizador?: string;
+  participante_id?: string;
+  token?: string;
+  nome_sugerido?: string;
+  saved_participants?: SavedParticipantSession[];
+}
+
+export interface SavedRoomMeta {
+  codigo: string;
+  nomeRole: string;
+  status: RoomStatus;
+  preencheram?: string;
+  updatedAt: string;
+}
+
+export interface VozStatus {
+  disponivel: boolean;
+  max_s: number;
+  max_caracteres: number;
+}
+
+export interface AuthUser {
+  id: string;
+  nome: string;
+  email: string;
+  bairro_padrao: string;
+  transporte_padrao: string;
+}
+
+export interface LinkedSala {
+  codigo: string;
+  nome_role: string;
+  status: RoomStatus;
+  preencheram: string;
+  papel: 'organizador' | 'participante';
+}
+
+export interface AuthResponse {
+  token: string;
+  usuario: AuthUser;
+  salas_vinculadas: LinkedSala[];
+}
