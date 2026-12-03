@@ -3,11 +3,17 @@
 > Arquivo vivo. Toda sessão (humana ou de agente) lê no início e atualiza no fim.
 > Mantenha curto: o histórico fica em `docs/semanas/` e no `git log`.
 
-**Atualizado em:** 2026-11-24
-**Semana do roadmap:** 4 — Primeiro Protótipo Multiagente (LangGraph + Ferramentas Determinísticas)
+**Atualizado em:** 2026-12-03
+**Semana do roadmap:** 6 — Aplicação Funcional End-to-End (Integração Completa)
 
 ## Agora
 
+- **Contas e sessões no banco (Samara Letícia, 03/12), issue #117, branch `feat/117-auth-persistente`:**
+  - cadastro, login, perfil, logout e o histórico de salas da conta sobrevivem a reinícios com `ROLES_REPOSITORIO=supabase` (o mesmo interruptor das salas); o padrão continua `memoria` ([ADR 0019](docs/decisoes/0019-persistencia-de-contas-e-sessoes.md), proposta);
+  - `schema.sql`: `usuarios` com `senha_hash` e `bairro_padrao` e sem o `CHECK` de transporte; tabelas novas `sessoes_auth` (só o SHA-256 do token, expiração e revogação) e `usuario_salas`; migração idempotente para bancos antigos;
+  - sessões valem `AUTH_SESSAO_DIAS` (padrão 30); o logout revoga; organizador não é mais rebaixado a participante ao abrir a própria sala; rota nova `GET /api/auth/salas?limite=`;
+  - 1106 testes passam (`python -m pytest tests`), com os de contrato rodando em memória e SQLite e os de ponta a ponta reiniciando salas e contas no mesmo banco;
+  - **pendências:** rodar num Postgres de verdade (checklist no ADR 0019); issue separada para exigir o token de organizador ao vincular como `organizador`; iterações do PBKDF2 abaixo da OWASP; sem limite de tentativas de login.
 - **Relatório técnico da semana 4 (Cauan, 20/11), issue #76, branch `docs/76-relatorio-semana4`:** concluído e entregue; por acordo do grupo, o relatório ficou com o Cauan.
   - [RELATORIO_TECNICO_SEMANA_04.md](docs/entregas/semana-04/RELATORIO_TECNICO_SEMANA_04.md), com o `.tex` em ABNT para o Overleaf, o PDF e o ZIP, no formato da semana 3;
   - o demo foi rodado de novo depois dos merges dos PRs #85 (diagrama, #75) e #89 (telemetria, #73): o padrão termina sem cartões em 19,5 s (US$ 0,0045) e o controle com 3 cartões viáveis em 24,6 s (US$ 0,0034); registro na Seção 8.13 do [semana-04.md](docs/semanas/semana-04.md);
