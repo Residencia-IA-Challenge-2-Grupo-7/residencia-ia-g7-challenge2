@@ -1,7 +1,8 @@
 """Rotas de cadastro, login, perfil e vínculo de salas do usuário (`/api/auth`).
 
 Senhas usam PBKDF2-HMAC-SHA256 com salt aleatório por usuário (nunca em texto puro).
-Sessões usam `secrets.token_urlsafe(24)` enviado no cabeçalho `X-Auth-Token` (nunca na URL).
+Sessões usam `secrets.token_urlsafe(24)` enviado no cabeçalho `X-Auth-Token` (nunca na URL), valem
+`AUTH_SESSAO_DIAS` dias (padrão 30) e o logout as revoga.
 Convidados continuam podendo entrar em qualquer sala por código sem criar conta.
 O armazenamento fica em `src/auth/repositorio.py` (issue #117).
 """
@@ -9,8 +10,11 @@ from __future__ import annotations
 
 import hashlib
 import hmac
+import os
 import re
 import secrets
+from collections.abc import Callable
+from datetime import datetime, timedelta, timezone
 from typing import Literal
 
 from fastapi import APIRouter, Depends, Header, HTTPException
@@ -22,6 +26,7 @@ from src.auth.repositorio import (
     EmailJaCadastrado,
     RepositorioAuth,
     RepositorioAuthMemoria,
+    Sessao,
     Usuario,
 )
 from src.salas.gerenciador_salas import ErroSala, GerenciadorSalas
@@ -51,15 +56,51 @@ def _token_hash(token: str) -> str:
     return hashlib.sha256(token.encode("utf-8")).hexdigest()
 
 
-class GerenciadorAuth:
-    """Regras de conta e sessão. Valida, gera hashes e escolhe o erro HTTP; quem guarda é o repositório."""
+DIAS_SESSAO_PADRAO = 30
 
-    def __init__(self, repositorio: RepositorioAuth | None = None) -> None:
+
+def _dias_sessao_do_ambiente() -> int:
+    """`AUTH_SESSAO_DIAS` do ambiente. Valor inválido derruba a subida da API, em vez de valer em silêncio."""
+    bruto = os.environ.get("AUTH_SESSAO_DIAS", "").strip()
+    if not bruto:
+        return DIAS_SESSAO_PADRAO
+    try:
+        dias = int(bruto)
+    except ValueError:
+        raise RuntimeError(f"AUTH_SESSAO_DIAS precisa ser um número inteiro de dias, veio {bruto!r}.") from None
+    if dias <= 0:
+        raise RuntimeError(f"AUTH_SESSAO_DIAS precisa ser maior que zero, veio {dias}.")
+    return dias
+
+
+def _agora_utc() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+class GerenciadorAuth:
+    """Regras de conta e sessão. Valida, gera hashes e escolhe o erro HTTP; quem guarda é o repositório.
+
+    `relogio` existe para os testes andarem no tempo sem esperar: em produção é a hora atual em UTC.
+    """
+
+    def __init__(
+        self,
+        repositorio: RepositorioAuth | None = None,
+        *,
+        dias_sessao: int | None = None,
+        relogio: Callable[[], datetime] = _agora_utc,
+    ) -> None:
+        if dias_sessao is not None and dias_sessao <= 0:
+            raise ValueError("dias_sessao precisa ser maior que zero.")
         self._repo = repositorio or RepositorioAuthMemoria()
+        self._dias_sessao = dias_sessao if dias_sessao is not None else _dias_sessao_do_ambiente()
+        self._relogio = relogio
 
     def _abrir_sessao(self, usuario_id: str) -> str:
         token = secrets.token_urlsafe(24)
-        self._repo.criar_sessao(_token_hash(token), usuario_id)
+        agora = self._relogio()
+        sessao = Sessao(usuario_id=usuario_id, criada_em=agora, expira_em=agora + timedelta(days=self._dias_sessao))
+        self._repo.criar_sessao(_token_hash(token), sessao)
         return token
 
     def cadastrar(
@@ -112,8 +153,11 @@ class GerenciadorAuth:
     def autenticar(self, token: str | None) -> Usuario:
         if not token:
             raise HTTPException(status_code=401, detail={"mensagem": "Sessão não informada. Faça login."})
-        uid = self._repo.usuario_da_sessao(_token_hash(token))
-        usuario = self._repo.obter_por_id(uid) if uid else None
+        sessao = self._repo.obter_sessao(_token_hash(token))
+        usuario = None
+        if sessao is not None and sessao.valida_em(self._relogio()):
+            usuario = self._repo.obter_por_id(sessao.usuario_id)
+        # Mesma resposta para token inexistente, vencido ou revogado: não contamos qual foi o caso.
         if usuario is None:
             raise HTTPException(status_code=401, detail={"mensagem": "Sessão expirada ou inválida. Entre novamente."})
         return usuario
@@ -135,7 +179,7 @@ class GerenciadorAuth:
     def logout(self, token: str | None) -> None:
         if not token:
             return
-        self._repo.encerrar_sessao(_token_hash(token))
+        self._repo.revogar_sessao(_token_hash(token), self._relogio())
 
     def salas_do_usuario(self, usuario_id: str) -> list[dict[str, str]]:
         return self._repo.listar_salas(usuario_id)

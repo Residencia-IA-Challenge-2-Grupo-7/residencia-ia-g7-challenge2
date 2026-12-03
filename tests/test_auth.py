@@ -1,8 +1,12 @@
 """Testes de cadastro, login, perfil e vínculo de salas (/api/auth)."""
 import secrets
+from datetime import datetime, timedelta, timezone
 
+import pytest
+from fastapi import HTTPException
 from fastapi.testclient import TestClient
 
+from src.auth.rotas import GerenciadorAuth
 from src.main import app
 
 cliente = TestClient(app)
@@ -92,3 +96,67 @@ def test_cadastro_login_perfil_e_vinculo_de_sala():
     assert cliente.post("/api/auth/logout", headers={"X-Auth-Token": token_login}).status_code == 200
     assert cliente.get("/api/auth/me", headers={"X-Auth-Token": token_login}).status_code == 401
     assert cliente.get("/api/auth/me", headers={"X-Auth-Token": token}).status_code == 200
+
+
+class RelogioFalso:
+    """Um relógio que só anda quando o teste manda, para testar vencimento sem esperar 30 dias."""
+
+    def __init__(self):
+        self.agora = datetime(2026, 12, 3, 18, 0, tzinfo=timezone.utc)
+
+    def __call__(self):
+        return self.agora
+
+
+def _status_ao_autenticar(auth: GerenciadorAuth, token: str) -> int:
+    try:
+        auth.autenticar(token)
+        return 200
+    except HTTPException as e:
+        return e.status_code
+
+
+def test_sessao_vence_depois_do_prazo():
+    relogio = RelogioFalso()
+    auth = GerenciadorAuth(dias_sessao=30, relogio=relogio)
+    _, token = auth.cadastrar("Marina", "marina@exemplo.com", "segredo123", True)
+
+    relogio.agora += timedelta(days=29, hours=23)
+    assert _status_ao_autenticar(auth, token) == 200
+
+    relogio.agora += timedelta(hours=1)  # 30 dias exatos
+    assert _status_ao_autenticar(auth, token) == 401
+
+    # Um login novo abre outra sessão, com prazo contado de agora
+    _, token_novo = auth.login("marina@exemplo.com", "segredo123")
+    assert _status_ao_autenticar(auth, token_novo) == 200
+
+
+def test_logout_revoga_so_a_sessao_usada():
+    auth = GerenciadorAuth(dias_sessao=30, relogio=RelogioFalso())
+    _, token_celular = auth.cadastrar("Marina", "marina@exemplo.com", "segredo123", True)
+    _, token_notebook = auth.login("marina@exemplo.com", "segredo123")
+
+    auth.logout(token_celular)
+    assert _status_ao_autenticar(auth, token_celular) == 401
+    assert _status_ao_autenticar(auth, token_notebook) == 200
+
+    auth.logout(token_celular)  # repetir o logout não dá erro
+    auth.logout(None)
+
+
+def test_prazo_da_sessao_vem_do_ambiente(monkeypatch):
+    relogio = RelogioFalso()
+    monkeypatch.setenv("AUTH_SESSAO_DIAS", "1")
+    auth = GerenciadorAuth(relogio=relogio)
+    _, token = auth.cadastrar("Marina", "marina@exemplo.com", "segredo123", True)
+
+    relogio.agora += timedelta(days=1)
+    assert _status_ao_autenticar(auth, token) == 401
+
+
+@pytest.mark.parametrize("valor", ["0", "-3", "trinta"])
+def test_prazo_invalido_no_ambiente_impede_subir(monkeypatch, valor):
+    monkeypatch.setenv("AUTH_SESSAO_DIAS", valor)
+    with pytest.raises(RuntimeError, match="AUTH_SESSAO_DIAS"):
+        GerenciadorAuth()

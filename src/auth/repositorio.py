@@ -6,6 +6,7 @@ testes e para rodar local, e o de banco entra depois com os mesmos métodos.
 
 Regras que todo repositório segue:
 - Só guarda `senha_hash` e o SHA-256 do token de sessão, nunca a senha ou o token em claro.
+- Não decide se uma sessão vale: guarda e devolve a `Sessao`; a regra (`Sessao.valida_em`) fica num lugar só.
 - Devolve cópias: mudar um `Usuario` devolvido não muda nada guardado até chamar `atualizar_usuario`.
   Assim o de memória se comporta como um banco, e um esquecimento aparece já nos testes.
 - `criar_usuario` é quem garante o e-mail único (sem "consulta e depois grava", que deixa duas
@@ -49,6 +50,20 @@ class Usuario:
         }
 
 
+@dataclass
+class Sessao:
+    """Uma sessão de login. Datas sempre com fuso (UTC), para comparar sem erro."""
+
+    usuario_id: str
+    criada_em: datetime
+    expira_em: datetime
+    revogada_em: datetime | None = None
+
+    def valida_em(self, agora: datetime) -> bool:
+        """Vale se ninguém fez logout com ela e o prazo ainda não venceu."""
+        return self.revogada_em is None and agora < self.expira_em
+
+
 class RepositorioAuth(ABC):
     # Usuários
     @abstractmethod
@@ -68,15 +83,15 @@ class RepositorioAuth(ABC):
 
     # Sessões
     @abstractmethod
-    def criar_sessao(self, token_hash: str, usuario_id: str) -> None: ...
+    def criar_sessao(self, token_hash: str, sessao: Sessao) -> None: ...
 
     @abstractmethod
-    def usuario_da_sessao(self, token_hash: str) -> str | None:
-        """O id do dono da sessão, ou None se ela não existe."""
+    def obter_sessao(self, token_hash: str) -> Sessao | None:
+        """A sessão guardada (válida ou não), ou None se ela não existe."""
 
     @abstractmethod
-    def encerrar_sessao(self, token_hash: str) -> None:
-        """Logout: a sessão deixa de valer. Não faz nada se ela não existe."""
+    def revogar_sessao(self, token_hash: str, quando: datetime) -> None:
+        """Logout: marca `revogada_em`. Só a primeira revogação conta; sessão inexistente é ignorada."""
 
     # Vínculo usuário ↔ sala
     @abstractmethod
@@ -95,7 +110,7 @@ class RepositorioAuthMemoria(RepositorioAuth):
         self._trava = threading.Lock()
         self._por_id: dict[str, Usuario] = {}
         self._por_email: dict[str, str] = {}             # email -> usuario_id
-        self._sessoes: dict[str, str] = {}               # sha256(token) -> usuario_id
+        self._sessoes: dict[str, Sessao] = {}            # sha256(token) -> Sessao
         self._salas: dict[str, list[dict[str, str]]] = {}  # usuario_id -> [{"codigo", "papel"}]
 
     def criar_usuario(self, usuario: Usuario) -> None:
@@ -125,17 +140,20 @@ class RepositorioAuthMemoria(RepositorioAuth):
             atual.bairro_padrao = usuario.bairro_padrao
             atual.transporte_padrao = usuario.transporte_padrao
 
-    def criar_sessao(self, token_hash: str, usuario_id: str) -> None:
+    def criar_sessao(self, token_hash: str, sessao: Sessao) -> None:
         with self._trava:
-            self._sessoes[token_hash] = usuario_id
+            self._sessoes[token_hash] = copy.deepcopy(sessao)
 
-    def usuario_da_sessao(self, token_hash: str) -> str | None:
+    def obter_sessao(self, token_hash: str) -> Sessao | None:
         with self._trava:
-            return self._sessoes.get(token_hash)
+            s = self._sessoes.get(token_hash)
+            return copy.deepcopy(s) if s else None
 
-    def encerrar_sessao(self, token_hash: str) -> None:
+    def revogar_sessao(self, token_hash: str, quando: datetime) -> None:
         with self._trava:
-            self._sessoes.pop(token_hash, None)
+            s = self._sessoes.get(token_hash)
+            if s is not None and s.revogada_em is None:
+                s.revogada_em = quando
 
     def vincular_sala(self, usuario_id: str, codigo: str, papel: str) -> None:
         with self._trava:

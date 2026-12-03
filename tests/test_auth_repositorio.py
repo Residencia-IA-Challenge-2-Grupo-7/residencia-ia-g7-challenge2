@@ -3,14 +3,19 @@
 Os mesmos testes valem para todo repositório: hoje só o de memória; o de banco entra na lista `REPOSITORIOS`
 quando existir, e precisa passar sem mudar uma linha dos testes.
 """
+from datetime import datetime, timedelta, timezone
+
 import pytest
 
 from src.auth.repositorio import (
     LIMITE_SALAS_VINCULADAS,
     EmailJaCadastrado,
     RepositorioAuthMemoria,
+    Sessao,
     Usuario,
 )
+
+AGORA = datetime(2026, 12, 3, 18, 0, tzinfo=timezone.utc)
 
 REPOSITORIOS = [pytest.param(RepositorioAuthMemoria, id="memoria")]
 
@@ -48,14 +53,34 @@ def test_mudar_o_objeto_devolvido_nao_grava_sem_atualizar(repo):
     assert repo.obter_por_id("u1").nome == "Outro Nome"
 
 
-def test_sessao_criada_e_encerrada(repo):
+def test_sessao_guardada_e_devolvida(repo):
     repo.criar_usuario(_usuario())
-    repo.criar_sessao("hash-do-token", "u1")
-    assert repo.usuario_da_sessao("hash-do-token") == "u1"
+    repo.criar_sessao("hash-do-token", Sessao("u1", criada_em=AGORA, expira_em=AGORA + timedelta(days=30)))
 
-    repo.encerrar_sessao("hash-do-token")
-    assert repo.usuario_da_sessao("hash-do-token") is None
-    repo.encerrar_sessao("hash-que-nunca-existiu")  # não levanta
+    s = repo.obter_sessao("hash-do-token")
+    assert s.usuario_id == "u1"
+    assert s.expira_em == AGORA + timedelta(days=30)
+    assert s.revogada_em is None
+    assert repo.obter_sessao("hash-que-nunca-existiu") is None
+
+
+def test_revogar_marca_a_data_so_na_primeira_vez(repo):
+    repo.criar_usuario(_usuario())
+    repo.criar_sessao("hash-do-token", Sessao("u1", criada_em=AGORA, expira_em=AGORA + timedelta(days=30)))
+
+    repo.revogar_sessao("hash-do-token", AGORA + timedelta(hours=1))
+    repo.revogar_sessao("hash-do-token", AGORA + timedelta(hours=2))
+    assert repo.obter_sessao("hash-do-token").revogada_em == AGORA + timedelta(hours=1)
+
+    repo.revogar_sessao("hash-que-nunca-existiu", AGORA)  # não levanta
+
+
+def test_sessao_valida_em():
+    s = Sessao("u1", criada_em=AGORA, expira_em=AGORA + timedelta(days=1))
+    assert s.valida_em(AGORA)
+    assert not s.valida_em(AGORA + timedelta(days=1))  # no instante do vencimento já não vale
+    s.revogada_em = AGORA
+    assert not s.valida_em(AGORA)
 
 
 def test_vinculo_de_salas_mais_recente_primeiro_sem_repetir(repo):
