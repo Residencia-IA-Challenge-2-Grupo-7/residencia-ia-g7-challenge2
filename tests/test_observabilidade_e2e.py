@@ -69,7 +69,7 @@ def test_erros_externos_503_504_e_erro_interno_500_sem_stack_trace():
         def __init__(self, exc):
             self._exc = exc
 
-        def obter_sala(self, codigo: str):
+        def painel(self, codigo: str):
             raise self._exc
 
     cliente = TestClient(main_mod.app, raise_server_exceptions=False)
