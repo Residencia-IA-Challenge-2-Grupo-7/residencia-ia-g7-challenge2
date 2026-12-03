@@ -25,3 +25,13 @@ __pycache__/
 .vscode/
 .DS_Store
 Thumbs.db
+
+# Build estático do MkDocs e Frontend
+site/
+node_modules/
+frontend/node_modules/
+frontend/dist/
+.vite/
+frontend/.vite/
+*.tsbuildinfo
+

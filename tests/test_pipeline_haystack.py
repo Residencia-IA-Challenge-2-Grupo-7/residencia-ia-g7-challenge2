@@ -10,7 +10,7 @@ from src.rag.pipeline_haystack import (
 
 def test_carregar_documentos_base():
     docs = carregar_documentos_base()
-    assert len(docs) == 93, f"Esperava 93 documentos carregados, obteve {len(docs)}"
+    assert len(docs) == 289, f"Esperava 289 documentos carregados, obteve {len(docs)}"
     primeiro = docs[0]
     assert primeiro.content
     assert "nome" in primeiro.meta

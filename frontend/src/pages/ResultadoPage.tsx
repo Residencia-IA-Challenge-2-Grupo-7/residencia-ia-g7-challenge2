@@ -1,0 +1,433 @@
+import {
+  buildWhatsappUrl,
+  formatPriceRange,
+  safeHttpUrl,
+} from '../api/salasApi';
+import { BrasiliaProgress } from '../components/BrasiliaProgress';
+import { MapAndHistoryAccordions } from '../components/MapAndHistoryAccordions';
+import { Stepper } from '../components/Stepper';
+import { TurmaPanel } from '../components/TurmaPanel';
+import { HISTORY_ITEMS, RESULT_MAP_PINS } from '../data/mockRoom';
+import type {
+  AppRoute,
+  FriendMember,
+  PainelSala,
+  SugestaoPublica,
+  VisaoParticipante,
+} from '../types/role';
+
+const DEMO_SUMMARY_TEXT =
+  'Rolê fechado no Qual o Plano?!\n📍 Beirute Bar (CLS 109 Bloco A · Asa Sul)\n🗓️ Sexta-feira às 20h00\n💸 Média ~R$ 65/pessoa · Próx. Metrô 108 Sul';
+
+const CONFIRMED_MEMBERS: FriendMember[] = [
+  {
+    id: 'joao',
+    initials: 'JS',
+    avatarClass: 'av-1',
+    name: 'João',
+    statusLine: 'Votou no Beirute · Asa Norte',
+    tagText: 'Confirmado',
+    tagTone: 'ok',
+  },
+  {
+    id: 'pedro',
+    initials: 'PM',
+    avatarClass: 'av-2',
+    name: 'Pedro',
+    statusLine: 'Votou no Godofredo · Sudoeste',
+    tagText: 'Confirmado',
+    tagTone: 'ok',
+  },
+  {
+    id: 'bia',
+    initials: 'BL',
+    avatarClass: 'av-3',
+    name: 'Bia',
+    statusLine: 'Votou no Beirute · Águas Claras',
+    tagText: 'Confirmado',
+    tagTone: 'ok',
+  },
+  {
+    id: 'marina',
+    initials: 'ME',
+    avatarClass: 'av-4',
+    name: 'Marina (Você)',
+    statusLine: 'Votou no Beirute · Asa Norte',
+    tagText: 'Confirmado',
+    tagTone: 'ok',
+  },
+];
+
+const AVATAR_CLASSES = ['av-1', 'av-2', 'av-3', 'av-4'] as const;
+
+function buildInitials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return '??';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+}
+
+function toIcsTimestamp(iso: string | undefined, fallback: string): string {
+  if (!iso) return fallback;
+  const cleaned = iso.replace(/[-:]/g, '').split('.')[0];
+  return cleaned.length >= 15 ? cleaned.slice(0, 15) : fallback;
+}
+
+interface ResultadoPageProps {
+  roomCode: string;
+  isDemo: boolean;
+  panel: PainelSala | null;
+  myView: VisaoParticipante | null;
+  roomLoading: boolean;
+  roomError: { status: number; message: string } | null;
+  onRefreshRoom: () => Promise<PainelSala | null>;
+  onOpenDemo: () => void;
+  onNavigate: (route: AppRoute) => void;
+  onToast: (message: string) => void;
+}
+
+export function ResultadoPage({
+  roomCode,
+  isDemo,
+  panel,
+  myView,
+  roomLoading,
+  roomError,
+  onRefreshRoom,
+  onOpenDemo,
+  onNavigate,
+  onToast,
+}: ResultadoPageProps) {
+  const resultado = !isDemo ? panel?.resultado : null;
+  const winner: SugestaoPublica | null =
+    !isDemo && resultado && panel
+      ? (panel.sugestoes.find((s) => s.id === resultado.sugestao_id) ?? panel.sugestoes[0] ?? null)
+      : null;
+  const runnerUps: SugestaoPublica[] =
+    !isDemo && panel && winner
+      ? panel.sugestoes.filter((s) => s.id !== winner.id).slice(0, 2)
+      : [];
+
+  const summaryText = isDemo
+    ? DEMO_SUMMARY_TEXT
+    : resultado?.resumo_whatsapp ||
+      (winner
+        ? `Rolê fechado: ${winner.nome} (${winner.regiao_administrativa}) — ${winner.horario}`
+        : '');
+
+  const copySummary = () => {
+    if (navigator.clipboard?.writeText && summaryText) {
+      navigator.clipboard.writeText(summaryText).catch(() => {});
+    }
+    onToast('Resumo copiado para a área de transferência!');
+  };
+
+  const shareWhatsApp = () => {
+    copySummary();
+    if (!isDemo && summaryText) {
+      window.open(buildWhatsappUrl(summaryText), '_blank', 'noopener,noreferrer');
+    } else {
+      onToast('Texto pronto! Compartilhe no grupo do WhatsApp.');
+    }
+  };
+
+  const downloadIcs = () => {
+    const title = isDemo ? 'Sexta da Galera - Beirute Bar' : `${panel?.nome_role ?? 'Rolê'} - ${winner?.nome ?? 'Destino'}`;
+    const location = isDemo
+      ? 'CLS 109 Bloco A, Asa Sul, Brasília - DF'
+      : winner?.endereco || winner?.regiao_administrativa || 'Brasília - DF';
+    const dtStart = isDemo ? '20261204T200000' : toIcsTimestamp(winner?.inicio, '20261204T200000');
+    const dtEnd = isDemo ? '20261204T233000' : toIcsTimestamp(winner?.fim, '20261204T233000');
+
+    const ics = [
+      'BEGIN:VCALENDAR',
+      'VERSION:2.0',
+      'PRODID:-//Qual o Plano//DF//PT-BR',
+      'BEGIN:VEVENT',
+      `SUMMARY:${title}`,
+      `LOCATION:${location}`,
+      'DESCRIPTION:Rolê fechado via Qual o Plano?',
+      `DTSTART:${dtStart}`,
+      `DTEND:${dtEnd}`,
+      'END:VEVENT',
+      'END:VCALENDAR',
+    ].join('\r\n');
+
+    const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = isDemo ? 'role-beirute-109-sul.ics' : `role-${(panel?.codigo ?? roomCode).toLowerCase()}.ics`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+    onToast('Evento .ics baixado!');
+  };
+
+  if (!isDemo && roomError) {
+    return (
+      <div className="workspace">
+        <main className="main-col">
+          <header className="stage-header">
+            <div className="stage-header-title">
+              <h1>Sala {roomCode}</h1>
+            </div>
+            <Stepper activeStep={4} inline onNavigate={onNavigate} />
+          </header>
+          <section className="panel-card status-state-card">
+            <h2>{roomError.status === 404 ? 'Sala não encontrada' : 'Erro ao carregar resultado'}</h2>
+            <p className="card-sub">{roomError.message}</p>
+            <div className="btn-row">
+              <button type="button" className="btn-primary" onClick={() => void onRefreshRoom()}>
+                Tentar de novo
+              </button>
+              <button type="button" className="btn-secondary" onClick={onOpenDemo}>
+                Abrir sala DEMO
+              </button>
+              <button type="button" className="btn-secondary" onClick={() => onNavigate('/')}>
+                Início
+              </button>
+            </div>
+          </section>
+        </main>
+      </div>
+    );
+  }
+
+  if (!isDemo && (!panel || panel.status !== 'orquestrado' || !winner)) {
+    return (
+      <div className="workspace">
+        <main className="main-col">
+          <header className="stage-header">
+            <div className="stage-header-title">
+              <h1>Resultado do rolê</h1>
+              <span className="info-tag">Sala {roomCode}</span>
+            </div>
+            <Stepper activeStep={4} inline onNavigate={onNavigate} />
+          </header>
+          <section className="panel-card status-state-card">
+            <h2>{roomLoading ? 'Carregando resultado…' : 'A votação ainda não foi encerrada'}</h2>
+            <p className="card-sub">
+              {roomLoading
+                ? 'Buscando dados atualizados da sala.'
+                : 'Volte para a etapa de votação para escolher os locais ou encerrar a rodada.'}
+            </p>
+            <div className="btn-row">
+              <button type="button" className="btn-primary" onClick={() => onNavigate('/votacao')}>
+                Ir para votação →
+              </button>
+              <button type="button" className="btn-secondary" onClick={onOpenDemo}>
+                Ver exemplo DEMO
+              </button>
+            </div>
+          </section>
+        </main>
+      </div>
+    );
+  }
+
+  const realMembers: FriendMember[] = (panel?.participantes ?? []).map((p, idx) => {
+    const isMe = myView?.participante_id === p.id;
+    return {
+      id: p.id,
+      initials: buildInitials(p.nome),
+      avatarClass: AVATAR_CLASSES[idx % AVATAR_CLASSES.length],
+      name: isMe ? `${p.nome} (Você)` : p.nome,
+      statusLine: p.preencheu ? 'Participação confirmada' : 'Convidado',
+      tagText: p.preencheu ? 'Confirmado' : 'Pendente',
+      tagTone: p.preencheu ? 'ok' : 'warn',
+    };
+  });
+
+  const agendaLink = !isDemo ? safeHttpUrl(resultado?.link_agenda) : null;
+
+  return (
+    <div className="workspace">
+      <main className="main-col">
+        <header className="stage-header">
+          <div className="stage-header-title">
+            <h1>{isDemo ? 'Rolê fechado!' : resultado?.mensagem || '🎉 Rolê orquestrado com sucesso!'}</h1>
+            <span className="info-tag">Sala {isDemo ? `#${roomCode}` : panel?.codigo}</span>
+            <button
+              type="button"
+              className="btn-compact"
+              onClick={() => onNavigate('/votacao')}
+            >
+              {isDemo ? 'Reabrir votação' : 'Ver votos da rodada'}
+            </button>
+          </div>
+          <Stepper activeStep={4} inline onNavigate={onNavigate} />
+        </header>
+
+        <section className="winner-card" aria-label="Destino vencedor">
+          <div className="winner-head">
+            <div>
+              <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                <span className="info-tag ok">
+                  {isDemo
+                    ? 'Vencedor · 3 de 4 votos'
+                    : `Opção ${winner?.id} · ${resultado?.votos ?? 0} voto(s)${
+                        resultado?.desempate_por_justica ? ' (Menor Miséria)' : ''
+                      }`}
+                </span>
+                <span className="info-tag on-dark">
+                  {isDemo ? 'Sexta · 20h00' : winner?.horario}
+                </span>
+                <span className="info-tag on-dark">
+                  {isDemo ? 'Asa Sul' : winner?.regiao_administrativa || winner?.ra || 'DF'}
+                </span>
+              </div>
+              <div className="winner-title-row">
+                <div className="winner-badge-icon" aria-hidden="true">
+                  🏆
+                </div>
+                <div>
+                  <h2>{isDemo ? 'Beirute Bar · Sexta, 20h00' : `${winner?.nome} · ${winner?.horario}`}</h2>
+                  <div className="winner-sub">
+                    {isDemo
+                      ? 'CLS 109 Bloco A · Asa Sul (próximo à Estação 108 Sul do Metrô)'
+                      : `${winner?.endereco || 'Endereço em Brasília'} · ${
+                          winner?.regiao_administrativa || winner?.ra || 'DF'
+                        }`}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="winner-metrics">
+            <div className="metric-box">
+              <span>Estimativa justa</span>
+              <strong>
+                {isDemo ? '~R$ 65 / pessoa' : formatPriceRange(winner?.faixa_gasto_rs)}
+              </strong>
+            </div>
+            <div className="metric-box">
+              <span>Deslocamento médio</span>
+              <strong>
+                {isDemo
+                  ? '12 min · Metrô/Uber'
+                  : winner?.tempo_medio_chegada_min != null
+                    ? `~${winner.tempo_medio_chegada_min} min (máx. ${winner.tempo_maximo_chegada_min} min)`
+                    : 'Calculado para o grupo'}
+              </strong>
+            </div>
+            <div className="metric-box">
+              <span>Compatibilidade</span>
+              <strong>{isDemo ? '4/4 dentro do teto' : winner?.quantos_podem}</strong>
+            </div>
+          </div>
+
+          <div className="winner-actions">
+            <button type="button" className="btn-primary" onClick={shareWhatsApp}>
+              Mandar no WhatsApp
+            </button>
+            <button type="button" className="btn-secondary on-dark" onClick={copySummary}>
+              Copiar resumo
+            </button>
+            {agendaLink ? (
+              <a
+                href={agendaLink}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn-secondary on-dark"
+              >
+                Abrir no Google Agenda ↗
+              </a>
+            ) : (
+              <button type="button" className="btn-secondary on-dark" onClick={downloadIcs}>
+                Adicionar à agenda (.ics)
+              </button>
+            )}
+          </div>
+        </section>
+
+        <section className="panel-card runnerups-card">
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px' }}>
+            <h3 style={{ fontSize: '15px', fontWeight: 700 }}>Outras opções da rodada</h3>
+            <span className="info-tag">Salvas caso queiram plano B</span>
+          </div>
+          <div className="runnerup-grid">
+            {isDemo ? (
+              <>
+                <div className="runnerup-item">
+                  <div className="runnerup-top">
+                    <strong>2º · Godofredo Boteco</strong>
+                    <span className="info-tag">1 voto</span>
+                  </div>
+                  <p>CLN 408 Bloco B · Asa Norte · Sexta, 20h30 · ~R$ 75/pessoa</p>
+                </div>
+                <div className="runnerup-item">
+                  <div className="runnerup-top">
+                    <strong>3º · Café Rapport</strong>
+                    <span className="info-tag">0 votos</span>
+                  </div>
+                  <p>CLS 201 Bloco B · Asa Sul · Sábado, 17h00 · ~R$ 55/pessoa</p>
+                </div>
+              </>
+            ) : runnerUps.length === 0 ? (
+              <div className="runnerup-item">
+                <strong>Sem opções secundárias</strong>
+                <p>Apenas esta opção passou pelos critérios do grupo nesta rodada.</p>
+              </div>
+            ) : (
+              runnerUps.map((opt, idx) => (
+                <div key={opt.id} className="runnerup-item">
+                  <div className="runnerup-top">
+                    <strong>
+                      {idx + 2}º · {opt.nome}
+                    </strong>
+                    <span className="info-tag">{panel?.placar[opt.id] ?? 0} voto(s)</span>
+                  </div>
+                  <p>
+                    {opt.endereco || opt.regiao_administrativa} · {opt.horario} ·{' '}
+                    {formatPriceRange(opt.faixa_gasto_rs)}
+                  </p>
+                </div>
+              ))
+            )}
+          </div>
+        </section>
+      </main>
+
+      <aside className="right-panel" aria-label="Turma confirmada e mapa">
+        <TurmaPanel
+          title="Turma confirmada"
+          members={isDemo ? CONFIRMED_MEMBERS : realMembers}
+          rightBadge={isDemo ? '4/4 dentro' : panel?.votaram}
+        />
+
+        <BrasiliaProgress
+          title="Votos da turma"
+          label={isDemo ? '4 de 4 votaram' : `${panel?.votaram ?? ''} votaram`}
+          percentage={100}
+        />
+
+        <MapAndHistoryAccordions
+          showMap
+          pins={
+            isDemo
+              ? RESULT_MAP_PINS
+              : [
+                  {
+                    id: winner?.id ?? 'A',
+                    label: winner?.nome.split(' ')[0] ?? 'Destino',
+                    infoText: `${winner?.nome} · ${winner?.regiao_administrativa || 'DF'}`,
+                    top: '50%',
+                    left: '50%',
+                  },
+                ]
+          }
+          defaultMapFooter={
+            isDemo
+              ? 'Ponto de encontro: CLS 109 Bloco A · Calçada lateral'
+              : `Ponto de encontro: ${winner?.endereco || winner?.regiao_administrativa || 'Brasília'}`
+          }
+          historyItems={HISTORY_ITEMS.slice(0, 2)}
+          onPinClick={(pin) => onToast(pin.infoText)}
+        />
+      </aside>
+    </div>
+  );
+}

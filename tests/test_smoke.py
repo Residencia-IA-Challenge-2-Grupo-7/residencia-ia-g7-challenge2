@@ -64,22 +64,22 @@ def test_entregaveis_endpoints():
     assert res_page.status_code == 200
     assert "Central de Entregáveis" in res_page.text
 
-    # 2. Dados aprovados 2FA (93 roles)
+    # 2. Dados aprovados 2FA (289 roles)
     res_dados = client.get("/api/entregaveis/dados?colecao=aprovados")
     assert res_dados.status_code == 200
     dados = res_dados.json()
-    assert dados["total"] == 93
-    assert len(dados["dados"]) == 93
+    assert dados["total"] == 289
+    assert len(dados["dados"]) == 289
 
-    # 3. Quarentena (71 videos)
+    # 3. Quarentena (172 videos)
     res_quarentena = client.get("/api/entregaveis/dados?colecao=quarentena")
     assert res_quarentena.status_code == 200
-    assert res_quarentena.json()["total"] == 71
+    assert res_quarentena.json()["total"] == 172
 
-    # 4. Vetores resumo (93 chunks com 3072 dims)
+    # 4. Vetores resumo (289 chunks com 3072 dims)
     res_vetores = client.get("/api/entregaveis/dados?colecao=vetores")
     assert res_vetores.status_code == 200
-    assert res_vetores.json()["total"] == 93
+    assert res_vetores.json()["total"] == 289
     assert len(res_vetores.json()["dados"][0]["vetor_preview"]) == 5
 
     # 5. Seguranca: tentar path traversal

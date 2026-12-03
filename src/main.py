@@ -4,17 +4,23 @@ import os
 import secrets
 import threading
 import time
+import uuid
 from typing import Literal, Optional
 from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field
 
 from src.interface import COMPARATIVO_PAGE, ENTREGAVEIS_PAGE, HTML_PAGE, LANDING_PAGE
+from src.auth.rotas import router as auth_router
 from src.rag.comparador_ab import ErroComparativo, executar_comparacao_ab, listar_golden
 from src.salas.rotas import router as salas_router
 from src.telas.rotas import estaticos as telas_estaticos
 from src.telas.rotas import router as telas_router
+from src.telemetria.logger_metricas import sanitizar_texto_pii
 from src.telemetria.telemetria import (
+    carregar_base_oficial_leticia,
     checar_conexao_langfuse,
     disparar_primeiro_trace,
     flush_telemetria,
@@ -25,16 +31,209 @@ from src.voz.rotas import router as voz_router
 logger = logging.getLogger(__name__)
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+FRONTEND_DIR = os.path.join(BASE_DIR, "frontend")
+FRONTEND_DIST_DIR = os.path.join(FRONTEND_DIR, "dist")
+FRONTEND_ASSETS_DIR = next(
+    (
+        caminho
+        for caminho in (
+            os.path.join(FRONTEND_DIST_DIR, "assets"),
+            os.path.join(FRONTEND_DIR, "public", "assets"),
+            os.path.join(FRONTEND_DIR, "assets"),
+        )
+        if os.path.isdir(caminho)
+    ),
+    None,
+)
+_FRONTEND_HTML_HEADERS = {"Cache-Control": "no-cache"}
 
 app = FastAPI(
     title="Orquestrador de Roles - RAG API",
     description="API do Orquestrador de Roles com Telemetria Langfuse (Grupo 7 - Challenge 2)",
     version="0.2.0",
 )
+app.include_router(auth_router)
 app.include_router(salas_router)
 app.include_router(voz_router)  # voz no campo de horários da Tela 2 (ADR 0017): /api/voz e /api/salas/{codigo}/voz
 app.include_router(telas_router)  # Telas 1 a 3 do app (issue #42): /app, /sala/{codigo}, /sala/{codigo}/perfil
 app.mount("/static/telas", telas_estaticos, name="telas_estaticos")
+if FRONTEND_ASSETS_DIR:
+    app.mount("/assets", StaticFiles(directory=FRONTEND_ASSETS_DIR), name="frontend_assets")
+
+
+def _obter_ou_gerar_request_id(request: Request) -> str:
+    """Obtém X-Request-ID válido do cabeçalho ou gera um identificador único curto."""
+    existente = getattr(request.state, "request_id", None)
+    if existente:
+        return existente
+    recebido = (request.headers.get("x-request-id") or "").strip()
+    if recebido and len(recebido) <= 64 and all(c.isalnum() or c in "-_" for c in recebido):
+        return recebido
+    return uuid.uuid4().hex[:16]
+
+
+def _registrar_log_http(
+    request_id: str,
+    method: str,
+    path: str,
+    status_code: int,
+    duracao_ms: float,
+    erro: Optional[str] = None,
+) -> None:
+    """Emite log estruturado em JSON com sanitização de PII (sem tokens ou segredos)."""
+    evento = {
+        "evento": "http_request",
+        "request_id": request_id,
+        "method": method,
+        "path": sanitizar_texto_pii(path),
+        "status_code": status_code,
+        "duracao_ms": round(duracao_ms, 2),
+    }
+    if erro:
+        evento["erro"] = sanitizar_texto_pii(erro)
+    logger.info(json.dumps(evento, ensure_ascii=False))
+
+
+@app.middleware("http")
+async def middleware_observabilidade_http(request: Request, call_next):
+    """Gera X-Request-ID, mede latência e registra logs estruturados sanitizados."""
+    request_id = _obter_ou_gerar_request_id(request)
+    request.state.request_id = request_id
+    inicio = time.perf_counter()
+    try:
+        response = await call_next(request)
+    except Exception as exc:
+        duracao_ms = (time.perf_counter() - inicio) * 1000.0
+        _registrar_log_http(
+            request_id=request_id,
+            method=request.method,
+            path=request.url.path,
+            status_code=500,
+            duracao_ms=duracao_ms,
+            erro=type(exc).__name__,
+        )
+        raise
+
+    duracao_ms = (time.perf_counter() - inicio) * 1000.0
+    response.headers["X-Request-ID"] = request_id
+    _registrar_log_http(
+        request_id=request_id,
+        method=request.method,
+        path=request.url.path,
+        status_code=response.status_code,
+        duracao_ms=duracao_ms,
+    )
+    return response
+
+
+@app.exception_handler(RequestValidationError)
+async def tratador_erro_validacao(request: Request, exc: RequestValidationError):
+    """Retorna 422 padronizado com campos inválidos sem expor valores sensíveis."""
+    request_id = _obter_ou_gerar_request_id(request)
+    detalhes = []
+    campos = []
+    for err in exc.errors():
+        loc = [str(parte) for parte in err.get("loc", ()) if parte != "body"]
+        campo = ".".join(loc) if loc else "requisicao"
+        campos.append(campo)
+        detalhes.append({
+            "campo": campo,
+            "mensagem": sanitizar_texto_pii(str(err.get("msg", "Valor inválido"))),
+            "tipo": str(err.get("type", "validation_error")),
+        })
+    campos_unicos = ", ".join(dict.fromkeys(campos)) or "dados enviados"
+    return JSONResponse(
+        status_code=422,
+        headers={"X-Request-ID": request_id},
+        content={
+            "erro": "dados_invalidos",
+            "mensagem": f"Dados inválidos nos campos: {campos_unicos}.",
+            "request_id": request_id,
+            "detail": detalhes,
+        },
+    )
+
+
+@app.exception_handler(TimeoutError)
+async def tratador_timeout_externo(request: Request, exc: TimeoutError):
+    """Retorna 504 amigável quando serviços externos ultrapassam o tempo limite."""
+    request_id = _obter_ou_gerar_request_id(request)
+    logger.warning(
+        json.dumps(
+            {
+                "evento": "timeout_externo",
+                "request_id": request_id,
+                "path": sanitizar_texto_pii(request.url.path),
+                "detalhe": sanitizar_texto_pii(str(exc)),
+            },
+            ensure_ascii=False,
+        )
+    )
+    return JSONResponse(
+        status_code=504,
+        headers={"X-Request-ID": request_id},
+        content={
+            "erro": "tempo_esgotado",
+            "mensagem": "O serviço externo demorou mais que o esperado para responder. Tente novamente em instantes.",
+            "request_id": request_id,
+        },
+    )
+
+
+@app.exception_handler(ConnectionError)
+async def tratador_indisponibilidade_externa(request: Request, exc: ConnectionError):
+    """Retorna 503 amigável quando há indisponibilidade de serviço externo."""
+    request_id = _obter_ou_gerar_request_id(request)
+    logger.warning(
+        json.dumps(
+            {
+                "evento": "servico_indisponivel",
+                "request_id": request_id,
+                "path": sanitizar_texto_pii(request.url.path),
+                "detalhe": sanitizar_texto_pii(str(exc)),
+            },
+            ensure_ascii=False,
+        )
+    )
+    return JSONResponse(
+        status_code=503,
+        headers={"X-Request-ID": request_id},
+        content={
+            "erro": "servico_indisponivel",
+            "mensagem": "Serviço externo temporariamente indisponível. Tente novamente em instantes.",
+            "request_id": request_id,
+        },
+    )
+
+
+@app.exception_handler(Exception)
+async def tratador_erro_interno(request: Request, exc: Exception):
+    """Loga traceback no servidor com request_id e retorna 500 limpo sem vazar detalhes."""
+    request_id = _obter_ou_gerar_request_id(request)
+    logger.exception(
+        "Erro interno não tratado [request_id=%s method=%s path=%s]",
+        request_id,
+        request.method,
+        sanitizar_texto_pii(request.url.path),
+        exc_info=exc,
+    )
+    return JSONResponse(
+        status_code=500,
+        headers={"X-Request-ID": request_id},
+        content={
+            "erro": "erro_interno",
+            "mensagem": "Ocorreu um erro interno inesperado. Tente novamente em instantes.",
+            "request_id": request_id,
+        },
+    )
+
+
+def _frontend_spa() -> HTMLResponse:
+    dist_index = os.path.join(FRONTEND_DIST_DIR, "index.html")
+    if os.path.isfile(dist_index):
+        with open(dist_index, "r", encoding="utf-8") as f:
+            return HTMLResponse(content=f.read(), headers=_FRONTEND_HTML_HEADERS)
+    return HTMLResponse(content=LANDING_PAGE, headers=_FRONTEND_HTML_HEADERS)
 
 
 class ConsultaRAGRequest(BaseModel):
@@ -46,12 +245,40 @@ class ConsultaRAGRequest(BaseModel):
 @app.get("/", response_class=HTMLResponse)
 def home(request: Request):
     """
-    Entrega a pagina inicial do Orquestrador de Roles com botao para /rag e /comparativo.
+    Entrega o frontend React + TypeScript do Qual o Plano? (frontend/dist/index.html).
     Se o cliente pedir explicitamente application/json (ex: curl/testes), retorna JSON.
     """
     accept = request.headers.get("accept", "")
     if "application/json" in accept and "text/html" not in accept:
         return status_api()
+    return _frontend_spa()
+
+
+@app.get("/favicon.ico", include_in_schema=False)
+def frontend_favicon():
+    if FRONTEND_ASSETS_DIR:
+        caminho = os.path.join(FRONTEND_ASSETS_DIR, "logos", "favicon.ico")
+        if os.path.isfile(caminho):
+            return FileResponse(caminho, media_type="image/x-icon")
+    raise HTTPException(status_code=404, detail="favicon.ico não encontrado.")
+
+
+@app.get("/como-funciona", response_class=HTMLResponse, include_in_schema=False)
+@app.get("/teste", response_class=HTMLResponse, include_in_schema=False)
+@app.get("/meus-dados", response_class=HTMLResponse, include_in_schema=False)
+@app.get("/votacao", response_class=HTMLResponse, include_in_schema=False)
+@app.get("/resultado", response_class=HTMLResponse, include_in_schema=False)
+@app.get("/criar_sala.html", response_class=HTMLResponse, include_in_schema=False)
+@app.get("/meus_dados.html", response_class=HTMLResponse, include_in_schema=False)
+@app.get("/home_sala_v2.html", response_class=HTMLResponse, include_in_schema=False)
+@app.get("/resultado_role.html", response_class=HTMLResponse, include_in_schema=False)
+def frontend_spa_routes():
+    return _frontend_spa()
+
+
+@app.get("/hub", response_class=HTMLResponse)
+def hub_tecnico():
+    """Rota preservada para o hub técnico anterior com links para RAG, Comparativo e Entregáveis."""
     return HTMLResponse(content=LANDING_PAGE)
 
 
@@ -69,23 +296,84 @@ def comparativo_interface():
     return HTMLResponse(content=COMPARATIVO_PAGE)
 
 
+def _coletar_estado_componentes() -> dict:
+    """Coleta estado operacional dos componentes sem expor segredos."""
+    try:
+        langfuse_ok = bool(checar_conexao_langfuse())
+    except Exception:
+        langfuse_ok = False
+
+    try:
+        lugares = carregar_base_oficial_leticia()
+        total_lugares = len(lugares)
+    except Exception:
+        total_lugares = 0
+
+    repositorio = (os.environ.get("ROLES_REPOSITORIO") or "memoria").strip().lower() or "memoria"
+    llm_configurada = bool((os.environ.get("OPENROUTER_API_KEY") or "").strip())
+
+    supabase_configurado = bool(
+        repositorio == "supabase"
+        or os.environ.get("DATABASE_URL")
+        or (os.environ.get("SUPABASE_URL") and os.environ.get("SUPABASE_KEY"))
+    )
+    supabase_ok = False
+    supabase_estado = "nao_configurado"
+    if supabase_configurado:
+        try:
+            from src.db.supabase_client import checar_conexao_supabase
+
+            res_supa = checar_conexao_supabase()
+            supabase_ok = bool(
+                res_supa.get("conectado") or res_supa.get("supabase_rest_status") == 200
+            )
+            supabase_estado = "conectado" if supabase_ok else "desconectado"
+        except Exception:
+            supabase_ok = False
+            supabase_estado = "desconectado"
+
+    return {
+        "llm_openrouter": "configurada" if llm_configurada else "nao_configurada",
+        "llm_openrouter_configurada": llm_configurada,
+        "langfuse": "conectado" if langfuse_ok else "desconectado",
+        "langfuse_conectado": langfuse_ok,
+        "repositorio": repositorio,
+        "supabase": supabase_estado,
+        "supabase_conectado": supabase_ok,
+        "base_lugares": {
+            "total": total_lugares,
+            "esperado": 93,
+            "ok": total_lugares >= 93,
+        },
+    }
+
+
 @app.get("/status")
 def status_api():
     """Status estruturado em JSON para automações e monitoramento."""
-    langfuse_ok = checar_conexao_langfuse()
+    componentes = _coletar_estado_componentes()
     return {
         "projeto": "Orquestrador de Roles",
         "status": "online",
         "ambiente": os.environ.get("ENVIRONMENT", "desenvolvimento"),
         "responsavel_devops": "Maria Eduarda",
-        "telemetria_langfuse": "conectado" if langfuse_ok else "desconectado",
+        "telemetria_langfuse": componentes["langfuse"],
+        "llm_openrouter": componentes["llm_openrouter"],
+        "repositorio": componentes["repositorio"],
+        "base_lugares": componentes["base_lugares"],
+        "componentes": componentes,
         "doc": "/docs",
     }
 
 
 @app.get("/health")
 def health():
-    return {"status": "healthy"}
+    """Health check com estado real dos componentes essenciais."""
+    componentes = _coletar_estado_componentes()
+    return {
+        "status": "healthy",
+        "componentes": componentes,
+    }
 
 
 @app.get("/telemetria/status")

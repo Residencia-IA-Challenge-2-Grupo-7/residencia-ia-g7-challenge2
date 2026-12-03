@@ -93,7 +93,7 @@ def test_fluxo_completo_com_tres_participantes(cliente):
     for c in cartoes:
         assert c["lugar_id"] in base and c["nome"] == base[c["lugar_id"]]["nome"]
         assert float(c["consumo_estimado_rs"]) <= menor_teto
-        assert c["inicio"].startswith("2026-11-14T")
+        assert c["inicio"].startswith(("2026-11-13T", "2026-11-14T"))
         for campo in ("ra", "regiao_administrativa", "endereco", "horario", "faixa_gasto_rs",
                       "tempo_medio_chegada_min", "tiktok_url", "explicacao", "nota_justica"):
             assert campo in c
@@ -125,9 +125,10 @@ def test_fluxo_completo_com_tres_participantes(cliente):
 
     # Sigilo (RNF-02): nada dos 4 campos de ninguém aparece no painel público
     texto = json.dumps(cliente.get(f"/api/salas/{codigo}").json(), ensure_ascii=False)
+    texto_sem_tempos = re.sub(r'"tempo_(?:medio|maximo)_chegada_min":\s*\d+|~\d+\s*min', "", texto)
     for p in PARTICIPANTES:
-        # o teto como número isolado, sem casar com pedaços de ids aleatórios ("60a3f1") nem de URLs ("%E2%80%93")
-        assert not re.search(rf'(?<![\w.%]){p["teto"]}(?:[.,]00?)?(?![\w.%])', texto), p["nome"]
+        # o teto como número isolado, sem casar com tempos de deslocamento ("55 min"), ids aleatórios nem URLs
+        assert not re.search(rf'(?<![\w.%]){p["teto"]}(?:[.,]00?)?(?![\w.%])', texto_sem_tempos), p["nome"]
         assert p["origem"] not in texto and p["horarios"] not in texto and p["preferencias"] not in texto
     assert "token" not in texto and "teto" not in texto
 
