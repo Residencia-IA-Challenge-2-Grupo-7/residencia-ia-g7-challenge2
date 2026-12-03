@@ -34,26 +34,30 @@ ENV_FILE = PROJECT_ROOT / ".env"
 
 SSL_CTX = ssl._create_unverified_context()
 
-# secUid oficial do perfil @rolezandoembrasilia no TikTok
+# secUid oficial do perfil @rolezandoembrasilia no TikTok (padrão retrocompatível) e registro parametrizável
 ROLEZANDO_SEC_UID = "MS4wLjABAAAA6Q-LVlhGmtU6NheDGYbzIoMFzEIdGQqJm8RWp2wd3LAX0W7uEbheF-B2RCw3ENUT"
+PERFIS_CURADORES_DF: Dict[str, str] = {
+    "rolezandoembrasilia": ROLEZANDO_SEC_UID,
+}
 
-TIPOS_DE_ROLE_PERMITIDOS = [
-    "Bar / Boteco / Pub",
-    "Restaurante / Gastronomia",
-    "Cafeteria / Doceria",
-    "Experiência / Evento",
-    "Ao Ar Livre / Parque",
-]
-
-VIBES_PERMITIDAS = [
-    "Romântico / Date",
-    "Calmo / Bom para Conversar",
-    "Intimista / Aconchegante",
-    "Baratinho",
-    "Cultural / Alternativo",
-    "Kid Friendly",
-    "Animado / Galera",
-]
+try:
+    from src.rag.taxonomia import (
+        TIPOS_DE_ROLE_PERMITIDOS,
+        VIBES_PERMITIDAS,
+        ExtracaoFator1,
+        classificar_taxonomia,
+        mesclar_entidades,
+        sao_mesma_entidade,
+    )
+except ImportError:
+    from taxonomia import (  # type: ignore
+        TIPOS_DE_ROLE_PERMITIDOS,
+        VIBES_PERMITIDAS,
+        ExtracaoFator1,
+        classificar_taxonomia,
+        mesclar_entidades,
+        sao_mesma_entidade,
+    )
 
 COORDENADAS_RAS_DF = {
     "Plano Piloto (Asa Sul)": {"lat": -15.8192, "lng": -47.8988},
@@ -117,14 +121,20 @@ def save_json_list(path: Path, data: List[Dict[str, Any]]) -> None:
 # PASSO 0: CATÁLOGO COMPLETO DE VÍDEOS DE 2026 POR MÊS (@rolezandoembrasilia)
 # ==============================================================================
 
-def sincronizar_catalogo_2026(max_fetch: int = 65) -> List[Dict[str, Any]]:
+def sincronizar_catalogo_2026(
+    max_fetch: int = 65,
+    username: str = "rolezandoembrasilia",
+    sec_uid: Optional[str] = None,
+) -> List[Dict[str, Any]]:
     """
     Usa o canal oficial tiktokuser:<secUid> com intervalo seguro para listar os vídeos
-    de 2026 do @rolezandoembrasilia separados por mês (2026-11, 2026-10, 2026-09, 2026-08...).
+    de 2026 de um perfil curador do DF separados por mês (2026-11, 2026-10, 2026-09...).
     Salva o catálogo em disco para evitar bloqueio 429 do TikTok.
     """
     catalogo_existente = load_json_list(CATALOGO_2026_FILE)
     ids_existentes = {item["video_id"]: item for item in catalogo_existente if "video_id" in item}
+    handle = username.lstrip("@") or "rolezandoembrasilia"
+    uid_alvo = sec_uid or PERFIS_CURADORES_DF.get(handle, ROLEZANDO_SEC_UID)
 
     ydl_opts = {
         "extract_flat": True,
@@ -135,7 +145,7 @@ def sincronizar_catalogo_2026(max_fetch: int = 65) -> List[Dict[str, Any]]:
     }
     try:
         with yt_dlp.YoutubeDL(ydl_opts) as ydl:
-            info = ydl.extract_info(f"tiktokuser:{ROLEZANDO_SEC_UID}", download=False)
+            info = ydl.extract_info(f"tiktokuser:{uid_alvo}", download=False)
             for e in info.get("entries", []):
                 vid = str(e.get("id") or "")
                 ts = e.get("timestamp")
@@ -154,7 +164,8 @@ def sincronizar_catalogo_2026(max_fetch: int = 65) -> List[Dict[str, Any]]:
                 if ano == "2026":
                     ids_existentes[vid] = {
                         "video_id": vid,
-                        "tiktok_url": f"https://www.tiktok.com/@rolezandoembrasilia/video/{vid}",
+                        "autor": f"@{handle}",
+                        "tiktok_url": f"https://www.tiktok.com/@{handle}/video/{vid}",
                         "ano_mes": ano_mes,
                         "data_formatada": data_fmt,
                         "timestamp": ts or 0,
@@ -280,10 +291,13 @@ def extrair_midia_tiktok(video_url: str, groq_key: str) -> Dict[str, Any]:
     mes = upload_date[4:6] if len(upload_date) >= 6 else "10"
     dia = upload_date[6:8] if len(upload_date) >= 8 else "01"
 
+    handle_autor = autor.lstrip("@") or "rolezandoembrasilia"
+    url_canonica = video_url if "/video/" in video_url else f"https://www.tiktok.com/@{handle_autor}/video/{video_id}"
+
     return {
         "sucesso_download": True,
         "video_id": video_id,
-        "tiktok_url": f"https://www.tiktok.com/@rolezandoembrasilia/video/{video_id}",
+        "tiktok_url": url_canonica,
         "autor": autor,
         "upload_date": upload_date,
         "data_formatada": f"{dia}/{mes}/{ano}" if upload_date else "2026",
@@ -294,28 +308,30 @@ def extrair_midia_tiktok(video_url: str, groq_key: str) -> Dict[str, Any]:
 
 
 def classificar_fator_1_com_ia(dados_midia: Dict[str, Any], env: Dict[str, str]) -> Tuple[Dict[str, Any], str]:
-    system_prompt = f"""Você é o Agente Extrator Cultural (Fator 1) do Orquestrador de Rolês do Distrito Federal.
-Analise a legenda e a transcrição do áudio de um vídeo do TikTok de Brasília e retorne EXCLUSIVAMENTE um JSON válido (sem markdown) no seguinte formato exato:
+    system_prompt = f"""Você é o Agente Extrator Cultural e de Lazer (Fator 1) do Orquestrador de Rolês do Distrito Federal.
+Analise a legenda e a transcrição do áudio de um conteúdo sobre rolês em Brasília/DF e retorne EXCLUSIVAMENTE um JSON válido (sem markdown) no seguinte formato exato:
 {{
+  "eh_role_valido": true,
   "eh_role_lazer_gastronomia": true,
   "motivo_descarte_se_nao_for_role": "",
-  "nome": "Nome curto e exato do restaurante, bar, cafeteria, parque ou evento",
+  "nome": "Nome curto e exato do local, equipamento esportivo, museu, teatro, parque, ponto turístico, restaurante ou evento",
   "tipo_de_role": "Escolha EXATAMENTE UM de: {json.dumps(TIPOS_DE_ROLE_PERMITIDOS, ensure_ascii=False)}",
   "vibes": ["Escolha 1 a 4 tags EXATAMENTE desta lista: {json.dumps(VIBES_PERMITIDAS, ensure_ascii=False)}"],
   "kid_friendly_detectado": false,
   "evidencia_kid_friendly": "Cite se falou de brinquedoteca, espaço kids, menu infantil ou passeio para crianças",
   "bairro_ou_endereco_citado": "Ex: Asa Sul CLS 116 / Riacho Fundo 1 QN 05 / Águas Claras / Taguatinga",
   "regiao_administrativa_estimada": "Ex: Plano Piloto (Asa Sul), Plano Piloto (Asa Norte), Águas Claras, Taguatinga, Riacho Fundo, Guará, Samambaia, Ceilândia, Lago Sul, Vicente Pires",
+  "gratuito_confirmado": false,
   "preco_citado_no_video_rs": null,
-  "faixa_preco_estimada_tiktok": "Barato ($) | Moderado ($$) | Caro ($$$) | Não informado",
+  "faixa_preco_estimada_tiktok": "Gratuito | Barato ($) | Moderado ($$) | Caro ($$$) | Não informado",
   "horario_citado": "Horário de funcionamento citado no vídeo ou legenda",
-  "resumo_sensorial": "Resumo de 2 frases sobre a comida, ambiente e experiência mostrados no TikTok"
+  "resumo_sensorial": "Resumo neutro de 2 frases sobre a atividade, ambiente e experiência mostrados"
 }}
 
 REGRAS ESTRITAS:
-1. Se o vídeo for propaganda de loja de pisos/construção, concessionária de carros, loja de roupas/enxovais, ótica, supermercado atacadista ou assistência técnica de celular, marque "eh_role_lazer_gastronomia": false!
-2. Se o vídeo mencionar brinquedoteca, parquinho, espaço kids, menu infantil ou ótimo para levar crianças, inclua obrigatoriamente "Kid Friendly" na lista "vibes" e marque "kid_friendly_detectado": true.
-3. Se o vídeo mencionar preços (ex: hambúrguer de 32 reais, caixa por 49,90, rodízio 69,90, entrada gratuita = 15), coloque o valor numérico aproximado por pessoa em "preco_citado_no_video_rs". Caso não fale o valor exato em reais mas mostre claramente o cardápio/tipo de estabelecimento gastronômico, estime a faixa em "faixa_preco_estimada_tiktok" ("Barato ($)" até R$ 40, "Moderado ($$)" de R$ 45 a R$ 75, "Caro ($$$)" acima de R$ 80) e coloque o valor médio correspondente em "preco_citado_no_video_rs"."""
+1. Aceite rolês de gastronomia, bares, cafés, parques/natureza, ESPORTES (quadras, corridas, ciclismo, centros olímpicos, escalada), ARTE E CULTURA (museus, teatros, galerias, exposições, centros culturais, bibliotecas, cinemas, shows, feiras) e TURISMO/PATRIMÔNIO (monumentos, mirantes, passeios), inclusive eventos de tecnologia ou lazer GRATUITOS. Marque "eh_role_valido": false APENAS se for propaganda de varejo sem vivência de lazer (loja de pisos/construção, concessionária de carros, loja de roupas/enxovais, ótica, supermercado atacadista ou assistência técnica).
+2. Se mencionar brinquedoteca, parquinho, espaço kids, menu infantil ou ótimo para levar crianças, inclua obrigatoriamente "Kid Friendly" na lista "vibes" e marque "kid_friendly_detectado": true.
+3. Se o local ou evento tiver entrada franca / acesso gratuito confirmado (parques públicos, museus gratuitos, feiras abertas, monumentos), marque "gratuito_confirmado": true, "preco_citado_no_video_rs": 0 e "faixa_preco_estimada_tiktok": "Gratuito". Se mencionar preços pagos, coloque o valor numérico aproximado por pessoa em "preco_citado_no_video_rs"."""
 
     user_prompt = (
         f"URL do TikTok: {dados_midia.get('tiktok_url')}\n"
@@ -387,7 +403,8 @@ REGRAS ESTRITAS:
         clean = clean[s_idx : e_idx + 1]
 
     parsed = json.loads(clean)
-    return parsed, modelo_usado
+    validado = ExtracaoFator1.model_validate(parsed).model_dump(mode="json")
+    return validado, modelo_usado
 
 
 # ==============================================================================
@@ -407,6 +424,7 @@ def executar_fator_2_places(fator1: Dict[str, Any], env: Dict[str, str]) -> Dict
     price_level_places = None
     rating_places = None
     fonte_fator2 = ""
+    coord_precisao = "desconhecida"
 
     if gmaps_key and nome:
         query_text = f"{nome} {bairro_citado} Brasília DF".strip()
@@ -436,6 +454,8 @@ def executar_fator_2_places(fator1: Dict[str, Any], env: Dict[str, str]) -> Dict
                     price_level_places = top_p.get("priceLevel")
                     rating_places = top_p.get("rating")
                     fonte_fator2 = "Google Places API (New) — Confirmado em Tempo Real"
+                    if lat_confirmada is not None and lng_confirmada is not None:
+                        coord_precisao = "exata"
         except Exception:
             pass
 
@@ -451,6 +471,7 @@ def executar_fator_2_places(fator1: Dict[str, Any], env: Dict[str, str]) -> Dict
                     lng_confirmada = round(float(osm_data[0]["lon"]), 5)
                     endereco_confirmado = f"{bairro_citado} — {osm_data[0].get('display_name', 'Brasília - DF')[:90]}"
                     fonte_fator2 = "Geocodificador Oficial DF (OpenStreetMap + Âncora Geográfica)"
+                    coord_precisao = "geocodificada"
         except Exception:
             pass
 
@@ -460,6 +481,7 @@ def executar_fator_2_places(fator1: Dict[str, Any], env: Dict[str, str]) -> Dict
         lng_confirmada = coords["lng"]
         endereco_confirmado = f"{bairro_citado or ra_estimada}, Brasília - DF"
         fonte_fator2 = "Validação por Região Administrativa do DF (Centróide Oficial)"
+        coord_precisao = "ra"
 
     trava_1_localizacao_ok = bool(
         lat_confirmada is not None
@@ -469,12 +491,21 @@ def executar_fator_2_places(fator1: Dict[str, Any], env: Dict[str, str]) -> Dict
     )
 
     preco_video = fator1.get("preco_citado_no_video_rs")
-    faixa_tiktok = fator1.get("faixa_preco_estimada_tiktok", "Não informado")
+    faixa_tiktok = fator1.get("faixa_preco_estimada_tiktok", "Não informado") or "Não informado"
+    gratuito_confirmado = bool(
+        fator1.get("gratuito_confirmado")
+        or (preco_video is not None and float(preco_video) == 0.0)
+        or any(tok in faixa_tiktok.lower() for tok in ("gratuit", "grátis", "gratis"))
+    )
 
     faixa_preco_final = None
     custo_medio_estimado_rs = None
 
-    if price_level_places:
+    if gratuito_confirmado or price_level_places == "PRICE_LEVEL_FREE":
+        faixa_preco_final = "Gratuito"
+        custo_medio_estimado_rs = 0.0
+        gratuito_confirmado = True
+    elif price_level_places:
         mapa_places = {
             "PRICE_LEVEL_INEXPENSIVE": ("Barato ($)", 32.0),
             "PRICE_LEVEL_MODERATE": ("Moderado ($$)", 55.0),
@@ -505,9 +536,11 @@ def executar_fator_2_places(fator1: Dict[str, Any], env: Dict[str, str]) -> Dict
         "regiao_administrativa": ra_estimada or "Brasília - DF",
         "lat": lat_confirmada,
         "lng": lng_confirmada,
+        "coord_precisao": coord_precisao,
+        "gratuito": gratuito_confirmado,
         "faixa_de_preco": faixa_preco_final or "Pendente de confirmação",
         "custo_medio_rs": custo_medio_estimado_rs,
-        "rating_places": rating_places or 4.7,
+        "rating_places": rating_places,
         "fonte_validacao_fator2": fonte_fator2 or "Sem correspondência geográfica exata",
     }
 
@@ -524,12 +557,13 @@ def processar_video_tiktok_2fa(video_url: str) -> Dict[str, Any]:
         }
 
     fator1, modelo_usado = classificar_fator_1_com_ia(midia, env)
+    eh_role = bool(fator1.get("eh_role_valido") or fator1.get("eh_role_lazer_gastronomia"))
 
-    if not fator1.get("eh_role_lazer_gastronomia", False):
+    if not eh_role:
         registro_descartado = {
             "id": f"disc_{midia['video_id']}",
             "status_2fa": "DESCARTADO_NAO_E_ROLE",
-            "motivo": fator1.get("motivo_descarte_se_nao_for_role") or "Publieditorial de comércio/varejo que não é rolê gastronômico ou lazer.",
+            "motivo": fator1.get("motivo_descarte_se_nao_for_role") or "Publieditorial de comércio/varejo sem atividade de lazer, esporte, cultura ou turismo.",
             "nome_detectado": fator1.get("nome", "Anúncio Comercial"),
             "data_video": midia["data_formatada"],
             "ano_mes": midia["ano_mes"],
@@ -545,6 +579,12 @@ def processar_video_tiktok_2fa(video_url: str) -> Dict[str, Any]:
         return registro_descartado
 
     fator2 = executar_fator_2_places(fator1, env)
+    tipo_role = fator1.get("tipo_de_role", "Restaurante / Gastronomia")
+    macro_cat, sub_cat = (
+        (fator1["macro_categoria"], fator1["subcategoria"])
+        if fator1.get("macro_categoria") and fator1.get("subcategoria")
+        else classificar_taxonomia(tipo_role, fator1.get("nome", ""), fator1.get("resumo_sensorial", ""))
+    )
 
     ficha_completa = {
         "id": f"tiktok_{midia['video_id']}",
@@ -554,7 +594,9 @@ def processar_video_tiktok_2fa(video_url: str) -> Dict[str, Any]:
         "data_publicacao": midia["data_formatada"],
         "ano_mes": midia["ano_mes"],
         "nome": fator1.get("nome", "Local sem nome"),
-        "tipo_de_role": fator1.get("tipo_de_role", "Restaurante / Gastronomia"),
+        "tipo_de_role": tipo_role,
+        "macro_categoria": macro_cat,
+        "subcategoria": sub_cat,
         "vibes": fator1.get("vibes", []),
         "kid_friendly": bool(fator1.get("kid_friendly_detectado") or "Kid Friendly" in fator1.get("vibes", [])),
         "evidencia_kid_friendly": fator1.get("evidencia_kid_friendly", ""),
@@ -567,9 +609,17 @@ def processar_video_tiktok_2fa(video_url: str) -> Dict[str, Any]:
         "endereco": fator2["endereco_validado"],
         "lat": fator2["lat"],
         "lng": fator2["lng"],
+        "coord_precisao": fator2["coord_precisao"],
+        "gratuito": fator2["gratuito"],
         "faixa_de_preco": fator2["faixa_de_preco"],
         "custo_medio_rs": fator2["custo_medio_rs"],
+        "place_id": fator2["place_id"],
         "fonte_validacao_fator2": fator2["fonte_validacao_fator2"],
+        "fonte_tipo": "tiktok",
+        "fonte_url": midia["tiktok_url"],
+        "licenca": "uso_academico",
+        "metodo": "extracao_ia_2fa",
+        "verificado_em": datetime.date.today().isoformat(),
         "legenda_original": midia["legenda_escrita"],
         "transcricao_audio_whisper": midia["transcricao_audio_whisper"],
         "modelo_ia_fator1": modelo_usado,
@@ -577,14 +627,21 @@ def processar_video_tiktok_2fa(video_url: str) -> Dict[str, Any]:
 
     if fator2["aprovado_2fa"]:
         aprovados = [a for a in load_json_list(BANCO_APROVADO_FILE) if a.get("video_id") != midia["video_id"]]
-        aprovados.insert(0, ficha_completa)
+        mesclou = False
+        for idx, existente in enumerate(aprovados):
+            if sao_mesma_entidade(existente, ficha_completa):
+                aprovados[idx] = mesclar_entidades(existente, ficha_completa)
+                mesclou = True
+                break
+        if not mesclou:
+            aprovados.insert(0, ficha_completa)
         save_json_list(BANCO_APROVADO_FILE, aprovados)
     else:
         faltando = []
         if not fator2["trava_1_localizacao_ok"]:
             faltando.append("Localização exata no DF")
         if not fator2["trava_2_preco_ok"]:
-            faltando.append("Faixa de Preço (não encontrada no Google Places nem citada no vídeo)")
+            faltando.append("Preço ou confirmação de gratuidade")
         ficha_completa["motivo"] = f"Retido pelo 2FA — Faltou confirmar: {', '.join(faltando)}"
         quarentena = [q for q in load_json_list(QUARENTENA_FILE) if q.get("video_id") != midia["video_id"]]
         quarentena.insert(0, ficha_completa)

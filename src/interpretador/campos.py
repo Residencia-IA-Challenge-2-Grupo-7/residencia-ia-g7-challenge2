@@ -676,13 +676,16 @@ def interpretar_teto(texto: str) -> tuple[Decimal | None, str | None]:
 
 # ---------------------------------------------------------------- campo 4: preferências e transporte
 
-# Rótulos iguais aos da base de 93 lugares (tipo_de_role e vibes de data/banco_aprovado_2fa.json)
+# Rótulos alinhados à taxonomia unificada da base (src/rag/taxonomia.py)
 TIPOS: dict[str, str] = {
     "Restaurante / Gastronomia": r"restaurantes?|comer|comida|jantar|almocar|almoco|rodizio|pizza(ria)?|hamburguer(ia)?|burger|sushi|japones|churrasco|lanche|petisco",
     "Bar / Boteco / Pub": r"bar(zinho|es)?|boteco|botequim|pub|cerveja|chopp?|drinks?|happy hour|beber",
     "Cafeteria / Doceria": r"cafe(zinho)?|cafeteria|doces?|doceria|sorvete(ria)?|brunch|bolo|confeitaria|padaria",
     "Experiência / Evento": r"shows?|eventos?|festa|festival|feira|teatro|cinema|exposicao|museu|karaoke|balada|musica ao vivo|boliche|jogos?",
     "Ao Ar Livre / Parque": r"parques?|ar livre|piquenique|natureza|trilha|cachoeira|caminhada|por do sol|sunset|praca",
+    "Esporte / Lazer Ativo": r"esportes?|corrida|correr|ciclismo|pedalar|volei|futevolei|beach tennis|futebol|basquete|skate|patins|escalada|natacao|quadras?|centro olimpico|estadio",
+    "Arte / Cultura": r"galerias?|centros? culturais?|ccbb|caixa cultural|sesi lab|artes? plasticas?|peca teatral|espetaculo|orquestra|concerto|bibliotecas?|cineclube|oficina cultural|saraus?",
+    "Turismo / Patrimônio": r"turismo|turistic[oa]s?|monumentos?|mirantes?|passeio guiado|arquitetura|patrimonio|catedral|congresso|itamaraty|pontao|torre de tv",
 }
 VIBES: dict[str, str] = {
     "Calmo / Bom para Conversar": r"calm[oa]|tranquil[oa]|conversar|sossegad[oa]|silencios[oa]|de boa",
