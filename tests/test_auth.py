@@ -6,11 +6,15 @@ import pytest
 from fastapi import HTTPException
 from fastapi.testclient import TestClient
 
+import re
+
 from src.auth.repositorio import RepositorioAuthMemoria
 from src.auth.rotas import GerenciadorAuth, _criar_repositorio_auth, _token_hash, trocar_repositorio_auth
 from src.db.repositorio_auth import RepositorioAuthSQL
-from src.db.supabase_client import SupabaseClient
+from src.db.supabase_client import RepositorioSupabase, SupabaseClient
 from src.main import app
+from src.salas import rotas as salas_rotas
+from src.salas.gerenciador_salas import GerenciadorSalas
 
 cliente = TestClient(app)
 
@@ -293,3 +297,132 @@ def test_get_salas_exige_sessao_e_limite_valido():
     for limite in (0, 101):
         r = cliente.get("/api/auth/salas", params={"limite": limite}, headers={"X-Auth-Token": token})
         assert r.status_code == 422
+
+
+
+# ------------------------------------------------------------------ ponta a ponta (issue #117)
+# Critérios de aceitação: contas, sessões, perfil e salas no banco sobrevivem a reinícios; convidados
+# continuam entrando por código sem conta; nenhuma resposta expõe senha_hash nem o token fora do login.
+
+SENHA = "segredo123"
+_RE_PBKDF2 = re.compile(r"[0-9a-f]{32}\$[0-9a-f]{64}")  # formato do senha_hash: salt$hash
+
+
+@pytest.fixture
+def app_no_banco(tmp_path, monkeypatch):
+    """Salas e contas no mesmo SQLite temporário, como com ROLES_REPOSITORIO=supabase.
+
+    `reiniciar()` descarta os objetos e abre o mesmo arquivo de novo: só sobrevive o que está no banco.
+    """
+    arquivo = tmp_path / "app.db"
+    clientes = []
+
+    def reiniciar():
+        salas_db, auth_db = SupabaseClient(db_path=arquivo), SupabaseClient(db_path=arquivo)
+        clientes.extend([salas_db, auth_db])
+        monkeypatch.setattr(salas_rotas, "_gerenciador", GerenciadorSalas(RepositorioSupabase(salas_db)))
+        trocar_repositorio_auth(RepositorioAuthSQL(auth_db))
+
+    reiniciar()
+    yield reiniciar
+    trocar_repositorio_auth(None)
+    for c in clientes:
+        c.fechar()
+
+
+def _cadastrar(nome="Marina Costa", email="marina@exemplo.com"):
+    r = cliente.post(
+        "/api/auth/cadastro",
+        json={"nome": nome, "email": email, "senha": SENHA, "maior_de_idade": True},
+    )
+    assert r.status_code == 201
+    return r.json()["token"]
+
+
+def _criar_sala(nome_role="Sexta no Beirute", organizador="Marina"):
+    r = cliente.post("/api/salas", json={"nome_role": nome_role, "organizador": organizador, "maior_de_idade": True})
+    assert r.status_code == 201
+    return r.json()["codigo"]
+
+
+def _convidado_entra(codigo, nome="Bia", cabecalhos=None):
+    r = cliente.post(
+        f"/api/salas/{codigo}/participantes",
+        headers=cabecalhos or {},
+        json={"nome": nome, "maior_de_idade": True, "origem": "Guará", "horarios": "sábado à noite",
+              "teto": "50", "preferencias": "barzinho"},
+    )
+    assert r.status_code == 201, r.text
+    return r.json()["participante_id"], r.json()["token"]
+
+
+def test_fluxo_completo_sobrevive_a_reinicios_com_tudo_no_banco(app_no_banco):
+    token = _cadastrar()
+    cab = {"X-Auth-Token": token}
+    cliente.put("/api/auth/me", headers=cab, json={"bairro_padrao": "Águas Claras", "transporte_padrao": "Metrô DF"})
+    cod = _criar_sala()
+    cliente.post("/api/auth/salas", headers=cab, json={"codigo": cod, "papel": "organizador"})
+    pid_bia, token_bia = _convidado_entra(cod)  # convidada sem conta, só com o código
+
+    app_no_banco()  # reinício 1
+
+    me = cliente.get("/api/auth/me", headers=cab)
+    assert me.status_code == 200
+    assert me.json()["usuario"]["bairro_padrao"] == "Águas Claras"
+    assert me.json()["usuario"]["transporte_padrao"] == "Metrô DF"
+    [sala] = me.json()["salas_vinculadas"]
+    assert (sala["codigo"], sala["papel"], sala["nome_role"]) == (cod, "organizador", "Sexta no Beirute")
+    assert sala["preencheram"] == "0 de 1"  # a Bia continua na sala, vinda do banco das salas
+
+    # A convidada segue usando o próprio token de participante, sem conta
+    r_conf = cliente.post(f"/api/salas/{cod}/participantes/{pid_bia}/confirmar", headers={"X-Token": token_bia})
+    assert r_conf.status_code == 200
+
+    assert cliente.post("/api/auth/logout", headers=cab).status_code == 200
+
+    app_no_banco()  # reinício 2: a revogação também ficou no banco
+
+    assert cliente.get("/api/auth/me", headers=cab).status_code == 401
+    r_login = cliente.post("/api/auth/login", json={"email": "marina@exemplo.com", "senha": SENHA})
+    assert r_login.status_code == 200
+    assert [s["codigo"] for s in r_login.json()["salas_vinculadas"]] == [cod]
+
+
+def test_convidado_entra_por_codigo_sem_conta():
+    cod = _criar_sala(organizador="Ana")
+
+    _convidado_entra(cod, "Bia")
+    _convidado_entra(cod, "Cadu", cabecalhos={"X-Auth-Token": "token-que-nao-existe"})  # sessão inválida não atrapalha
+
+    painel = cliente.get(f"/api/salas/{cod}").json()
+    assert [p["nome"] for p in painel["participantes"]] == ["Bia", "Cadu"]
+
+
+def test_respostas_nao_expoem_senha_hash_nem_token(app_no_banco):
+    r_cad = cliente.post(
+        "/api/auth/cadastro",
+        json={"nome": "Marina", "email": "marina@exemplo.com", "senha": SENHA, "maior_de_idade": True},
+    )
+    r_login = cliente.post("/api/auth/login", json={"email": "marina@exemplo.com", "senha": SENHA})
+    tokens = [r_cad.json()["token"], r_login.json()["token"]]
+    cab = {"X-Auth-Token": tokens[1]}
+    cod = _criar_sala()
+
+    # O token só aparece no corpo do cadastro e do login, que é como o front o recebe
+    respostas = [
+        r_cad,
+        r_login,
+        cliente.get("/api/auth/me", headers=cab),
+        cliente.put("/api/auth/me", headers=cab, json={"nome": "Marina Costa"}),
+        cliente.post("/api/auth/salas", headers=cab, json={"codigo": cod, "papel": "organizador"}),
+        cliente.get("/api/auth/salas", headers=cab),
+        cliente.get(f"/api/salas/{cod}"),
+    ]
+    for r in respostas:
+        assert r.status_code in (200, 201), r.text
+        assert "senha_hash" not in r.text
+        assert SENHA not in r.text
+        assert not _RE_PBKDF2.search(r.text)
+        assert "token_hash" not in r.text
+    for r in respostas[2:]:
+        assert all(t not in r.text for t in tokens)
