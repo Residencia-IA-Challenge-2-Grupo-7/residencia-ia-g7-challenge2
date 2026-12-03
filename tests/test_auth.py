@@ -249,3 +249,47 @@ def test_api_mantem_conta_sessao_e_salas_depois_de_reiniciar(auth_no_banco):
 
     r_login = cliente.post("/api/auth/login", json={"email": "marina@exemplo.com", "senha": "segredo123"})
     assert r_login.status_code == 200
+
+
+def test_get_salas_lista_o_historico_da_conta():
+    email = f"hist.{secrets.token_hex(4)}@exemplo.com"
+    token = cliente.post(
+        "/api/auth/cadastro",
+        json={"nome": "Hist", "email": email, "senha": "segredo123", "maior_de_idade": True},
+    ).json()["token"]
+    cabecalho = {"X-Auth-Token": token}
+
+    assert cliente.get("/api/auth/salas", headers=cabecalho).json() == {"salas_vinculadas": []}
+
+    codigos = []
+    for nome in ("Primeira", "Segunda", "Terceira"):
+        cod = cliente.post(
+            "/api/salas", json={"nome_role": nome, "organizador": "Hist", "maior_de_idade": True}
+        ).json()["codigo"]
+        cliente.post("/api/auth/salas", headers=cabecalho, json={"codigo": cod, "papel": "organizador"})
+        codigos.append(cod)
+
+    r = cliente.get("/api/auth/salas", headers=cabecalho)
+    assert r.status_code == 200
+    salas = r.json()["salas_vinculadas"]
+    assert [s["codigo"] for s in salas] == codigos[::-1]  # a mais recente primeiro
+    assert salas[0]["nome_role"] == "Terceira"
+    assert set(salas[0]) == {"codigo", "nome_role", "status", "preencheram", "papel"}  # mesmo formato do POST
+    assert token not in r.text
+
+    r_um = cliente.get("/api/auth/salas", params={"limite": 1}, headers=cabecalho)
+    assert [s["codigo"] for s in r_um.json()["salas_vinculadas"]] == [codigos[-1]]
+
+
+def test_get_salas_exige_sessao_e_limite_valido():
+    assert cliente.get("/api/auth/salas").status_code == 401
+    assert cliente.get("/api/auth/salas", headers={"X-Auth-Token": "inventado"}).status_code == 401
+
+    email = f"lim.{secrets.token_hex(4)}@exemplo.com"
+    token = cliente.post(
+        "/api/auth/cadastro",
+        json={"nome": "Lim", "email": email, "senha": "segredo123", "maior_de_idade": True},
+    ).json()["token"]
+    for limite in (0, 101):
+        r = cliente.get("/api/auth/salas", params={"limite": limite}, headers={"X-Auth-Token": token})
+        assert r.status_code == 422

@@ -19,11 +19,12 @@ from collections.abc import Callable
 from datetime import datetime, timedelta, timezone
 from typing import Literal
 
-from fastapi import APIRouter, Depends, Header, HTTPException
+from fastapi import APIRouter, Depends, Header, HTTPException, Query
 from pydantic import BaseModel, ConfigDict, Field
 
 from src.auth.repositorio import (
     BAIRRO_PADRAO,
+    LIMITE_SALAS_VINCULADAS,
     TRANSPORTE_PADRAO,
     EmailJaCadastrado,
     RepositorioAuth,
@@ -185,8 +186,8 @@ class GerenciadorAuth:
             return
         self._repo.revogar_sessao(_token_hash(token), self._relogio())
 
-    def salas_do_usuario(self, usuario_id: str) -> list[dict[str, str]]:
-        return self._repo.listar_salas(usuario_id)
+    def salas_do_usuario(self, usuario_id: str, limite: int = LIMITE_SALAS_VINCULADAS) -> list[dict[str, str]]:
+        return self._repo.listar_salas(usuario_id, limite)
 
     def vincular_sala(self, token: str | None, codigo: str, papel: str) -> list[dict[str, str]]:
         usuario = self.autenticar(token)
@@ -320,6 +321,18 @@ def atualizar_meu_perfil(
 def logout_usuario(x_auth_token: str | None = Header(None), auth: GerenciadorAuth = Depends(obter_auth)):
     auth.logout(x_auth_token)
     return {"ok": True}
+
+
+@router.get("/salas")
+def listar_minhas_salas(
+    limite: int = Query(LIMITE_SALAS_VINCULADAS, ge=1, le=100),
+    x_auth_token: str | None = Header(None),
+    auth: GerenciadorAuth = Depends(obter_auth),
+    g: GerenciadorSalas = Depends(obter_gerenciador),
+):
+    """Histórico de salas da conta, da vinculada por último para a mais antiga (até `limite`)."""
+    usuario = auth.autenticar(x_auth_token)
+    return {"salas_vinculadas": _hidratar_salas(auth.salas_do_usuario(usuario.id, limite), g)}
 
 
 @router.post("/salas")
