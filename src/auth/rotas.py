@@ -3,6 +3,7 @@
 Senhas usam PBKDF2-HMAC-SHA256 com salt aleatório por usuário (nunca em texto puro).
 Sessões usam `secrets.token_urlsafe(24)` enviado no cabeçalho `X-Auth-Token` (nunca na URL).
 Convidados continuam podendo entrar em qualquer sala por código sem criar conta.
+O armazenamento fica em `src/auth/repositorio.py` (issue #117).
 """
 from __future__ import annotations
 
@@ -10,14 +11,19 @@ import hashlib
 import hmac
 import re
 import secrets
-import threading
-from dataclasses import dataclass, field
-from datetime import datetime, timezone
 from typing import Literal
 
 from fastapi import APIRouter, Depends, Header, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 
+from src.auth.repositorio import (
+    BAIRRO_PADRAO,
+    TRANSPORTE_PADRAO,
+    EmailJaCadastrado,
+    RepositorioAuth,
+    RepositorioAuthMemoria,
+    Usuario,
+)
 from src.salas.gerenciador_salas import ErroSala, GerenciadorSalas
 from src.salas.rotas import obter_gerenciador
 
@@ -45,33 +51,16 @@ def _token_hash(token: str) -> str:
     return hashlib.sha256(token.encode("utf-8")).hexdigest()
 
 
-@dataclass
-class Usuario:
-    id: str
-    nome: str
-    email: str
-    senha_hash: str
-    bairro_padrao: str = "Asa Norte (SQN 208)"
-    transporte_padrao: str = "Uber / 99"
-    criado_em: str = field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
-    salas: list[dict[str, str]] = field(default_factory=list)
-
-    def publico(self) -> dict:
-        return {
-            "id": self.id,
-            "nome": self.nome,
-            "email": self.email,
-            "bairro_padrao": self.bairro_padrao,
-            "transporte_padrao": self.transporte_padrao,
-        }
-
-
 class GerenciadorAuth:
-    def __init__(self) -> None:
-        self._lock = threading.Lock()
-        self._por_id: dict[str, Usuario] = {}
-        self._por_email: dict[str, str] = {}
-        self._sessoes: dict[str, str] = {}  # sha256(token) -> user_id
+    """Regras de conta e sessão. Valida, gera hashes e escolhe o erro HTTP; quem guarda é o repositório."""
+
+    def __init__(self, repositorio: RepositorioAuth | None = None) -> None:
+        self._repo = repositorio or RepositorioAuthMemoria()
+
+    def _abrir_sessao(self, usuario_id: str) -> str:
+        token = secrets.token_urlsafe(24)
+        self._repo.criar_sessao(_token_hash(token), usuario_id)
+        return token
 
     def cadastrar(
         self,
@@ -96,77 +85,68 @@ class GerenciadorAuth:
         if len(senha or "") < 6:
             raise HTTPException(status_code=422, detail={"mensagem": "A senha precisa ter pelo menos 6 caracteres."})
 
-        with self._lock:
-            if email_limpo in self._por_email:
-                raise HTTPException(
-                    status_code=409,
-                    detail={"mensagem": "Já existe uma conta com este e-mail. Tente entrar."},
-                )
-            uid = secrets.token_hex(8)
-            usuario = Usuario(
-                id=uid,
-                nome=nome_limpo,
-                email=email_limpo,
-                senha_hash=_hash_senha(senha),
-                bairro_padrao=(bairro_padrao or "").strip() or "Asa Norte (SQN 208)",
-                transporte_padrao=(transporte_padrao or "").strip() or "Uber / 99",
-            )
-            self._por_id[uid] = usuario
-            self._por_email[email_limpo] = uid
-            token = secrets.token_urlsafe(24)
-            self._sessoes[_token_hash(token)] = uid
-            return usuario, token
+        usuario = Usuario(
+            id=secrets.token_hex(8),
+            nome=nome_limpo,
+            email=email_limpo,
+            senha_hash=_hash_senha(senha),
+            bairro_padrao=(bairro_padrao or "").strip() or BAIRRO_PADRAO,
+            transporte_padrao=(transporte_padrao or "").strip() or TRANSPORTE_PADRAO,
+        )
+        try:
+            self._repo.criar_usuario(usuario)
+        except EmailJaCadastrado:
+            raise HTTPException(
+                status_code=409,
+                detail={"mensagem": "Já existe uma conta com este e-mail. Tente entrar."},
+            ) from None
+        return usuario, self._abrir_sessao(usuario.id)
 
     def login(self, email: str, senha: str) -> tuple[Usuario, str]:
         email_limpo = (email or "").strip().lower()
-        with self._lock:
-            uid = self._por_email.get(email_limpo)
-            usuario = self._por_id.get(uid) if uid else None
-            if usuario is None or not _confere_senha(senha or "", usuario.senha_hash):
-                raise HTTPException(status_code=401, detail={"mensagem": "E-mail ou senha incorretos."})
-            token = secrets.token_urlsafe(24)
-            self._sessoes[_token_hash(token)] = usuario.id
-            return usuario, token
+        usuario = self._repo.obter_por_email(email_limpo)
+        if usuario is None or not _confere_senha(senha or "", usuario.senha_hash):
+            raise HTTPException(status_code=401, detail={"mensagem": "E-mail ou senha incorretos."})
+        return usuario, self._abrir_sessao(usuario.id)
 
     def autenticar(self, token: str | None) -> Usuario:
         if not token:
             raise HTTPException(status_code=401, detail={"mensagem": "Sessão não informada. Faça login."})
-        with self._lock:
-            uid = self._sessoes.get(_token_hash(token))
-            usuario = self._por_id.get(uid) if uid else None
-            if usuario is None:
-                raise HTTPException(status_code=401, detail={"mensagem": "Sessão expirada ou inválida. Entre novamente."})
-            return usuario
+        uid = self._repo.usuario_da_sessao(_token_hash(token))
+        usuario = self._repo.obter_por_id(uid) if uid else None
+        if usuario is None:
+            raise HTTPException(status_code=401, detail={"mensagem": "Sessão expirada ou inválida. Entre novamente."})
+        return usuario
 
     def atualizar(self, token: str | None, nome: str | None, bairro: str | None, transporte: str | None) -> Usuario:
         usuario = self.autenticar(token)
-        with self._lock:
-            if nome is not None:
-                limpo = " ".join(nome.split())
-                if not 1 <= len(limpo) <= 60:
-                    raise HTTPException(status_code=422, detail={"mensagem": "O nome precisa ter de 1 a 60 caracteres."})
-                usuario.nome = limpo
-            if bairro is not None and bairro.strip():
-                usuario.bairro_padrao = bairro.strip()[:120]
-            if transporte is not None and transporte.strip():
-                usuario.transporte_padrao = transporte.strip()[:40]
-            return usuario
+        if nome is not None:
+            limpo = " ".join(nome.split())
+            if not 1 <= len(limpo) <= 60:
+                raise HTTPException(status_code=422, detail={"mensagem": "O nome precisa ter de 1 a 60 caracteres."})
+            usuario.nome = limpo
+        if bairro is not None and bairro.strip():
+            usuario.bairro_padrao = bairro.strip()[:120]
+        if transporte is not None and transporte.strip():
+            usuario.transporte_padrao = transporte.strip()[:40]
+        self._repo.atualizar_usuario(usuario)
+        return usuario
 
     def logout(self, token: str | None) -> None:
         if not token:
             return
-        with self._lock:
-            self._sessoes.pop(_token_hash(token), None)
+        self._repo.encerrar_sessao(_token_hash(token))
+
+    def salas_do_usuario(self, usuario_id: str) -> list[dict[str, str]]:
+        return self._repo.listar_salas(usuario_id)
 
     def vincular_sala(self, token: str | None, codigo: str, papel: str) -> list[dict[str, str]]:
         usuario = self.autenticar(token)
         cod = (codigo or "").strip().upper()
         if not cod:
             raise HTTPException(status_code=422, detail={"mensagem": "Código da sala inválido."})
-        with self._lock:
-            restantes = [s for s in usuario.salas if s["codigo"] != cod]
-            usuario.salas = [{"codigo": cod, "papel": papel}, *restantes][:12]
-            return list(usuario.salas)
+        self._repo.vincular_sala(usuario.id, cod, papel)
+        return self._repo.listar_salas(usuario.id)
 
 
 _auth = GerenciadorAuth()
@@ -241,7 +221,7 @@ def login_usuario(
     return {
         "token": token,
         "usuario": usuario.publico(),
-        "salas_vinculadas": _hidratar_salas(usuario.salas, g),
+        "salas_vinculadas": _hidratar_salas(auth.salas_do_usuario(usuario.id), g),
     }
 
 
@@ -254,7 +234,7 @@ def meu_perfil(
     usuario = auth.autenticar(x_auth_token)
     return {
         "usuario": usuario.publico(),
-        "salas_vinculadas": _hidratar_salas(usuario.salas, g),
+        "salas_vinculadas": _hidratar_salas(auth.salas_do_usuario(usuario.id), g),
     }
 
 
