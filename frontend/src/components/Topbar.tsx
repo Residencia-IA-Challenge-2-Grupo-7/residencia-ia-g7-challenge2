@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type { AppRoute, AuthUser, ModalKind } from '../types/role';
 
 interface TopbarProps {
@@ -26,66 +27,136 @@ export function Topbar({
   onOpenModal,
   onRequestAuth,
 }: TopbarProps) {
+  const [menuOpen, setMenuOpen] = useState(false);
   const firstName = user ? user.nome.split(' ')[0] : '';
 
+  const go = (route: AppRoute) => {
+    setMenuOpen(false);
+    onNavigate(route);
+  };
+
   return (
-    <header className="topbar">
-      <div className="topbar-left">
+    <header className="topbar-wrap">
+      <div className="topbar">
+        <div className="topbar-left">
+          <button
+            type="button"
+            className="brand-link"
+            title="Qual o Plano? — Início"
+            onClick={() => go('/')}
+          >
+            <img src="/assets/logos/carro_icone_64.png" alt="Qual o Plano?" className="brand-icon" />
+            <img src="/assets/logos/logo_nome_220.png" alt="Qual o Plano?" className="brand-wordmark" />
+          </button>
+          <div className="brand-divider" aria-hidden="true" />
+          <span className="room-badge-top">{badgeText}</span>
+        </div>
+
+        <nav className="topbar-right" aria-label="Menu principal">
+          <button
+            type="button"
+            className={`nav-pill ${currentRoute === '/' ? 'active' : ''}`}
+            onClick={() => go('/')}
+          >
+            Meus Rolês
+          </button>
+          <button
+            type="button"
+            className={`nav-pill ${currentRoute === '/como-funciona' ? 'active' : ''}`}
+            onClick={() => go('/como-funciona')}
+          >
+            Como funciona
+          </button>
+          {showTestTab && (
+            <button
+              type="button"
+              className={`nav-pill ${currentRoute === '/teste' ? 'active' : ''}`}
+              onClick={() => go('/teste')}
+              title="Área de testes / DEMO separada do deploy oficial"
+            >
+              🧪 Teste
+            </button>
+          )}
+
+          {user ? (
+            <button
+              type="button"
+              className="user-account-pill"
+              onClick={() => onOpenModal('profile')}
+              title={`Perfil de ${user.nome}`}
+            >
+              <span className="avatar-dot">{getInitials(user.nome)}</span>
+              <span>{firstName}</span>
+            </button>
+          ) : (
+            <button type="button" className="nav-pill nav-auth-cta" onClick={onRequestAuth}>
+              Entrar / Criar conta
+            </button>
+          )}
+        </nav>
+
         <button
           type="button"
-          className="brand-link"
-          title="Qual o Plano? — Início"
-          onClick={() => onNavigate('/')}
+          className="mobile-menu-toggle"
+          aria-expanded={menuOpen}
+          aria-label={menuOpen ? 'Fechar menu' : 'Abrir menu'}
+          onClick={() => setMenuOpen((prev) => !prev)}
         >
-          <img src="/assets/logos/carro_icone_64.png" alt="" className="brand-icon" />
-          <img src="/assets/logos/logo_nome_220.png" alt="Qual o Plano?" className="brand-wordmark" />
+          {menuOpen ? '✕' : '☰'}
         </button>
-        <div className="brand-divider" aria-hidden="true" />
-        <span className="room-badge-top">{badgeText}</span>
       </div>
 
-      <nav className="topbar-right" aria-label="Menu principal">
-        <button
-          type="button"
-          className={`nav-pill ${currentRoute === '/' ? 'active' : ''}`}
-          onClick={() => onNavigate('/')}
-        >
-          Meus Rolês
-        </button>
-        <button
-          type="button"
-          className={`nav-pill ${currentRoute === '/como-funciona' ? 'active' : ''}`}
-          onClick={() => onNavigate('/como-funciona')}
-        >
-          Como funciona
-        </button>
-        {showTestTab && (
+      {menuOpen && (
+        <nav className="mobile-nav-drawer" aria-label="Menu móvel">
           <button
             type="button"
-            className={`nav-pill ${currentRoute === '/teste' ? 'active' : ''}`}
-            onClick={() => onNavigate('/teste')}
-            title="Área de testes / DEMO separada do deploy oficial"
+            className={`nav-pill ${currentRoute === '/' ? 'active' : ''}`}
+            onClick={() => go('/')}
           >
-            🧪 Teste
+            Meus Rolês
           </button>
-        )}
-
-        {user ? (
           <button
             type="button"
-            className="user-account-pill"
-            onClick={() => onOpenModal('profile')}
-            title={`Perfil de ${user.nome}`}
+            className={`nav-pill ${currentRoute === '/como-funciona' ? 'active' : ''}`}
+            onClick={() => go('/como-funciona')}
           >
-            <span className="avatar-dot">{getInitials(user.nome)}</span>
-            <span>{firstName}</span>
+            Como funciona
           </button>
-        ) : (
-          <button type="button" className="nav-pill nav-auth-cta" onClick={onRequestAuth}>
-            Entrar / Criar conta
-          </button>
-        )}
-      </nav>
+          {showTestTab && (
+            <button
+              type="button"
+              className={`nav-pill ${currentRoute === '/teste' ? 'active' : ''}`}
+              onClick={() => go('/teste')}
+            >
+              🧪 Teste
+            </button>
+          )}
+          {user ? (
+            <button
+              type="button"
+              className="user-account-pill"
+              onClick={() => {
+                setMenuOpen(false);
+                onOpenModal('profile');
+              }}
+            >
+              <span className="avatar-dot">{getInitials(user.nome)}</span>
+              <span>Perfil · {firstName}</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="nav-pill nav-auth-cta"
+              onClick={() => {
+                setMenuOpen(false);
+                onRequestAuth();
+              }}
+            >
+              Entrar / Criar conta
+            </button>
+          )}
+        </nav>
+      )}
     </header>
   );
 }

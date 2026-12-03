@@ -34,19 +34,20 @@ import { HomePage } from './pages/HomePage';
 import { MeusDadosPage } from './pages/MeusDadosPage';
 import { ResultadoPage } from './pages/ResultadoPage';
 import { VotacaoPage } from './pages/VotacaoPage';
-import type {
-  AppRoute,
-  AuthResponse,
-  AuthUser,
-  LinkedSala,
-  ModalKind,
-  PainelSala,
-  RoomCredentials,
-  SavedRoomMeta,
-  SecretFormState,
-  TikTokPreviewData,
-  TransportMode,
-  VisaoParticipante,
+import {
+  type AppRoute,
+  type AuthResponse,
+  type AuthUser,
+  type LinkedSala,
+  type ModalKind,
+  type PainelSala,
+  type RoomCredentials,
+  type SavedRoomMeta,
+  type SecretFormState,
+  TRANSPORT_MODES,
+  type TikTokPreviewData,
+  type TransportMode,
+  type VisaoParticipante,
 } from './types/role';
 
 function normalizePath(pathname: string): AppRoute {
@@ -78,7 +79,7 @@ const ROUTE_TITLES: Record<AppRoute, string> = {
   '/resultado': 'Qual o Plano? — Resultado do Rolê',
 };
 
-const VALID_TRANSPORTS = new Set<TransportMode>(['Uber / 99', 'Metrô DF', 'Carro próprio']);
+const VALID_TRANSPORTS = new Set<TransportMode>(TRANSPORT_MODES);
 
 function toTransportMode(raw: string | undefined): TransportMode {
   return raw && VALID_TRANSPORTS.has(raw as TransportMode)

@@ -7,15 +7,16 @@ import {
   loginUsuario,
   safeHttpUrl,
 } from '../api/salasApi';
-import type {
-  AuthResponse,
-  AuthUser,
-  ModalKind,
-  TikTokPreviewData,
-  TransportMode,
+import {
+  TRANSPORT_MODES,
+  type AuthResponse,
+  type AuthUser,
+  type ModalKind,
+  type TikTokPreviewData,
+  type TransportMode,
 } from '../types/role';
 
-const TRANSPORTS: TransportMode[] = ['Uber / 99', 'Metrô DF', 'Carro próprio'];
+const TRANSPORTS = TRANSPORT_MODES;
 
 interface DialogWrapperProps {
   open: boolean;

@@ -11,21 +11,21 @@ import {
 } from '../api/salasApi';
 import { BrasiliaProgress } from '../components/BrasiliaProgress';
 import { ParticipantSwitcher } from '../components/ParticipantSwitcher';
-import { ScheduleGrid, slotsToApiHorarios } from '../components/ScheduleGrid';
+import { ScheduleGrid, parseVoiceHorariosToSlots, slotsToApiHorarios } from '../components/ScheduleGrid';
 import { Stepper } from '../components/Stepper';
 import { TurmaPanel } from '../components/TurmaPanel';
-import type {
-  AppRoute,
-  FriendMember,
-  PainelSala,
-  PerfilDono,
-  SavedParticipantSession,
-  SecretFormState,
-  TransportMode,
-  VisaoParticipante,
+import {
+  TRANSPORT_MODES,
+  type AppRoute,
+  type FriendMember,
+  type PainelSala,
+  type PerfilDono,
+  type SavedParticipantSession,
+  type SecretFormState,
+  type VisaoParticipante,
 } from '../types/role';
 
-const TRANSPORTS: TransportMode[] = ['Uber / 99', 'Metrô DF', 'Carro próprio'];
+const TRANSPORTS = TRANSPORT_MODES;
 
 interface MeusDadosPageProps {
   roomCode: string;
@@ -89,8 +89,8 @@ export function MeusDadosPage({
   const [voiceAvailable, setVoiceAvailable] = useState(false);
   const [voiceMaxSec, setVoiceMaxSec] = useState(25);
   const [voiceConsent, setVoiceConsent] = useState(false);
-  const [voiceRecording, setVoiceRecording] = useState(false);
-  const [voiceBusy, setVoiceBusy] = useState(false);
+  const [voiceRecordingTarget, setVoiceRecordingTarget] = useState<'horarios' | 'vibe' | null>(null);
+  const [voiceBusyTarget, setVoiceBusyTarget] = useState<'horarios' | 'vibe' | null>(null);
   const [voiceText, setVoiceText] = useState('');
   const recorderRef = useRef<MediaRecorder | null>(null);
   const voiceTimerRef = useRef<number | null>(null);
@@ -141,23 +141,23 @@ export function MeusDadosPage({
     if (recorderRef.current && recorderRef.current.state === 'recording') {
       recorderRef.current.stop();
     }
-    setVoiceRecording(false);
+    setVoiceRecordingTarget(null);
   };
 
-  const handleToggleVoice = async () => {
-    if (voiceRecording) {
+  const handleToggleVoice = async (target: 'horarios' | 'vibe') => {
+    if (voiceRecordingTarget !== null) {
       stopRecording();
       return;
     }
     if (!voiceConsent) {
       const ok = window.confirm(
-        'Consentimento de privacidade (RF-02): seu áudio será enviado apenas para transcrever seus horários e não fica salvo. Deseja gravar?',
+        'Consentimento de privacidade (RF-02): seu áudio será enviado apenas para transcrever o que você falar e não fica salvo. Deseja gravar?',
       );
       if (!ok) return;
       setVoiceConsent(true);
     }
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
-      onToast('Seu navegador não suporta gravação de áudio. Use o calendário.');
+      onToast('Seu navegador não suporta gravação de áudio.');
       return;
     }
 
@@ -175,23 +175,37 @@ export function MeusDadosPage({
         stream.getTracks().forEach((t) => t.stop());
         const blob = new Blob(chunks, { type: recorder.mimeType || 'audio/webm' });
         if (blob.size === 0) return;
-        setVoiceBusy(true);
+        setVoiceBusyTarget(target);
         try {
           const res = await transcreverVozHorarios(roomCode, blob);
-          setVoiceText(res.texto);
-          onToast(res.aviso || 'Horários transcritos! Confira abaixo antes de salvar.');
+          if (target === 'horarios') {
+            setVoiceText(res.texto);
+            const { slots } = parseVoiceHorariosToSlots(res.texto);
+            if (slots.length > 0) {
+              onChangeForm({ ...formState, selectedSlots: slots });
+              onToast(res.aviso || 'Horários marcados no calendário! Confira os quadrados.');
+            } else {
+              onToast(res.aviso || 'Horários transcritos! Confira abaixo antes de salvar.');
+            }
+          } else {
+            const nextVibe = formState.vibe.trim()
+              ? `${formState.vibe.trim()} ${res.texto}`
+              : res.texto;
+            onChangeForm({ ...formState, vibe: nextVibe });
+            onToast('Preferências transcritas para o campo 3!');
+          }
         } catch (err) {
           onToast(err instanceof ApiError ? err.message : 'Falha ao transcrever áudio.');
         } finally {
-          setVoiceBusy(false);
+          setVoiceBusyTarget(null);
         }
       };
 
       recorder.start();
-      setVoiceRecording(true);
+      setVoiceRecordingTarget(target);
       voiceTimerRef.current = window.setTimeout(stopRecording, voiceMaxSec * 1000);
     } catch {
-      onToast('Não consegui acessar o microfone. Use os quadradinhos do calendário.');
+      onToast('Não consegui acessar o microfone. Use a digitação ou o calendário.');
     }
   };
 
@@ -287,7 +301,10 @@ export function MeusDadosPage({
       return;
     }
 
-    const horariosTexto = voiceText.trim() || slotsToApiHorarios(formState.selectedSlots);
+    const horariosTexto =
+      formState.selectedSlots.length > 0
+        ? slotsToApiHorarios(formState.selectedSlots)
+        : voiceText.trim();
     if (!horariosTexto) {
       setFormError('Marque ao menos um horário no calendário (ou fale por áudio).');
       return;
@@ -575,12 +592,30 @@ export function MeusDadosPage({
                 </div>
 
                 <div className="field grow">
-                  <label htmlFor="vibeInput">
-                    3. O que tô afim / restrições <span className="hint">(clima, comida, som)</span>
-                  </label>
+                  <div className="field-label-row">
+                    <label htmlFor="vibeInput">
+                      3. O que tô afim / restrições <span className="hint">(clima, comida, som)</span>
+                    </label>
+                    {!isDemo && voiceAvailable && (
+                      <button
+                        type="button"
+                        className={`btn-compact ${voiceRecordingTarget === 'vibe' ? 'is-recording' : ''}`}
+                        disabled={voiceBusyTarget === 'vibe'}
+                        onClick={() => void handleToggleVoice('vibe')}
+                        title="Falar suas preferências e restrições"
+                      >
+                        {voiceBusyTarget === 'vibe'
+                          ? 'Lendo voz…'
+                          : voiceRecordingTarget === 'vibe'
+                            ? '⏹ Parar'
+                            : '🎙 Falar'}
+                      </button>
+                    )}
+                  </div>
                   <textarea
                     id="vibeInput"
                     className="text-area"
+                    placeholder="Ex: Barzinho calmo, opção vegetariana, música ao vivo..."
                     value={formState.vibe}
                     onChange={(e) => onChangeForm({ ...formState, vibe: e.target.value })}
                   />
@@ -592,9 +627,9 @@ export function MeusDadosPage({
                 onChangeSlots={(slots) => onChangeForm({ ...formState, selectedSlots: slots })}
                 onCleared={() => onToast('Horários limpos.')}
                 voiceAvailable={!isDemo && voiceAvailable}
-                voiceRecording={voiceRecording}
-                voiceBusy={voiceBusy}
-                onToggleVoice={() => void handleToggleVoice()}
+                voiceRecording={voiceRecordingTarget === 'horarios'}
+                voiceBusy={voiceBusyTarget === 'horarios'}
+                onToggleVoice={() => void handleToggleVoice('horarios')}
                 voiceText={voiceText}
                 onChangeVoiceText={setVoiceText}
                 pendingQuestion={pendencias.horarios}

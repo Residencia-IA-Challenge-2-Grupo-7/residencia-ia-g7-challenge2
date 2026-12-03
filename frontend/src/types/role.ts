@@ -4,7 +4,14 @@ export type RoomModalTab = 'create' | 'join';
 
 export type TimePeriod = 'morning' | 'afternoon' | 'night';
 
-export type TransportMode = 'Uber / 99' | 'Metrô DF' | 'Carro próprio';
+export type TransportMode = 'Uber / 99' | 'Metrô DF' | 'Ônibus' | 'Carro próprio';
+
+export const TRANSPORT_MODES: TransportMode[] = [
+  'Uber / 99',
+  'Metrô DF',
+  'Ônibus',
+  'Carro próprio',
+];
 
 export type ModalKind = 'auth' | 'profile' | 'invite' | 'tiktok' | null;
 

@@ -16,9 +16,6 @@ export function ComoFuncionaPage({ onNavigate }: ComoFuncionaPageProps) {
           <button type="button" className="btn-primary" onClick={() => onNavigate('/')}>
             Ir para Meus Rolês →
           </button>
-          <button type="button" className="btn-secondary" onClick={() => onNavigate('/votacao')}>
-            Abrir DEMO
-          </button>
         </div>
       </div>
 
@@ -46,7 +43,7 @@ export function ComoFuncionaPage({ onNavigate }: ComoFuncionaPageProps) {
           <div className="how-step-card">
             <span className="how-num n3">3</span>
             <div className="how-text">
-              <strong>Agente filtra 3 opções</strong>
+              <strong>Agente filtra opções</strong>
               <p>O sistema cruza tudo em sigilo e só sugere lugares que cabem para todo mundo.</p>
             </div>
           </div>
@@ -60,7 +57,7 @@ export function ComoFuncionaPage({ onNavigate }: ComoFuncionaPageProps) {
         </div>
       </section>
 
-      <div className="home-columns" style={{ gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)' }}>
+      <div className="how-two-cols">
         <section className="panel-card">
           <div className="card-header">
             <h2>Por que em sigilo?</h2>
@@ -68,28 +65,20 @@ export function ComoFuncionaPage({ onNavigate }: ComoFuncionaPageProps) {
           </div>
           <p className="card-sub">
             Ninguém precisa falar no grupo aberto que está sem grana no fim do mês ou que mora longe.
-            Você digita seu teto e sua região só para o agente, que protege quem tem menor orçamento
+            Você informa seu teto e sua região só para o agente, que protege quem tem menor orçamento
             e pior deslocamento no DF.
           </p>
         </section>
 
         <section className="panel-card">
           <div className="card-header">
-            <h2>Quer testar sem preencher tudo?</h2>
-            <span className="info-tag melon">Modo DEMO</span>
+            <h2>Justiça no trajeto (Menor Miséria)</h2>
+            <span className="info-tag melon">35 RAs do DF</span>
           </div>
           <p className="card-sub">
-            Você pode simular direto a tela de votação com 4 amigos fictícios em Brasília e ver o
-            resultado final pronto.
+            O cálculo considera distância, custo de transporte (Uber/99, Metrô, Ônibus ou carro) e
+            tempo de chegada para evitar que apenas uma pessoa enfrente um deslocamento inviável.
           </p>
-          <div className="btn-row">
-            <button type="button" className="btn-primary" onClick={() => onNavigate('/votacao')}>
-              Testar votação DEMO →
-            </button>
-            <button type="button" className="btn-secondary" onClick={() => onNavigate('/meus-dados')}>
-              Ver tela de Meus Dados
-            </button>
-          </div>
         </section>
       </div>
     </div>

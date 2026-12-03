@@ -6,9 +6,14 @@ import {
   normalizeRoomCode,
   obterPainel,
 } from '../api/salasApi';
-import type { AuthResponse, PainelSala, TransportMode } from '../types/role';
+import {
+  TRANSPORT_MODES,
+  type AuthResponse,
+  type PainelSala,
+  type TransportMode,
+} from '../types/role';
 
-const TRANSPORTS: TransportMode[] = ['Uber / 99', 'Metrô DF', 'Carro próprio'];
+const TRANSPORTS = TRANSPORT_MODES;
 
 interface AuthPageProps {
   onAuthSuccess: (res: AuthResponse) => void;
