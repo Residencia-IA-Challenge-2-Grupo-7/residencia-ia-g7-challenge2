@@ -329,3 +329,30 @@ def test_schema_sql_possui_tabelas_lugares_e_eventos_operacionais(tmp_path):
         assert row_evt["lugar_id"] == "gdf_ccbb_bsb"
     finally:
         cliente.fechar()
+
+
+def test_vetorizacao_tolera_custo_medio_malformado():
+    for custo_bruto in ("", "N/A", None):
+        doc = montar_texto_para_vetorizacao(
+            {
+                "nome": "Local Legado",
+                "tipo_de_role": "Bar / Boteco / Pub",
+                "regiao_administrativa": "Plano Piloto",
+                "endereco": "CLS 102",
+                "custo_medio_rs": custo_bruto,
+            }
+        )
+        assert "Local: Local Legado" in doc
+        assert "R$ s/d" in doc
+
+    doc_virgula = montar_texto_para_vetorizacao(
+        {
+            "nome": "Parque Gratuito Legado",
+            "tipo_de_role": "Ao Ar Livre / Parque",
+            "regiao_administrativa": "Plano Piloto",
+            "endereco": "Eixão",
+            "custo_medio_rs": "0,00",
+        }
+    )
+    assert "Gratuito (R$ 0.0)" in doc_virgula
+

@@ -81,6 +81,16 @@ def similaridade_cosseno(v1: List[float], v2: List[float]) -> float:
     return dot / (n1 * n2)
 
 
+def _custo_numerico(valor: Any) -> float | None:
+    """Converte custo_medio_rs de forma segura, retornando None para valores não numéricos."""
+    if valor is None or isinstance(valor, bool):
+        return None
+    try:
+        return float(str(valor).replace(",", ".").strip())
+    except (TypeError, ValueError):
+        return None
+
+
 def montar_texto_para_vetorizacao(item: Dict[str, Any]) -> str:
     """
     Monta o 'Documento Semântico' que será transformado em números (Embedding).
@@ -94,9 +104,13 @@ def montar_texto_para_vetorizacao(item: Dict[str, Any]) -> str:
 
     vibes_str = ", ".join(item.get("vibes") or [])
     kid_str = "Sim, Kid Friendly (ótimo para crianças e família)." if item.get("kid_friendly") else ""
-    custo = item.get("custo_medio_rs")
-    gratuito = bool(item.get("gratuito") or (custo is not None and float(custo) == 0.0))
-    preco_str = "Gratuito (R$ 0.0)" if gratuito else f"{item.get('faixa_de_preco')} (R$ {custo})"
+    custo = _custo_numerico(item.get("custo_medio_rs"))
+    gratuito = bool(item.get("gratuito") or (custo is not None and custo == 0.0))
+    preco_str = (
+        "Gratuito (R$ 0.0)"
+        if gratuito
+        else f"{item.get('faixa_de_preco') or 'Consultar'} (R$ {custo if custo is not None else 's/d'})"
+    )
     horario_str = item.get("horario_funcionamento") or "Consultar no local"
 
     partes = [
