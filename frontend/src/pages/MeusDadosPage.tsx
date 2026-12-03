@@ -449,7 +449,9 @@ export function MeusDadosPage({
         <header className="stage-header">
           <div className="stage-header-title">
             <h1>Seus dados secretos</h1>
-            <span className="info-tag ok">🔒 Só você e o agente veem</span>
+            <span className="info-tag ok" title="Só você e o agente veem">
+              🔒<span className="lock-text"> Só você e o agente veem</span>
+            </span>
             {!isDemo && panel && <span className="info-tag">Sala {panel.codigo}</span>}
           </div>
           <Stepper activeStep={2} inline onNavigate={onNavigate} />

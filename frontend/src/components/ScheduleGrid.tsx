@@ -4,10 +4,10 @@ import type { TimePeriod } from '../types/role';
 const DAYS = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'] as const;
 const API_DAYS = ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado', 'Domingo'] as const;
 
-const PERIODS: Record<TimePeriod, { label: string; buttonLabel: string; startHour: number }> = {
-  morning: { label: 'Manhã', buttonLabel: 'Manhã (06h–12h)', startHour: 6 },
-  afternoon: { label: 'Tarde', buttonLabel: 'Tarde (12h–18h)', startHour: 12 },
-  night: { label: 'Noite', buttonLabel: 'Noite (18h–00h)', startHour: 18 },
+const PERIODS: Record<TimePeriod, { label: string; hours: string; startHour: number }> = {
+  morning: { label: 'Manhã', hours: '(06h–12h)', startHour: 6 },
+  afternoon: { label: 'Tarde', hours: '(12h–18h)', startHour: 12 },
+  night: { label: 'Noite', hours: '(18h–00h)', startHour: 18 },
 };
 
 function formatGlobalSlot(slotIdx: number): string {
@@ -334,7 +334,8 @@ export function ScheduleGrid({
                   className={`period-btn ${period === key ? 'active' : ''}`}
                   onClick={() => setPeriod(key)}
                 >
-                  {PERIODS[key].buttonLabel}
+                  {PERIODS[key].label}{' '}
+                  <span className="period-hours">{PERIODS[key].hours}</span>
                 </button>
               ))}
             </div>

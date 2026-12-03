@@ -30,7 +30,7 @@ export function Stepper({ activeStep, onNavigate, inline = false }: StepperProps
         const content = (
           <>
             <span className="step-num">{status === 'done' ? '✓' : item.step}</span>
-            <span>{item.label}</span>
+            <span className="step-label">{item.label}</span>
           </>
         );
 

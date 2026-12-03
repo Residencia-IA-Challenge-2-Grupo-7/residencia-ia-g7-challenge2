@@ -2133,7 +2133,16 @@ dialog.app-dialog::backdrop { background: rgba(37, 27, 58, 0.45); }
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+}
+
+.field-label-row label {
+  flex: 1;
+  min-width: 0;
+}
+
+.field-label-row .btn-compact {
+  flex-shrink: 0;
 }
 
 .how-two-cols {
@@ -2273,6 +2282,21 @@ dialog.app-dialog::backdrop { background: rgba(37, 27, 58, 0.45); }
     gap: 10px;
   }
 
+  .step-label,
+  .lock-text,
+  .period-hours {
+    display: none;
+  }
+
+  .stepper-inline {
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+
+  .step-item {
+    padding: 4px 6px;
+  }
+
   .how-horizontal {
     padding: 16px 14px;
   }
@@ -2296,7 +2320,14 @@ dialog.app-dialog::backdrop { background: rgba(37, 27, 58, 0.45); }
 
   .period-tabs {
     width: 100%;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px;
+  }
+
+  .period-btn {
+    text-align: center;
+    padding: 6px 8px;
   }
 
   .cal-grid {
