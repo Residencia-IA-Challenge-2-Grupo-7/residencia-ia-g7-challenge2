@@ -97,6 +97,13 @@ class RepositorioAuth(ABC):
     def revogar_sessao(self, token_hash: str, quando: datetime) -> None:
         """Logout: marca `revogada_em`. Só a primeira revogação conta; sessão inexistente é ignorada."""
 
+    @abstractmethod
+    def apagar_sessoes_encerradas(self, agora: datetime) -> int:
+        """Apaga as sessões vencidas ou revogadas até `agora` (LGPD: não guardar além do necessário).
+
+        Devolve quantas apagou.
+        """
+
     # Vínculo usuário ↔ sala
     @abstractmethod
     def vincular_sala(self, usuario_id: str, codigo: str, papel: str, quando: datetime) -> None:
@@ -161,6 +168,16 @@ class RepositorioAuthMemoria(RepositorioAuth):
             s = self._sessoes.get(token_hash)
             if s is not None and s.revogada_em is None:
                 s.revogada_em = quando
+
+    def apagar_sessoes_encerradas(self, agora: datetime) -> int:
+        with self._trava:
+            encerradas = [
+                h for h, s in self._sessoes.items()
+                if s.expira_em <= agora or (s.revogada_em is not None and s.revogada_em <= agora)
+            ]
+            for h in encerradas:
+                del self._sessoes[h]
+            return len(encerradas)
 
     def vincular_sala(self, usuario_id: str, codigo: str, papel: str, quando: datetime) -> None:
         with self._trava:

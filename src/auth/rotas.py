@@ -13,6 +13,7 @@ import hmac
 import os
 import re
 import secrets
+import uuid
 from collections.abc import Callable
 from datetime import datetime, timedelta, timezone
 from typing import Literal
@@ -127,7 +128,7 @@ class GerenciadorAuth:
             raise HTTPException(status_code=422, detail={"mensagem": "A senha precisa ter pelo menos 6 caracteres."})
 
         usuario = Usuario(
-            id=secrets.token_hex(8),
+            id=str(uuid.uuid4()),  # a coluna usuarios.id é UUID no Postgres
             nome=nome_limpo,
             email=email_limpo,
             senha_hash=_hash_senha(senha),
