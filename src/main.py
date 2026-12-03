@@ -312,12 +312,34 @@ def _coletar_estado_componentes() -> dict:
     repositorio = (os.environ.get("ROLES_REPOSITORIO") or "memoria").strip().lower() or "memoria"
     llm_configurada = bool((os.environ.get("OPENROUTER_API_KEY") or "").strip())
 
+    supabase_configurado = bool(
+        repositorio == "supabase"
+        or os.environ.get("DATABASE_URL")
+        or (os.environ.get("SUPABASE_URL") and os.environ.get("SUPABASE_KEY"))
+    )
+    supabase_ok = False
+    supabase_estado = "nao_configurado"
+    if supabase_configurado:
+        try:
+            from src.db.supabase_client import checar_conexao_supabase
+
+            res_supa = checar_conexao_supabase()
+            supabase_ok = bool(
+                res_supa.get("conectado") or res_supa.get("supabase_rest_status") == 200
+            )
+            supabase_estado = "conectado" if supabase_ok else "desconectado"
+        except Exception:
+            supabase_ok = False
+            supabase_estado = "desconectado"
+
     return {
         "llm_openrouter": "configurada" if llm_configurada else "nao_configurada",
         "llm_openrouter_configurada": llm_configurada,
         "langfuse": "conectado" if langfuse_ok else "desconectado",
         "langfuse_conectado": langfuse_ok,
         "repositorio": repositorio,
+        "supabase": supabase_estado,
+        "supabase_conectado": supabase_ok,
         "base_lugares": {
             "total": total_lugares,
             "esperado": 93,

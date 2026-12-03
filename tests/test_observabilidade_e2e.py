@@ -109,6 +109,9 @@ def test_erros_externos_503_504_e_erro_interno_500_sem_stack_trace():
 def test_health_e_status_informam_estado_real_dos_componentes(monkeypatch):
     monkeypatch.setenv("OPENROUTER_API_KEY", "sk-or-teste")
     monkeypatch.setenv("ROLES_REPOSITORIO", "memoria")
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    monkeypatch.delenv("SUPABASE_URL", raising=False)
+    monkeypatch.delenv("SUPABASE_KEY", raising=False)
     monkeypatch.setattr(main_mod, "checar_conexao_langfuse", lambda: True)
 
     cliente = TestClient(main_mod.app)
@@ -120,8 +123,16 @@ def test_health_e_status_informam_estado_real_dos_componentes(monkeypatch):
     assert comp["llm_openrouter"] == "configurada"
     assert comp["langfuse"] == "conectado"
     assert comp["repositorio"] == "memoria"
+    assert comp["supabase"] == "nao_configurado"
+    assert comp["supabase_conectado"] is False
     assert comp["base_lugares"]["total"] >= 93
     assert comp["base_lugares"]["ok"] is True
+
+    monkeypatch.setenv("SUPABASE_URL", "https://exemplo.supabase.co")
+    monkeypatch.setenv("SUPABASE_KEY", "anon-key-teste")
+    from src.db import supabase_client as supa_mod
+
+    monkeypatch.setattr(supa_mod, "checar_conexao_supabase", lambda: {"conectado": True, "tipo": "PostgreSQL"})
 
     r_status = cliente.get("/status")
     assert r_status.status_code == 200
@@ -130,6 +141,8 @@ def test_health_e_status_informam_estado_real_dos_componentes(monkeypatch):
     assert s["telemetria_langfuse"] == "conectado"
     assert s["llm_openrouter"] == "configurada"
     assert s["repositorio"] == "memoria"
+    assert s["componentes"]["supabase"] == "conectado"
+    assert s["componentes"]["supabase_conectado"] is True
     assert s["base_lugares"]["total"] >= 93
 
 
