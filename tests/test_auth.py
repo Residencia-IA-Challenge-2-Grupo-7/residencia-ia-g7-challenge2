@@ -160,3 +160,23 @@ def test_prazo_invalido_no_ambiente_impede_subir(monkeypatch, valor):
     monkeypatch.setenv("AUTH_SESSAO_DIAS", valor)
     with pytest.raises(RuntimeError, match="AUTH_SESSAO_DIAS"):
         GerenciadorAuth()
+
+
+def test_organizador_que_abre_a_propria_sala_continua_organizador():
+    """O front vincula como organizador ao criar a sala e como participante ao abri-la (App.tsx)."""
+    email = f"org.{secrets.token_hex(4)}@exemplo.com"
+    token = cliente.post(
+        "/api/auth/cadastro",
+        json={"nome": "Org", "email": email, "senha": "segredo123", "maior_de_idade": True},
+    ).json()["token"]
+    cod = cliente.post(
+        "/api/salas",
+        json={"nome_role": "Sábado", "organizador": "Org", "maior_de_idade": True},
+    ).json()["codigo"]
+    cabecalho = {"X-Auth-Token": token}
+
+    cliente.post("/api/auth/salas", headers=cabecalho, json={"codigo": cod, "papel": "organizador"})
+    r = cliente.post("/api/auth/salas", headers=cabecalho, json={"codigo": cod, "papel": "participante"})
+
+    assert r.status_code == 200
+    assert [s["papel"] for s in r.json()["salas_vinculadas"] if s["codigo"] == cod] == ["organizador"]

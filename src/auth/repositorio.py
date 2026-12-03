@@ -9,6 +9,8 @@ Regras que todo repositório segue:
 - Não decide se uma sessão vale: guarda e devolve a `Sessao`; a regra (`Sessao.valida_em`) fica num lugar só.
 - Devolve cópias: mudar um `Usuario` devolvido não muda nada guardado até chamar `atualizar_usuario`.
   Assim o de memória se comporta como um banco, e um esquecimento aparece já nos testes.
+- `vincular_sala` nunca rebaixa organizador a participante, e faz isso de uma vez só (sem ler e depois
+  gravar), porque o front pode mandar os dois vínculos da mesma sala quase ao mesmo tempo.
 - `criar_usuario` é quem garante o e-mail único (sem "consulta e depois grava", que deixa duas
   requisições simultâneas passarem); se o e-mail já existe, levanta `EmailJaCadastrado`.
 """
@@ -22,7 +24,9 @@ from datetime import datetime, timezone
 
 BAIRRO_PADRAO = "Asa Norte (SQN 208)"
 TRANSPORTE_PADRAO = "Uber / 99"
-LIMITE_SALAS_VINCULADAS = 12
+LIMITE_SALAS_VINCULADAS = 12  # quantas salas a API devolve; o histórico guardado é completo
+PAPEL_ORGANIZADOR = "organizador"
+PAPEL_PARTICIPANTE = "participante"
 
 
 class EmailJaCadastrado(Exception):
@@ -95,12 +99,15 @@ class RepositorioAuth(ABC):
 
     # Vínculo usuário ↔ sala
     @abstractmethod
-    def vincular_sala(self, usuario_id: str, codigo: str, papel: str) -> None:
-        """Liga a sala à conta; a sala vinculada por último fica no topo da lista."""
+    def vincular_sala(self, usuario_id: str, codigo: str, papel: str, quando: datetime) -> None:
+        """Liga a sala à conta, ou renova o vínculo (a sala volta ao topo da lista).
+
+        Se a conta já é organizadora da sala, continua organizadora mesmo que chegue `participante`.
+        """
 
     @abstractmethod
-    def listar_salas(self, usuario_id: str) -> list[dict[str, str]]:
-        """`[{"codigo", "papel"}]`, da mais recente para a mais antiga."""
+    def listar_salas(self, usuario_id: str, limite: int | None = LIMITE_SALAS_VINCULADAS) -> list[dict[str, str]]:
+        """`[{"codigo", "papel"}]`, da vinculada por último para a mais antiga; `limite=None` devolve todas."""
 
 
 class RepositorioAuthMemoria(RepositorioAuth):
@@ -111,7 +118,7 @@ class RepositorioAuthMemoria(RepositorioAuth):
         self._por_id: dict[str, Usuario] = {}
         self._por_email: dict[str, str] = {}             # email -> usuario_id
         self._sessoes: dict[str, Sessao] = {}            # sha256(token) -> Sessao
-        self._salas: dict[str, list[dict[str, str]]] = {}  # usuario_id -> [{"codigo", "papel"}]
+        self._salas: dict[str, list[dict]] = {}          # usuario_id -> vínculos, o mais recente primeiro
 
     def criar_usuario(self, usuario: Usuario) -> None:
         with self._trava:
@@ -155,12 +162,17 @@ class RepositorioAuthMemoria(RepositorioAuth):
             if s is not None and s.revogada_em is None:
                 s.revogada_em = quando
 
-    def vincular_sala(self, usuario_id: str, codigo: str, papel: str) -> None:
+    def vincular_sala(self, usuario_id: str, codigo: str, papel: str, quando: datetime) -> None:
         with self._trava:
             atuais = self._salas.get(usuario_id, [])
+            if any(s["codigo"] == codigo and s["papel"] == PAPEL_ORGANIZADOR for s in atuais):
+                papel = PAPEL_ORGANIZADOR
             restantes = [s for s in atuais if s["codigo"] != codigo]
-            self._salas[usuario_id] = [{"codigo": codigo, "papel": papel}, *restantes][:LIMITE_SALAS_VINCULADAS]
+            self._salas[usuario_id] = [{"codigo": codigo, "papel": papel, "vinculado_em": quando}, *restantes]
 
-    def listar_salas(self, usuario_id: str) -> list[dict[str, str]]:
+    def listar_salas(self, usuario_id: str, limite: int | None = LIMITE_SALAS_VINCULADAS) -> list[dict[str, str]]:
         with self._trava:
-            return copy.deepcopy(self._salas.get(usuario_id, []))
+            itens = self._salas.get(usuario_id, [])
+            if limite is not None:
+                itens = itens[:limite]
+            return [{"codigo": s["codigo"], "papel": s["papel"]} for s in itens]

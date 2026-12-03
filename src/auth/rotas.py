@@ -189,8 +189,8 @@ class GerenciadorAuth:
         cod = (codigo or "").strip().upper()
         if not cod:
             raise HTTPException(status_code=422, detail={"mensagem": "Código da sala inválido."})
-        self._repo.vincular_sala(usuario.id, cod, papel)
-        return self._repo.listar_salas(usuario.id)
+        self._repo.vincular_sala(usuario.id, cod, papel, self._relogio())
+        return self.salas_do_usuario(usuario.id)
 
 
 _auth = GerenciadorAuth()

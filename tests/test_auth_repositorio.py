@@ -85,9 +85,9 @@ def test_sessao_valida_em():
 
 def test_vinculo_de_salas_mais_recente_primeiro_sem_repetir(repo):
     repo.criar_usuario(_usuario())
-    repo.vincular_sala("u1", "ROLE-AAAA", "organizador")
-    repo.vincular_sala("u1", "ROLE-BBBB", "participante")
-    repo.vincular_sala("u1", "ROLE-AAAA", "organizador")  # volta para o topo, sem duplicar
+    repo.vincular_sala("u1", "ROLE-AAAA", "organizador", AGORA)
+    repo.vincular_sala("u1", "ROLE-BBBB", "participante", AGORA + timedelta(minutes=1))
+    repo.vincular_sala("u1", "ROLE-AAAA", "organizador", AGORA + timedelta(minutes=2))  # volta ao topo, sem duplicar
 
     assert repo.listar_salas("u1") == [
         {"codigo": "ROLE-AAAA", "papel": "organizador"},
@@ -96,8 +96,31 @@ def test_vinculo_de_salas_mais_recente_primeiro_sem_repetir(repo):
     assert repo.listar_salas("outro-usuario") == []
 
 
-def test_lista_de_salas_tem_limite(repo):
+def test_guarda_o_historico_todo_e_devolve_as_mais_recentes(repo):
     repo.criar_usuario(_usuario())
-    for i in range(LIMITE_SALAS_VINCULADAS + 3):
-        repo.vincular_sala("u1", f"ROLE-{i:04d}", "participante")
-    assert len(repo.listar_salas("u1")) == LIMITE_SALAS_VINCULADAS
+    total = LIMITE_SALAS_VINCULADAS + 3
+    for i in range(total):
+        repo.vincular_sala("u1", f"ROLE-{i:04d}", "participante", AGORA + timedelta(minutes=i))
+
+    padrao = repo.listar_salas("u1")
+    assert len(padrao) == LIMITE_SALAS_VINCULADAS
+    assert padrao[0]["codigo"] == f"ROLE-{total - 1:04d}"   # a última vinculada vem primeiro
+
+    todas = repo.listar_salas("u1", limite=None)
+    assert len(todas) == total                               # as mais antigas não foram apagadas
+    assert todas[-1]["codigo"] == "ROLE-0000"
+
+
+def test_organizador_nao_e_rebaixado_a_participante(repo):
+    repo.criar_usuario(_usuario())
+    repo.vincular_sala("u1", "ROLE-AAAA", "organizador", AGORA)
+    repo.vincular_sala("u1", "ROLE-AAAA", "participante", AGORA + timedelta(minutes=1))
+    assert repo.listar_salas("u1") == [{"codigo": "ROLE-AAAA", "papel": "organizador"}]
+
+
+def test_participante_pode_virar_organizador(repo):
+    """Se o vínculo de participante chegar antes do de organizador, o de organizador ainda vale."""
+    repo.criar_usuario(_usuario())
+    repo.vincular_sala("u1", "ROLE-AAAA", "participante", AGORA)
+    repo.vincular_sala("u1", "ROLE-AAAA", "organizador", AGORA + timedelta(minutes=1))
+    assert repo.listar_salas("u1") == [{"codigo": "ROLE-AAAA", "papel": "organizador"}]
