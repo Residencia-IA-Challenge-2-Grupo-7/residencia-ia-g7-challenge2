@@ -1,0 +1,117 @@
+name: Deploy - Azure Container Apps
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+concurrency:
+  group: deploy-producao
+  cancel-in-progress: false
+
+env:
+  ACR: acrorquestradorroles
+  IMAGEM: acrorquestradorroles.azurecr.io/orquestrador-roles
+  APP: orquestrador-roles
+  RG: ${{ vars.AZURE_RESOURCE_GROUP || secrets.AZURE_RESOURCE_GROUP }}
+
+jobs:
+  testes:
+    name: Testes Completos Antes da Publicação
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: 1. Checkout do Repositório
+        uses: actions/checkout@v4
+
+      - name: 2. Configurar Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: 3. Instalar PyTorch CPU-Only e Dependências
+        run: |
+          pip install --no-cache-dir torch --index-url https://download.pytorch.org/whl/cpu
+          pip install pytest httpx
+          if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
+
+      - name: 4. Configurar Node.js e Compilar Front-end
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: "npm"
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: 5. Build do Front-end (Vite)
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build
+
+      - name: 6. Executar Suíte Completa de Testes
+        env:
+          PYTHONPATH: .
+          ENVIRONMENT: teste
+          LANGFUSE_PUBLIC_KEY: pk-lf-dummy-test-key
+          LANGFUSE_SECRET_KEY: sk-lf-dummy-test-key
+          LANGFUSE_BASE_URL: https://cloud.langfuse.com
+        run: |
+          python -m pytest tests -v
+
+  publicar:
+    name: Build ACR e Deploy no Azure Container Apps
+    needs: testes
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: 1. Checkout do Repositório
+        uses: actions/checkout@v4
+
+      - name: 2. Validar Variável de Grupo de Recursos
+        run: |
+          if [ -z "$RG" ]; then
+            echo "Erro: configure AZURE_RESOURCE_GROUP nas Variables ou Secrets do repositório."
+            exit 1
+          fi
+
+      - name: 3. Login Federado (OIDC) no Azure
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: 4. Build e Push da Imagem para o ACR
+        run: |
+          az acr login --name "$ACR"
+          docker build --build-arg GIT_SHA="${{ github.sha }}" \
+            -t "$IMAGEM:${{ github.sha }}" \
+            -t "$IMAGEM:latest" .
+          docker push --all-tags "$IMAGEM"
+
+      - name: 5. Publicar Nova Revisão no Container App
+        uses: azure/container-apps-deploy-action@v1
+        with:
+          acrName: ${{ env.ACR }}
+          containerAppName: ${{ env.APP }}
+          resourceGroup: ${{ env.RG }}
+          imageToDeploy: ${{ env.IMAGEM }}:${{ github.sha }}
+
+      - name: 6. Verificar /health e Versão em /status Pós-Deploy
+        run: |
+          URL="https://$(az containerapp show -n "$APP" -g "$RG" --query properties.configuration.ingress.fqdn -o tsv)"
+          echo "Validando publicação em $URL (commit ${{ github.sha }})"
+          for i in $(seq 1 20); do
+            if curl -fsS "$URL/health" >/dev/null && curl -fsS "$URL/status" | grep -q "${{ github.sha }}"; then
+              echo "Publicação validada com sucesso!"
+              exit 0
+            fi
+            sleep 15
+          done
+          echo "Erro: a revisão nova não respondeu /health e /status com o commit esperado (${{ github.sha }})."
+          exit 1

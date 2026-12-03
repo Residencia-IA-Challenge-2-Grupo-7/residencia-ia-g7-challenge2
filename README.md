@@ -32,3 +32,18 @@ Programa de Residência em IA do Instituto Eldorado em parceria com a UnB (metod
 - [docs/desafio/](docs/desafio/): enunciado original do Challenge 2
 - [docs/decisoes/](docs/decisoes/): decisões técnicas (ADRs)
 - [docs/semanas/](docs/semanas/): registro semanal
+
+## Deploy em Produção (Azure Container Apps) e Rollback
+
+Cada merge na `main` dispara o workflow [`.github/workflows/deploy-azure.yaml`](.github/workflows/deploy-azure.yaml), que executa toda a suíte `pytest` (com build do front-end Vite), constrói a imagem Docker passando `ARG GIT_SHA`, publica no ACR (`acrorquestradorroles.azurecr.io/orquestrador-roles:<sha>`) e atualiza o Container App `orquestrador-roles`, validando `/health` e o campo `versao` em `/status`.
+
+- **Configuração necessária no repositório GitHub:**
+  - **Secrets (OIDC):** `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`
+  - **Variable (ou Secret):** `AZURE_RESOURCE_GROUP` (nome do grupo de recursos no Azure)
+- **Rollback para versão anterior:** basta apontar o Container App para a tag do commit anterior já publicada no ACR:
+  ```bash
+  az containerapp update \
+    -n orquestrador-roles \
+    -g <AZURE_RESOURCE_GROUP> \
+    --image acrorquestradorroles.azurecr.io/orquestrador-roles:<sha-anterior>
+  ```

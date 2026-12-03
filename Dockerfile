@@ -29,10 +29,12 @@ COPY . .
 COPY --from=frontend-builder /frontend/dist /app/frontend/dist
 
 # 7. Configuracoes de ambiente para Python e cache de modelos de IA
+ARG GIT_SHA=desconhecido
 ENV PYTHONPATH=/app:/app/src \
     HF_HOME=/cache/huggingface \
     PYTHONDONTWRITEBYTECODE=1 \
-    PYTHONUNBUFFERED=1
+    PYTHONUNBUFFERED=1 \
+    GIT_SHA=${GIT_SHA}
 
 # 8. Porta padrao exposta
 EXPOSE 8000

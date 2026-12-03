@@ -128,6 +128,7 @@ def test_health_e_status_informam_estado_real_dos_componentes(monkeypatch):
     assert comp["base_lugares"]["total"] >= 93
     assert comp["base_lugares"]["ok"] is True
 
+    monkeypatch.setenv("GIT_SHA", "abc1234teste")
     monkeypatch.setenv("SUPABASE_URL", "https://exemplo.supabase.co")
     monkeypatch.setenv("SUPABASE_KEY", "anon-key-teste")
     from src.db import supabase_client as supa_mod
@@ -138,6 +139,7 @@ def test_health_e_status_informam_estado_real_dos_componentes(monkeypatch):
     assert r_status.status_code == 200
     s = r_status.json()
     assert s["status"] == "online"
+    assert s["versao"] == "abc1234teste"
     assert s["telemetria_langfuse"] == "conectado"
     assert s["llm_openrouter"] == "configurada"
     assert s["repositorio"] == "memoria"
