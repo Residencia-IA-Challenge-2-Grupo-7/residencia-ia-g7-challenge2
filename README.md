@@ -38,8 +38,7 @@ Programa de Residência em IA do Instituto Eldorado em parceria com a UnB (metod
 Cada merge na `main` dispara o workflow [`.github/workflows/deploy-azure.yaml`](.github/workflows/deploy-azure.yaml), que executa toda a suíte `pytest` (com build do front-end Vite), constrói a imagem Docker passando `ARG GIT_SHA`, publica no GHCR (`ghcr.io/residencia-ia-challenge-2-grupo-7/residencia-ia-g7-challenge2:<sha>`) e atualiza o Container App `orquestrador-roles`, validando `/health` e o campo `versao` em `/status`.
 
 - **Configuração necessária no repositório GitHub:**
-  - **Secrets (OIDC):** `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`
-  - **Variable (ou Secret):** `AZURE_RESOURCE_GROUP` (nome do grupo de recursos no Azure)
+  - **Secret:** `AZURE_DEPLOY_WEBHOOK_URL` (URL do webhook do Logic App `logic-deploy-orquestrador` em `rg-orquestrador-roles-prod`)
 - **Rollback para versão anterior:** basta apontar o Container App para a tag do commit anterior já publicada no GHCR:
   ```bash
   az containerapp update \
