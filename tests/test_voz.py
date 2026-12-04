@@ -343,7 +343,30 @@ def test_situacao_diz_se_ha_voz_sem_expor_a_chave(cliente, monkeypatch):
     assert cliente.get("/api/voz").json()["disponivel"] is False
 
 
-# ---------- vocabulário
+# ---------- tela
+
+ESTATICOS = Path(__file__).resolve().parents[1] / "src" / "telas" / "static"
+
+
+def test_componente_da_voz_entra_na_tela_2_em_arquivos_proprios():
+    c = TestClient(app)
+    html = c.get("/sala/ROLE-7KQ2/perfil").text
+    assert 'id="horarios"' in html and "/static/telas/voz.css" in html
+    assert html.index("perfil.js") < html.index("voz.js")  # o contrato com o redesenho: o campo e estas duas linhas
+    sw = c.get("/sw.js").text
+    for arq in ("voz.js", "voz.css"):
+        assert c.get(f"/static/telas/{arq}").status_code == 200 and f"/static/telas/{arq}" in sw
+
+
+def test_componente_nao_usa_reconhecimento_do_navegador_nem_guarda_audio():
+    js = (ESTATICOS / "voz.js").read_text(encoding="utf-8")
+    for proibido in ("SpeechRecognition", "innerHTML", "indexedDB", "sessionStorage", "createObjectURL", "FileReader"):
+        assert proibido not in js
+    assert js.count("localStorage.setItem") == 1  # só o consentimento
+    assert "X-Consentimento-Voz" in js and "getTracks" in js and "isSecureContext" in js
+
+
+# ---------- vocabulário e medição
 
 def test_vocabulario_nao_tem_dia_nem_hora():
     """Um exemplo com hora no vocabulário fez o modelo ouvir essa hora (24/11)."""
@@ -354,3 +377,96 @@ def test_vocabulario_nao_tem_dia_nem_hora():
         assert palavra not in prompt
 
 
+def test_audio_novo_so_precisa_de_arquivo_e_gabarito(tmp_path, monkeypatch):
+    import json as _json
+
+    from src.voz import medir as m
+    falas = tmp_path / "falas.jsonl"
+    falas.write_text("\n".join(_json.dumps(x) for x in [
+        {"id": "C01", "conjunto": "cego", "texto": "sexta depois das 19h", "criticos": ["sexta", "19"],
+         "esperado": [{"janelas": [["2026-11-06 19:00", "2026-11-07 00:00", True]]}]},
+        {"id": "C02", "conjunto": "cego", "texto": "sábado à tarde", "esperado": [{"janelas": [
+            ["2026-11-07 13:00", "2026-11-07 18:00", True]]}]},
+        {"id": "C03", "conjunto": "cego", "texto": "domingo", "agora": "2026-12-01T10:00:00",
+         "esperado": [{"janelas": [["2026-12-06 08:00", "2026-12-07 00:00", True]]}]},
+        {"id": "Z01", "conjunto": "falha", "texto": "", "esperado": [{"pergunta": "falta_dia"}]},
+    ]), encoding="utf-8")
+    monkeypatch.setattr(m, "FALAS", falas)
+    pasta = tmp_path / "cego"
+    dito = {"C01": "Sexta depois das 9 da manhã.", "C02": "Sábado à tarde.", "C03": "Domingo"}
+    for pessoa, nome in (("m1", "C01.webm"), ("m2", "X9-C02-rua.m4a"), ("m1", "C03.ogg"), ("m1", "Z01.wav"),
+                         ("m1", "C99.webm"), ("m1", "anotacoes.txt")):
+        (pasta / pessoa).mkdir(parents=True, exist_ok=True)
+        (pasta / pessoa / nome).write_bytes(nome.encode())
+
+    def falso(audio, modelo=None):
+        ids = [i for i in dito if i.encode() in audio]
+        if not ids:
+            raise tr.ErroVoz("vazio")
+        return tr.Transcricao(dito[ids[0]], "m", 0.9, 10, 0.0001)
+
+    c = m.conferir(pasta)
+    assert c["prontos"] == ["C01", "C02", "C03", "Z01"] and len(c["audio_sem_gabarito"]) == 1
+    assert any("anotacoes" in x for x in c["audio_sem_id_no_nome"])
+    r = m.medir(pasta, transcritor=falso, saida=tmp_path / "s", privado=tmp_path / "p")
+    assert {x["id"]: x["veredito"] for x in r["por_audio"]} == {"C01": "erro_silencioso", "C02": "certo", "C03": "certo",
+                                                                "Z01": "certo"}
+    assert r["por_conjunto"]["cego"]["pessoas"] == 2 and r["total"]["erro_termos_criticos"] == 0.5
+    publico = next((tmp_path / "s").glob("*.json")).read_text(encoding="utf-8")
+    for dito_por_alguem in ("manhã", "Sábado", "Domingo"):
+        assert dito_por_alguem not in publico
+    texto = Path(r["csv"]).read_text(encoding="utf-8-sig").replace("erro_silencioso;;", "erro_silencioso;certo;", 1)
+    texto = texto.replace("certo;;", "certo;certo;")
+    Path(r["csv"]).write_text(texto, encoding="utf-8-sig")
+    j = m.julgar(Path(r["csv"]))
+    assert j["julgados"] == 4 and j["divergem"] == ["C01"] and j["concordam_com_o_automatico"] == 3
+
+
+def test_gabaritos_do_repositorio_carregam_sem_id_repetido():
+    from src.voz import medir as m
+    g = m.carregar_gabarito()
+    assert len(g) >= 95
+    assert {x["conjunto"] for x in g.values()} == {"gabarito", "desenvolvimento", "lido", "cego", "falha"}
+
+
+def test_falas_a_gravar_tem_gabarito_valido():
+    """Confere a forma, sem rodar o interpretador: as frases novas não podem orientar as regras."""
+    from datetime import datetime
+
+    from src.interpretador.campos import PERGUNTAS
+    from src.voz import medir as m
+    from src.voz.wer import criticos_faltando
+    for id_, g in m.carregar_gabarito().items():
+        if g["conjunto"] not in ("lido", "cego", "falha"):
+            continue
+        assert criticos_faltando(g["criticos"], g["texto"]) == [], id_
+        if "pergunta" in g["esperado"]:
+            assert g["esperado"]["pergunta"] in PERGUNTAS, id_
+            continue
+        assert any(pode for _, _, pode in g["esperado"]["janelas"]), id_
+        for ini, fim, _ in g["esperado"]["janelas"]:
+            assert ini < fim and g["agora"] < datetime.fromisoformat(fim), id_
+
+
+def test_roteiro_de_gravacao_bate_com_o_gabarito():
+    """O roteiro repete as frases para quem grava: se um mudar sem o outro, a medição fica errada."""
+    import re
+
+    from src.voz import medir as m
+    g = m.carregar_gabarito()
+    blocos = re.split(r"^### (m\d)$", (m.EVAL / "voz" / "roteiro.md").read_text(encoding="utf-8"), flags=re.M)
+    pessoas = dict(zip(blocos[1::2], blocos[2::2]))
+    assert set(pessoas) == {"m2", "m3", "m4"}
+    lidas = []
+    for pessoa, texto in pessoas.items():
+        itens = re.findall(r"^\| `([A-Z]\d{2})\.m4a` \| (.+) \|$", texto, flags=re.M)
+        assert len(itens) == len({i for i, _ in itens}) == 30
+        for id_, dito in itens:
+            if g[id_]["texto"]:
+                assert dito.removeprefix("Leia: ") == g[id_]["texto"]
+        lidas += [i for i, _ in itens if g[i]["conjunto"] == "lido"]
+        # m2 e m3 gravaram as falas livres antigas, que corrigiram as regras em 26/11. As da m4 foram o conjunto cego
+        # do relatório; as que levaram a corrigir regras depois passaram a desenvolvimento
+        if pessoa != "m4":
+            assert not any(g[i]["conjunto"] == "cego" for i, _ in itens)
+    assert sorted(lidas) == sorted(i for i, x in g.items() if x["conjunto"] == "lido")  # cada frase com uma pessoa só

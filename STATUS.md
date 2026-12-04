@@ -3,7 +3,7 @@
 > Arquivo vivo. Toda sessão (humana ou de agente) lê no início e atualiza no fim.
 > Mantenha curto: o histórico fica em `docs/semanas/` e no `git log`.
 
-**Atualizado em:** 2026-12-03
+**Atualizado em:** 2026-12-04
 **Semana do roadmap:** 6 — Aplicação Funcional End-to-End (Integração Completa)
 
 ## Agora
@@ -26,6 +26,13 @@
   - `src/agentes/ferramentas.py`, `src/agentes/pesquisa.py`, `src/interpretador/campos.py`, `src/rag/banco_vetorial.py`, `src/salas/horario_lugar.py` e `src/salas/sugestoes.py`: centralização dos mapas de tipos, detecção de preferências de esporte/cultura/turismo, leitura de horários estruturados (`horarios[]`) e expiração automática de eventos (`expira_em`);
   - `src/db/schema.sql`: novas tabelas `lugares` e `eventos` com proveniência, RLS habilitado e migração condicional para `pgvector`;
   - `tests/test_estrategia_e_esquema.py`: nova suíte validando taxonomia, gratuidade, deduplicação, horários estruturados e tabelas SQL; **1.068 testes passam** (`pytest tests --ignore=tests/test_smoke.py`).
+
+- **Semana 5, multimodal (Cauan, 24/11), branch `feat/semana5-voz`:** texto e áudio. Registro em [semana-05.md](docs/semanas/semana-05.md), entrega em [ASSISTENTE_MULTIMODAL.md](docs/entregas/semana-05/ASSISTENTE_MULTIMODAL.md) e relatório técnico em [RELATORIO_TECNICO_SEMANA_05.md](docs/entregas/semana-05/RELATORIO_TECNICO_SEMANA_05.md).
+  - **Voz só no campo de horários** da Tela 2 ([ADR 0017](docs/decisoes/0017-voz-no-campo-de-horarios.md), **proposta: falta o acordo do grupo**; o guia oficial ainda diz "sem voz"). Whisper pela OpenRouter com ZDR, áudio só em memória, consentimento e cotas; `src/voz/` e `src/telas/static/voz.js`.
+  - **Campo 2 corrigido** ([experimento](docs/experimentos/2026-11-24-horarios-fala.md)): hora que as regras não usam vira pergunta, em vez de "dia todo".
+  - **Medido só com voz sintética:** 46 de 46 ([experimento](docs/experimentos/2026-11-24-voz-horarios.md)). m2 gravou em 26/11: transcrição sem erro, mas 12 de 30 com erro silencioso do interpretador ([experimento](docs/experimentos/2026-11-26-voz-real-m2.md)). Backend da voz e interpretador na main (PR #92), sem o botão. Regras corrigidas no mesmo dia, com o vocabulário da transcrição que tinha ido errado para a main. m3 gravou o roteiro antigo: 13 de 17 lidas inéditas certas, 3 erros silenciosos ("almoço" e "fim do dia"). m4 gravou o roteiro novo: 16 de 18 lidas inéditas certas, mas só 4 de 10 falas livres, com 5 erros silenciosos ("sábado dia 14", "de segunda a quinta", "quinta" numa quinta, positivo dentro de negativo). Esse é o teste cego do relatório ([ASSISTENTE_MULTIMODAL.md](docs/entregas/semana-05/ASSISTENTE_MULTIMODAL.md)). Os casos já foram corrigidos e estão na main (PR #93); medir a correção pede outro conjunto cego ([roteiro](eval/voz/roteiro.md), com o conjunto cego), a revisão do gabarito delas por outra pessoa e o teste no celular.
+  - **Demonstração:** `make demo-multimodal` (`OFFLINE=1` sem rede).
+  - **RNF-14:** os agentes levaram 64,9 s em uma das rodadas da demonstração; o juiz dos cartões é a etapa lenta.
 
 - **Relatório técnico da semana 4 (Cauan, 20/11), issue #76, branch `docs/76-relatorio-semana4`:** concluído e entregue; por acordo do grupo, o relatório ficou com o Cauan.
   - [RELATORIO_TECNICO_SEMANA_04.md](docs/entregas/semana-04/RELATORIO_TECNICO_SEMANA_04.md), com o `.tex` em ABNT para o Overleaf, o PDF e o ZIP, no formato da semana 3;

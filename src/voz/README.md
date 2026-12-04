@@ -1,8 +1,6 @@
 # src/voz — voz no campo de horários
 
-RF-47, [ADR 0017](../../docs/decisoes/0017-voz-no-campo-de-horarios.md) (proposta). Áudio vira texto editável no campo 2 da Tela 2; daí em diante vale o caminho de quem digita (`src/interpretador/campos.py`).
-
-Esta pasta é só o backend. O botão de gravar e a medição com áudios ficam na branch `feat/semana5-voz`.
+RF-47, [ADR 0017](../../docs/decisoes/0017-voz-no-campo-de-horarios.md) (proposta). Áudio vira texto editável no campo 2 da Tela 2; daí em diante vale o caminho de quem digita.
 
 | Arquivo | Papel |
 |---|---|
@@ -10,10 +8,10 @@ Esta pasta é só o backend. O botão de gravar e a medição com áudios ficam 
 | `transcrever.py` | Áudio em bytes → texto, só em memória; formato pela assinatura; segunda tentativa na reserva |
 | `limites.py` | Cotas por sala, por dia e de pedidos ao mesmo tempo |
 | `rotas.py` | `GET /api/voz` e `POST /api/salas/{codigo}/voz/horarios` |
+| `medir.py`, `wer.py`, `sintetizar.py`, `__main__.py` | Medição de ponta a ponta ([eval/voz](../../eval/voz/README.md)) |
+| `../telas/static/voz.js` e `voz.css` | O botão de falar, isolado das outras telas |
 
 ## Contrato
-
-`GET /api/voz` diz se há voz (`disponivel`, `max_s`, `max_caracteres`), sem expor a chave. Sem `OPENROUTER_API_KEY`, `disponivel` é `false`.
 
 `POST /api/salas/{codigo}/voz/horarios`, com o áudio cru no corpo e `X-Consentimento-Voz: 1`:
 
@@ -27,18 +25,22 @@ Esta pasta é só o backend. O botão de gravar e a medição com áudios ficam 
 | 429 | Cota esgotada |
 | 503 | Sem chave ou provedores fora do ar |
 
-Erros vêm em `detail.mensagem`, prontos para mostrar. A rota só devolve o texto: quem chama o põe no campo, e a pessoa confirma.
+Erros vêm em `detail.mensagem`, prontos para mostrar.
+
+## Para quem redesenha a Tela 2
+
+Mantenha `<textarea id="horarios">`, o `<link>` de `voz.css` e o `<script>` de `voz.js` depois de `perfil.js`. O componente se monta sozinho depois do campo e usa só as variáveis de `app.css`. Não use o reconhecimento de fala do navegador (`SpeechRecognition`): o áudio vai ao fabricante sem controle de retenção.
 
 ## Regras
 
 - Nunca gravar áudio ou texto em disco, log, métrica ou Langfuse; `tests/test_voz.py` confere.
-- Nunca pôr dias ou horas no vocabulário: o modelo passa a ouvi-los (medido em 24/11).
+- Nunca pôr dias ou horas no vocabulário: o modelo passa a ouvi-los (24/11).
 - Nunca estender o microfone a origem e limite de gasto sem rever os ADRs 0008 e 0009.
-- No navegador, não usar o reconhecimento de fala do próprio navegador (`SpeechRecognition`): o áudio vai ao fabricante sem controle de retenção.
 
-## Testar
+## Rodar
 
 ```bash
-python -m pytest tests/test_voz.py tests/test_campos.py
-python -m src.interpretador --audio caminho/do/audio.m4a   # envia o áudio à OpenRouter, sem retenção
+python -m src.voz conferir data/raw/voz/<pasta>   # sem rede
+python -m src.voz medir data/raw/voz/<pasta>      # envia os áudios à OpenRouter, sem retenção
+python -m pytest tests/test_voz.py
 ```
