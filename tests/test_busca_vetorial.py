@@ -127,5 +127,5 @@ def test_rota_aceita_busca_e_raciocinio_e_recusa_valores_fora_da_lista(monkeypat
     assert corpo["configuracao"] == {"raciocinio": "high", "busca": "vetorial"}
     assert corpo["modo_b_rag"]["busca"] == "vetorial"
     assert corpo["modo_b_rag"]["fontes_utilizadas"][0]["id"] == DONA_CLEIDE
-    for invalido in ({"id_golden": "golden_02", "busca": "semantica"}, {"id_golden": "golden_02", "busca": "max"}):
+    for invalido in ({"id_golden": "golden_02", "busca": "semantica"}, {"id_golden": "golden_02", "raciocinio": "max"}):
         assert cliente.post("/api/comparativo/executar", json=invalido).status_code == 422

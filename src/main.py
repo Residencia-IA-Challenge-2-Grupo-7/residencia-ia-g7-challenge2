@@ -8,7 +8,7 @@ import uuid
 from typing import Literal, Optional
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -269,6 +269,14 @@ def frontend_favicon():
 @app.get("/resultado", response_class=HTMLResponse, include_in_schema=False)
 def frontend_spa_routes():
     return _frontend_spa()
+
+
+@app.get("/sala/{codigo}", include_in_schema=False)
+def redirecionar_sala_legada(codigo: str):
+    """Retrocompatibilidade para links antigos /sala/{codigo}, redirecionando ao SPA React."""
+    from urllib.parse import quote
+
+    return RedirectResponse(url=f"/?codigo={quote(codigo, safe='-_')}", status_code=307)
 
 
 def _coletar_estado_componentes() -> dict:

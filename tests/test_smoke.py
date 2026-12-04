@@ -51,19 +51,28 @@ def test_api_rotas_carregadas():
 
 
 def test_spa_react_servido_na_raiz():
-    """Valida que a raiz serve o bundle compilado do SPA React (ou JSON quando solicitado)."""
+    """Valida que a raiz serve o bundle compilado do SPA React (ou JSON quando solicitado) e redireciona /sala/{codigo}."""
+    import os
     from fastapi.testclient import TestClient
-    from src.main import app
+    from src.main import FRONTEND_DIST_DIR, app
 
     client = TestClient(app)
 
     res_html = client.get("/", headers={"Accept": "text/html"})
-    assert res_html.status_code == 200
-    assert "id=\"root\"" in res_html.text
+    dist_pronto = os.path.isfile(os.path.join(FRONTEND_DIST_DIR, "index.html"))
+    if dist_pronto or os.environ.get("CI"):
+        assert res_html.status_code == 200
+        assert 'id="root"' in res_html.text
+    else:
+        assert res_html.status_code == 503
 
     res_json = client.get("/", headers={"Accept": "application/json"})
     assert res_json.status_code == 200
     assert res_json.json()["status"] == "online"
+
+    res_legado = client.get("/sala/ROLE-7KQ2", follow_redirects=False)
+    assert res_legado.status_code == 307
+    assert res_legado.headers["location"] == "/?codigo=ROLE-7KQ2"
 
 
 def test_simulacao_rag_telemetria():
