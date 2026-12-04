@@ -3,6 +3,8 @@ pytest>=8.0.0
 
 # Observabilidade e Telemetria (ML/LLMOps)
 langfuse>=2.0.0
+opentelemetry-api<1.46.0
+opentelemetry-sdk<1.46.0
 
 # Banco de Dados e Vetores (PostgreSQL + pgvector)
 psycopg[binary]>=3.1.0
