@@ -355,6 +355,7 @@ def status_api():
     return {
         "projeto": "Orquestrador de Roles",
         "status": "online",
+        "versao": os.environ.get("GIT_SHA", "desconhecido"),
         "ambiente": os.environ.get("ENVIRONMENT", "desenvolvimento"),
         "responsavel_devops": "Maria Eduarda",
         "telemetria_langfuse": componentes["langfuse"],
