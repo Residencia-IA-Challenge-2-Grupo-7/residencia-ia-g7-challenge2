@@ -23,8 +23,9 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from src.agentes.contratos import CartaoTexto, SaidaComunicacao, esquema_estrito
 from src.agentes.llm import ClienteLLM, ErroLLM, embrulhar, prompt
+from src.db.supabase_client import filtrar_lugares_abertos_local
 from src.interpretador.numeros import canon
-from src.salas.integracoes import carregar_lugares
+from src.salas.integracoes import carregar_lugares, formatar_fonte_lugar
 from src.salas.modelos import Sugestao
 
 LETRAS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
@@ -97,7 +98,7 @@ def texto_conforme_regras(texto: str) -> bool:
 
 # ------------------------------------------------------------------ Auxiliares de Base
 def _mapas_base() -> tuple[dict[str, dict], dict[str, dict]]:
-    lugares = carregar_lugares()
+    lugares = list(carregar_lugares()) + filtrar_lugares_abertos_local(limite=500)
     por_id: dict[str, dict] = {}
     por_nome: dict[str, dict] = {}
     for l in lugares:
@@ -249,7 +250,7 @@ def executar_agente_comunicacao(
         c_dict = c if isinstance(c, dict) else (c.model_dump() if hasattr(c, "model_dump") else dict(c))
         lugar = _buscar_lugar(c_dict, por_id, por_nome)
 
-        lugar_id = str(c_dict.get("lugar_id") or lugar.get("id") or c_dict.get("id") or f"cand_{i+1}")
+        lugar_id = str(c_dict.get("lugar_id") or lugar.get("id") or lugar.get("video_id") or c_dict.get("id") or f"cand_{i+1}")
         nome = str(c_dict.get("nome") or lugar.get("nome") or f"Lugar {letra_id}")
         tipo = str(c_dict.get("tipo") or lugar.get("tipo_de_role") or "Rolê")
         ra = c_dict.get("ra") or c_dict.get("ra_do_lugar") or lugar.get("regiao_administrativa")
@@ -286,11 +287,9 @@ def executar_agente_comunicacao(
 
         nota_justica = float(c_dict.get("nota_justica", 0.0))
         pontuacao = float(c_dict.get("pontuacao", 0.0))
-        tiktok_url = c_dict.get("tiktok_url") or lugar.get("tiktok_url")
+        tiktok_url = c_dict.get("tiktok_url") or lugar.get("tiktok_url") or lugar.get("fonte_url")
 
-        autor = lugar.get("autor_tiktok", "autor desconhecido")
-        data_pub = lugar.get("data_publicacao", "s/d")
-        fonte = str(c_dict.get("fonte") or f"Vídeo de {autor} publicado em {data_pub}")
+        fonte = str(c_dict.get("fonte") or formatar_fonte_lugar(lugar))
 
         vibes = list(c_dict.get("vibes") or lugar.get("vibes") or [])
         resumo_sensorial = str(lugar.get("resumo_sensorial", ""))

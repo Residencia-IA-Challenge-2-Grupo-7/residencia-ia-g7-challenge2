@@ -139,7 +139,7 @@ def cofre_da_sala(sala: Sala, lugares, agora: datetime, store=None, usuarios: di
 # ------------------------------------------------------------------ o grafo
 
 def construir_grafo(cofre: Cofre, cliente: ClienteLLM, *, busca: str = "lexica", juiz_parecer: bool = False,
-                    checkpointer=None):
+                    checkpointer=None, incluir_base_aberta: bool = False):
     """`juiz_parecer`: liga a 1ª passagem do juiz (#72) sobre os motivos da Pesquisa; a 2ª, sobre os cartões,
     roda sempre (sem LLM, cai nas regras do próprio juiz)."""
     lugares = list(cofre.lugares.values())
@@ -198,7 +198,9 @@ def construir_grafo(cofre: Cofre, cliente: ClienteLLM, *, busca: str = "lexica",
         mantidos = [c for c in estado.get("candidatos_pesquisa", []) if c["id"] in aprovados]
         n0 = len(cliente.chamadas)
         r = pesquisa.pesquisar(estado["preferencias_grupo"], pedido, lugares, cliente, busca=busca,
-                               excluir=set(estado.get("vistos", [])))
+                               excluir=set(estado.get("vistos", [])), incluir_base_aberta=incluir_base_aberta)
+        if r.get("lugares_recuperados"):
+            cofre.lugares.update(r["lugares_recuperados"])
         metricas = _metricas_chamadas(cliente.chamadas[n0:])
         novos = [c for c in r["candidatos"] if c["id"] not in aprovados]
         candidatos = mantidos + novos
@@ -211,6 +213,8 @@ def construir_grafo(cofre: Cofre, cliente: ClienteLLM, *, busca: str = "lexica",
                    {"consultas": r["consultas"], "candidatos": [c["id"] for c in novos]},
                    nome_agente="agente_1_pesquisa", iteracao_pesquisa=estado.get("iteracao_pesquisa", 0),
                    usou_llm=r["usou_llm"], trechos_descartados=r["descartados"],
+                   fonte_tipo_distribuicao=r.get("distribuicao_fonte_tipo", {}),
+                   macro_categoria_distribuicao=r.get("distribuicao_macro_categoria", {}),
                    prompt=versao_prompt("pesquisa"), **metricas)
         return {"candidatos_pesquisa": candidatos, "documentos": docs, "pedido_nova_busca": None,
                 "iteracao_pesquisa": estado.get("iteracao_pesquisa", 0) + (1 if pedido else 0),
@@ -425,10 +429,12 @@ def construir_grafo(cofre: Cofre, cliente: ClienteLLM, *, busca: str = "lexica",
 
 
 def executar(cofre: Cofre, cliente: ClienteLLM, *, busca: str = "lexica", juiz_parecer: bool = False,
-             ao_atualizar: Callable[[str, dict], None] | None = None, thread_id: str = "sala") -> dict:
+             ao_atualizar: Callable[[str, dict], None] | None = None, thread_id: str = "sala",
+             incluir_base_aberta: bool = False) -> dict:
     """Roda o grafo e devolve o estado final. `ao_atualizar(nó, atualização)` recebe o progresso de cada agente
     (RNF-14: mostrar o progresso), como o `stream_mode="updates"` do LangGraph entrega."""
-    grafo = construir_grafo(cofre, cliente, busca=busca, juiz_parecer=juiz_parecer)
+    grafo = construir_grafo(cofre, cliente, busca=busca, juiz_parecer=juiz_parecer,
+                            incluir_base_aberta=incluir_base_aberta)
     config = {"configurable": {"thread_id": thread_id}, "recursion_limit": 40}
 
     @_observado("sala_multiagente", "chain")
@@ -491,7 +497,8 @@ def cofre_dos_dados(dados_sala: dict, *, lugares: list[dict] | None = None, stor
 
 def executar_fluxo_multiagente(dados_sala: dict, *, cliente: ClienteLLM | None = None, busca: str = "lexica",
                                juiz_parecer: bool = False, lugares: list[dict] | None = None, store=None,
-                               ao_atualizar: Callable[[str, dict], None] | None = None) -> dict:
+                               ao_atualizar: Callable[[str, dict], None] | None = None,
+                               incluir_base_aberta: bool | None = None) -> dict:
     """O fluxo completo dos 5 agentes para uma sala descrita num dicionário (issue #71); ver `cofre_dos_dados`.
 
     Devolve o estado final do grafo (`MultiAgentState`): só dados públicos. Os cartões estão em
@@ -499,8 +506,9 @@ def executar_fluxo_multiagente(dados_sala: dict, *, cliente: ClienteLLM | None =
     `historico_erros`, as voltas da Validação para a Pesquisa em `iteracao_pesquisa` e o link do trace no
     Langfuse em `trace_url`. Sem `cliente`, usa a OpenRouter do .env; sem chave, tudo sai por regras."""
     cofre = cofre_dos_dados(dados_sala, lugares=lugares, store=store)
+    usar_aberta = (lugares is None) if incluir_base_aberta is None else incluir_base_aberta
     return executar(cofre, cliente or ClienteLLM(), busca=busca, juiz_parecer=juiz_parecer, ao_atualizar=ao_atualizar,
-                    thread_id=cofre.sala_id)
+                    thread_id=cofre.sala_id, incluir_base_aberta=usar_aberta)
 
 
 def _url_do_trace(trace_id: str | None = None) -> str | None:

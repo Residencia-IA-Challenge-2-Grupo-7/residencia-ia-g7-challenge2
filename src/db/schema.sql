@@ -154,7 +154,7 @@ CREATE TABLE IF NOT EXISTS lugares (
     resumo_sensorial TEXT NULL,
     place_id VARCHAR(120) NULL,
     fonte_tipo VARCHAR(30) NOT NULL DEFAULT 'tiktok'
-        CHECK (fonte_tipo IN ('tiktok', 'osm', 'gdf', 'cadastur', 'wikidata', 'agenda_oficial', 'busca_web', 'comunidade')),
+        CHECK (fonte_tipo IN ('tiktok', 'osm', 'gdf', 'ibram', 'secec', 'setur', 'cadastur', 'wikidata', 'agenda_oficial', 'busca_web', 'comunidade')),
     fonte_url TEXT NULL,
     licenca VARCHAR(80) NOT NULL DEFAULT 'uso_academico',
     metodo VARCHAR(40) NOT NULL DEFAULT 'extracao_ia_2fa',

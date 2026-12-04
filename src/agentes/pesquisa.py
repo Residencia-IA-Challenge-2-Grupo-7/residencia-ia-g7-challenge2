@@ -26,14 +26,16 @@ A entrada é validada: o perfil do grupo pelo esquema `PreferenciasGrupo` e o re
 """
 from __future__ import annotations
 
+from collections import Counter
 import json
 
 from src.agentes import ferramentas
 from src.agentes.contratos import Candidato, Consulta, SaidaPlanejar, SaidaSelecionar, TipoRole, esquema_estrito
 from src.agentes.estado import PedidoNovaBusca, PreferenciasGrupo
 from src.agentes.llm import ClienteLLM, ErroLLM, embrulhar, prompt
+from src.db.supabase_client import SupabaseClient
 from src.interpretador.lugares import ras_validas
-from src.rag.taxonomia import PARA_TIPO_ROLE
+from src.rag.taxonomia import PARA_TIPO_ROLE, classificar_taxonomia
 from src.salas import integracoes as integ
 
 CATEGORIAS = frozenset(TipoRole.__args__)  # comer_beber, ar_livre_gratuito, local_evento
@@ -66,11 +68,14 @@ def _mensagem(etapa: str, grupo: dict, pedido: dict | None, extra: str = "") -> 
 
 
 def pesquisar(grupo: dict, pedido: dict | None, lugares: list[dict], cliente: ClienteLLM, *,
-              busca: str = "lexica", excluir: set[str] = frozenset()) -> dict:
+              busca: str = "lexica", excluir: set[str] = frozenset(),
+              incluir_base_aberta: bool = False, lugares_abertos: list[dict] | None = None) -> dict:
     """-> {candidatos, observacao, consultas, usou_llm, descartados, buscas, documentos}. `grupo` e `pedido` são
     validados (PreferenciasGrupo e PedidoNovaBusca): nada além de perfil anônimo e contagens vai ao LLM."""
     grupo = PreferenciasGrupo.model_validate(grupo).model_dump()
     pedido = PedidoNovaBusca.model_validate(pedido).model_dump() if pedido else None
+    if lugares_abertos is not None:
+        incluir_base_aberta = True
     sistema = prompt("pesquisa")
     planejou_com_llm = False   # as consultas vieram do LLM
     usou_llm = False           # a seleção final veio do LLM (revisão do #80: reserva por regras não conta)
@@ -88,17 +93,64 @@ def pesquisar(grupo: dict, pedido: dict | None, lugares: list[dict], cliente: Cl
             consultas = []
     consultas = consultas or _consultas_por_regras(grupo, pedido)
 
-    # 2. ferramenta de busca
+    # 2. ferramenta de busca (RAG curado + Base Aberta separados na busca, unidos antes da seleção)
     achados: dict[str, dict] = {}
     buscas = []
-    for c in consultas:
-        itens, meta = ferramentas.buscar(c, lugares, busca=busca)
-        buscas.append({"consulta": c.texto, "tipos_role": c.tipos_role, **meta, "trouxe": len(itens)})
-        for it in itens:
-            if it["id"] not in excluir and it["pontuacao"] > achados.get(it["id"], {}).get("pontuacao", -1):
-                achados[it["id"]] = it
+    por_id = {ferramentas.id_lugar(l): l for l in lugares if ferramentas.id_lugar(l)}
+    db_client = SupabaseClient() if (incluir_base_aberta and lugares_abertos is None) else None
+    try:
+        for c in consultas:
+            itens, meta = ferramentas.buscar(c, lugares, busca=busca)
+            trouxe_aberta = 0
+            if incluir_base_aberta:
+                abertos_raw = ferramentas.buscar_base_aberta(
+                    c, grupo=grupo, lugares_abertos=lugares_abertos, db_client=db_client
+                )
+                if abertos_raw:
+                    itens_abertos, _ = ferramentas.buscar(c, abertos_raw, busca="lexica")
+                    trouxe_aberta = len(itens_abertos)
+                    for l in abertos_raw:
+                        lid = ferramentas.id_lugar(l)
+                        if lid:
+                            por_id[lid] = l
+                    rag_raw = [{**por_id[it["id"]], "_pontuacao": it["pontuacao"]} for it in itens if it["id"] in por_id]
+                    ab_raw = [{**por_id[it["id"]], "_pontuacao": it["pontuacao"]} for it in itens_abertos if it["id"] in por_id]
+                    dedup = ferramentas.combinar_candidatos_rag_e_aberta(rag_raw, ab_raw)
+                    itens = []
+                    for l in dedup:
+                        lid = ferramentas.id_lugar(l)
+                        if not lid:
+                            continue
+                        nota_max = float(l.pop("_pontuacao", 0.0))
+                        por_id[lid] = l
+                        itens.append({**ferramentas.documento(l), "pontuacao": round(nota_max, 4)})
+            buscas.append({"consulta": c.texto, "tipos_role": c.tipos_role, **meta,
+                           "trouxe": len(itens), "trouxe_base_aberta": trouxe_aberta})
+            for it in itens:
+                if it["id"] not in excluir and it["pontuacao"] > achados.get(it["id"], {}).get("pontuacao", -1):
+                    achados[it["id"]] = it
+    finally:
+        if db_client is not None:
+            db_client.fechar()
+
     documentos = sorted(achados.values(), key=lambda d: -d["pontuacao"])[:MAX_DOCUMENTOS]
-    por_id = {l["id"]: l for l in lugares}
+    distribuicao_fonte_tipo = dict(Counter(
+        (por_id.get(d["id"], {}).get("fonte_tipo") or "tiktok") for d in documentos
+    ))
+
+    def _macro_doc(doc_id: str) -> str:
+        reg = por_id.get(doc_id, {})
+        if reg.get("macro_categoria"):
+            return str(reg["macro_categoria"])
+        if reg.get("tipo_de_role") or reg.get("nome"):
+            return classificar_taxonomia(
+                str(reg.get("tipo_de_role") or ""),
+                str(reg.get("nome") or ""),
+                str(reg.get("resumo_sensorial") or ""),
+            )[0]
+        return "desconhecida"
+
+    distribuicao_macro_categoria = dict(Counter(_macro_doc(d["id"]) for d in documentos))
 
     # 3. selecionar
     candidatos: list[Candidato] = []
@@ -135,7 +187,10 @@ def pesquisar(grupo: dict, pedido: dict | None, lugares: list[dict], cliente: Cl
     return {"candidatos": [c.model_dump() for c in candidatos[:MAX_CANDIDATOS]], "observacao": observacao,
             "consultas": [c.model_dump() for c in consultas], "usou_llm": usou_llm,
             "planejou_com_llm": planejou_com_llm, "descartados": descartados,
-            "buscas": buscas, "documentos": {d["id"]: d for d in documentos}}
+            "buscas": buscas, "documentos": {d["id"]: d for d in documentos},
+            "distribuicao_fonte_tipo": distribuicao_fonte_tipo,
+            "distribuicao_macro_categoria": distribuicao_macro_categoria,
+            "lugares_recuperados": {d["id"]: por_id[d["id"]] for d in documentos if d["id"] in por_id}}
 
 
 # ------------------------------------------------------------------ interface da issue #70
@@ -167,7 +222,9 @@ def buscar_lugares_rag(query: str, categorias: list[str] | None = None, *, exigi
 
 def executar_agente_pesquisa(perfil_grupo: dict, feedback_validacao: dict | None = None, *,
                              cliente: ClienteLLM | None = None, lugares: list[dict] | None = None,
-                             busca: str = "lexica", excluir: set[str] | frozenset[str] = frozenset()) -> list[dict]:
+                             busca: str = "lexica", excluir: set[str] | frozenset[str] = frozenset(),
+                             incluir_base_aberta: bool | None = None,
+                             lugares_abertos: list[dict] | None = None) -> list[dict]:
     """O agente de Pesquisa (issue #70): de 8 a 10 candidatos da base, cada um com o trecho literal do documento
     que sustenta o motivo, conferido em código.
 
@@ -176,9 +233,10 @@ def executar_agente_pesquisa(perfil_grupo: dict, feedback_validacao: dict | None
     `excluir`: ids que já foram julgados nas voltas anteriores. Sem `cliente`, usa a OpenRouter do .env; sem chave,
     tudo sai por regras."""
     cliente = cliente or ClienteLLM()
+    usar_aberta = (lugares is None or lugares_abertos is not None) if incluir_base_aberta is None else incluir_base_aberta
     base = list(lugares) if lugares is not None else list(integ.carregar_lugares())
     r = pesquisar({**GRUPO_VAZIO, **perfil_grupo}, feedback_validacao, base, cliente, busca=busca,
-                  excluir=set(excluir))
+                  excluir=set(excluir), incluir_base_aberta=usar_aberta, lugares_abertos=lugares_abertos)
     docs = r["documentos"]
     return [{"fonte_id": c["id"], "nome": docs[c["id"]]["nome"], "tipo": docs[c["id"]]["tipo"],
              "motivo": c["motivo"], "trecho_citado": c["trecho"]} for c in r["candidatos"]]
