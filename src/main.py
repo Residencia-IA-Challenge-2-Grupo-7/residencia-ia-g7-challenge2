@@ -6,18 +6,15 @@ import threading
 import time
 import uuid
 from typing import Literal, Optional
-from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field
 
-from src.interface import COMPARATIVO_PAGE, ENTREGAVEIS_PAGE, HTML_PAGE, LANDING_PAGE
 from src.auth.rotas import router as auth_router
 from src.rag.comparador_ab import ErroComparativo, executar_comparacao_ab, listar_golden
 from src.salas.rotas import router as salas_router
-from src.telas.rotas import estaticos as telas_estaticos
-from src.telas.rotas import router as telas_router
 from src.telemetria.logger_metricas import sanitizar_texto_pii
 from src.telemetria.telemetria import (
     carregar_base_oficial_leticia,
@@ -55,8 +52,6 @@ app = FastAPI(
 app.include_router(auth_router)
 app.include_router(salas_router)
 app.include_router(voz_router)  # voz no campo de horários da Tela 2 (ADR 0017): /api/voz e /api/salas/{codigo}/voz
-app.include_router(telas_router)  # Telas 1 a 3 do app (issue #42): /app, /sala/{codigo}, /sala/{codigo}/perfil
-app.mount("/static/telas", telas_estaticos, name="telas_estaticos")
 if FRONTEND_ASSETS_DIR:
     app.mount("/assets", StaticFiles(directory=FRONTEND_ASSETS_DIR), name="frontend_assets")
 
@@ -233,7 +228,11 @@ def _frontend_spa() -> HTMLResponse:
     if os.path.isfile(dist_index):
         with open(dist_index, "r", encoding="utf-8") as f:
             return HTMLResponse(content=f.read(), headers=_FRONTEND_HTML_HEADERS)
-    return HTMLResponse(content=LANDING_PAGE, headers=_FRONTEND_HTML_HEADERS)
+    return HTMLResponse(
+        content="<h1>Frontend não compilado</h1><p>Execute <code>npm run build</code> em <code>frontend/</code>.</p>",
+        status_code=503,
+        headers=_FRONTEND_HTML_HEADERS,
+    )
 
 
 class ConsultaRAGRequest(BaseModel):
@@ -250,7 +249,7 @@ def home(request: Request):
     """
     accept = request.headers.get("accept", "")
     if "application/json" in accept and "text/html" not in accept:
-        return status_api()
+        return JSONResponse(content=status_api())
     return _frontend_spa()
 
 
@@ -268,32 +267,8 @@ def frontend_favicon():
 @app.get("/meus-dados", response_class=HTMLResponse, include_in_schema=False)
 @app.get("/votacao", response_class=HTMLResponse, include_in_schema=False)
 @app.get("/resultado", response_class=HTMLResponse, include_in_schema=False)
-@app.get("/criar_sala.html", response_class=HTMLResponse, include_in_schema=False)
-@app.get("/meus_dados.html", response_class=HTMLResponse, include_in_schema=False)
-@app.get("/home_sala_v2.html", response_class=HTMLResponse, include_in_schema=False)
-@app.get("/resultado_role.html", response_class=HTMLResponse, include_in_schema=False)
 def frontend_spa_routes():
     return _frontend_spa()
-
-
-@app.get("/hub", response_class=HTMLResponse)
-def hub_tecnico():
-    """Rota preservada para o hub técnico anterior com links para RAG, Comparativo e Entregáveis."""
-    return HTMLResponse(content=LANDING_PAGE)
-
-
-@app.get("/rag", response_class=HTMLResponse)
-@app.get("/demo", response_class=HTMLResponse)
-def demo_interface():
-    """Rota direta para a interface web do RAG."""
-    return HTMLResponse(content=HTML_PAGE)
-
-
-@app.get("/comparativo", response_class=HTMLResponse)
-@app.get("/comparacao", response_class=HTMLResponse)
-def comparativo_interface():
-    """Rota da Interface Web de Comparação Lado a Lado: LLM Pura vs. RAG Ancorado (Issue #37)."""
-    return HTMLResponse(content=COMPARATIVO_PAGE)
 
 
 def _coletar_estado_componentes() -> dict:
@@ -510,194 +485,4 @@ def comparativo_avaliar(requisicao: AvaliarRequest):
                 logger.exception("Falha ao avaliar o comparativo %s", requisicao.id_comparativo)
                 raise HTTPException(status_code=500, detail="Falha ao avaliar o comparativo.")
         return {"comparativo": entrada["dados"], "avaliacao": entrada["avaliacao"]}
-
-
-@app.get("/entregaveis", response_class=HTMLResponse)
-def entregaveis_hub():
-    """
-    Central Interativa de Entregáveis (Semana 02):
-    Permite aos monitores/avaliadores explorar relatórios, dados auditados 2FA,
-    embeddings 3072d e código diretamente no navegador.
-    """
-    return HTMLResponse(content=ENTREGAVEIS_PAGE)
-
-
-@app.get("/visualizar/relatorio-pdf")
-def visualizar_relatorio_pdf():
-    """Visualização inline do Relatório Técnico diretamente no navegador (sem forçar download)."""
-    pdf_path = os.path.join(BASE_DIR, "docs/entregas/semana-02/RELATORIO_TECNICO_RAG_GRUPO7.pdf")
-    if not os.path.isfile(pdf_path):
-        raise HTTPException(status_code=404, detail="Relatório PDF não encontrado.")
-    return FileResponse(
-        pdf_path,
-        media_type="application/pdf",
-        content_disposition_type="inline",
-    )
-
-
-@app.get("/download/relatorio-pdf")
-def download_relatorio_pdf():
-    """Download do Relatório Técnico Oficial de RAG (PDF)."""
-    pdf_path = os.path.join(BASE_DIR, "docs/entregas/semana-02/RELATORIO_TECNICO_RAG_GRUPO7.pdf")
-    if not os.path.isfile(pdf_path):
-        raise HTTPException(status_code=404, detail="Relatório PDF não encontrado.")
-    return FileResponse(
-        pdf_path,
-        media_type="application/pdf",
-        filename="RELATORIO_TECNICO_RAG_GRUPO7.pdf",
-    )
-
-
-def _primeiro_arquivo(*caminhos: str) -> Optional[str]:
-    """Retorna o primeiro caminho existente na lista de candidatos (relativos a BASE_DIR ou absolutos)."""
-    for caminho in caminhos:
-        absoluto = caminho if os.path.isabs(caminho) else os.path.join(BASE_DIR, caminho)
-        if os.path.isfile(absoluto):
-            return absoluto
-    return None
-
-
-@app.get("/visualizar/relatorio-semana3-pdf")
-def visualizar_relatorio_semana3_pdf():
-    """Visualização inline do Relatório Técnico da Semana 03 diretamente no navegador."""
-    pdf_path = _primeiro_arquivo(
-        "docs/entregas/semana-03/RELATORIO_TECNICO_SEMANA_03.pdf",
-        "docs/entregas/semana-03/RELATORIO_TECNICO_LLM_VS_RAG_GRUPO7.pdf",
-    )
-    if not pdf_path:
-        raise HTTPException(status_code=404, detail="Relatório Técnico da Semana 03 ainda não disponível.")
-    return FileResponse(
-        pdf_path,
-        media_type="application/pdf",
-        content_disposition_type="inline",
-    )
-
-
-@app.get("/download/relatorio-semana3-pdf")
-def download_relatorio_semana3_pdf():
-    """Download do Relatório Técnico Oficial da Semana 03 (PDF)."""
-    pdf_path = _primeiro_arquivo(
-        "docs/entregas/semana-03/RELATORIO_TECNICO_SEMANA_03.pdf",
-        "docs/entregas/semana-03/RELATORIO_TECNICO_LLM_VS_RAG_GRUPO7.pdf",
-    )
-    if not pdf_path:
-        raise HTTPException(status_code=404, detail="Relatório Técnico da Semana 03 ainda não disponível.")
-    return FileResponse(
-        pdf_path,
-        media_type="application/pdf",
-        filename="RELATORIO_TECNICO_SEMANA_03.pdf",
-    )
-
-
-@app.get("/download/entregavel-semana3-zip")
-def download_entregavel_semana3_zip():
-    """Download do Pacote ZIP Completo de Entregáveis da Semana 03."""
-    zip_path = _primeiro_arquivo(
-        "docs/entregas/semana-03/Entregavel_Grupo7_Semana_03.zip",
-        "docs/entregas/semana-03/Entregavel_Grupo7_Comparacao_LLM_RAG.zip",
-    )
-    if not zip_path:
-        raise HTTPException(status_code=404, detail="Pacote ZIP da Semana 03 ainda não disponível.")
-    return FileResponse(
-        zip_path,
-        media_type="application/zip",
-        filename="Entregavel_Grupo7_Semana_03.zip",
-    )
-
-
-@app.get("/download/entregavel-zip")
-def download_entregavel_zip():
-    """Download do Pacote ZIP Completo de Entregáveis da Semana 02."""
-    zip_path = os.path.join(BASE_DIR, "docs/entregas/semana-02/Entregavel_Grupo7_Base_Conhecimento_e_RAG.zip")
-    if not os.path.isfile(zip_path):
-        raise HTTPException(status_code=404, detail="Pacote ZIP não encontrado.")
-    return FileResponse(
-        zip_path,
-        media_type="application/zip",
-        filename="Entregavel_Grupo7_Base_Conhecimento_e_RAG.zip",
-    )
-
-
-@app.get("/api/entregaveis/arquivo")
-def api_entregavel_arquivo(caminho: str = Query(..., description="Caminho relativo do arquivo")):
-    """
-    Entrega o conteúdo de arquivos de entrega de forma segura (somente leitura
-    em diretórios permitidos: docs, data, src/rag).
-    """
-    caminho_limpo = os.path.normpath(caminho).replace("\\", "/")
-    if caminho_limpo.startswith("/"):
-        caminho_limpo = caminho_limpo.lstrip("/")
-
-    permitidos = ("docs/", "data/", "src/rag/")
-    if not any(caminho_limpo.startswith(p) for p in permitidos) or ".." in caminho_limpo:
-        raise HTTPException(status_code=403, detail="Acesso não autorizado a este caminho.")
-
-    caminho_absoluto = os.path.join(BASE_DIR, caminho_limpo)
-    if not os.path.isfile(caminho_absoluto):
-        raise HTTPException(status_code=404, detail=f"Arquivo {caminho_limpo} não encontrado.")
-
-    tamanho = os.path.getsize(caminho_absoluto)
-    ext = os.path.splitext(caminho_absoluto)[1].lower()
-
-    try:
-        with open(caminho_absoluto, "r", encoding="utf-8", errors="replace") as f:
-            conteudo = f.read()
-        return JSONResponse({
-            "caminho": caminho_limpo,
-            "tipo": ext.lstrip("."),
-            "tamanho": tamanho,
-            "conteudo": conteudo,
-        })
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
-
-
-@app.get("/api/entregaveis/dados")
-def api_entregavel_dados(colecao: str = Query("aprovados", description="aprovados, quarentena, vetores, golden_semana3 ou benchmark_semana3")):
-    """
-    Retorna coleções estruturadas para tabelas interativas na Central de Entregáveis.
-    """
-    if colecao == "aprovados":
-        path = os.path.join(BASE_DIR, "data/banco_aprovado_2fa.json")
-    elif colecao == "quarentena":
-        path = os.path.join(BASE_DIR, "data/fila_quarentena_2fa.json")
-    elif colecao == "vetores":
-        path = os.path.join(BASE_DIR, "data/banco_vetorial_embeddings.json")
-    elif colecao == "golden_semana3":
-        path = os.path.join(BASE_DIR, "data/golden_dataset_semana3.json")
-    elif colecao == "benchmark_semana3":
-        path = os.path.join(BASE_DIR, "data/resultados_benchmark_semana3.json")
-    else:
-        raise HTTPException(
-            status_code=400,
-            detail="Coleção inválida. Use: aprovados, quarentena, vetores, golden_semana3 ou benchmark_semana3."
-        )
-
-    if not os.path.isfile(path):
-        raise HTTPException(status_code=404, detail="Arquivo de dados não encontrado.")
-
-    try:
-        with open(path, "r", encoding="utf-8") as f:
-            dados = json.load(f)
-
-        if colecao == "vetores":
-            # Retorna resumo leve dos vetores (preview dos primeiros 5 floats de cada vetor de 3072)
-            amostra = []
-            for d in dados:
-                vetor = d.get("embedding_vector") or []
-                amostra.append({
-                    "id": d.get("id"),
-                    "nome": d.get("nome"),
-                    "regiao_administrativa": d.get("regiao_administrativa"),
-                    "tipo_de_role": d.get("tipo_de_role"),
-                    "documento_indexado": d.get("documento_indexado"),
-                    "modelo_embedding": d.get("modelo_embedding", "text-embedding-3-large"),
-                    "dimensoes_vetor": d.get("dimensoes_vetor", 3072),
-                    "vetor_preview": vetor[:5],
-                })
-            return JSONResponse({"total": len(amostra), "dados": amostra})
-
-        return JSONResponse({"total": len(dados), "dados": dados})
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
 

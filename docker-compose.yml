@@ -32,12 +32,14 @@ services:
       - path: .env
         required: false
     environment:
-      BASE_DSN: postgresql://base:${BASE_PG_SENHA:-base_local}@base-pg:5432/base
+      DATABASE_URL: postgresql://base:${BASE_PG_SENHA:-base_local}@base-pg:5432/base
     volumes:
       - .:/app
+      - frontend-dist:/app/frontend/dist
       - hf-cache:/cache/huggingface
     command: uvicorn src.main:app --host 0.0.0.0 --port 8000
 
 volumes:
   base-pg-data:
+  frontend-dist:
   hf-cache:

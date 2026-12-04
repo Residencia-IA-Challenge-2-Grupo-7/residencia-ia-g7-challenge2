@@ -9,22 +9,13 @@ RUN npm run build
 # Stage 2: Runtime Python + FastAPI (container único para Azure)
 FROM python:3.12-slim
 
-# 2. Instala dependencias do sistema operacional necessarias para audio (ffmpeg)
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    ffmpeg \
- && rm -rf /var/lib/apt/lists/*
-
-# 3. Cria e define o diretorio de trabalho da aplicacao
 WORKDIR /app
 
-# 4. Instala a versao PyTorch otimizada para CPU (evita baixar gigabytes de pacotes CUDA)
-RUN pip install --no-cache-dir torch --index-url https://download.pytorch.org/whl/cpu
-
-# 5. Copia e instala as dependencias Python (aproveitando o cache de camadas)
+# Copia e instala as dependencias Python (aproveitando o cache de camadas)
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-# 6. Copia o codigo-fonte da aplicacao e o bundle estatico do React gerado no Stage 1
+# Copia o codigo-fonte da aplicacao e o bundle estatico do React gerado no Stage 1
 COPY . .
 COPY --from=frontend-builder /frontend/dist /app/frontend/dist
 

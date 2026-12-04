@@ -33,18 +33,10 @@ jobs:
           python-version: "3.12"
           cache: "pip"
 
-      # 3. Pulo do gato em DevOps: Instalação do PyTorch somente para CPU.
-      # Evita que o pip baixe a versão pesada com drivers CUDA (>4GB),
-      # acelerando a esteira em mais de 5 vezes.
-      - name: 3. Instalar PyTorch CPU-Only (Otimizado)
-        run: |
-          pip install --no-cache-dir torch --index-url https://download.pytorch.org/whl/cpu
-
-      # 4. Instala as ferramentas de teste (pytest, httpx) e o requirements do projeto
-      - name: 4. Instalar Dependências e Ferramentas de Teste
+      # 3. Instala as ferramentas de teste e o requirements do projeto
+      - name: 3. Instalar Dependências e Ferramentas de Teste
         run: |
           python -m pip install --upgrade pip
-          pip install pytest httpx
           if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
 
       # 4.5. Gera o build da SPA React/Vite (frontend/dist) para os testes das rotas principais
