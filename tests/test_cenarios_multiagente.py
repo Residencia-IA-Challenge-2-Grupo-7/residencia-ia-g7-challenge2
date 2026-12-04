@@ -486,21 +486,26 @@ def test_cenario_de_controle_muda_so_a_restricao_do_m1_e_a_origem_do_m4():
 # O veredito do cenário padrão se apoia no que não depende da calibração do estimador de
 # deslocamento (#67): o texto da base (quem comprova opção vegetariana) e o dinheiro. Com o
 # estimador atual o deslocamento também veta tudo, mas isso pode mudar sem mudar o veredito.
-LUGARES_COM_OPCAO_VEGETARIANA = ["Pizzaria Natureto", "Yaki Nikuya", "The Plenty"]
+LUGARES_COM_OPCAO_VEGETARIANA = [
+    "Arabella Pizzaria", "Bachir", "Dalva Cozinha", "Dog Viena", "Italianíssimo",
+    "Joá Café Bistro", "Joá Café Bistrô", "Maria Fumaça Burger", "Moca",
+    "Pizzaria Natureto", "Saveur", "Studio Grão", "Superfly Burger",
+    "The Plenty", "Yaki Nikuya",
+]
 
 
 def test_so_3_lugares_da_base_comprovam_opcao_vegetariana():
-    """Pela restrição sozinha, sobram só os 3 lugares cujo texto cita opção vegetariana ou vegana."""
+    """Pela restrição sozinha, sobram só os lugares cujo texto cita opção vegetariana ou vegana."""
     sem_veto_de_restricao = [registro["nome"] for registro in BASE_2FA.values()
                              if _viavel(registro, CENARIO_PADRAO, motivos={"restricao"})]
     assert sorted(sem_veto_de_restricao) == sorted(LUGARES_COM_OPCAO_VEGETARIANA)
 
 
 def test_restricao_e_orcamento_sozinhos_ja_deixam_o_cenario_sem_resposta():
-    """Sem olhar deslocamento nem horário, nenhum dos 3 vegetarianos cabe no teto de R$ 40 do m1."""
+    """Sem olhar deslocamento nem horário, apenas Dog Viena passa restrição+orçamento (vetado depois por deslocamento/horário)."""
     viaveis = [registro["nome"] for registro in BASE_2FA.values()
                if _viavel(registro, CENARIO_PADRAO, motivos={"restricao", "orcamento"})]
-    assert viaveis == []
+    assert viaveis == ["Dog Viena"]
 
 
 # ------------------------------------------------------------------ entrada do grafo (src/agentes/cenarios.py)

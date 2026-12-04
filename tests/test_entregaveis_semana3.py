@@ -23,23 +23,23 @@ def test_rnf12_preservacao_rotas_semana2():
     assert "Central Interativa de Entregáveis" in res_page.text
     assert "Semana 02" in res_page.text
 
-    # 2. Base aprovada 2FA (93 lugares)
+    # 2. Base aprovada 2FA (289 lugares)
     res_aprovados = client.get("/api/entregaveis/dados?colecao=aprovados")
     assert res_aprovados.status_code == 200
     dados_aprovados = res_aprovados.json()
-    assert dados_aprovados["total"] == 93
-    assert len(dados_aprovados["dados"]) == 93
+    assert dados_aprovados["total"] == 289
+    assert len(dados_aprovados["dados"]) == 289
 
-    # 3. Quarentena (71 vídeos)
+    # 3. Quarentena (172 vídeos)
     res_quarentena = client.get("/api/entregaveis/dados?colecao=quarentena")
     assert res_quarentena.status_code == 200
     dados_quarentena = res_quarentena.json()
-    assert dados_quarentena["total"] == 71
+    assert dados_quarentena["total"] == 172
 
     # 4. Embeddings vetoriais
     res_vetores = client.get("/api/entregaveis/dados?colecao=vetores")
     assert res_vetores.status_code == 200
-    assert res_vetores.json()["total"] == 93
+    assert res_vetores.json()["total"] == 289
 
     # 5. Relatórios da Semana 2
     res_pdf_view = client.get("/visualizar/relatorio-pdf")

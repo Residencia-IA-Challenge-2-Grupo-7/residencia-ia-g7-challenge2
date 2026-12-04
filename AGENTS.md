@@ -36,6 +36,8 @@ Programa de Residência em IA (Instituto Eldorado + UnB), metodologia CBL (Chall
 | `src/rag/`, `src/telemetria/` | Coleta 2FA do TikTok, busca vetorial e telemetria Langfuse (semana 2) |
 | `src/interpretador/` | Os 4 campos da Tela 2 (`campos.py`, ADR 0009) e o interpretador de mensagens livres (ADR 0007), com o contrato da busca em `contrato.py` |
 | `src/main.py`, `src/state.py` | API FastAPI (rotas de RAG, entregáveis e salas) e onde as salas ficam guardadas |
+| `src/auth/` | Cadastro, login, perfil e histórico de salas da conta (`/api/auth`); regras no `rotas.py`, armazenamento no `repositorio.py` (ADR 0019) |
+| `src/db/` | Banco (Supabase/PostgreSQL, SQLite nos testes): `schema.sql`, cliente e repositórios das salas e das contas |
 | `src/financas/` | Orçamento sigiloso, divisão da conta do pós-rolê e código Pix (BR Code), sem LLM; detalhes no `README.md` da pasta |
 | `src/salas/` | Salas, cruzamento de horários, cartões de sugestão e votação; rotas em `/api/salas`; encaixe das peças de finanças, transporte e busca no `README.md` da pasta |
 | `src/voz/` | Voz no campo de horários da Tela 2 (ADR 0017, proposta): transcrição sem retenção, rota com consentimento e cotas, medição; o botão fica em `src/telas/static/voz.js`. Regras no `README.md` da pasta |

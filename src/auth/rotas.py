@@ -1,0 +1,346 @@
+"""Rotas de cadastro, login, perfil e vínculo de salas do usuário (`/api/auth`).
+
+Senhas usam PBKDF2-HMAC-SHA256 com salt aleatório por usuário (nunca em texto puro).
+Sessões usam `secrets.token_urlsafe(24)` enviado no cabeçalho `X-Auth-Token` (nunca na URL), valem
+`AUTH_SESSAO_DIAS` dias (padrão 30) e o logout as revoga.
+Onde tudo fica guardado segue o mesmo interruptor das salas: `ROLES_REPOSITORIO=memoria` (padrão) ou `supabase`.
+Convidados continuam podendo entrar em qualquer sala por código sem criar conta.
+O armazenamento fica em `src/auth/repositorio.py` (issue #117).
+"""
+from __future__ import annotations
+
+import hashlib
+import hmac
+import os
+import re
+import secrets
+import uuid
+from collections.abc import Callable
+from datetime import datetime, timedelta, timezone
+from typing import Literal
+
+from fastapi import APIRouter, Depends, Header, HTTPException, Query
+from pydantic import BaseModel, ConfigDict, Field
+
+from src.auth.repositorio import (
+    BAIRRO_PADRAO,
+    LIMITE_SALAS_VINCULADAS,
+    TRANSPORTE_PADRAO,
+    EmailJaCadastrado,
+    RepositorioAuth,
+    RepositorioAuthMemoria,
+    Sessao,
+    Usuario,
+)
+from src.salas.gerenciador_salas import ErroSala, GerenciadorSalas
+from src.salas.rotas import obter_gerenciador
+
+router = APIRouter(prefix="/api/auth", tags=["Autenticação"])
+
+_RE_EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+
+
+def _hash_senha(senha: str, salt: bytes | None = None) -> str:
+    s = salt or secrets.token_bytes(16)
+    digest = hashlib.pbkdf2_hmac("sha256", senha.encode("utf-8"), s, 120_000)
+    return f"{s.hex()}${digest.hex()}"
+
+
+def _confere_senha(senha: str, guardado: str) -> bool:
+    try:
+        salt_hex, hash_hex = guardado.split("$", 1)
+        esperado = hashlib.pbkdf2_hmac("sha256", senha.encode("utf-8"), bytes.fromhex(salt_hex), 120_000).hex()
+        return hmac.compare_digest(esperado, hash_hex)
+    except Exception:
+        return False
+
+
+def _token_hash(token: str) -> str:
+    return hashlib.sha256(token.encode("utf-8")).hexdigest()
+
+
+DIAS_SESSAO_PADRAO = 30
+
+
+def _dias_sessao_do_ambiente() -> int:
+    """`AUTH_SESSAO_DIAS` do ambiente. Valor inválido derruba a subida da API, em vez de valer em silêncio."""
+    bruto = os.environ.get("AUTH_SESSAO_DIAS", "").strip()
+    if not bruto:
+        return DIAS_SESSAO_PADRAO
+    try:
+        dias = int(bruto)
+    except ValueError:
+        raise RuntimeError(f"AUTH_SESSAO_DIAS precisa ser um número inteiro de dias, veio {bruto!r}.") from None
+    if dias <= 0:
+        raise RuntimeError(f"AUTH_SESSAO_DIAS precisa ser maior que zero, veio {dias}.")
+    return dias
+
+
+def _agora_utc() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+class GerenciadorAuth:
+    """Regras de conta e sessão. Valida, gera hashes e escolhe o erro HTTP; quem guarda é o repositório.
+
+    `relogio` existe para os testes andarem no tempo sem esperar: em produção é a hora atual em UTC.
+    """
+
+    def __init__(
+        self,
+        repositorio: RepositorioAuth | None = None,
+        *,
+        dias_sessao: int | None = None,
+        relogio: Callable[[], datetime] = _agora_utc,
+    ) -> None:
+        if dias_sessao is not None and dias_sessao <= 0:
+            raise ValueError("dias_sessao precisa ser maior que zero.")
+        self._repo = repositorio or RepositorioAuthMemoria()
+        self._dias_sessao = dias_sessao if dias_sessao is not None else _dias_sessao_do_ambiente()
+        self._relogio = relogio
+
+    def _abrir_sessao(self, usuario_id: str) -> str:
+        token = secrets.token_urlsafe(24)
+        agora = self._relogio()
+        sessao = Sessao(usuario_id=usuario_id, criada_em=agora, expira_em=agora + timedelta(days=self._dias_sessao))
+        self._repo.criar_sessao(_token_hash(token), sessao)
+        return token
+
+    def cadastrar(
+        self,
+        nome: str,
+        email: str,
+        senha: str,
+        maior_de_idade: bool,
+        bairro_padrao: str = "",
+        transporte_padrao: str = "",
+    ) -> tuple[Usuario, str]:
+        if not maior_de_idade:
+            raise HTTPException(
+                status_code=403,
+                detail={"mensagem": "O Orquestrador de Rolês é exclusivo para maiores de 18 anos."},
+            )
+        nome_limpo = " ".join((nome or "").split())
+        if not 1 <= len(nome_limpo) <= 60:
+            raise HTTPException(status_code=422, detail={"mensagem": "Informe um nome com 1 a 60 caracteres."})
+        email_limpo = (email or "").strip().lower()
+        if not _RE_EMAIL.match(email_limpo):
+            raise HTTPException(status_code=422, detail={"mensagem": "Digite um e-mail válido."})
+        if len(senha or "") < 6:
+            raise HTTPException(status_code=422, detail={"mensagem": "A senha precisa ter pelo menos 6 caracteres."})
+
+        usuario = Usuario(
+            id=str(uuid.uuid4()),  # a coluna usuarios.id é UUID no Postgres
+            nome=nome_limpo,
+            email=email_limpo,
+            senha_hash=_hash_senha(senha),
+            bairro_padrao=(bairro_padrao or "").strip() or BAIRRO_PADRAO,
+            transporte_padrao=(transporte_padrao or "").strip() or TRANSPORTE_PADRAO,
+        )
+        try:
+            self._repo.criar_usuario(usuario)
+        except EmailJaCadastrado:
+            raise HTTPException(
+                status_code=409,
+                detail={"mensagem": "Já existe uma conta com este e-mail. Tente entrar."},
+            ) from None
+        return usuario, self._abrir_sessao(usuario.id)
+
+    def login(self, email: str, senha: str) -> tuple[Usuario, str]:
+        email_limpo = (email or "").strip().lower()
+        usuario = self._repo.obter_por_email(email_limpo)
+        if usuario is None or not _confere_senha(senha or "", usuario.senha_hash):
+            raise HTTPException(status_code=401, detail={"mensagem": "E-mail ou senha incorretos."})
+        # Cada login varre as sessões vencidas ou revogadas de todos (LGPD); com o índice em expira_em é barato.
+        self._repo.apagar_sessoes_encerradas(self._relogio())
+        return usuario, self._abrir_sessao(usuario.id)
+
+    def autenticar(self, token: str | None) -> Usuario:
+        if not token:
+            raise HTTPException(status_code=401, detail={"mensagem": "Sessão não informada. Faça login."})
+        sessao = self._repo.obter_sessao(_token_hash(token))
+        usuario = None
+        if sessao is not None and sessao.valida_em(self._relogio()):
+            usuario = self._repo.obter_por_id(sessao.usuario_id)
+        # Mesma resposta para token inexistente, vencido ou revogado: não contamos qual foi o caso.
+        if usuario is None:
+            raise HTTPException(status_code=401, detail={"mensagem": "Sessão expirada ou inválida. Entre novamente."})
+        return usuario
+
+    def atualizar(self, token: str | None, nome: str | None, bairro: str | None, transporte: str | None) -> Usuario:
+        usuario = self.autenticar(token)
+        if nome is not None:
+            limpo = " ".join(nome.split())
+            if not 1 <= len(limpo) <= 60:
+                raise HTTPException(status_code=422, detail={"mensagem": "O nome precisa ter de 1 a 60 caracteres."})
+            usuario.nome = limpo
+        if bairro is not None and bairro.strip():
+            usuario.bairro_padrao = bairro.strip()[:120]
+        if transporte is not None and transporte.strip():
+            usuario.transporte_padrao = transporte.strip()[:40]
+        self._repo.atualizar_usuario(usuario)
+        return usuario
+
+    def logout(self, token: str | None) -> None:
+        if not token:
+            return
+        self._repo.revogar_sessao(_token_hash(token), self._relogio())
+
+    def salas_do_usuario(self, usuario_id: str, limite: int = LIMITE_SALAS_VINCULADAS) -> list[dict[str, str]]:
+        return self._repo.listar_salas(usuario_id, limite)
+
+    def vincular_sala(self, token: str | None, codigo: str, papel: str) -> list[dict[str, str]]:
+        usuario = self.autenticar(token)
+        cod = (codigo or "").strip().upper()
+        if not cod:
+            raise HTTPException(status_code=422, detail={"mensagem": "Código da sala inválido."})
+        self._repo.vincular_sala(usuario.id, cod, papel, self._relogio())
+        return self.salas_do_usuario(usuario.id)
+
+
+def _criar_repositorio_auth() -> RepositorioAuth:
+    """O repositório escolhido por `ROLES_REPOSITORIO`, o mesmo interruptor das salas (`src/state.py`)."""
+    tipo = os.environ.get("ROLES_REPOSITORIO", "memoria").strip().lower()
+    if tipo == "memoria":
+        return RepositorioAuthMemoria()
+    if tipo == "supabase":
+        # Import só aqui: quem roda em memória não precisa carregar o cliente do banco.
+        from src.db.repositorio_auth import RepositorioAuthSQL
+
+        return RepositorioAuthSQL()  # não conecta agora: a conexão abre no primeiro uso
+    raise RuntimeError(f"ROLES_REPOSITORIO={tipo!r} não tem repositório de auth. Use 'memoria' ou 'supabase'.")
+
+
+# Criado na importação: um ROLES_REPOSITORIO ou AUTH_SESSAO_DIAS inválido impede a API de subir.
+_auth = GerenciadorAuth(_criar_repositorio_auth())
+
+
+def obter_auth() -> GerenciadorAuth:
+    return _auth
+
+
+def trocar_repositorio_auth(repositorio: RepositorioAuth | None) -> None:
+    """Para testes: passa a usar outro repositório (None volta ao escolhido pelo ambiente)."""
+    global _auth
+    _auth = GerenciadorAuth(repositorio if repositorio is not None else _criar_repositorio_auth())
+
+
+class _Base(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+class CadastroReq(_Base):
+    nome: str = Field(min_length=1, max_length=60)
+    email: str = Field(min_length=3, max_length=120)
+    senha: str = Field(min_length=6, max_length=128)
+    maior_de_idade: bool
+    bairro_padrao: str = Field("", max_length=120)
+    transporte_padrao: str = Field("", max_length=40)
+
+
+class LoginReq(_Base):
+    email: str = Field(min_length=3, max_length=120)
+    senha: str = Field(min_length=1, max_length=128)
+
+
+class AtualizarPerfilReq(_Base):
+    nome: str | None = Field(None, min_length=1, max_length=60)
+    bairro_padrao: str | None = Field(None, max_length=120)
+    transporte_padrao: str | None = Field(None, max_length=40)
+
+
+class VincularSalaReq(_Base):
+    codigo: str = Field(min_length=3, max_length=20)
+    papel: Literal["organizador", "participante"] = "participante"
+
+
+def _hidratar_salas(salas: list[dict[str, str]], g: GerenciadorSalas) -> list[dict]:
+    saida = []
+    for item in salas:
+        cod = item["codigo"]
+        try:
+            p = g.painel(cod)
+            saida.append({
+                "codigo": p["codigo"],
+                "nome_role": p["nome_role"],
+                "status": p["status"],
+                "preencheram": p["preencheram"],
+                "papel": item["papel"],
+            })
+        except ErroSala:
+            continue
+    return saida
+
+
+@router.post("/cadastro", status_code=201)
+def cadastrar_usuario(req: CadastroReq, auth: GerenciadorAuth = Depends(obter_auth)):
+    usuario, token = auth.cadastrar(
+        req.nome, req.email, req.senha, req.maior_de_idade, req.bairro_padrao, req.transporte_padrao
+    )
+    return {"token": token, "usuario": usuario.publico(), "salas_vinculadas": []}
+
+
+@router.post("/login")
+def login_usuario(
+    req: LoginReq,
+    auth: GerenciadorAuth = Depends(obter_auth),
+    g: GerenciadorSalas = Depends(obter_gerenciador),
+):
+    usuario, token = auth.login(req.email, req.senha)
+    return {
+        "token": token,
+        "usuario": usuario.publico(),
+        "salas_vinculadas": _hidratar_salas(auth.salas_do_usuario(usuario.id), g),
+    }
+
+
+@router.get("/me")
+def meu_perfil(
+    x_auth_token: str | None = Header(None),
+    auth: GerenciadorAuth = Depends(obter_auth),
+    g: GerenciadorSalas = Depends(obter_gerenciador),
+):
+    usuario = auth.autenticar(x_auth_token)
+    return {
+        "usuario": usuario.publico(),
+        "salas_vinculadas": _hidratar_salas(auth.salas_do_usuario(usuario.id), g),
+    }
+
+
+@router.put("/me")
+def atualizar_meu_perfil(
+    req: AtualizarPerfilReq,
+    x_auth_token: str | None = Header(None),
+    auth: GerenciadorAuth = Depends(obter_auth),
+):
+    usuario = auth.atualizar(x_auth_token, req.nome, req.bairro_padrao, req.transporte_padrao)
+    return {"usuario": usuario.publico()}
+
+
+@router.post("/logout")
+def logout_usuario(x_auth_token: str | None = Header(None), auth: GerenciadorAuth = Depends(obter_auth)):
+    auth.logout(x_auth_token)
+    return {"ok": True}
+
+
+@router.get("/salas")
+def listar_minhas_salas(
+    limite: int = Query(LIMITE_SALAS_VINCULADAS, ge=1, le=100),
+    x_auth_token: str | None = Header(None),
+    auth: GerenciadorAuth = Depends(obter_auth),
+    g: GerenciadorSalas = Depends(obter_gerenciador),
+):
+    """Histórico de salas da conta, da vinculada por último para a mais antiga (até `limite`)."""
+    usuario = auth.autenticar(x_auth_token)
+    return {"salas_vinculadas": _hidratar_salas(auth.salas_do_usuario(usuario.id, limite), g)}
+
+
+@router.post("/salas")
+def vincular_sala(
+    req: VincularSalaReq,
+    x_auth_token: str | None = Header(None),
+    auth: GerenciadorAuth = Depends(obter_auth),
+    g: GerenciadorSalas = Depends(obter_gerenciador),
+):
+    salas = auth.vincular_sala(x_auth_token, req.codigo, req.papel)
+    return {"salas_vinculadas": _hidratar_salas(salas, g)}

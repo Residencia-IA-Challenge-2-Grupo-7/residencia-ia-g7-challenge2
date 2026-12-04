@@ -36,6 +36,12 @@ except ImportError:
 VECTOR_DB_FILE = DATA_DIR / "banco_vetorial_embeddings.json"
 CSV_CLEAN_FILE = DATA_DIR / "banco_aprovado_2fa.csv"
 CSV_VECTOR_FILE = DATA_DIR / "banco_vetorial_embeddings.csv"
+try:
+    from src.rag.taxonomia import classificar_taxonomia
+except ImportError:
+    from taxonomia import classificar_taxonomia  # type: ignore
+
+
 SSL_CTX = ssl._create_unverified_context()
 
 
@@ -75,21 +81,52 @@ def similaridade_cosseno(v1: List[float], v2: List[float]) -> float:
     return dot / (n1 * n2)
 
 
+def _custo_numerico(valor: Any) -> float | None:
+    """Converte custo_medio_rs de forma segura, retornando None para valores não numéricos."""
+    if valor is None or isinstance(valor, bool):
+        return None
+    try:
+        return float(str(valor).replace(",", ".").strip())
+    except (TypeError, ValueError):
+        return None
+
+
 def montar_texto_para_vetorizacao(item: Dict[str, Any]) -> str:
     """
     Monta o 'Documento Semântico' que será transformado em números (Embedding).
-    Reúne Nome, Tipo de Rolê, Vibes (incluindo Kid Friendly), Bairro, Preço e o Áudio do TikTok.
+    Inclui macrocategoria/subcategoria, gratuidade, horário e suporta tanto TikTok quanto fontes abertas/agendas.
     """
-    vibes_str = ", ".join(item.get("vibes", []))
+    tipo_role = item.get("tipo_de_role") or "Experiência / Evento"
+    macro = item.get("macro_categoria")
+    sub = item.get("subcategoria")
+    if not macro or not sub:
+        macro, sub = classificar_taxonomia(str(tipo_role), str(item.get("nome") or ""), str(item.get("resumo_sensorial") or ""))
+
+    vibes_str = ", ".join(item.get("vibes") or [])
     kid_str = "Sim, Kid Friendly (ótimo para crianças e família)." if item.get("kid_friendly") else ""
-    return (
-        f"Local: {item.get('nome')} | Categoria: {item.get('tipo_de_role')} | "
-        f"Região: {item.get('regiao_administrativa')} ({item.get('endereco')}) | "
-        f"Faixa de Preço: {item.get('faixa_de_preco')} (R$ {item.get('custo_medio_rs')}) | "
-        f"Vibes: {vibes_str}. {kid_str} | "
-        f"Experiência: {item.get('resumo_sensorial')} | "
-        f"Relato do TikTok: {item.get('transcricao_audio_whisper', '')[:500]}"
+    custo = _custo_numerico(item.get("custo_medio_rs"))
+    gratuito = bool(item.get("gratuito") or (custo is not None and custo == 0.0))
+    preco_str = (
+        "Gratuito (R$ 0.0)"
+        if gratuito
+        else f"{item.get('faixa_de_preco') or 'Consultar'} (R$ {custo if custo is not None else 's/d'})"
     )
+    horario_str = item.get("horario_funcionamento") or "Consultar no local"
+
+    partes = [
+        f"Local: {item.get('nome')}",
+        f"Categoria: {tipo_role} ({macro}/{sub})",
+        f"Região: {item.get('regiao_administrativa')} ({item.get('endereco')})",
+        f"Faixa de Preço: {preco_str}",
+        f"Horário: {horario_str}",
+        f"Vibes: {vibes_str}. {kid_str}".strip(),
+        f"Experiência: {item.get('resumo_sensorial') or ''}",
+    ]
+    relato = (item.get("transcricao_audio_whisper") or item.get("evidencia") or "").strip()
+    if relato:
+        rotulo_relato = "Relato do TikTok" if item.get("transcricao_audio_whisper") else f"Fonte ({item.get('fonte_tipo', 'oficial')})"
+        partes.append(f"{rotulo_relato}: {relato[:500]}")
+    return " | ".join(partes)
 
 
 def exportar_csvs(registros_vetorizados: List[Dict[str, Any]]) -> None:
@@ -151,17 +188,21 @@ def sincronizar_banco_vetorial() -> List[Dict[str, Any]]:
 
     aprovados = load_json_list(BANCO_APROVADO_FILE)
     banco_vetorial_atual = load_json_list(VECTOR_DB_FILE)
-    mapa_vetores_existentes = {
-        str(x.get("video_id")): x.get("embedding_vector")
-        for x in banco_vetorial_atual
-        if x.get("embedding_vector")
-    }
+    mapa_vetores_existentes: Dict[str, List[float]] = {}
+    for x in banco_vetorial_atual:
+        vec = x.get("embedding_vector")
+        if vec:
+            if x.get("id"):
+                mapa_vetores_existentes[str(x["id"])] = vec
+            if x.get("video_id"):
+                mapa_vetores_existentes[f"vid:{x['video_id']}"] = vec
 
     registros_vetorizados = []
     for item in aprovados:
-        vid = str(item.get("video_id"))
+        chave_id = str(item.get("id") or "")
+        chave_vid = f"vid:{item['video_id']}" if item.get("video_id") else ""
         doc_texto = montar_texto_para_vetorizacao(item)
-        vetor = mapa_vetores_existentes.get(vid)
+        vetor = mapa_vetores_existentes.get(chave_id) or (mapa_vetores_existentes.get(chave_vid) if chave_vid else None)
 
         if not vetor:
             vetor = gerar_embedding_gemini(doc_texto, gem_key)

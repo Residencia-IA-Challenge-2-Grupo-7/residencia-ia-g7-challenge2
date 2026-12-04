@@ -11,6 +11,7 @@
 -- 5. Rateio individual pós-rolê com tabela despesa_rateios e Pix BACEN.
 -- 6. Integridade referencial composta: votos amarrados rigorosamente à mesma sala.
 -- 7. Descarte LGPD automatizado (expira_em padrão em 30 dias).
+-- 8. Contas com login (issue #117): senha só como hash PBKDF2, sessões só como SHA-256 do token.
 -- ==============================================================================
 
 CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
@@ -24,7 +25,9 @@ CREATE TABLE IF NOT EXISTS usuarios (
     email VARCHAR(120) UNIQUE NULL,
     telefone VARCHAR(30) NULL,
     maior_18_anos BOOLEAN NOT NULL CHECK (maior_18_anos IS TRUE),
-    transporte_padrao VARCHAR(40) DEFAULT 'misto' CHECK (transporte_padrao IN ('carro', 'metro_onibus', 'uber', 'misto')),
+    senha_hash VARCHAR(255) NULL,                      -- PBKDF2-HMAC-SHA256 'salt_hex$hash_hex'; NULL = perfil sem login
+    bairro_padrao VARCHAR(120) NULL,                   -- ponto de partida padrão da conta (ex: 'Asa Norte (SQN 208)')
+    transporte_padrao VARCHAR(40) DEFAULT 'misto',     -- texto livre validado na API (ex: 'Uber / 99', 'Metrô DF')
     restricoes_permanentes TEXT NULL,
     chave_pix_padrao VARCHAR(120) NULL,
     tipo_chave_pix_padrao VARCHAR(30) DEFAULT 'aleatoria',
@@ -33,6 +36,15 @@ CREATE TABLE IF NOT EXISTS usuarios (
 );
 
 CREATE INDEX IF NOT EXISTS idx_usuarios_email ON usuarios(email);
+
+-- Migração idempotente para bancos criados antes da issue #117 (o SQLite de teste pula blocos DO $$)
+DO $$
+BEGIN
+    ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS senha_hash VARCHAR(255) NULL;
+    ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS bairro_padrao VARCHAR(120) NULL;
+    -- O front grava os rótulos que a pessoa vê ('Uber / 99', 'Ônibus'...); o CHECK antigo os recusava
+    ALTER TABLE usuarios DROP CONSTRAINT IF EXISTS usuarios_transporte_padrao_check;
+END $$;
 
 -- ------------------------------------------------------------------------------
 -- 2. TABELA: usuario_enderecos (Pontos de partida frequentes no DF)
@@ -116,15 +128,93 @@ CREATE TABLE IF NOT EXISTS participante_janelas (
 CREATE INDEX IF NOT EXISTS idx_participante_janelas_part ON participante_janelas(participante_id);
 
 -- ------------------------------------------------------------------------------
+-- 5B. TABELAS DE CATÁLOGO E CONHECIMENTO: lugares e eventos (Estratégia E)
+-- Separação entre lugares permanentes e eventos datados, com proveniência
+-- ------------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS lugares (
+    id VARCHAR(64) PRIMARY KEY,                        -- Ex: 'tiktok_...', 'osm_...', 'gdf_...'
+    nome VARCHAR(160) NOT NULL,
+    tipo_de_role VARCHAR(60) NOT NULL,
+    macro_categoria VARCHAR(40) NOT NULL DEFAULT 'gastronomia'
+        CHECK (macro_categoria IN ('gastronomia', 'esporte', 'arte_cultura', 'turismo', 'natureza', 'vida_noturna', 'familia')),
+    subcategoria VARCHAR(60) NOT NULL DEFAULT 'restaurante',
+    regiao_ra VARCHAR(80) NOT NULL,
+    endereco TEXT NOT NULL,
+    lat NUMERIC(9, 6) NULL,
+    lng NUMERIC(9, 6) NULL,
+    coord_precisao VARCHAR(20) NOT NULL DEFAULT 'desconhecida'
+        CHECK (coord_precisao IN ('exata', 'geocodificada', 'ra', 'desconhecida')),
+    gratuito BOOLEAN NOT NULL DEFAULT FALSE,
+    faixa_de_preco VARCHAR(40) NOT NULL DEFAULT 'Moderado ($$)',
+    custo_medio_rs NUMERIC(10, 2) NOT NULL DEFAULT 0.00 CHECK (custo_medio_rs >= 0),
+    horarios_json JSONB NULL,                          -- Lista estruturada [{dia, abre, fecha}]
+    horario_texto TEXT NOT NULL DEFAULT 'Consultar no local',
+    vibes_json JSONB NULL,
+    kid_friendly BOOLEAN NOT NULL DEFAULT FALSE,
+    resumo_sensorial TEXT NULL,
+    place_id VARCHAR(120) NULL,
+    fonte_tipo VARCHAR(30) NOT NULL DEFAULT 'tiktok'
+        CHECK (fonte_tipo IN ('tiktok', 'osm', 'gdf', 'cadastur', 'wikidata', 'agenda_oficial', 'busca_web', 'comunidade')),
+    fonte_url TEXT NULL,
+    licenca VARCHAR(80) NOT NULL DEFAULT 'uso_academico',
+    metodo VARCHAR(40) NOT NULL DEFAULT 'extracao_ia_2fa',
+    status VARCHAR(30) NOT NULL DEFAULT 'ativo'
+        CHECK (status IN ('ativo', 'fechado_temporariamente', 'fechado', 'em_reconferencia')),
+    documento_indexado TEXT NULL,
+    embedding_json JSONB NULL,
+    verificado_em TIMESTAMPTZ DEFAULT NOW(),
+    criado_em TIMESTAMPTZ DEFAULT NOW(),
+    atualizado_em TIMESTAMPTZ DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_lugares_macro_ra ON lugares(macro_categoria, regiao_ra);
+CREATE INDEX IF NOT EXISTS idx_lugares_status ON lugares(status);
+
+CREATE TABLE IF NOT EXISTS eventos (
+    id VARCHAR(64) PRIMARY KEY,
+    lugar_id VARCHAR(64) NULL REFERENCES lugares(id) ON DELETE SET NULL,
+    titulo VARCHAR(200) NOT NULL,
+    macro_categoria VARCHAR(40) NOT NULL DEFAULT 'arte_cultura'
+        CHECK (macro_categoria IN ('gastronomia', 'esporte', 'arte_cultura', 'turismo', 'natureza', 'vida_noturna', 'familia')),
+    subcategoria VARCHAR(60) NOT NULL DEFAULT 'evento_cultural',
+    regiao_ra VARCHAR(80) NOT NULL,
+    endereco TEXT NOT NULL DEFAULT '',
+    lat NUMERIC(9, 6) NULL,
+    lng NUMERIC(9, 6) NULL,
+    inicio TIMESTAMPTZ NOT NULL,
+    fim TIMESTAMPTZ NOT NULL,
+    recorrencia_rrule VARCHAR(160) NULL,
+    expira_em TIMESTAMPTZ NOT NULL,
+    gratuito BOOLEAN NOT NULL DEFAULT FALSE,
+    preco_min_rs NUMERIC(10, 2) NOT NULL DEFAULT 0.00 CHECK (preco_min_rs >= 0),
+    preco_max_rs NUMERIC(10, 2) NOT NULL DEFAULT 0.00 CHECK (preco_max_rs >= 0),
+    meia_entrada BOOLEAN NOT NULL DEFAULT TRUE,
+    esgotado BOOLEAN NOT NULL DEFAULT FALSE,
+    cancelado BOOLEAN NOT NULL DEFAULT FALSE,
+    link_oficial TEXT NULL,
+    fonte_tipo VARCHAR(30) NOT NULL DEFAULT 'agenda_oficial'
+        CHECK (fonte_tipo IN ('tiktok', 'osm', 'gdf', 'cadastur', 'wikidata', 'agenda_oficial', 'busca_web', 'comunidade')),
+    fonte_url TEXT NULL,
+    evidencia TEXT NULL,
+    verificado_em TIMESTAMPTZ DEFAULT NOW(),
+    criado_em TIMESTAMPTZ DEFAULT NOW(),
+    CHECK (fim >= inicio)
+);
+
+CREATE INDEX IF NOT EXISTS idx_eventos_janela ON eventos(inicio, expira_em);
+CREATE INDEX IF NOT EXISTS idx_eventos_ra ON eventos(regiao_ra);
+
+-- ------------------------------------------------------------------------------
 -- 6. TABELA: sugestoes_role
--- Cartões de sugestão da IA vinculados aos 93 locais do catálogo 2FA
+-- Cartões de sugestão da IA vinculados ao catálogo validado de lugares/eventos
 -- ------------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS sugestoes_role (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     sala_id UUID NOT NULL REFERENCES salas(id) ON DELETE CASCADE,
     posicao INT DEFAULT 1,
     letra_card VARCHAR(4) DEFAULT 'A',                 -- 'A', 'B', 'C', 'D'
-    local_id VARCHAR(64) NOT NULL,                     -- RF-16: obrigatório dos 93 lugares
+    local_id VARCHAR(64) NOT NULL,                     -- RF-16: identificador no catálogo
+    lugar_ref_id VARCHAR(64) NULL REFERENCES lugares(id) ON DELETE SET NULL,
     nome_local VARCHAR(120) NOT NULL,
     tipo VARCHAR(60) NOT NULL DEFAULT 'bar',
     regiao_ra VARCHAR(80) NOT NULL,
@@ -174,6 +264,12 @@ BEGIN
     ALTER TABLE sugestoes_role ADD COLUMN IF NOT EXISTS regiao_texto VARCHAR(120) NULL;
     ALTER TABLE sugestoes_role ADD COLUMN IF NOT EXISTS vibes_json JSONB NULL;
     ALTER TABLE sugestoes_role ADD COLUMN IF NOT EXISTS por_participante_json JSONB NULL;
+    ALTER TABLE sugestoes_role ADD COLUMN IF NOT EXISTS lugar_ref_id VARCHAR(64) NULL REFERENCES lugares(id) ON DELETE SET NULL;
+
+    IF EXISTS (SELECT 1 FROM pg_available_extensions WHERE name = 'vector') THEN
+        CREATE EXTENSION IF NOT EXISTS vector;
+        ALTER TABLE lugares ADD COLUMN IF NOT EXISTS embedding vector(3072);
+    END IF;
 END $$;
 
 -- ------------------------------------------------------------------------------
@@ -229,6 +325,38 @@ CREATE TABLE IF NOT EXISTS despesa_rateios (
 
 CREATE INDEX IF NOT EXISTS idx_despesa_rateios_despesa ON despesa_rateios(despesa_id);
 
+-- ------------------------------------------------------------------------------
+-- 10. TABELA: sessoes_auth (issue #117)
+-- Sessões de login. Guarda só o SHA-256 do token; o token em si vai no cabeçalho X-Auth-Token.
+-- Logout preenche revogada_em em vez de apagar a linha.
+-- ------------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS sessoes_auth (
+    token_hash VARCHAR(64) PRIMARY KEY,                -- SHA-256 (hex) do token
+    usuario_id UUID NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+    criada_em TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    expira_em TIMESTAMPTZ NOT NULL,
+    revogada_em TIMESTAMPTZ NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_sessoes_auth_usuario ON sessoes_auth(usuario_id);
+CREATE INDEX IF NOT EXISTS idx_sessoes_auth_expira ON sessoes_auth(expira_em);
+
+-- ------------------------------------------------------------------------------
+-- 11. TABELA: usuario_salas (issue #117)
+-- Histórico de salas de cada conta (criadas e participadas).
+-- Sem FK para salas: o vínculo nasce antes do participante e precisa funcionar com as
+-- salas em memória (ROLES_REPOSITORIO=memoria). Salas que sumiram são ignoradas na leitura.
+-- ------------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS usuario_salas (
+    usuario_id UUID NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+    codigo_sala VARCHAR(20) NOT NULL,                  -- mesmo limite da API (VincularSalaReq)
+    papel VARCHAR(20) NOT NULL CHECK (papel IN ('organizador', 'participante')),
+    vinculado_em TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    PRIMARY KEY (usuario_id, codigo_sala)
+);
+
+CREATE INDEX IF NOT EXISTS idx_usuario_salas_recentes ON usuario_salas(usuario_id, vinculado_em DESC);
+
 -- ==============================================================================
 -- BLINDAGEM ROW LEVEL SECURITY (RLS) - RNF-01 e RNF-02
 -- Habilita RLS em todas as tabelas para bloquear acesso REST desprotegido
@@ -242,3 +370,7 @@ ALTER TABLE sugestoes_role ENABLE ROW LEVEL SECURITY;
 ALTER TABLE votos ENABLE ROW LEVEL SECURITY;
 ALTER TABLE despesas_pos_role ENABLE ROW LEVEL SECURITY;
 ALTER TABLE despesa_rateios ENABLE ROW LEVEL SECURITY;
+ALTER TABLE sessoes_auth ENABLE ROW LEVEL SECURITY;
+ALTER TABLE usuario_salas ENABLE ROW LEVEL SECURITY;
+ALTER TABLE lugares ENABLE ROW LEVEL SECURITY;
+ALTER TABLE eventos ENABLE ROW LEVEL SECURITY;

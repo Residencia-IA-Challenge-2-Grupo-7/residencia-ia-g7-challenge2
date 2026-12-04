@@ -47,6 +47,20 @@ jobs:
           pip install pytest httpx
           if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
 
+      # 4.5. Gera o build da SPA React/Vite (frontend/dist) para os testes das rotas principais
+      - name: 4.5. Configurar Node.js e Compilar Front-end
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: "npm"
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: 4.6. Build do Front-end (Vite)
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build
+
       # 5. Executa todos os testes automatizados com Pytest (smoke, interpretador, 4 campos e salas).
       # Injetamos PYTHONPATH=. e credenciais de teste para isolar a telemetria;
       # o tests/conftest.py acrescenta src/ ao caminho para os módulos que importam `interpretador`.

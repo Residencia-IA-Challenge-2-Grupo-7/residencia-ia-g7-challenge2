@@ -3,12 +3,31 @@
 > Arquivo vivo. Toda sessão (humana ou de agente) lê no início e atualiza no fim.
 > Mantenha curto: o histórico fica em `docs/semanas/` e no `git log`.
 
-**Atualizado em:** 2026-11-24
-**Semana do roadmap:** 5 — Agentes multimodais (texto e áudio)
+**Atualizado em:** 2026-12-04
+**Semana do roadmap:** 6 — Aplicação Funcional End-to-End (Integração Completa)
 
 ## Agora
 
-- **Semana 5, multimodal (Cauan, 24/11), branches `fix/horarios-fala-coloquial` e `feat/semana5-voz` (no GitHub, sem PR ainda):** texto e áudio. Registro em [semana-05.md](docs/semanas/semana-05.md), entrega em [ASSISTENTE_MULTIMODAL.md](docs/entregas/semana-05/ASSISTENTE_MULTIMODAL.md).
+- **Contas e sessões no banco (Samara Letícia, 03/12), issue #117, branch `feat/117-auth-persistente`:**
+  - cadastro, login, perfil, logout e o histórico de salas da conta sobrevivem a reinícios com `ROLES_REPOSITORIO=supabase` (o mesmo interruptor das salas); o padrão continua `memoria` ([ADR 0019](docs/decisoes/0019-persistencia-de-contas-e-sessoes.md), proposta);
+  - `schema.sql`: `usuarios` com `senha_hash` e `bairro_padrao` e sem o `CHECK` de transporte; tabelas novas `sessoes_auth` (só o SHA-256 do token, expiração e revogação) e `usuario_salas`; migração idempotente para bancos antigos;
+  - sessões valem `AUTH_SESSAO_DIAS` (padrão 30); o logout revoga; organizador não é mais rebaixado a participante ao abrir a própria sala; rota nova `GET /api/auth/salas?limite=`;
+  - 1106 testes passam (`python -m pytest tests`), com os de contrato rodando em memória e SQLite e os de ponta a ponta reiniciando salas e contas no mesmo banco;
+  - **pendências:** rodar num Postgres de verdade (checklist no ADR 0019); issue separada para exigir o token de organizador ao vincular como `organizador`; iterações do PBKDF2 abaixo da OWASP; sem limite de tentativas de login.
+
+- **Coleta de dados abertos no DF — Estratégia A (Maria Carolina, 03/12), na branch `feat/coleta-dados-abertos-df` (derivada de `feat/expansao-base-esquema`):**
+  - `src/rag/coletor_dados_abertos.py`: extração determinística via Overpass API no polígono oficial `ISO3166-2 = BR-DF` (licença `ODbL-1.0` com atribuição e sem dados pessoais) combinada e deduplicada com o catálogo auditável de equipamentos públicos do GDF (Centros Olímpicos e Paralímpicos da SEL-DF e museus/complexos culturais da SECEC-DF), com filtro anti-ruído colaborativo;
+  - `data/base_aberta/lugares_osm.json` e `data/base_aberta/quarentena_osm.json`: **719 lugares aprovados** com coordenadas GPS exatas (`natureza`: 416, `esporte`: 188, `arte_cultura`: 62, `turismo`: 53), cobrindo **34 das 35 RAs do DF** (**89,2% fora do Plano Piloto**: 641 de 719) e mantendo a base oficial de 93 lugares intacta para reprodutibilidade do golden dataset da Semana 3;
+  - `tests/test_coletor_dados_abertos.py`: 10 testes unitários offline cobrindo consulta Overpass QL, higienização de ruídos, regra de gratuidade, semente oficial do GDF, `opening_hours` e deduplicação; **1.078 testes passam** no total.
+
+- **Infraestrutura de expansão da base de rolês — Estratégia E (Maria Carolina, 01/12), na branch `feat/expansao-base-esquema`:**
+  - `src/rag/taxonomia.py`: fonte única da verdade da taxonomia em dois níveis (`macro_categoria` + `subcategoria` cobrindo gastronomia, esporte, arte/cultura, turismo, natureza, vida noturna e família), dos 8 rótulos `TIPOS_DE_ROLE_PERMITIDOS` (preservando os 5 legados e adicionando `Esporte / Lazer Ativo`, `Arte / Cultura` e `Turismo / Patrimônio`), esquemas Pydantic estritos (`ExtracaoFator1`, `LugarValidado`, `EventoValidado`) e deduplicação por `place_id` ou distância Haversine + nome normalizado;
+  - `src/rag/coletor_tiktok_2fa.py`: remoção do viés exclusivo de gastronomia, suporte a gratuidade confirmada na Trava 2 (`custo_medio_rs = 0.0`, `faixa_de_preco = "Gratuito"`), remoção da nota padrão inventada (`4.7`, RNF-03), registro de `coord_precisao` e proveniência, e parametrização de perfis curadores;
+  - `src/agentes/ferramentas.py`, `src/agentes/pesquisa.py`, `src/interpretador/campos.py`, `src/rag/banco_vetorial.py`, `src/salas/horario_lugar.py` e `src/salas/sugestoes.py`: centralização dos mapas de tipos, detecção de preferências de esporte/cultura/turismo, leitura de horários estruturados (`horarios[]`) e expiração automática de eventos (`expira_em`);
+  - `src/db/schema.sql`: novas tabelas `lugares` e `eventos` com proveniência, RLS habilitado e migração condicional para `pgvector`;
+  - `tests/test_estrategia_e_esquema.py`: nova suíte validando taxonomia, gratuidade, deduplicação, horários estruturados e tabelas SQL; **1.068 testes passam** (`pytest tests --ignore=tests/test_smoke.py`).
+
+- **Semana 5, multimodal (Cauan, 24/11), branch `feat/semana5-voz`:** texto e áudio. Registro em [semana-05.md](docs/semanas/semana-05.md), entrega em [ASSISTENTE_MULTIMODAL.md](docs/entregas/semana-05/ASSISTENTE_MULTIMODAL.md) e relatório técnico em [RELATORIO_TECNICO_SEMANA_05.md](docs/entregas/semana-05/RELATORIO_TECNICO_SEMANA_05.md).
   - **Voz só no campo de horários** da Tela 2 ([ADR 0017](docs/decisoes/0017-voz-no-campo-de-horarios.md), **proposta: falta o acordo do grupo**; o guia oficial ainda diz "sem voz"). Whisper pela OpenRouter com ZDR, áudio só em memória, consentimento e cotas; `src/voz/` e `src/telas/static/voz.js`.
   - **Campo 2 corrigido** ([experimento](docs/experimentos/2026-11-24-horarios-fala.md)): hora que as regras não usam vira pergunta, em vez de "dia todo".
   - **Medido só com voz sintética:** 46 de 46 ([experimento](docs/experimentos/2026-11-24-voz-horarios.md)). m2 gravou em 26/11: transcrição sem erro, mas 12 de 30 com erro silencioso do interpretador ([experimento](docs/experimentos/2026-11-26-voz-real-m2.md)). Backend da voz e interpretador na main (PR #92), sem o botão. Regras corrigidas no mesmo dia, com o vocabulário da transcrição que tinha ido errado para a main. m3 gravou o roteiro antigo: 13 de 17 lidas inéditas certas, 3 erros silenciosos ("almoço" e "fim do dia"). m4 gravou o roteiro novo: 16 de 18 lidas inéditas certas, mas só 4 de 10 falas livres, com 5 erros silenciosos ("sábado dia 14", "de segunda a quinta", "quinta" numa quinta, positivo dentro de negativo). Esse é o teste cego do relatório ([ASSISTENTE_MULTIMODAL.md](docs/entregas/semana-05/ASSISTENTE_MULTIMODAL.md)). Os casos já foram corrigidos e estão na main (PR #93); medir a correção pede outro conjunto cego ([roteiro](eval/voz/roteiro.md), com o conjunto cego), a revisão do gabarito delas por outra pessoa e o teste no celular.

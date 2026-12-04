@@ -17,19 +17,26 @@ services:
       timeout: 5s
       retries: 5
 
-  # Servico 2: Aplicacao Python (Pipeline RAG, Telemetria e Testes)
+  # Servico 2: Aplicacao Python (API FastAPI, RAG, Telemetria)
+  # Nota: `make test` continua rodando `docker compose run --rm app pytest -v tests`
   app:
     build: .
     container_name: orquestrador-app
+    restart: unless-stopped
     depends_on:
       base-pg:
         condition: service_healthy
+    ports:
+      - "${PORT:-8000}:8000"
+    env_file:
+      - path: .env
+        required: false
     environment:
       BASE_DSN: postgresql://base:${BASE_PG_SENHA:-base_local}@base-pg:5432/base
     volumes:
       - .:/app
       - hf-cache:/cache/huggingface
-    command: pytest
+    command: uvicorn src.main:app --host 0.0.0.0 --port 8000
 
 volumes:
   base-pg-data:
