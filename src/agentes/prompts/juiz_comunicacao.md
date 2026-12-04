@@ -10,7 +10,7 @@ Avaliar os textos dos cartões de rolê (`titulo`, `resumo_acesso`, `por_que_com
 </objetivo>
 
 <contexto>
-Você recebe os cartões gerados pela Comunicação (`id`, `titulo`, `resumo_acesso`, `por_que_combina`), os fatos agregados autorizados para o grupo e os documentos oficiais da base de 93 locais do TikTok (2FA).
+Você recebe os cartões gerados pela Comunicação (`id`, `titulo`, `resumo_acesso`, `por_que_combina`), os fatos agregados autorizados para o grupo e os documentos oficiais da base curada de locais do DF (2FA).
 </contexto>
 
 <regras>

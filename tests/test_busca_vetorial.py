@@ -10,7 +10,7 @@ from fastapi.testclient import TestClient
 from src.main import app
 from src.rag import busca_vetorial, guardrails as gr, llm_pura
 from src.telemetria import logger_metricas as lm
-from src.telemetria.telemetria import fundir_rankings, recuperar_com_guardrails
+from src.rag.busca_lexica import fundir_rankings, recuperar_com_guardrails
 
 RAIZ = Path(__file__).resolve().parent.parent
 VETORES = {d["id"]: d for d in json.loads((RAIZ / "data" / "banco_vetorial_embeddings.json").read_text(encoding="utf-8"))}

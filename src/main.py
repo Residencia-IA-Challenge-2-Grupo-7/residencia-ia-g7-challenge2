@@ -14,16 +14,15 @@ from pydantic import BaseModel, ConfigDict, Field
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from src.auth.rotas import router as auth_router
+from src.rag.busca_lexica import carregar_base_oficial_leticia, simular_recuperacao_rag
 from src.rag.comparador_ab import ErroComparativo, executar_comparacao_ab, listar_golden
 from src.rate_limit import limitador_comparativo, verificar_rate_limit
 from src.salas.rotas import router as salas_router
 from src.telemetria.logger_metricas import sanitizar_texto_pii
 from src.telemetria.telemetria import (
-    carregar_base_oficial_leticia,
     checar_conexao_langfuse,
     disparar_primeiro_trace,
     flush_telemetria,
-    simular_recuperacao_rag,
 )
 from src.voz.rotas import router as voz_router
 

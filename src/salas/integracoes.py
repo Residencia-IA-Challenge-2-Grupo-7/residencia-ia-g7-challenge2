@@ -163,7 +163,7 @@ def aderencia(texto: str, lugar: dict) -> float | None:
     """0 a 1 pela busca da Letícia, ou None se ela não estiver disponível."""
     if not texto.strip():
         return None
-    f = _funcao(["src.telemetria.telemetria"], "calcular_similaridade_leticia")
+    f = _funcao(["src.rag.busca_lexica", "src.telemetria.telemetria"], "calcular_similaridade_leticia")
     if not f:
         return None
     try:

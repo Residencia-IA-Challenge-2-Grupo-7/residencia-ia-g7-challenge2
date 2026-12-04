@@ -2,7 +2,7 @@
 trecho literal. Tudo em código, sem LLM (RNF-04).
 
 `buscar` recebe a `Consulta` que o agente de Pesquisa escreveu (subconjunto da `ConsultaBusca` do ADR 0007, sem
-teto em reais) e devolve os lugares da base de 93 com a pontuação. Não aplica o limiar de aderência do guardrail
+teto em reais) e devolve os lugares da base oficial com a pontuação. Não aplica o limiar de aderência do guardrail
 1b: numa sala o grupo sempre precisa de candidatos (caso golden_06 da semana 3).
 """
 from __future__ import annotations
@@ -16,7 +16,7 @@ from src.interpretador.numeros import canon
 from src.rag.taxonomia import TIPOS_DA_BASE, deduplicar_lugares
 from src.salas import integracoes as integ
 from src.salas.sugestoes import TERMOS_RESTRICAO
-from src.telemetria.telemetria import calcular_similaridade_leticia
+from src.rag.busca_lexica import calcular_similaridade_leticia
 
 CAMPOS_LEGIVEIS = ("nome", "tipo_de_role", "regiao_administrativa", "vibes", "resumo_sensorial")
 

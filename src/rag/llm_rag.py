@@ -106,7 +106,7 @@ def formatar_fontes(lugares: list[dict], resposta: str = "") -> list[dict]:
 
 
 def _texto_fixo(pergunta: str, lugares: list[dict]) -> str:
-    from src.telemetria.telemetria import _etapa_generation
+    from src.rag.busca_lexica import _etapa_generation
 
     return _etapa_generation(pergunta, lugares)
 

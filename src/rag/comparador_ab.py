@@ -105,7 +105,7 @@ def _resumo_modo(r: dict) -> dict:
 
 def _executar_modo_b(pergunta: str, *, top_k: int, usar_cache: bool, registrar: bool, sessao,
                      raciocinio: str | None = None, busca: str = "lexica") -> dict:
-    from src.telemetria.telemetria import recuperar_com_guardrails
+    from src.rag.busca_lexica import recuperar_com_guardrails
 
     t0 = time.perf_counter()
     guard, lugares = recuperar_com_guardrails(pergunta, top_k=top_k, busca=busca)
@@ -150,7 +150,7 @@ def executar_comparacao_ab(pergunta: str | None, id_golden: str | None = None, *
     diz qual rodou.
     """
     pergunta, caso = _resolver_pergunta(pergunta, id_golden)
-    from src.telemetria.telemetria import BUSCAS
+    from src.rag.busca_lexica import BUSCAS
 
     if busca not in BUSCAS:
         raise ErroComparativo(f"busca deve ser um de {BUSCAS}.")
