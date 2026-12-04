@@ -54,7 +54,7 @@ def _sala_com_tres(cliente):
     assert r.status_code == 201
     sala = r.json()
     assert re.fullmatch(r"ROLE-[A-HJ-NP-Z2-9]{4}", sala["codigo"])
-    assert sala["link_convite"] == f"/sala/{sala['codigo']}"
+    assert sala["link_convite"] == f"/?codigo={sala['codigo']}"
     codigo = sala["codigo"]
 
     pessoas = {}

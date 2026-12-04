@@ -32,10 +32,9 @@ jobs:
           python-version: "3.12"
           cache: "pip"
 
-      - name: 3. Instalar PyTorch CPU-Only e Dependências
+      - name: 3. Instalar Dependências
         run: |
-          pip install --no-cache-dir torch --index-url https://download.pytorch.org/whl/cpu
-          pip install pytest httpx
+          python -m pip install --upgrade pip
           if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
 
       - name: 4. Configurar Node.js e Compilar Front-end

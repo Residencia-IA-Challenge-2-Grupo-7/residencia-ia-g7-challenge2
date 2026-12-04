@@ -33,7 +33,6 @@ def main():
     p.add_argument("--contexto", choices=["privado", "grupo"], default="privado")
     p.add_argument("--autor", default="Rafaela")
     p.add_argument("--membros", nargs="*", default=["Rafaela", "Cadu", "Bia", "Márcio", "Caio", "Ana"])
-    p.add_argument("--buscar", action="store_true", help="executa a busca na base para busca_lugar (precisa do Postgres)")
     a = p.parse_args()
     origem, texto = "texto", a.mensagem
     if a.audio:
@@ -45,12 +44,6 @@ def main():
     from .interpretar import interpretar
     r = interpretar(texto, contexto=a.contexto, autor=a.autor, membros=a.membros, origem=origem)
     print(json.dumps(r.para_json(), ensure_ascii=False, indent=1, default=str))
-    if a.buscar:
-        from base.buscar import buscar, linhas
-        for i in r.intencoes:
-            if i.consulta:
-                for l in linhas(buscar(i.consulta)):
-                    print(l)
 
 
 if __name__ == "__main__":

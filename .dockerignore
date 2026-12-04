@@ -5,6 +5,7 @@
 
 # Ambientes virtuais e pacotes locais
 .venv
+.venv-test
 venv
 ENV/
 env/

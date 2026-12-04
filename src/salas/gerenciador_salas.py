@@ -181,7 +181,7 @@ class GerenciadorSalas:
         r = sala.resultado
         return {
             "codigo": sala.codigo, "nome_role": sala.nome_role, "organizador": sala.organizador_nome,
-            "status": sala.status, "link_convite": f"/sala/{sala.codigo}",
+            "status": sala.status, "link_convite": f"/?codigo={sala.codigo}",
             "limite_participantes": LIMITE_PARTICIPANTES,
             "participantes": [{"id": p.id, "nome": p.nome, "preencheu": p.confirmado}
                               for p in sala.participantes.values()],
