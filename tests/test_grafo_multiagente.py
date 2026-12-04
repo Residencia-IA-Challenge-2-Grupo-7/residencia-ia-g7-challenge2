@@ -361,7 +361,12 @@ def test_cenario_padrao_da_66_termina_sem_cartoes_e_sem_passar_pela_comunicacao(
 
 def test_cenario_de_controle_da_66_so_tem_cartao_viavel():
     cenario = carregar_cenario("cenario_controle_viavel")
-    final = executar_fluxo_multiagente(para_entrada_do_grafo(cenario), cliente=ClienteLLM(offline=True))
+    # Cenário #66 tem lista fechada de IDs esperados da base TikTok; isola da base aberta (#124)
+    final = executar_fluxo_multiagente(
+        para_entrada_do_grafo(cenario),
+        cliente=ClienteLLM(offline=True),
+        incluir_base_aberta=False,
+    )
     esperados = cenario["resultados_esperados"]
     viaveis = {l["id"] for l in esperados["lugares_viaveis_esperados"]}
     nunca = {l["id"] for l in esperados["nunca_sugerir"]}

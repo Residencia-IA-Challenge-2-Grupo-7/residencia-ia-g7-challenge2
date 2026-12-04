@@ -10,19 +10,38 @@ from __future__ import annotations
 import re
 
 from src.agentes.contratos import Consulta
+from src.db.supabase_client import SupabaseClient, filtrar_lugares_abertos_local
 from src.interpretador.numeros import canon
-from src.rag.taxonomia import TIPOS_DA_BASE
+from src.rag.taxonomia import TIPOS_DA_BASE, deduplicar_lugares
 from src.salas import integracoes as integ
 from src.salas.sugestoes import TERMOS_RESTRICAO
 from src.telemetria.telemetria import calcular_similaridade_leticia
 
 CAMPOS_LEGIVEIS = ("nome", "tipo_de_role", "regiao_administrativa", "vibes", "resumo_sensorial")
 
+TIPO_PARA_MACRO: dict[str, tuple[str, ...]] = {
+    "Ao Ar Livre / Parque": ("natureza", "turismo"),
+    "Esporte / Lazer Ativo": ("esporte",),
+    "Arte / Cultura": ("arte_cultura",),
+    "Turismo / Patrimônio": ("turismo",),
+    "Experiência / Evento": ("arte_cultura", "turismo"),
+}
+
+TIPO_ROLE_PARA_MACRO: dict[str, tuple[str, ...]] = {
+    "ar_livre_gratuito": ("esporte", "natureza", "turismo"),
+    "local_evento": ("arte_cultura", "turismo"),
+}
+
+
+def id_lugar(lugar: dict) -> str:
+    """Identificador único unificado entre base curada (`id` / `video_id`) e base aberta (`id`)."""
+    return str(lugar.get("id") or lugar.get("video_id") or "")
+
 
 def documento(lugar: dict) -> dict:
     """O que um agente LLM pode ler de um lugar: sem preço, horário e endereço (esses vão por código) e sem a
     legenda e a transcrição originais do vídeo, que são texto de terceiros e longas."""
-    return {"id": lugar["id"], "nome": lugar.get("nome", ""), "tipo": lugar.get("tipo_de_role", ""),
+    return {"id": id_lugar(lugar), "nome": lugar.get("nome", ""), "tipo": lugar.get("tipo_de_role", ""),
             "regiao_do_lugar": lugar.get("regiao_administrativa", ""), "vibes": list(lugar.get("vibes") or []),
             "descricao": lugar.get("resumo_sensorial") or ""}
 
@@ -66,8 +85,116 @@ def buscar(consulta: Consulta, lugares: list[dict], *, busca: str = "lexica", k:
             meta["busca"] = "vetorial"
 
     def nota(l: dict) -> float:
-        n = cos.get(l["id"], 0.0) if cos is not None else calcular_similaridade_leticia(consulta.texto, l)
+        lid = id_lugar(l)
+        n = cos.get(lid, 0.0) if cos is not None else calcular_similaridade_leticia(consulta.texto, l)
         return n + 0.1 * sum(_cumpre(l, r) for r in consulta.exigir)
 
     ordem = sorted(base, key=lambda l: -nota(l))[:k]
     return [{**documento(l), "pontuacao": round(nota(l), 4)} for l in ordem], meta
+
+
+_RE_TERMOS_MACRO_ABERTA: tuple[tuple[str, re.Pattern[str]], ...] = (
+    ("natureza", re.compile(r"\b(?:parques?|trilhas?|cachoeiras?|ecologic[oa]s?|ar\s+livre)\b")),
+    ("esporte", re.compile(
+        r"\b(?:esportes?|esportiv[oa]s?|corridas?|ciclismo|ciclovias?|centros?\s+olimpicos?|vilas?\s+olimpicas?|"
+        r"quadras?\s+(?:esportivas?|poliesportivas?|de\s+areia|de\s+esportes?|publicas?)|skate|eixao\s+do\s+lazer)\b"
+    )),
+    ("arte_cultura", re.compile(r"\b(?:museus?|teatros?|cultura|cultural|bibliotecas?|galerias?|exposic(?:ao|oes)|ccbb|caixa\s+cultural)\b")),
+    ("turismo", re.compile(r"\b(?:turismo|turistic[oa]s?|mirantes?|monumentos?|patrimonios?|catedral|congresso\s+nacional|pontao|praca\s+dos\s+tres\s+poderes)\b")),
+)
+
+
+def _macro_categorias_da_consulta(consulta: Consulta, grupo: dict | None = None) -> list[str]:
+    macros: list[str] = []
+    for tipo in (grupo or {}).get("tipos") or []:
+        for m in TIPO_PARA_MACRO.get(tipo, ()):
+            if m not in macros:
+                macros.append(m)
+    if macros:
+        return macros
+    for tr in consulta.tipos_role:
+        for m in TIPO_ROLE_PARA_MACRO.get(tr, ()):
+            if m not in macros:
+                macros.append(m)
+    if macros:
+        return macros
+    texto_c = canon(consulta.texto)
+    for macro, rx in _RE_TERMOS_MACRO_ABERTA:
+        if rx.search(texto_c) and macro not in macros:
+            macros.append(macro)
+    return macros
+
+
+def buscar_base_aberta(
+    consulta: Consulta,
+    *,
+    grupo: dict | None = None,
+    lugares_abertos: list[dict] | None = None,
+    db_client: SupabaseClient | None = None,
+    k: int = 12,
+) -> list[dict]:
+    """Consulta estruturada da base aberta oficial (GDF/IBRAM/SECEC/SETUR/OSM) separada do RAG vetorial."""
+    macros = _macro_categorias_da_consulta(consulta, grupo)
+    if not macros:
+        # Gastronomia, vida noturna e buscas por vibe permanecem atendidas pelo RAG curado (TikTok)
+        return []
+    texto_c = canon(consulta.texto)
+    vibes_g = set((grupo or {}).get("vibes") or [])
+    gratuito = True if ("Baratinho" in vibes_g or "gratuito" in texto_c or "de graca" in texto_c) else None
+    ras = list(consulta.ras) if consulta.ras else None
+
+    if lugares_abertos is not None:
+        candidatos = filtrar_lugares_abertos_local(
+            registros=lugares_abertos,
+            ras=ras,
+            macro_categorias=macros,
+            gratuito=gratuito,
+            limite=max(k * 4, 50),
+        )
+        if not candidatos and ras:
+            candidatos = filtrar_lugares_abertos_local(
+                registros=lugares_abertos,
+                ras=None,
+                macro_categorias=macros,
+                gratuito=gratuito,
+                limite=max(k * 4, 50),
+            )
+        return candidatos
+
+    cli = db_client or SupabaseClient()
+    deve_fechar = db_client is None
+    try:
+        candidatos = cli.buscar_lugares_abertos(
+            ras=ras,
+            macro_categorias=macros,
+            gratuito=gratuito,
+            limite=max(k * 4, 50),
+        )
+        if not candidatos and ras:
+            candidatos = cli.buscar_lugares_abertos(
+                ras=None,
+                macro_categorias=macros,
+                gratuito=gratuito,
+                limite=max(k * 4, 50),
+            )
+        return candidatos
+    finally:
+        if deve_fechar:
+            cli.fechar()
+
+
+def combinar_candidatos_rag_e_aberta(
+    rag_lugares: list[dict],
+    abertos_lugares: list[dict],
+    *,
+    raio_metros: float = 100.0,
+) -> list[dict]:
+    """Une candidatos do RAG e da base aberta aplicando deduplicação e ID único."""
+    combinados = []
+    for item in list(rag_lugares) + list(abertos_lugares):
+        copia = dict(item)
+        lid = id_lugar(copia)
+        if lid:
+            copia["id"] = lid
+        combinados.append(copia)
+    return deduplicar_lugares(combinados, raio_metros=raio_metros)

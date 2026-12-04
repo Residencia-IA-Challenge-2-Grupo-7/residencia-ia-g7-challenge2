@@ -116,7 +116,10 @@ RESUMO_POR_SUB = {
     "ponto_turistico": "Ponto turístico e marco arquitetônico/cultural",
     "mirante": "Mirante com vista panorâmica",
     "monumento": "Monumento histórico ou memorial público",
+    "patrimonio": "Patrimônio histórico, cívico e praça pública",
+    "passeio": "Passeio turístico e cultural ao ar livre",
     "parque": "Parque ecológico ou urbano para lazer ao ar livre",
+    "orla_lago": "Orla e parque de convivência às margens do Lago Paranoá",
     "jardim_botanico": "Jardim contemplativo",
     "cachoeira": "Cachoeira e atrativo natural",
 }
@@ -124,13 +127,18 @@ RESUMO_POR_SUB = {
 # Erros frequentes de categorização colaborativa no OSM que não são locais de rolê
 _RE_RUIDO_NOME = re.compile(
     r"\b("
-    r"papelaria|livraria comercial|banca de jornal|banca de revista|loterica|"
+    r"papelaria|grafica|copiadora|impressao|livraria comercial|banca de jornal|banca de revista|loterica|"
     r"cras|creas|caps|ubs|posto de saude|hospital|clinica|upa|"
     r"captacao de agua|aguas pluviais|aguas fluviais|bacia de contencao|estacao de tratamento|subestacao|"
-    r"cemiterio|estacionamento|garagem|condominio fechado|loteamento|economia solidaria|"
+    r"cemiterio|estacionamento|garagem|condominio|residencial|loteamento|economia solidaria|"
     r"escola classe|centro de ensino|cef\s*\d|ced\s*\d|cem\s*\d|ec\s*\d|jardim de infancia"
     r")\b"
 )
+
+_NOMES_GENERICOS_SEM_ENDERECO = frozenset({
+    "parque", "praca", "quadra", "quadra poliesportiva", "campo", "campo de futebol",
+    "biblioteca", "jardim", "museu", "teatro", "pista", "area de lazer",
+})
 
 # Indicadores de estabelecimento esportivo/lazer privado pago quando `fee` está ausente
 _RE_PRIVADO_OU_PAGO = re.compile(
@@ -174,6 +182,19 @@ _RE_TURISMO_ABERTO_GRATUITO = re.compile(
     r")\b"
 )
 
+_HORARIO_COP_TEXTO = (
+    "Terça a sexta: 7h às 22h (aulas matriculadas); "
+    "Sábado e domingo: 8h às 17h (uso livre para lazer)"
+)
+_HORARIOS_COP_SEMANA: tuple[dict[str, str], ...] = (
+    {"dia": "ter", "abre": "07:00", "fecha": "22:00"},
+    {"dia": "qua", "abre": "07:00", "fecha": "22:00"},
+    {"dia": "qui", "abre": "07:00", "fecha": "22:00"},
+    {"dia": "sex", "abre": "07:00", "fecha": "22:00"},
+    {"dia": "sab", "abre": "08:00", "fecha": "17:00"},
+    {"dia": "dom", "abre": "08:00", "fecha": "17:00"},
+)
+
 # Semente auditável de equipamentos públicos oficiais do GDF (SEL-DF e SECEC-DF) para garantir cobertura nas RAs
 EQUIPAMENTOS_OFICIAIS_GDF: tuple[dict[str, Any], ...] = (
     {
@@ -183,18 +204,11 @@ EQUIPAMENTOS_OFICIAIS_GDF: tuple[dict[str, Any], ...] = (
         "macro_categoria": "esporte",
         "subcategoria": "centro_olimpico",
         "regiao_administrativa": "Ceilândia",
-        "endereco": "QNN 27 Área Especial, Parque da Vaquejada, Ceilândia - DF",
-        "lat": -15.8224,
-        "lng": -48.1162,
-        "horario_funcionamento": "Terça a sexta: 7h às 22h; Sábado e domingo: 8h às 17h",
-        "horarios": [
-            {"dia": "ter", "abre": "07:00", "fecha": "22:00"},
-            {"dia": "qua", "abre": "07:00", "fecha": "22:00"},
-            {"dia": "qui", "abre": "07:00", "fecha": "22:00"},
-            {"dia": "sex", "abre": "07:00", "fecha": "22:00"},
-            {"dia": "sab", "abre": "08:00", "fecha": "17:00"},
-            {"dia": "dom", "abre": "08:00", "fecha": "17:00"},
-        ],
+        "endereco": "QNP 21 Área Especial, Parque da Vaquejada, Ceilândia - DF",
+        "lat": -15.8095,
+        "lng": -48.1376,
+        "horario_funcionamento": _HORARIO_COP_TEXTO,
+        "horarios": list(_HORARIOS_COP_SEMANA),
         "fonte_url": "https://www.esporte.df.gov.br/centros-olimpicos-e-paralimpicos/",
     },
     {
@@ -207,11 +221,8 @@ EQUIPAMENTOS_OFICIAIS_GDF: tuple[dict[str, Any], ...] = (
         "endereco": "QS 119 Área Especial I, Samambaia Sul - DF",
         "lat": -15.8758,
         "lng": -48.0764,
-        "horario_funcionamento": "Terça a sexta: 7h às 22h; Sábado e domingo: 8h às 17h",
-        "horarios": [
-            {"dia": "sab", "abre": "08:00", "fecha": "17:00"},
-            {"dia": "dom", "abre": "08:00", "fecha": "17:00"},
-        ],
+        "horario_funcionamento": _HORARIO_COP_TEXTO,
+        "horarios": list(_HORARIOS_COP_SEMANA),
         "fonte_url": "https://www.esporte.df.gov.br/centros-olimpicos-e-paralimpicos/",
     },
     {
@@ -224,11 +235,8 @@ EQUIPAMENTOS_OFICIAIS_GDF: tuple[dict[str, Any], ...] = (
         "endereco": "Setor Central Área Especial, Gama - DF",
         "lat": -16.0176,
         "lng": -48.0644,
-        "horario_funcionamento": "Terça a sexta: 7h às 22h; Sábado e domingo: 8h às 17h",
-        "horarios": [
-            {"dia": "sab", "abre": "08:00", "fecha": "17:00"},
-            {"dia": "dom", "abre": "08:00", "fecha": "17:00"},
-        ],
+        "horario_funcionamento": _HORARIO_COP_TEXTO,
+        "horarios": list(_HORARIOS_COP_SEMANA),
         "fonte_url": "https://www.esporte.df.gov.br/centros-olimpicos-e-paralimpicos/",
     },
     {
@@ -241,11 +249,8 @@ EQUIPAMENTOS_OFICIAIS_GDF: tuple[dict[str, Any], ...] = (
         "endereco": "Quadra 02 Área Especial 01/05, Sobradinho - DF",
         "lat": -15.6522,
         "lng": -47.7946,
-        "horario_funcionamento": "Terça a sexta: 7h às 22h; Sábado e domingo: 8h às 17h",
-        "horarios": [
-            {"dia": "sab", "abre": "08:00", "fecha": "17:00"},
-            {"dia": "dom", "abre": "08:00", "fecha": "17:00"},
-        ],
+        "horario_funcionamento": _HORARIO_COP_TEXTO,
+        "horarios": list(_HORARIOS_COP_SEMANA),
         "fonte_url": "https://www.esporte.df.gov.br/centros-olimpicos-e-paralimpicos/",
     },
     {
@@ -258,11 +263,8 @@ EQUIPAMENTOS_OFICIAIS_GDF: tuple[dict[str, Any], ...] = (
         "endereco": "Quadra 400 Área Especial 01, Recanto das Emas - DF",
         "lat": -15.9102,
         "lng": -48.0741,
-        "horario_funcionamento": "Terça a sexta: 7h às 22h; Sábado e domingo: 8h às 17h",
-        "horarios": [
-            {"dia": "sab", "abre": "08:00", "fecha": "17:00"},
-            {"dia": "dom", "abre": "08:00", "fecha": "17:00"},
-        ],
+        "horario_funcionamento": _HORARIO_COP_TEXTO,
+        "horarios": list(_HORARIOS_COP_SEMANA),
         "fonte_url": "https://www.esporte.df.gov.br/centros-olimpicos-e-paralimpicos/",
     },
     {
@@ -275,11 +277,8 @@ EQUIPAMENTOS_OFICIAIS_GDF: tuple[dict[str, Any], ...] = (
         "endereco": "CL 416 Área Especial, Santa Maria - DF",
         "lat": -16.0049,
         "lng": -48.0158,
-        "horario_funcionamento": "Terça a sexta: 7h às 22h; Sábado e domingo: 8h às 17h",
-        "horarios": [
-            {"dia": "sab", "abre": "08:00", "fecha": "17:00"},
-            {"dia": "dom", "abre": "08:00", "fecha": "17:00"},
-        ],
+        "horario_funcionamento": _HORARIO_COP_TEXTO,
+        "horarios": list(_HORARIOS_COP_SEMANA),
         "fonte_url": "https://www.esporte.df.gov.br/centros-olimpicos-e-paralimpicos/",
     },
     {
@@ -292,11 +291,8 @@ EQUIPAMENTOS_OFICIAIS_GDF: tuple[dict[str, Any], ...] = (
         "endereco": "Quadra 101 Conjunto 09, Residencial Oeste, São Sebastião - DF",
         "lat": -15.9032,
         "lng": -47.7819,
-        "horario_funcionamento": "Terça a sexta: 7h às 22h; Sábado e domingo: 8h às 17h",
-        "horarios": [
-            {"dia": "sab", "abre": "08:00", "fecha": "17:00"},
-            {"dia": "dom", "abre": "08:00", "fecha": "17:00"},
-        ],
+        "horario_funcionamento": _HORARIO_COP_TEXTO,
+        "horarios": list(_HORARIOS_COP_SEMANA),
         "fonte_url": "https://www.esporte.df.gov.br/centros-olimpicos-e-paralimpicos/",
     },
     {
@@ -309,11 +305,8 @@ EQUIPAMENTOS_OFICIAIS_GDF: tuple[dict[str, Any], ...] = (
         "endereco": "Setor Norte EQ 02/04 Área Especial, Brazlândia - DF",
         "lat": -15.6698,
         "lng": -48.1984,
-        "horario_funcionamento": "Terça a sexta: 7h às 22h; Sábado e domingo: 8h às 17h",
-        "horarios": [
-            {"dia": "sab", "abre": "08:00", "fecha": "17:00"},
-            {"dia": "dom", "abre": "08:00", "fecha": "17:00"},
-        ],
+        "horario_funcionamento": _HORARIO_COP_TEXTO,
+        "horarios": list(_HORARIOS_COP_SEMANA),
         "fonte_url": "https://www.esporte.df.gov.br/centros-olimpicos-e-paralimpicos/",
     },
     {
@@ -326,11 +319,8 @@ EQUIPAMENTOS_OFICIAIS_GDF: tuple[dict[str, Any], ...] = (
         "endereco": "Setor Norte Quadra 02 Área Especial, Cidade Estrutural - DF",
         "lat": -15.7812,
         "lng": -47.9945,
-        "horario_funcionamento": "Terça a sexta: 7h às 22h; Sábado e domingo: 8h às 17h",
-        "horarios": [
-            {"dia": "sab", "abre": "08:00", "fecha": "17:00"},
-            {"dia": "dom", "abre": "08:00", "fecha": "17:00"},
-        ],
+        "horario_funcionamento": _HORARIO_COP_TEXTO,
+        "horarios": list(_HORARIOS_COP_SEMANA),
         "fonte_url": "https://www.esporte.df.gov.br/centros-olimpicos-e-paralimpicos/",
     },
     {
@@ -343,11 +333,8 @@ EQUIPAMENTOS_OFICIAIS_GDF: tuple[dict[str, Any], ...] = (
         "endereco": "Setor Recreativo e Cultural, Módulo Esportivo, Planaltina - DF",
         "lat": -15.6175,
         "lng": -47.6561,
-        "horario_funcionamento": "Terça a sexta: 7h às 22h; Sábado e domingo: 8h às 17h",
-        "horarios": [
-            {"dia": "sab", "abre": "08:00", "fecha": "17:00"},
-            {"dia": "dom", "abre": "08:00", "fecha": "17:00"},
-        ],
+        "horario_funcionamento": _HORARIO_COP_TEXTO,
+        "horarios": list(_HORARIOS_COP_SEMANA),
         "fonte_url": "https://www.esporte.df.gov.br/centros-olimpicos-e-paralimpicos/",
     },
     {
@@ -360,11 +347,8 @@ EQUIPAMENTOS_OFICIAIS_GDF: tuple[dict[str, Any], ...] = (
         "endereco": "QS 16 Área Especial, Riacho Fundo I - DF",
         "lat": -15.8845,
         "lng": -48.0182,
-        "horario_funcionamento": "Terça a sexta: 7h às 22h; Sábado e domingo: 8h às 17h",
-        "horarios": [
-            {"dia": "sab", "abre": "08:00", "fecha": "17:00"},
-            {"dia": "dom", "abre": "08:00", "fecha": "17:00"},
-        ],
+        "horario_funcionamento": _HORARIO_COP_TEXTO,
+        "horarios": list(_HORARIOS_COP_SEMANA),
         "fonte_url": "https://www.esporte.df.gov.br/centros-olimpicos-e-paralimpicos/",
     },
     {
@@ -442,6 +426,10 @@ EQUIPAMENTOS_OFICIAIS_GDF: tuple[dict[str, Any], ...] = (
         "lng": -47.6532,
         "horario_funcionamento": "Terça a domingo: 9h às 20h",
         "horarios": [
+            {"dia": "ter", "abre": "09:00", "fecha": "20:00"},
+            {"dia": "qua", "abre": "09:00", "fecha": "20:00"},
+            {"dia": "qui", "abre": "09:00", "fecha": "20:00"},
+            {"dia": "sex", "abre": "09:00", "fecha": "20:00"},
             {"dia": "sab", "abre": "09:00", "fecha": "20:00"},
             {"dia": "dom", "abre": "09:00", "fecha": "20:00"},
         ],
@@ -519,17 +507,22 @@ def classificar_tags(tags: dict[str, str]) -> tuple[str, str, str, bool] | None:
 
 
 def _eh_ruido_osm(nome: str, tags: dict[str, str]) -> bool:
-    """Detecta erros típicos de categorização no OSM (papelaria como biblioteca, CRAS/banca como parque)."""
+    """Detecta erros típicos de categorização no OSM (gráfica/papelaria, condomínio, nome genérico sem endereço)."""
     if tags.get("shop") and "tourism" not in tags:
         return True
     if tags.get("amenity") in {"social_facility", "clinic", "hospital", "school", "parking", "fuel"}:
         return True
     if tags.get("office") or tags.get("healthcare"):
         return True
-    nome_norm = _canon(nome)
-    if len(nome_norm.strip()) < 3:
+    nome_norm = " ".join(_canon(nome).split())
+    if len(nome_norm) < 3:
         return True
-    return bool(_RE_RUIDO_NOME.search(nome_norm))
+    if _RE_RUIDO_NOME.search(nome_norm):
+        return True
+    tem_endereco = any(tags.get(k) for k in ("addr:street", "addr:place", "addr:housenumber", "addr:suburb"))
+    if not tem_endereco and nome_norm in _NOMES_GENERICOS_SEM_ENDERECO:
+        return True
+    return False
 
 
 def _classificar_preco(
@@ -705,7 +698,7 @@ def mapear_elemento(el: dict[str, Any], ras: list[dict[str, Any]], hoje: str | N
         "licenca": LICENCA_OSM,
         "atribuicao": ATRIBUICAO_OSM,
         "metodo": "ingestao_overpass",
-        "verificado_em": hoje or date.today().isoformat(),
+        "coletado_em": hoje or date.today().isoformat(),
     }
 
 
@@ -747,6 +740,11 @@ def carregar_equipamentos_gdf(hoje: str | None = None) -> list[dict[str, Any]]:
             "metodo": "catalogo_oficial_gdf",
             "verificado_em": data_ref,
         }
+        if sub == "centro_olimpico":
+            reg["horarios_uso_livre"] = [
+                {"dia": "sab", "abre": "08:00", "fecha": "17:00"},
+                {"dia": "dom", "abre": "08:00", "fecha": "17:00"},
+            ]
         LugarValidado.model_validate(reg)
         registros.append(reg)
     return registros
@@ -770,6 +768,9 @@ def processar_elementos(
             continue
         if not reg["gratuito"]:
             quarentena.append({**reg, "motivo": "Preço não informado no OSM (fee ausente ou local privado/pago)."})
+            continue
+        if reg.get("preco_status") == "gratuito_inferido":
+            quarentena.append({**reg, "motivo": "Gratuidade inferida sem confirmação explícita (fee=no)."})
             continue
         try:
             LugarValidado.model_validate(reg)
