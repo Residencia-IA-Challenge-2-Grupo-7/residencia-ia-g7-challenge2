@@ -79,6 +79,7 @@ CREATE TABLE IF NOT EXISTS salas (
     janelas_comuns_json JSONB NULL,                    -- Janelas comuns calculadas (JanelaComum)
     resultado_json JSONB NULL,                         -- Metadados do resultado final (Resultado)
     avisos_json JSONB NULL,                            -- Avisos da orquestração
+    trace_url TEXT NULL,                               -- Link público do trace no Langfuse Cloud (Issue #94)
     expira_em TIMESTAMPTZ DEFAULT (NOW() + INTERVAL '30 days'), -- Descarte LGPD (ADR 0008)
     criado_em TIMESTAMPTZ DEFAULT NOW(),
     atualizado_em TIMESTAMPTZ DEFAULT NOW(),
@@ -233,6 +234,10 @@ CREATE TABLE IF NOT EXISTS sugestoes_role (
     nota_justica NUMERIC(5, 2) DEFAULT 0.00,           -- Algoritmo Menor Miséria
     pontuacao NUMERIC(5, 2) DEFAULT 0.00,
     explicacao TEXT NOT NULL,
+    titulo VARCHAR(200) NULL,                          -- Título acolhedor gerado pelo agente de Comunicação
+    resumo_acesso TEXT NULL,                           -- Resumo de acesso gerado pelo agente de Comunicação
+    por_que_combina TEXT NULL,                         -- Motivo de afinidade gerado pelo agente de Comunicação
+    texto_por VARCHAR(60) NULL,                        -- Origem do texto (agente_comunicacao, reserva_por_regras...)
     tiktok_url TEXT NULL,
     fonte VARCHAR(80) DEFAULT '2fa',
     vibes_json JSONB NULL,
@@ -256,12 +261,17 @@ BEGIN
     ALTER TABLE salas ADD COLUMN IF NOT EXISTS janelas_comuns_json JSONB NULL;
     ALTER TABLE salas ADD COLUMN IF NOT EXISTS resultado_json JSONB NULL;
     ALTER TABLE salas ADD COLUMN IF NOT EXISTS avisos_json JSONB NULL;
+    ALTER TABLE salas ADD COLUMN IF NOT EXISTS trace_url TEXT NULL;
 
     ALTER TABLE sala_participantes ADD COLUMN IF NOT EXISTS codigo_participante VARCHAR(64) NULL;
     ALTER TABLE sala_participantes ADD COLUMN IF NOT EXISTS perfil_json JSONB NULL;
     ALTER TABLE sala_participantes ALTER COLUMN limite_gasto_rs DROP NOT NULL;
 
     ALTER TABLE sugestoes_role ADD COLUMN IF NOT EXISTS regiao_texto VARCHAR(120) NULL;
+    ALTER TABLE sugestoes_role ADD COLUMN IF NOT EXISTS titulo VARCHAR(200) NULL;
+    ALTER TABLE sugestoes_role ADD COLUMN IF NOT EXISTS resumo_acesso TEXT NULL;
+    ALTER TABLE sugestoes_role ADD COLUMN IF NOT EXISTS por_que_combina TEXT NULL;
+    ALTER TABLE sugestoes_role ADD COLUMN IF NOT EXISTS texto_por VARCHAR(60) NULL;
     ALTER TABLE sugestoes_role ADD COLUMN IF NOT EXISTS vibes_json JSONB NULL;
     ALTER TABLE sugestoes_role ADD COLUMN IF NOT EXISTS por_participante_json JSONB NULL;
     ALTER TABLE sugestoes_role ADD COLUMN IF NOT EXISTS lugar_ref_id VARCHAR(64) NULL REFERENCES lugares(id) ON DELETE SET NULL;

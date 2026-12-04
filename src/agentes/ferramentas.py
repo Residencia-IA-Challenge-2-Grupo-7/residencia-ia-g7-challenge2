@@ -44,9 +44,10 @@ def _cumpre(lugar: dict, restricao: str) -> bool:
                                                     ("nome", "resumo_sensorial", "legenda_original")))))
 
 
-def buscar(consulta: Consulta, lugares: list[dict], *, busca: str = "lexica", k: int = 12) -> tuple[list[dict], dict]:
-    """(lugares ordenados, metadados da busca). `busca`: "lexica" ou "vetorial" (cai para a léxica sem chave ou
-    sem rede, ADR 0012)."""
+def buscar(consulta: Consulta, lugares: list[dict], *, busca: str = "lexica", k: int = 12,
+           sessao=None) -> tuple[list[dict], dict]:
+    """(lugares ordenados, metadados da busca). `busca`: "lexica" ou "vetorial" (cai para a léxica sem chave,
+    em modo offline ou em falha/timeout da OpenRouter, ADR 0012)."""
     meta = {"busca": "lexica", "embedding_ms": 0.0, "custo_usd": 0.0, "erro": None}
     base = list(lugares)
     if consulta.tipos_role:
@@ -59,11 +60,14 @@ def buscar(consulta: Consulta, lugares: list[dict], *, busca: str = "lexica", k:
 
     cos = None
     if busca == "vetorial":
-        from src.rag.busca_vetorial import similaridades
-        cos, m = similaridades(consulta.texto)
-        meta.update(embedding_ms=m.get("latencia_ms", 0.0), custo_usd=m.get("custo_usd", 0.0), erro=m.get("erro"))
-        if cos is not None:
-            meta["busca"] = "vetorial"
+        try:
+            from src.rag.busca_vetorial import similaridades
+            cos, m = similaridades(consulta.texto, sessao=sessao)
+            meta.update(embedding_ms=m.get("latencia_ms", 0.0), custo_usd=m.get("custo_usd", 0.0), erro=m.get("erro"))
+            if cos is not None:
+                meta["busca"] = "vetorial"
+        except Exception as exc:
+            meta["erro"] = f"falha vetorial: {type(exc).__name__}"
 
     def nota(l: dict) -> float:
         n = cos.get(l["id"], 0.0) if cos is not None else calcular_similaridade_leticia(consulta.texto, l)
