@@ -31,7 +31,6 @@ theme:
 
 nav:
   - Início: index.md
-  - Guia de Contribuição: guia-contribuicao.md
   - Arquitetura & Decisões:
       - Arquitetura Multiagente: arquitetura/multiagente.md
       - Visão do Produto: produto/visao.md

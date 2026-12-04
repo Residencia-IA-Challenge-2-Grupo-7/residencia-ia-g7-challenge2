@@ -76,7 +76,7 @@ def criar_sala(req: CriarSala, g: GerenciadorSalas = Depends(obter_gerenciador))
         sala, token = g.criar_sala(req.nome_role, req.organizador, req.maior_de_idade)
     except ErroSala as e:
         raise _erro(e)
-    return {"codigo": sala.codigo, "link_convite": f"/sala/{sala.codigo}", "token_organizador": token,
+    return {"codigo": sala.codigo, "link_convite": f"/?codigo={sala.codigo}", "token_organizador": token,
             "sala": g.painel(sala.codigo)}
 
 
