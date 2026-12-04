@@ -54,6 +54,66 @@ def test_schema_sql_contem_todas_as_tabelas_e_rls():
     assert "enable row level security" in conteudo, "RLS deve estar habilitado no schema oficial."
 
 
+def test_schema_sql_tem_tabelas_de_login_com_rls():
+    """Issue #117: sessões e vínculo usuário ↔ sala existem e também ficam atrás do RLS."""
+    conteudo = Path("src/db/schema.sql").read_text(encoding="utf-8").lower()
+    for tabela in ("sessoes_auth", "usuario_salas"):
+        assert f"create table if not exists {tabela}" in conteudo
+        assert f"alter table {tabela} enable row level security" in conteudo
+    # Bancos antigos ganham as colunas novas e perdem o check que recusava os rótulos do front
+    assert "add column if not exists senha_hash" in conteudo
+    assert "drop constraint if exists usuarios_transporte_padrao_check" in conteudo
+
+
+def _colunas(db, tabela):
+    cur = db._get_connection().cursor()
+    cur.execute(f"PRAGMA table_info({tabela});")
+    return {linha["name"] for linha in cur.fetchall()}
+
+
+def test_tabelas_de_login_criadas_no_banco(db):
+    assert {"senha_hash", "bairro_padrao", "transporte_padrao"} <= _colunas(db, "usuarios")
+    assert {"token_hash", "usuario_id", "criada_em", "expira_em", "revogada_em"} <= _colunas(db, "sessoes_auth")
+    assert {"usuario_id", "codigo_sala", "papel", "vinculado_em"} <= _colunas(db, "usuario_salas")
+
+
+def test_usuarios_aceita_rotulo_de_transporte_do_front(db):
+    user = db.cadastrar_usuario(nome="Marina", email="marina@unb.br", transporte_padrao="Uber / 99")
+    assert user["id"] is not None
+
+
+def test_regras_de_usuario_salas_e_cascata_ao_apagar_conta(db):
+    import sqlite3
+
+    user = db.cadastrar_usuario(nome="Marina", email="marina@unb.br")
+    conn = db._get_connection()
+    conn.execute(
+        "INSERT INTO sessoes_auth (token_hash, usuario_id, expira_em) VALUES (?, ?, ?);",
+        ("a" * 64, user["id"], "2027-01-01T00:00:00+00:00"),
+    )
+    conn.execute(
+        "INSERT INTO usuario_salas (usuario_id, codigo_sala, papel) VALUES (?, ?, ?);",
+        (user["id"], "ROLE-A1B2", "organizador"),
+    )
+
+    with pytest.raises(sqlite3.IntegrityError):  # papel fora da lista
+        conn.execute(
+            "INSERT INTO usuario_salas (usuario_id, codigo_sala, papel) VALUES (?, ?, ?);",
+            (user["id"], "ROLE-C3D4", "admin"),
+        )
+    with pytest.raises(sqlite3.IntegrityError):  # mesma sala duas vezes para a mesma conta
+        conn.execute(
+            "INSERT INTO usuario_salas (usuario_id, codigo_sala, papel) VALUES (?, ?, ?);",
+            (user["id"], "ROLE-A1B2", "participante"),
+        )
+
+    # LGPD: apagar a conta apaga as sessões e o histórico de salas dela
+    conn.execute("DELETE FROM usuarios WHERE id = ?;", (user["id"],))
+    conn.commit()
+    assert conn.execute("SELECT COUNT(*) FROM sessoes_auth;").fetchone()[0] == 0
+    assert conn.execute("SELECT COUNT(*) FROM usuario_salas;").fetchone()[0] == 0
+
+
 # ==============================================================================
 # 2. TESTES DE USUÁRIOS E MAIORIDADE (18+ ANOS)
 # ==============================================================================

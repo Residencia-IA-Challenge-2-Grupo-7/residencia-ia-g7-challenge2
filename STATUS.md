@@ -4,9 +4,16 @@
 > Mantenha curto: o histórico fica em `docs/semanas/` e no `git log`.
 
 **Atualizado em:** 2026-12-03
-**Semana do roadmap:** 5/6 — Ampliação da Base de Conhecimento e Evolução do Esquema
+**Semana do roadmap:** 6 — Aplicação Funcional End-to-End (Integração Completa)
 
 ## Agora
+
+- **Contas e sessões no banco (Samara Letícia, 03/12), issue #117, branch `feat/117-auth-persistente`:**
+  - cadastro, login, perfil, logout e o histórico de salas da conta sobrevivem a reinícios com `ROLES_REPOSITORIO=supabase` (o mesmo interruptor das salas); o padrão continua `memoria` ([ADR 0019](docs/decisoes/0019-persistencia-de-contas-e-sessoes.md), proposta);
+  - `schema.sql`: `usuarios` com `senha_hash` e `bairro_padrao` e sem o `CHECK` de transporte; tabelas novas `sessoes_auth` (só o SHA-256 do token, expiração e revogação) e `usuario_salas`; migração idempotente para bancos antigos;
+  - sessões valem `AUTH_SESSAO_DIAS` (padrão 30); o logout revoga; organizador não é mais rebaixado a participante ao abrir a própria sala; rota nova `GET /api/auth/salas?limite=`;
+  - 1106 testes passam (`python -m pytest tests`), com os de contrato rodando em memória e SQLite e os de ponta a ponta reiniciando salas e contas no mesmo banco;
+  - **pendências:** rodar num Postgres de verdade (checklist no ADR 0019); issue separada para exigir o token de organizador ao vincular como `organizador`; iterações do PBKDF2 abaixo da OWASP; sem limite de tentativas de login.
 
 - **Coleta de dados abertos no DF — Estratégia A (Maria Carolina, 03/12), na branch `feat/coleta-dados-abertos-df` (derivada de `feat/expansao-base-esquema`):**
   - `src/rag/coletor_dados_abertos.py`: extração determinística via Overpass API no polígono oficial `ISO3166-2 = BR-DF` (licença `ODbL-1.0` com atribuição e sem dados pessoais) combinada e deduplicada com o catálogo auditável de equipamentos públicos do GDF (Centros Olímpicos e Paralímpicos da SEL-DF e museus/complexos culturais da SECEC-DF), com filtro anti-ruído colaborativo;

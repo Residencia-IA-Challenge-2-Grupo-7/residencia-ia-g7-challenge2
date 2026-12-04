@@ -11,6 +11,7 @@
 -- 5. Rateio individual pós-rolê com tabela despesa_rateios e Pix BACEN.
 -- 6. Integridade referencial composta: votos amarrados rigorosamente à mesma sala.
 -- 7. Descarte LGPD automatizado (expira_em padrão em 30 dias).
+-- 8. Contas com login (issue #117): senha só como hash PBKDF2, sessões só como SHA-256 do token.
 -- ==============================================================================
 
 CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
@@ -24,7 +25,9 @@ CREATE TABLE IF NOT EXISTS usuarios (
     email VARCHAR(120) UNIQUE NULL,
     telefone VARCHAR(30) NULL,
     maior_18_anos BOOLEAN NOT NULL CHECK (maior_18_anos IS TRUE),
-    transporte_padrao VARCHAR(40) DEFAULT 'misto' CHECK (transporte_padrao IN ('carro', 'metro_onibus', 'uber', 'misto')),
+    senha_hash VARCHAR(255) NULL,                      -- PBKDF2-HMAC-SHA256 'salt_hex$hash_hex'; NULL = perfil sem login
+    bairro_padrao VARCHAR(120) NULL,                   -- ponto de partida padrão da conta (ex: 'Asa Norte (SQN 208)')
+    transporte_padrao VARCHAR(40) DEFAULT 'misto',     -- texto livre validado na API (ex: 'Uber / 99', 'Metrô DF')
     restricoes_permanentes TEXT NULL,
     chave_pix_padrao VARCHAR(120) NULL,
     tipo_chave_pix_padrao VARCHAR(30) DEFAULT 'aleatoria',
@@ -33,6 +36,15 @@ CREATE TABLE IF NOT EXISTS usuarios (
 );
 
 CREATE INDEX IF NOT EXISTS idx_usuarios_email ON usuarios(email);
+
+-- Migração idempotente para bancos criados antes da issue #117 (o SQLite de teste pula blocos DO $$)
+DO $$
+BEGIN
+    ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS senha_hash VARCHAR(255) NULL;
+    ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS bairro_padrao VARCHAR(120) NULL;
+    -- O front grava os rótulos que a pessoa vê ('Uber / 99', 'Ônibus'...); o CHECK antigo os recusava
+    ALTER TABLE usuarios DROP CONSTRAINT IF EXISTS usuarios_transporte_padrao_check;
+END $$;
 
 -- ------------------------------------------------------------------------------
 -- 2. TABELA: usuario_enderecos (Pontos de partida frequentes no DF)
@@ -313,6 +325,38 @@ CREATE TABLE IF NOT EXISTS despesa_rateios (
 
 CREATE INDEX IF NOT EXISTS idx_despesa_rateios_despesa ON despesa_rateios(despesa_id);
 
+-- ------------------------------------------------------------------------------
+-- 10. TABELA: sessoes_auth (issue #117)
+-- Sessões de login. Guarda só o SHA-256 do token; o token em si vai no cabeçalho X-Auth-Token.
+-- Logout preenche revogada_em em vez de apagar a linha.
+-- ------------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS sessoes_auth (
+    token_hash VARCHAR(64) PRIMARY KEY,                -- SHA-256 (hex) do token
+    usuario_id UUID NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+    criada_em TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    expira_em TIMESTAMPTZ NOT NULL,
+    revogada_em TIMESTAMPTZ NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_sessoes_auth_usuario ON sessoes_auth(usuario_id);
+CREATE INDEX IF NOT EXISTS idx_sessoes_auth_expira ON sessoes_auth(expira_em);
+
+-- ------------------------------------------------------------------------------
+-- 11. TABELA: usuario_salas (issue #117)
+-- Histórico de salas de cada conta (criadas e participadas).
+-- Sem FK para salas: o vínculo nasce antes do participante e precisa funcionar com as
+-- salas em memória (ROLES_REPOSITORIO=memoria). Salas que sumiram são ignoradas na leitura.
+-- ------------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS usuario_salas (
+    usuario_id UUID NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+    codigo_sala VARCHAR(20) NOT NULL,                  -- mesmo limite da API (VincularSalaReq)
+    papel VARCHAR(20) NOT NULL CHECK (papel IN ('organizador', 'participante')),
+    vinculado_em TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    PRIMARY KEY (usuario_id, codigo_sala)
+);
+
+CREATE INDEX IF NOT EXISTS idx_usuario_salas_recentes ON usuario_salas(usuario_id, vinculado_em DESC);
+
 -- ==============================================================================
 -- BLINDAGEM ROW LEVEL SECURITY (RLS) - RNF-01 e RNF-02
 -- Habilita RLS em todas as tabelas para bloquear acesso REST desprotegido
@@ -326,5 +370,7 @@ ALTER TABLE sugestoes_role ENABLE ROW LEVEL SECURITY;
 ALTER TABLE votos ENABLE ROW LEVEL SECURITY;
 ALTER TABLE despesas_pos_role ENABLE ROW LEVEL SECURITY;
 ALTER TABLE despesa_rateios ENABLE ROW LEVEL SECURITY;
+ALTER TABLE sessoes_auth ENABLE ROW LEVEL SECURITY;
+ALTER TABLE usuario_salas ENABLE ROW LEVEL SECURITY;
 ALTER TABLE lugares ENABLE ROW LEVEL SECURITY;
 ALTER TABLE eventos ENABLE ROW LEVEL SECURITY;
