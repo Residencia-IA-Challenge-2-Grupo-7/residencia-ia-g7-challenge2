@@ -3,10 +3,15 @@
 > Arquivo vivo. Toda sessão (humana ou de agente) lê no início e atualiza no fim.
 > Mantenha curto: o histórico fica em `docs/semanas/` e no `git log`.
 
-**Atualizado em:** 2026-12-01
+**Atualizado em:** 2026-12-03
 **Semana do roadmap:** 5/6 — Ampliação da Base de Conhecimento e Evolução do Esquema
 
 ## Agora
+
+- **Coleta de dados abertos no DF — Estratégia A (Maria Carolina, 03/12), na branch `feat/coleta-dados-abertos-df` (derivada de `feat/expansao-base-esquema`):**
+  - `src/rag/coletor_dados_abertos.py`: extração determinística via Overpass API no polígono oficial `ISO3166-2 = BR-DF` (licença `ODbL-1.0` com atribuição e sem dados pessoais) combinada e deduplicada com o catálogo auditável de equipamentos públicos do GDF (Centros Olímpicos e Paralímpicos da SEL-DF e museus/complexos culturais da SECEC-DF), com filtro anti-ruído colaborativo;
+  - `data/base_aberta/lugares_osm.json` e `data/base_aberta/quarentena_osm.json`: **719 lugares aprovados** com coordenadas GPS exatas (`natureza`: 416, `esporte`: 188, `arte_cultura`: 62, `turismo`: 53), cobrindo **34 das 35 RAs do DF** (**89,2% fora do Plano Piloto**: 641 de 719) e mantendo a base oficial de 93 lugares intacta para reprodutibilidade do golden dataset da Semana 3;
+  - `tests/test_coletor_dados_abertos.py`: 10 testes unitários offline cobrindo consulta Overpass QL, higienização de ruídos, regra de gratuidade, semente oficial do GDF, `opening_hours` e deduplicação; **1.078 testes passam** no total.
 
 - **Infraestrutura de expansão da base de rolês — Estratégia E (Maria Carolina, 01/12), na branch `feat/expansao-base-esquema`:**
   - `src/rag/taxonomia.py`: fonte única da verdade da taxonomia em dois níveis (`macro_categoria` + `subcategoria` cobrindo gastronomia, esporte, arte/cultura, turismo, natureza, vida noturna e família), dos 8 rótulos `TIPOS_DE_ROLE_PERMITIDOS` (preservando os 5 legados e adicionando `Esporte / Lazer Ativo`, `Arte / Cultura` e `Turismo / Patrimônio`), esquemas Pydantic estritos (`ExtracaoFator1`, `LugarValidado`, `EventoValidado`) e deduplicação por `place_id` ou distância Haversine + nome normalizado;
