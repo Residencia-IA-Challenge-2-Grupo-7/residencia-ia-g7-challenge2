@@ -156,5 +156,76 @@ def ler_funcionamento(texto: str | None, ano: int) -> Funcionamento:
 
 
 def ano_do_lugar(lugar: dict, padrao: int) -> int:
-    m = re.match(r"(\d{4})", str(lugar.get("ano_mes") or ""))
+    m = re.match(r"(\d{4})", str(lugar.get("ano_mes") or lugar.get("verificado_em") or ""))
     return int(m.group(1)) if m else padrao
+
+
+_DIAS_CURTOS = {
+    "seg": 0, "segunda": 0,
+    "ter": 1, "terca": 1,
+    "qua": 2, "quarta": 2,
+    "qui": 3, "quinta": 3,
+    "sex": 4, "sexta": 4,
+    "sab": 5, "sabado": 5,
+    "dom": 6, "domingo": 6,
+}
+
+
+def _data_iso(valor: object) -> date | None:
+    if isinstance(valor, datetime):
+        return valor.date()
+    if isinstance(valor, date):
+        return valor
+    if isinstance(valor, str) and len(valor) >= 10:
+        try:
+            return date.fromisoformat(valor[:10])
+        except ValueError:
+            return None
+    return None
+
+
+def _hora_hhmm(valor: object) -> int | None:
+    m = re.match(r"^(\d{1,2}):(\d{2})$", str(valor or "").strip())
+    return int(m.group(1)) * 60 + int(m.group(2)) if m else None
+
+
+def funcionamento_do_lugar(lugar: dict, padrao_ano: int) -> Funcionamento:
+    """Lê `horarios` estruturados e validade de eventos (`expira_em`/`data_fim`), caindo para `horario_funcionamento`."""
+    if lugar.get("cancelado") or lugar.get("esgotado"):
+        return Funcionamento(valido_ate=date.min)
+
+    valido_ate = _data_iso(lugar.get("expira_em") or lugar.get("data_fim") or lugar.get("fim"))
+    data_ini = _data_iso(lugar.get("data_inicio") or lugar.get("inicio"))
+    datas_evento: set[date] = set()
+    if data_ini and valido_ate and valido_ate >= data_ini and (valido_ate - data_ini).days <= 60:
+        atual = data_ini
+        while atual <= valido_ate:
+            datas_evento.add(atual)
+            atual += timedelta(days=1)
+
+    horarios_est = lugar.get("horarios")
+    if isinstance(horarios_est, list) and horarios_est:
+        regras: list[Regra] = []
+        for h in horarios_est:
+            if not isinstance(h, dict):
+                continue
+            dia_chave = canon(str(h.get("dia") or "")).strip()
+            wd = _DIAS_CURTOS.get(dia_chave)
+            if wd is None:
+                continue
+            if h.get("fechado"):
+                regras.append(Regra({wd}, fechado=True))
+                continue
+            ini = _hora_hhmm(h.get("abre"))
+            fim = _hora_hhmm(h.get("fecha"))
+            if ini is not None and fim is not None:
+                regras.append(Regra({wd}, ini, fim + 1440 if fim <= ini else fim))
+        if regras:
+            return Funcionamento(regras=regras, datas=datas_evento, valido_ate=valido_ate)
+
+    func = ler_funcionamento(lugar.get("horario_funcionamento"), ano_do_lugar(lugar, padrao_ano))
+    if valido_ate and (func.valido_ate is None or valido_ate < func.valido_ate):
+        func.valido_ate = valido_ate
+    if datas_evento and not func.datas:
+        func.datas = datas_evento
+    return func

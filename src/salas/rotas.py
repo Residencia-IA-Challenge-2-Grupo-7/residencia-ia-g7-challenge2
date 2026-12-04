@@ -21,6 +21,7 @@ from fastapi import APIRouter, Depends, Header, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 
 from src.salas.gerenciador_salas import ErroSala, GerenciadorSalas
+from src.telemetria.telemetria import flush_telemetria
 
 router = APIRouter(prefix="/api/salas", tags=["Salas"])
 _gerenciador: GerenciadorSalas | None = None
@@ -139,6 +140,8 @@ def gerar_sugestoes(codigo: str, x_token: str | None = Header(None),
         return g.gerar_sugestoes(codigo, x_token)
     except ErroSala as e:
         raise _erro(e)
+    finally:
+        flush_telemetria()
 
 
 @router.post("/{codigo}/votar")
@@ -159,3 +162,5 @@ def fechar_votacao(codigo: str, x_token: str | None = Header(None),
         return g.fechar_votacao(codigo, x_token)
     except ErroSala as e:
         raise _erro(e)
+    finally:
+        flush_telemetria()

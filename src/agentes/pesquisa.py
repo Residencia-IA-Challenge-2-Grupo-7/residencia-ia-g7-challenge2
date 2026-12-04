@@ -33,11 +33,9 @@ from src.agentes.contratos import Candidato, Consulta, SaidaPlanejar, SaidaSelec
 from src.agentes.estado import PedidoNovaBusca, PreferenciasGrupo
 from src.agentes.llm import ClienteLLM, ErroLLM, embrulhar, prompt
 from src.interpretador.lugares import ras_validas
+from src.rag.taxonomia import PARA_TIPO_ROLE
 from src.salas import integracoes as integ
 
-PARA_TIPO_ROLE = {"Bar / Boteco / Pub": "comer_beber", "Restaurante / Gastronomia": "comer_beber",
-                  "Cafeteria / Doceria": "comer_beber", "Ao Ar Livre / Parque": "ar_livre_gratuito",
-                  "Experiência / Evento": "local_evento"}
 CATEGORIAS = frozenset(TipoRole.__args__)  # comer_beber, ar_livre_gratuito, local_evento
 MAX_DOCUMENTOS = 20
 MAX_CANDIDATOS = 10
