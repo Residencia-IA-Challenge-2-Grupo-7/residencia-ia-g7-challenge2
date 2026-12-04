@@ -44,8 +44,9 @@ Demonstração completa, nos dois cenários da #66: `make demo-agentes` (`OFFLIN
 
 ## Integração com as salas (issue #94)
 
-- A rota `POST /api/salas/{codigo}/gerar-sugestoes` chama `adaptar_sala_para_multiagente` + `executar_fluxo_multiagente` em `src/salas/gerenciador_salas.py` usando busca RAG vetorial (`src/rag/busca_vetorial.py`) com fallback determinístico em caso de falha/timeout da OpenRouter ou `OFFLINE=1`.
-- Os cartões mapeados (`titulo`, `resumo_acesso`, `por_que_combina`, `custo_medio_rs`, `endereco`, `tiktok_url`, `texto_por`) e o `trace_url` do Langfuse ficam persistidos na sala e disponíveis em `GET /api/salas/{codigo}`.
+- A rota `POST /api/salas/{codigo}/gerar-sugestoes` chama `cofre_da_sala` + `executar` em `src/salas/gerenciador_salas.py` sobre a base oficial de 289 locais usando busca RAG vetorial (`src/rag/busca_vetorial.py`) com fallback determinístico em caso de falha/timeout da OpenRouter ou `OFFLINE=1` (controlada por `ROLES_USAR_MULTIAGENTE=1`).
+- As chaves de `por_participante` em `cofre.sugestoes` são remapeadas de `m1..mN` para `Participante.id` apenas no servidor (RNF-02).
+- Os cartões mapeados (`titulo`, `resumo_acesso`, `por_que_combina`, `custo_medio_rs`, `pontuacao`, `endereco`, `tiktok_url`, `texto_por`), o campo `motor` (`"multiagente_langgraph"` | `"regras"`) e o `trace_url` do Langfuse ficam persistidos na sala e disponíveis em `GET /api/salas/{codigo}`.
 
 ## Ainda não feito
 

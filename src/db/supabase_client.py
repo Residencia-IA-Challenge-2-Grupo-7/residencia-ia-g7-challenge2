@@ -233,6 +233,7 @@ class SupabaseClient:
                 ("janelas_comuns_json", "TEXT NULL"),
                 ("resultado_json", "TEXT NULL"),
                 ("avisos_json", "TEXT NULL"),
+                ("motor", "VARCHAR(40) NULL"),
                 ("trace_url", "TEXT NULL"),
             ],
             "sugestoes_role": [
@@ -1171,9 +1172,9 @@ class RepositorioSupabase(Repositorio):
                         INSERT INTO salas (
                             id, codigo_sala, nome_role, organizador_nome, token_organizador_hash,
                             status, janela_escolhida_inicio, janela_escolhida_fim, sugestao_vencedora_id,
-                            janelas_comuns_json, resultado_json, avisos_json, trace_url, expira_em, criado_em, atualizado_em
+                            janelas_comuns_json, resultado_json, avisos_json, motor, trace_url, expira_em, criado_em, atualizado_em
                         )
-                        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, NULL, %s, %s, %s, %s, %s, %s, %s)
+                        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, NULL, %s, %s, %s, %s, %s, %s, %s, %s)
                         ON CONFLICT (codigo_sala) DO UPDATE SET
                             nome_role = EXCLUDED.nome_role,
                             organizador_nome = EXCLUDED.organizador_nome,
@@ -1185,13 +1186,16 @@ class RepositorioSupabase(Repositorio):
                             janelas_comuns_json = EXCLUDED.janelas_comuns_json,
                             resultado_json = EXCLUDED.resultado_json,
                             avisos_json = EXCLUDED.avisos_json,
+                            motor = EXCLUDED.motor,
                             trace_url = EXCLUDED.trace_url,
                             atualizado_em = EXCLUDED.atualizado_em;
                         """,
                         (
                             sala_id, codigo, sala.nome_role, sala.organizador_nome, sala.token_organizador_hash,
                             sala.status, janela_ini_iso, janela_fim_iso,
-                            janelas_comuns_str, resultado_str, avisos_str, sala.trace_url, expira_iso, criado_iso, agora_iso,
+                            janelas_comuns_str, resultado_str, avisos_str,
+                            (sala.motor[:40] if sala.motor else None), sala.trace_url,
+                            expira_iso, criado_iso, agora_iso,
                         ),
                     )
 
@@ -1329,9 +1333,9 @@ class RepositorioSupabase(Repositorio):
                     INSERT INTO salas (
                         id, codigo_sala, nome_role, organizador_nome, token_organizador_hash,
                         status, janela_escolhida_inicio, janela_escolhida_fim, sugestao_vencedora_id,
-                        janelas_comuns_json, resultado_json, avisos_json, trace_url, expira_em, criado_em, atualizado_em
+                        janelas_comuns_json, resultado_json, avisos_json, motor, trace_url, expira_em, criado_em, atualizado_em
                     )
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, ?, ?, ?, ?, ?)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, ?, ?, ?, ?, ?, ?)
                     ON CONFLICT (codigo_sala) DO UPDATE SET
                         nome_role = excluded.nome_role,
                         organizador_nome = excluded.organizador_nome,
@@ -1343,13 +1347,16 @@ class RepositorioSupabase(Repositorio):
                         janelas_comuns_json = excluded.janelas_comuns_json,
                         resultado_json = excluded.resultado_json,
                         avisos_json = excluded.avisos_json,
+                        motor = excluded.motor,
                         trace_url = excluded.trace_url,
                         atualizado_em = excluded.atualizado_em;
                     """,
                     (
                         sala_id, codigo, sala.nome_role, sala.organizador_nome, sala.token_organizador_hash,
                         sala.status, janela_ini_iso, janela_fim_iso,
-                        janelas_comuns_str, resultado_str, avisos_str, sala.trace_url, expira_iso, criado_iso, agora_iso,
+                        janelas_comuns_str, resultado_str, avisos_str,
+                        (sala.motor[:40] if sala.motor else None), sala.trace_url,
+                        expira_iso, criado_iso, agora_iso,
                     ),
                 )
 
@@ -1660,6 +1667,7 @@ class RepositorioSupabase(Repositorio):
             votos=votos,
             resultado=resultado,
             avisos=avisos,
+            motor=dados_sala.get("motor"),
             trace_url=dados_sala.get("trace_url"),
         )
 

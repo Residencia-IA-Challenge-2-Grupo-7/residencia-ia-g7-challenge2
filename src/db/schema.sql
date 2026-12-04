@@ -79,6 +79,7 @@ CREATE TABLE IF NOT EXISTS salas (
     janelas_comuns_json JSONB NULL,                    -- Janelas comuns calculadas (JanelaComum)
     resultado_json JSONB NULL,                         -- Metadados do resultado final (Resultado)
     avisos_json JSONB NULL,                            -- Avisos da orquestração
+    motor VARCHAR(40) NULL,                            -- "multiagente_langgraph" | "regras" (Issue #94 / #132)
     trace_url TEXT NULL,                               -- Link público do trace no Langfuse Cloud (Issue #94)
     expira_em TIMESTAMPTZ DEFAULT (NOW() + INTERVAL '30 days'), -- Descarte LGPD (ADR 0008)
     criado_em TIMESTAMPTZ DEFAULT NOW(),
@@ -261,6 +262,7 @@ BEGIN
     ALTER TABLE salas ADD COLUMN IF NOT EXISTS janelas_comuns_json JSONB NULL;
     ALTER TABLE salas ADD COLUMN IF NOT EXISTS resultado_json JSONB NULL;
     ALTER TABLE salas ADD COLUMN IF NOT EXISTS avisos_json JSONB NULL;
+    ALTER TABLE salas ADD COLUMN IF NOT EXISTS motor VARCHAR(40) NULL;
     ALTER TABLE salas ADD COLUMN IF NOT EXISTS trace_url TEXT NULL;
 
     ALTER TABLE sala_participantes ADD COLUMN IF NOT EXISTS codigo_participante VARCHAR(64) NULL;

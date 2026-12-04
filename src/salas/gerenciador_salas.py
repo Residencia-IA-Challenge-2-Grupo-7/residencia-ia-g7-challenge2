@@ -27,7 +27,7 @@ from urllib.parse import urlencode
 
 from src.agentes import pessoal as agente_pessoal
 from src.agentes.contratos import Membro
-from src.agentes.grafo import executar_fluxo_multiagente
+from src.agentes.grafo import cofre_da_sala, executar, executar_fluxo_multiagente
 from src.agentes.llm import ClienteLLM, modo_offline
 from src.interpretador.campos import PerfilInterpretado, interpretar_campos, interpretar_preferencias
 from src.salas import integracoes as integ
@@ -43,6 +43,8 @@ FUSO = timezone(timedelta(hours=-3))  # America/Sao_Paulo, sem horário de verã
 ALFABETO_CODIGO = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"  # sem 0/O e 1/I, para ditar o código sem erro
 PREFIXO_CODIGO = "ROLE-"  # formato da issue #43 e do guia: ROLE-7KQ2 (32^4 ≈ 1 milhão de códigos)
 MENSAGEM_SUCESSO = "🎉 Rolê orquestrado com sucesso!"
+MOTOR_MULTIAGENTE = "multiagente_langgraph"
+MOTOR_REGRAS = "regras"
 
 
 class ErroSala(Exception):
@@ -292,8 +294,19 @@ def _mapear_cartoes_multiagente(
     return sugestoes
 
 
-def _enriquecer_fallback(sugestoes: list[Sugestao]) -> list[Sugestao]:
-    """Garante os campos textuais de cartão (`titulo`, `resumo_acesso`, `por_que_combina`) também no fallback."""
+def _remapear_por_participante(sugestoes: list[Sugestao], mapa_membro_para_pid: dict[str, str]) -> list[Sugestao]:
+    """Remapeia as chaves privadas de `s.por_participante` de `m1..mN` (Cofre) de volta para `Participante.id`
+    para que `GET /api/salas/{codigo}/participantes/{pid}` devolva `meu_custo_e_tempo` corretamente (RF-15/RNF-02)."""
+    for s in sugestoes:
+        s.por_participante = {
+            mapa_membro_para_pid.get(mid, mid): dados
+            for mid, dados in (s.por_participante or {}).items()
+        }
+    return sugestoes
+
+
+def _enriquecer_fallback(sugestoes: list[Sugestao], *, texto_por: str = "fallback_deterministico") -> list[Sugestao]:
+    """Garante os campos textuais de cartão (`titulo`, `resumo_acesso`, `por_que_combina`) também no fallback/regras."""
     for s in sugestoes:
         if not s.titulo:
             s.titulo = s.nome
@@ -306,14 +319,22 @@ def _enriquecer_fallback(sugestoes: list[Sugestao]) -> list[Sugestao]:
         if not s.por_que_combina:
             s.por_que_combina = s.explicacao
         if not s.texto_por:
-            s.texto_por = "fallback_deterministico"
+            s.texto_por = texto_por
     return sugestoes
+
+
+def _flag_multiagente_ativa() -> bool:
+    """Lê `ROLES_USAR_MULTIAGENTE` (padrão ativo; '0'/'false'/'off'/'nao' desliga o grafo e usa apenas regras)."""
+    bruto = (os.environ.get("ROLES_USAR_MULTIAGENTE") or "").strip().lower()
+    if bruto in {"0", "false", "nao", "não", "no", "off"}:
+        return False
+    return True
 
 
 class GerenciadorSalas:
     def __init__(self, repo: Repositorio | None = None, relogio=agora_local, llm_horarios=None,
                  lugares: list[dict] | None = None, cliente_llm: ClienteLLM | None = None,
-                 busca: str | None = None, store=None):
+                 busca: str | None = None, store=None, usar_multiagente: bool | None = None):
         self.repo = repo or obter_repositorio()
         self.relogio = relogio
         self.llm_horarios = llm_horarios  # cliente do ADR 0007, só como reserva do campo de horários
@@ -321,6 +342,10 @@ class GerenciadorSalas:
         self.cliente_llm = cliente_llm
         self.busca = busca
         self._store = store
+        self.usar_multiagente = usar_multiagente
+
+    def _deve_usar_multiagente(self) -> bool:
+        return self.usar_multiagente if self.usar_multiagente is not None else _flag_multiagente_ativa()
 
     @property
     def lugares(self):
@@ -448,6 +473,7 @@ class GerenciadorSalas:
                            "resumo_whatsapp": r.resumo_whatsapp,
                            "link_agenda": self._link_agenda(sala, r.sugestao_id)} if r else None),
             "avisos": sala.avisos,
+            "motor": sala.motor,
             "trace_url": sala.trace_url,
         }
 
@@ -465,23 +491,28 @@ class GerenciadorSalas:
         lugares = list(self.lugares)
         lugares_por_id = {str(l["id"]): l for l in lugares}
 
+        usar_grafo = self._deve_usar_multiagente()
+        motor_usado = MOTOR_MULTIAGENTE if usar_grafo else MOTOR_REGRAS
         trace_url: str | None = None
         avisos: list[str] = []
         sugestoes: list[Sugestao] = []
 
         if not sala.janelas_comuns:
             avisos.append("Não há horário em que pelo menos 2 pessoas possam. Que tal ampliar os dias?")
+        elif not usar_grafo:
+            res = motor.gerar(perfis, sala.janelas_comuns, lugares, agora)
+            sugestoes = _enriquecer_fallback(res.sugestoes, texto_por="motor_deterministico")
+            avisos.extend(res.avisos)
         else:
-            dados_sala = adaptar_sala_para_multiagente(sala, agora)
+            cofre = cofre_da_sala(sala, lugares, agora, store=self._store)
+            mapa_membro_para_pid = {f"m{i}": p.id for i, p in enumerate(confirmados, 1)}
             cliente_criado = self.cliente_llm is None
             cliente = ClienteLLM(offline=modo_offline()) if cliente_criado else self.cliente_llm
             busca = self.busca or (os.environ.get("AGENTES_BUSCA") or "").strip().lower() or None
             final = None
             erro_grafo: Exception | None = None
             try:
-                final = executar_fluxo_multiagente(
-                    dados_sala, cliente=cliente, busca=busca, lugares=lugares, store=self._store,
-                )
+                final = executar(cofre, cliente, busca=busca, thread_id=sala.codigo)
             except Exception as exc:
                 erro_grafo = exc
                 logger.warning("Falha no fluxo multiagente da sala %s (%s); acionando fallback determinístico.",
@@ -495,22 +526,28 @@ class GerenciadorSalas:
 
             if isinstance(final, dict):
                 trace_url = final.get("trace_url")
-                cartoes_grafo = final.get("resultado_final_cartoes") or []
-                if cartoes_grafo:
-                    sugestoes = _mapear_cartoes_multiagente(
-                        cartoes_grafo,
-                        sala.janelas_comuns,
-                        perfis,
-                        lugares_por_id,
-                        sala_codigo=sala.codigo,
-                        nomes_por_pid={p.id: p.nome for p in confirmados},
-                        agora=agora,
-                        store=self._store,
-                    )
+                if cofre.sugestoes:
+                    sugestoes = _remapear_por_participante(list(cofre.sugestoes), mapa_membro_para_pid)
+                else:
+                    cartoes_grafo = final.get("resultado_final_cartoes") or []
+                    if cartoes_grafo:
+                        sugestoes = _mapear_cartoes_multiagente(
+                            cartoes_grafo,
+                            sala.janelas_comuns,
+                            perfis,
+                            lugares_por_id,
+                            sala_codigo=sala.codigo,
+                            nomes_por_pid={p.id: p.nome for p in confirmados},
+                            agora=agora,
+                            store=self._store,
+                        )
+                if sugestoes:
+                    motor_usado = MOTOR_MULTIAGENTE
                     if len(sugestoes) < 3:
                         avisos.append("Encontramos menos de 3 opções que atendem a todos os critérios do grupo.")
 
             if not sugestoes:
+                motor_usado = MOTOR_REGRAS
                 res = motor.gerar(perfis, sala.janelas_comuns, lugares, agora)
                 sugestoes = _enriquecer_fallback(res.sugestoes)
                 avisos.extend(res.avisos)
@@ -527,6 +564,7 @@ class GerenciadorSalas:
 
         sala.sugestoes = sugestoes
         sala.avisos = avisos
+        sala.motor = motor_usado
         sala.trace_url = trace_url
         sala.votos = {}
         sala.resultado = None

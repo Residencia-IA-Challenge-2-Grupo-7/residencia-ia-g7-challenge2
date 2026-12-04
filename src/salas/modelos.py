@@ -108,6 +108,7 @@ class Sala:
     votos: dict[str, list[str]] = field(default_factory=dict)  # participante -> cartões (votação múltipla)
     resultado: Resultado | None = None
     avisos: list[str] = field(default_factory=list)
+    motor: str | None = None              # "multiagente_langgraph" | "regras"
     trace_url: str | None = None
 
     def confirmados(self) -> list[Participante]:

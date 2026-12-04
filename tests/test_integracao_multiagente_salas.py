@@ -213,13 +213,17 @@ def test_gerar_sugestoes_offline_executa_grafo_real_e_nao_vaza_cofre(backend, mo
         repo = RepositorioMemoria()
 
     chamadas_grafo: list[dict] = []
-    original_executar = gs_mod.executar_fluxo_multiagente
+    original_executar = gs_mod.executar
 
-    def espiar_grafo(dados_sala, **kwargs):
-        chamadas_grafo.append({"dados_sala": dados_sala, "offline": kwargs["cliente"].offline})
-        return original_executar(dados_sala, **kwargs)
+    def espiar_executar(cofre, cliente_llm, **kwargs):
+        chamadas_grafo.append({
+            "sala_id": cofre.sala_id,
+            "membros": list(cofre.membros),
+            "offline": cliente_llm.offline,
+        })
+        return original_executar(cofre, cliente_llm, **kwargs)
 
-    monkeypatch.setattr(gs_mod, "executar_fluxo_multiagente", espiar_grafo)
+    monkeypatch.setattr(gs_mod, "executar", espiar_executar)
 
     g = GerenciadorSalas(repo, relogio=lambda: AGORA)
     app.dependency_overrides[obter_gerenciador] = lambda: g
@@ -231,12 +235,13 @@ def test_gerar_sugestoes_offline_executa_grafo_real_e_nao_vaza_cofre(backend, mo
         assert resp.status_code == 200, resp.text
         painel = resp.json()
 
-        # Garante que o grafo LangGraph real foi executado em modo offline
+        # Garante que cofre_da_sala + executar (LangGraph real) foi executado em modo offline
         assert len(chamadas_grafo) == 1
         assert chamadas_grafo[0]["offline"] is True
-        assert len(chamadas_grafo[0]["dados_sala"]["membros"]) == 4
+        assert chamadas_grafo[0]["membros"] == ["m1", "m2", "m3", "m4"]
 
         assert painel["status"] == "votacao"
+        assert painel["motor"] == "multiagente_langgraph"
         cartoes = painel["sugestoes"]
         assert 3 <= len(cartoes) <= 4
 
@@ -254,15 +259,16 @@ def test_gerar_sugestoes_offline_executa_grafo_real_e_nao_vaza_cofre(backend, mo
             assert c["por_que_combina"].strip()
             assert isinstance(c["custo_medio_rs"], (int, float))
 
-        # Confere persistência em GET /api/salas/{codigo}
+        # Confere persistência em GET /api/salas/{codigo} (incluindo motor)
         painel_get = cliente.get(f"/api/salas/{codigo}").json()
         assert painel_get["status"] == "votacao"
+        assert painel_get["motor"] == "multiagente_langgraph"
         assert len(painel_get["sugestoes"]) == len(cartoes)
         assert [c["titulo"] for c in painel_get["sugestoes"]] == [c["titulo"] for c in cartoes]
         assert [c["resumo_acesso"] for c in painel_get["sugestoes"]] == [c["resumo_acesso"] for c in cartoes]
         assert [c["por_que_combina"] for c in painel_get["sugestoes"]] == [c["por_que_combina"] for c in cartoes]
 
-        # Confere visão individual privada (chaveada pelo participante_id real) e respeito ao teto
+        # Confere remap m1..mN -> participante_id em meu_custo_e_tempo e respeito ao teto
         for m in MEMBROS_SALA:
             pid, tok = pessoas[m["nome"]]
             visao = cliente.get(f"/api/salas/{codigo}/participantes/{pid}", headers={"X-Token": tok}).json()
@@ -526,7 +532,7 @@ def test_gerar_sugestoes_faz_fallback_deterministico_se_grafo_falhar(monkeypatch
     def grafo_quebrado(*a, **k):
         raise RuntimeError("Falha simulada no orquestrador LangGraph")
 
-    monkeypatch.setattr(gs_mod, "executar_fluxo_multiagente", grafo_quebrado)
+    monkeypatch.setattr(gs_mod, "executar", grafo_quebrado)
 
     g = GerenciadorSalas(RepositorioMemoria(), relogio=lambda: AGORA)
     app.dependency_overrides[obter_gerenciador] = lambda: g
@@ -537,6 +543,7 @@ def test_gerar_sugestoes_faz_fallback_deterministico_se_grafo_falhar(monkeypatch
         assert resp.status_code == 200, resp.text
         painel = resp.json()
         assert painel["status"] == "votacao"
+        assert painel["motor"] == "regras"
         assert 3 <= len(painel["sugestoes"]) <= 4
         assert any("indisponível" in a for a in painel["avisos"])
         assert all(c["texto_por"] == "fallback_deterministico" for c in painel["sugestoes"])
@@ -547,6 +554,71 @@ def test_gerar_sugestoes_faz_fallback_deterministico_se_grafo_falhar(monkeypatch
         _garantir_zero_vazamento_cofre(painel, MEMBROS_SALA)
     finally:
         app.dependency_overrides.clear()
+
+
+def test_flag_roles_usar_multiagente_desliga_grafo_e_expoe_motor_regras(monkeypatch):
+    """ROLES_USAR_MULTIAGENTE=0 desvia do grafo LangGraph e usa diretamente o motor de regras."""
+    monkeypatch.setenv("ROLES_USAR_MULTIAGENTE", "0")
+
+    def nunca_executar(*a, **k):
+        raise AssertionError("Com ROLES_USAR_MULTIAGENTE=0 o grafo não deve ser chamado")
+
+    monkeypatch.setattr(gs_mod, "executar", nunca_executar)
+
+    g = GerenciadorSalas(RepositorioMemoria(), relogio=lambda: AGORA)
+    app.dependency_overrides[obter_gerenciador] = lambda: g
+    try:
+        cliente = TestClient(app)
+        codigo, tok_org, _ = _criar_e_confirmar_sala(cliente)
+        resp = cliente.post(f"/api/salas/{codigo}/gerar-sugestoes", headers={"X-Token": tok_org})
+        assert resp.status_code == 200, resp.text
+        painel = resp.json()
+        assert painel["status"] == "votacao"
+        assert painel["motor"] == "regras"
+        assert painel["trace_url"] is None
+        assert 3 <= len(painel["sugestoes"]) <= 4
+        _garantir_zero_vazamento_cofre(painel, MEMBROS_SALA)
+    finally:
+        app.dependency_overrides.clear()
+
+
+def test_no_finalizar_preserva_fonte_url_e_fonte_tipo_para_lugares_osm():
+    """Preparação #124: lugares OSM/GDF sem tiktok_url usam fonte_url e fonte_tipo em no_finalizar."""
+    lugar_osm = {
+        "id": "osm_parque_aguas_claras",
+        "nome": "Parque Ecológico de Águas Claras",
+        "tipo_de_role": "Ao Ar Livre / Parque",
+        "regiao_administrativa": "Águas Claras",
+        "endereco": "Av. Castanheiras, Águas Claras",
+        "lat": -15.8342,
+        "lng": -48.0268,
+        "custo_medio_rs": 0.0,
+        "horario_funcionamento": "Todos os dias: 6h às 22h",
+        "vibes": ["Ao Ar Livre"],
+        "resumo_sensorial": "Parque arborizado com trilhas e quadras em Águas Claras.",
+        "fonte_tipo": "osm",
+        "fonte_url": "https://www.openstreetmap.org/way/123456",
+        "verificado_em": "2026-12-03",
+    }
+    g = GerenciadorSalas(
+        RepositorioMemoria(),
+        relogio=lambda: AGORA,
+        lugares=[lugar_osm],
+        cliente_llm=ClienteLLM(offline=True),
+    )
+    sala, tok_org = g.criar_sala("Parque no Sábado", "Bia", True)
+    p1, t1 = g.entrar(sala.codigo, "Bia", True, "Águas Claras", "sábado à tarde", "50", "parque, metrô")
+    p2, t2 = g.entrar(sala.codigo, "Leo", True, "Taguatinga", "sábado à tarde", "50", "parque, ônibus")
+    g.confirmar(sala.codigo, p1.id, t1)
+    g.confirmar(sala.codigo, p2.id, t2)
+
+    painel = g.gerar_sugestoes(sala.codigo, tok_org)
+    assert painel["motor"] == "multiagente_langgraph"
+    assert len(painel["sugestoes"]) == 1
+    cartao = painel["sugestoes"][0]
+    assert cartao["tiktok_url"] == "https://www.openstreetmap.org/way/123456"
+    assert "osm" in cartao["fonte"].lower()
+    assert "autor desconhecido" not in cartao["fonte"].lower()
 
 
 # ------------------------------------------------------------------ 7. Migração SQLite legado, janelas adjacentes e timeout na rota
