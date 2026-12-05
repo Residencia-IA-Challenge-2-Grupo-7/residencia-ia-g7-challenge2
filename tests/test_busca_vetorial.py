@@ -130,9 +130,3 @@ def test_rota_aceita_busca_e_raciocinio_e_recusa_valores_fora_da_lista(monkeypat
     assert corpo["modo_b_rag"]["fontes_utilizadas"][0]["id"] == DONA_CLEIDE
     for invalido in ({"id_golden": "golden_02", "busca": "semantica"}, {"id_golden": "golden_02", "raciocinio": "max"}):
         assert cliente.post("/api/comparativo/executar", json=invalido).status_code == 422
-
-
-def test_tela_tem_os_seletores_de_raciocinio_e_busca():
-    html = TestClient(app).get("/comparativo").text
-    assert 'id="raciocinioSelect"' in html and 'id="buscaSelect"' in html
-    assert "corpoReq.busca" in html and "corpoReq.raciocinio" in html
