@@ -624,8 +624,8 @@ export function VotacaoPage({
                     const votes = panel?.placar[s.id] ?? 0;
                     const myCost = myView?.meu_custo_e_tempo[s.id];
                     const meuInfoTexto =
-                      myCost && myCost.tempo_min != null
-                        ? `Seu trajeto: ~${myCost.tempo_min} min · ${formatBrl(myCost.custo_rs)}`
+                      myCost && myCost.minutos != null
+                        ? `Seu trajeto: ~${myCost.minutos} min${myCost.modo ? ` (${myCost.modo})` : ''} · ${formatBrl(myCost.gasto_total_rs)}`
                         : s.tempo_medio_chegada_min != null
                           ? `Média: ~${s.tempo_medio_chegada_min} min`
                           : s.quantos_podem;
@@ -735,15 +735,15 @@ export function VotacaoPage({
         <BrasiliaProgress title={progressTitle} label={progressLabel} percentage={progressPct} />
 
         <MapAndHistoryAccordions
-          showMap
+          showMap={isDemo || realSuggestions.length > 0}
           pins={
             isDemo
               ? VOTING_MAP_PINS
               : realSuggestions.length > 0
                 ? suggestionsToPins(realSuggestions)
-                : VOTING_MAP_PINS
+                : []
           }
-          historyItems={HISTORY_ITEMS.slice(0, 2)}
+          historyItems={isDemo ? HISTORY_ITEMS.slice(0, 2) : []}
           onNavigate={onNavigate}
         />
       </aside>
