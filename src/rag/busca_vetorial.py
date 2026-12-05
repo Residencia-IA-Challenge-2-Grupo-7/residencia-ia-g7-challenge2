@@ -65,8 +65,12 @@ def _normalizar(texto: str) -> str:
 
 
 def vetor_da_pergunta(pergunta: str, sessao=None) -> tuple[np.ndarray | None, dict]:
-    """Vetor normalizado da pergunta e metadados da chamada (latência, custo, erro). None se não houver chave
-    ou se a API falhar. Perguntas repetidas vêm de um cache em memória (não vão de novo à API)."""
+    """Vetor normalizado da pergunta e metadados da chamada (latência, custo, erro). None se não houver chave,
+    se OFFLINE=1 estiver ativo ou se a API falhar. Perguntas repetidas vêm de um cache em memória (não vão de novo à API)."""
+    if (sessao is None or isinstance(sessao, requests.Session)) and (
+        (os.environ.get("OFFLINE") or "").strip().lower() in {"1", "true", "sim", "yes"}
+    ):
+        return None, {"latencia_ms": 0.0, "custo_usd": 0.0, "cache_hit": False, "erro": "modo offline (OFFLINE=1)"}
     chave_cache = _normalizar(pergunta)
     with _trava:
         if chave_cache in _cache:

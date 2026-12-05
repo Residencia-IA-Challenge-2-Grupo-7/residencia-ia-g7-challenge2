@@ -30,7 +30,7 @@ Criar a sala devolve o `token_organizador`; entrar devolve o `token` do particip
 | `PUT /api/salas/{codigo}/participantes/{id}` | o participante | Reenvia os 4 campos (resumo errado ou pergunta pendente) |
 | `POST /api/salas/{codigo}/participantes/{id}/confirmar` | o participante | "Confirmar em Segredo"; recusa se houver pendência |
 | `GET /api/salas/{codigo}/participantes/{id}` | o participante | O próprio perfil (com o teto) e o próprio custo e tempo em cada cartão |
-| `POST /api/salas/{codigo}/gerar-sugestoes` | o organizador | Cruza horários e devolve 3 a 4 cartões (precisa de 2 confirmados) |
+| `POST /api/salas/{codigo}/gerar-sugestoes` | o organizador | Executa o grafo multiagente LangGraph via `cofre_da_sala` + `executar` + RAG vetorial (controlado por `ROLES_USAR_MULTIAGENTE`, com fallback determinístico e suporte a `OFFLINE=1`) e devolve 3 a 4 cartões com `titulo`, `resumo_acesso`, `por_que_combina`, `custo_medio_rs`, `endereco`, `tiktok_url`, além de `motor` e `trace_url` (precisa de 2 confirmados) |
 | `POST /api/salas/{codigo}/votar` | o participante | `{participante_id, opcoes: ["A", "C"]}`; fecha sozinha quando todos votam |
 | `POST /api/salas/{codigo}/fechar-votacao` | o organizador | Fecha sem esperar quem não votou |
 

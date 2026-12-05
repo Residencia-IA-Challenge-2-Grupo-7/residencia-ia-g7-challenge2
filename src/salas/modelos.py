@@ -60,17 +60,26 @@ class Sugestao:
     fonte: str
     vibes: list[str] = field(default_factory=list)
     por_participante: dict[str, dict] = field(default_factory=dict)  # segredo: custo e tempo de cada um
+    titulo: str = ""
+    resumo_acesso: str = ""
+    por_que_combina: str = ""
+    texto_por: str = ""
 
     def publico(self) -> dict:
         return {
-            "id": self.id, "posicao": self.posicao, "lugar_id": self.lugar_id, "nome": self.nome, "tipo": self.tipo,
+            "id": self.id, "posicao": self.posicao, "lugar_id": self.lugar_id, "nome": self.nome,
+            "titulo": self.titulo or self.nome, "tipo": self.tipo,
             "ra": self.ra, "regiao_administrativa": self.regiao_texto, "endereco": self.endereco,
             "inicio": self.inicio.isoformat(), "fim": self.fim.isoformat(), "horario": self.horario_texto,
             "horario_situacao": self.horario_situacao, "quantos_podem": self.contagem,
             "consumo_estimado_rs": str(self.consumo_rs),
+            "custo_medio_rs": float(self.consumo_rs),
             "faixa_gasto_rs": {"min": str(self.gasto_min), "max": str(self.gasto_max)},
             "tempo_medio_chegada_min": self.tempo_medio_min, "tempo_maximo_chegada_min": self.tempo_max_min,
-            "nota_justica": self.nota_justica, "explicacao": self.explicacao, "tiktok_url": self.tiktok_url,
+            "nota_justica": self.nota_justica, "pontuacao": self.pontuacao, "explicacao": self.explicacao,
+            "resumo_acesso": self.resumo_acesso, "por_que_combina": self.por_que_combina,
+            "texto_por": self.texto_por or "motor_deterministico",
+            "tiktok_url": self.tiktok_url,
             "fonte": self.fonte, "vibes": self.vibes,
         }
 
@@ -99,6 +108,8 @@ class Sala:
     votos: dict[str, list[str]] = field(default_factory=dict)  # participante -> cartões (votação múltipla)
     resultado: Resultado | None = None
     avisos: list[str] = field(default_factory=list)
+    motor: str | None = None              # "multiagente_langgraph" | "regras"
+    trace_url: str | None = None
 
     def confirmados(self) -> list[Participante]:
         return [p for p in self.participantes.values() if p.confirmado and p.perfil is not None]

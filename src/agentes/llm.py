@@ -7,6 +7,7 @@ falso com `post(...)`, e os corpos enviados ficam guardados para conferir que ne
 from __future__ import annotations
 
 import json
+import os
 import re
 import secrets
 import time
@@ -16,6 +17,11 @@ from pathlib import Path
 import requests
 
 from src.interpretador.config import CFG, segredo
+
+
+def modo_offline() -> bool:
+    """True quando a variável de ambiente OFFLINE está ativa (1, true, sim, yes)."""
+    return (os.environ.get("OFFLINE") or "").strip().lower() in {"1", "true", "sim", "yes"}
 
 L = CFG["llm"]
 MODELO_AGENTES = L["modelo"]                 # deepseek/deepseek-v4.1-flash-1017
@@ -50,6 +56,8 @@ class ClienteLLM:
     chamadas: list[Chamada] = field(default_factory=list)
 
     def __post_init__(self):
+        if not self.offline and self.chave is None and modo_offline():
+            self.offline = True
         self.chave = None if self.offline else (self.chave or segredo(L["chave_env"]))
         self.sessao = self.sessao or requests.Session()
 

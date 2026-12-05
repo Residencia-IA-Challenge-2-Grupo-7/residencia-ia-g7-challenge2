@@ -28,10 +28,12 @@ from __future__ import annotations
 
 import json
 
+import requests
+
 from src.agentes import ferramentas
 from src.agentes.contratos import Candidato, Consulta, SaidaPlanejar, SaidaSelecionar, TipoRole, esquema_estrito
 from src.agentes.estado import PedidoNovaBusca, PreferenciasGrupo
-from src.agentes.llm import ClienteLLM, ErroLLM, embrulhar, prompt
+from src.agentes.llm import ClienteLLM, ErroLLM, embrulhar, modo_offline, prompt
 from src.interpretador.lugares import ras_validas
 from src.rag.taxonomia import PARA_TIPO_ROLE
 from src.salas import integracoes as integ
@@ -65,12 +67,36 @@ def _mensagem(etapa: str, grupo: dict, pedido: dict | None, extra: str = "") -> 
     return "\n\n".join(partes)
 
 
+def _resolver_busca(busca: str | None, cliente: ClienteLLM | None = None) -> str:
+    """Resolve o modo de busca ('vetorial' ou 'lexica') para o agente de Pesquisa.
+
+    Por padrão (`busca=None`), utiliza busca RAG vetorial (`src/rag/busca_vetorial.py`) quando o cliente está
+    online com sessão HTTP real e fora do modo OFFLINE=1; em modo offline ou com sessão mockada em testes sem
+    rede, usa busca léxica. Se `busca='vetorial'` for solicitado explicitamente e a OpenRouter falhar/expirar
+    (ou `OFFLINE=1`), `ferramentas.buscar` aplica o fallback determinístico para léxica.
+    """
+    if busca is not None:
+        normalizada = str(busca).strip().lower()
+        if normalizada != "vetorial":
+            return "lexica"
+        if cliente is not None and cliente.offline:
+            return "lexica"
+        return "vetorial"
+    if modo_offline():
+        return "lexica"
+    if cliente is not None:
+        if cliente.offline or not cliente.disponivel or not isinstance(cliente.sessao, requests.Session):
+            return "lexica"
+    return "vetorial"
+
+
 def pesquisar(grupo: dict, pedido: dict | None, lugares: list[dict], cliente: ClienteLLM, *,
-              busca: str = "lexica", excluir: set[str] = frozenset()) -> dict:
+              busca: str | None = None, excluir: set[str] = frozenset()) -> dict:
     """-> {candidatos, observacao, consultas, usou_llm, descartados, buscas, documentos}. `grupo` e `pedido` são
     validados (PreferenciasGrupo e PedidoNovaBusca): nada além de perfil anônimo e contagens vai ao LLM."""
     grupo = PreferenciasGrupo.model_validate(grupo).model_dump()
     pedido = PedidoNovaBusca.model_validate(pedido).model_dump() if pedido else None
+    busca_efetiva = _resolver_busca(busca, cliente)
     sistema = prompt("pesquisa")
     planejou_com_llm = False   # as consultas vieram do LLM
     usou_llm = False           # a seleção final veio do LLM (revisão do #80: reserva por regras não conta)
@@ -92,7 +118,7 @@ def pesquisar(grupo: dict, pedido: dict | None, lugares: list[dict], cliente: Cl
     achados: dict[str, dict] = {}
     buscas = []
     for c in consultas:
-        itens, meta = ferramentas.buscar(c, lugares, busca=busca)
+        itens, meta = ferramentas.buscar(c, lugares, busca=busca_efetiva)
         buscas.append({"consulta": c.texto, "tipos_role": c.tipos_role, **meta, "trouxe": len(itens)})
         for it in itens:
             if it["id"] not in excluir and it["pontuacao"] > achados.get(it["id"], {}).get("pontuacao", -1):
@@ -167,7 +193,7 @@ def buscar_lugares_rag(query: str, categorias: list[str] | None = None, *, exigi
 
 def executar_agente_pesquisa(perfil_grupo: dict, feedback_validacao: dict | None = None, *,
                              cliente: ClienteLLM | None = None, lugares: list[dict] | None = None,
-                             busca: str = "lexica", excluir: set[str] | frozenset[str] = frozenset()) -> list[dict]:
+                             busca: str | None = None, excluir: set[str] | frozenset[str] = frozenset()) -> list[dict]:
     """O agente de Pesquisa (issue #70): de 8 a 10 candidatos da base, cada um com o trecho literal do documento
     que sustenta o motivo, conferido em código.
 

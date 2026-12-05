@@ -349,11 +349,12 @@ def test_integracao_repositorio_supabase_com_gerenciador_salas(db):
     Reproduz exatamente o cenário do item 1 da revisão do PR #50:
     GerenciadorSalas + RepositorioSupabase(db) salvando e reconstruindo Sala completa.
     """
+    from src.agentes.llm import ClienteLLM
     from src.salas.gerenciador_salas import GerenciadorSalas
     from src.salas.modelos import Sala
 
     repo = RepositorioSupabase(cliente=db)
-    g = GerenciadorSalas(repo, relogio=lambda: datetime(2026, 11, 10, 14, 0))
+    g = GerenciadorSalas(repo, relogio=lambda: datetime(2026, 11, 10, 14, 0), cliente_llm=ClienteLLM(offline=True))
 
     sala, tok_org = g.criar_sala("Aniversário", "Rafaela", True)
     assert repo.existe(sala.codigo) is True

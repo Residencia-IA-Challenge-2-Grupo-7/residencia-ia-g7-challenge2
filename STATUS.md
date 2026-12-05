@@ -3,10 +3,17 @@
 > Arquivo vivo. Toda sessão (humana ou de agente) lê no início e atualiza no fim.
 > Mantenha curto: o histórico fica em `docs/semanas/` e no `git log`.
 
-**Atualizado em:** 2026-12-03
+**Atualizado em:** 2026-12-04
 **Semana do roadmap:** 6 — Aplicação Funcional End-to-End (Integração Completa)
 
 ## Agora
+
+- **Integração do Grafo Multiagente + RAG Vetorial na rota de sugestões (Cauan Soares, 04/12), issue #94, branch `feat/94-integracao-multiagente`:**
+  - `src/salas/gerenciador_salas.py`: `gerar_sugestoes` ligado diretamente a `cofre_da_sala` + `executar` (`src/agentes/grafo.py`) sobre a base de 289 locais (sem reinterpretar texto bruto, ADR 0008), remapeando `s.por_participante` (`m1..mN` → `Participante.id`) para preservar `meu_custo_e_tempo`; controlada por `ROLES_USAR_MULTIAGENTE` (padrão ativo; `0` força motor de regras) e fallback determinístico resiliente (`motor.gerar`) em erro/timeout externo ou 0 lugares nas travas estritas;
+  - `POST /api/salas/{codigo}/gerar-sugestoes` executa busca RAG vetorial (`src/rag/busca_vetorial.py` via `src/agentes/pesquisa.py` e `ferramentas.py`), com fallback determinístico automático para busca léxica em caso de falha/timeout da OpenRouter ou `OFFLINE=1`;
+  - `src/salas/modelos.py`, `src/agentes/comunicacao.py`, `src/agentes/grafo.py`, `src/db/schema.sql` e `src/db/supabase_client.py`: campos de cartão `titulo`, `resumo_acesso`, `por_que_combina`, `custo_medio_rs`, `pontuacao`, `texto_por`, além de `Sala.motor` (`"multiagente_langgraph"` | `"regras"`) e `Sala.trace_url` (para destravar a #132 no React), persistidos em memória e PostgreSQL/SQLite (com migração idempotente no SQLite legado e truncamento seguro `titulo[:200]`); `no_finalizar` preparado para múltiplas fontes (`tiktok_url or fonte_url` e `fonte_tipo`, #124);
+  - observabilidade: spans dos agentes no Langfuse Cloud recebem `nomes_proibidos=cofre.nomes()` para mascaramento de PII e métricas isoladas por execução (`chamadas[n0:]`), `trace_url` vai no painel da sala e `flush_telemetria()` roda no `finally` da rota;
+  - `tests/test_integracao_multiagente_salas.py`: 16 testes de integração cobrindo `cofre_da_sala` + `executar`, remap `m1..mN → p.id`, flag `ROLES_USAR_MULTIAGENTE`, campo `motor`, lugar OSM em `no_finalizar`, LGPD/datas relativas, `OFFLINE=1` (memória e SQLite/Supabase), busca vetorial + Comunicação LLM, fallback em timeout/503/offline pela rota HTTP, migração de SQLite legado, spans/flush do Langfuse e varredura contra vazamento do `Cofre`.
 
 - **Contas e sessões no banco (Samara Letícia, 03/12), issue #117, branch `feat/117-auth-persistente`:**
   - cadastro, login, perfil, logout e o histórico de salas da conta sobrevivem a reinícios com `ROLES_REPOSITORIO=supabase` (o mesmo interruptor das salas); o padrão continua `memoria` ([ADR 0019](docs/decisoes/0019-persistencia-de-contas-e-sessoes.md), proposta);
