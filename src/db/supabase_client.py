@@ -163,7 +163,8 @@ class SupabaseClient:
         use_memory_fallback: bool = False,
         db_path: Optional[Path] = None,
     ):
-        self.database_url = database_url if database_url is not None else os.environ.get("DATABASE_URL")
+        raw_url = database_url if database_url is not None else os.environ.get("DATABASE_URL")
+        self.database_url = raw_url.strip() if isinstance(raw_url, str) and raw_url.strip() else None
         self.use_memory = use_memory_fallback
         self.db_path = db_path or LOCAL_DB_PATH
         self._explicit_fallback = bool(use_memory_fallback or db_path is not None)
@@ -189,7 +190,12 @@ class SupabaseClient:
         """Retorna uma conexão ativa (conexão lazy, sob demanda)."""
         if self.is_postgres:
             if self._conn is None or self._conn.closed:
-                self._conn = psycopg.connect(self.database_url, row_factory=dict_row)
+                # prepare_threshold=None garante compatibilidade com Transaction Pooler (porta 6543 / PgBouncer)
+                self._conn = psycopg.connect(
+                    self.database_url,
+                    row_factory=dict_row,
+                    prepare_threshold=None,
+                )
                 self._conn.autocommit = True
             return self._conn
         else:
