@@ -225,9 +225,41 @@ class SupabaseClient:
             sqlite_sql = self._adaptar_sql_para_sqlite(sql_content)
             cur = conn.cursor()
             cur.executescript(sqlite_sql)
+            self._migrar_colunas_sqlite(cur)
             conn.commit()
 
         self._schema_inicializado = True
+
+    @staticmethod
+    def _migrar_colunas_sqlite(cur) -> None:
+        """Garante migração idempotente de colunas adicionadas após a criação de bancos SQLite locais."""
+        migracoes = {
+            "salas": [
+                ("janelas_comuns_json", "TEXT NULL"),
+                ("resultado_json", "TEXT NULL"),
+                ("avisos_json", "TEXT NULL"),
+                ("motor", "VARCHAR(40) NULL"),
+                ("trace_url", "TEXT NULL"),
+            ],
+            "sugestoes_role": [
+                ("regiao_texto", "VARCHAR(120) NULL"),
+                ("titulo", "VARCHAR(200) NULL"),
+                ("resumo_acesso", "TEXT NULL"),
+                ("por_que_combina", "TEXT NULL"),
+                ("texto_por", "VARCHAR(60) NULL"),
+                ("vibes_json", "TEXT NULL"),
+                ("por_participante_json", "TEXT NULL"),
+                ("lugar_ref_id", "VARCHAR(64) NULL"),
+            ],
+        }
+        for tabela, colunas in migracoes.items():
+            cur.execute(f"PRAGMA table_info({tabela});")
+            existentes = {row["name"] for row in cur.fetchall()}
+            if not existentes:
+                continue
+            for nome_col, definicao in colunas:
+                if nome_col not in existentes:
+                    cur.execute(f"ALTER TABLE {tabela} ADD COLUMN {nome_col} {definicao};")
 
     @staticmethod
     def _adaptar_sql_para_sqlite(sql: str) -> str:
@@ -1229,7 +1261,6 @@ class SupabaseClient:
         fontes = list(fonte_tipos) if fonte_tipos else list(FONTES_BASE_ABERTA)
 
         try:
-            self.garantir_schema()
             conn = self._get_connection()
 
             # Verifica se existem registros da base aberta no banco antes de assumir base populada
@@ -1437,9 +1468,9 @@ class RepositorioSupabase(Repositorio):
                         INSERT INTO salas (
                             id, codigo_sala, nome_role, organizador_nome, token_organizador_hash,
                             status, janela_escolhida_inicio, janela_escolhida_fim, sugestao_vencedora_id,
-                            janelas_comuns_json, resultado_json, avisos_json, expira_em, criado_em, atualizado_em
+                            janelas_comuns_json, resultado_json, avisos_json, motor, trace_url, expira_em, criado_em, atualizado_em
                         )
-                        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, NULL, %s, %s, %s, %s, %s, %s)
+                        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, NULL, %s, %s, %s, %s, %s, %s, %s, %s)
                         ON CONFLICT (codigo_sala) DO UPDATE SET
                             nome_role = EXCLUDED.nome_role,
                             organizador_nome = EXCLUDED.organizador_nome,
@@ -1451,12 +1482,16 @@ class RepositorioSupabase(Repositorio):
                             janelas_comuns_json = EXCLUDED.janelas_comuns_json,
                             resultado_json = EXCLUDED.resultado_json,
                             avisos_json = EXCLUDED.avisos_json,
+                            motor = EXCLUDED.motor,
+                            trace_url = EXCLUDED.trace_url,
                             atualizado_em = EXCLUDED.atualizado_em;
                         """,
                         (
                             sala_id, codigo, sala.nome_role, sala.organizador_nome, sala.token_organizador_hash,
                             sala.status, janela_ini_iso, janela_fim_iso,
-                            janelas_comuns_str, resultado_str, avisos_str, expira_iso, criado_iso, agora_iso,
+                            janelas_comuns_str, resultado_str, avisos_str,
+                            (sala.motor[:40] if sala.motor else None), sala.trace_url,
+                            expira_iso, criado_iso, agora_iso,
                         ),
                     )
 
@@ -1536,13 +1571,15 @@ class RepositorioSupabase(Repositorio):
                                 regiao_ra, regiao_texto, endereco, inicio, fim, horario_texto,
                                 horario_situacao, contagem, consumo_rs, gasto_min, gasto_max,
                                 tempo_medio_min, tempo_max_min, nota_justica, pontuacao,
-                                explicacao, tiktok_url, fonte, vibes_json, por_participante_json
+                                explicacao, titulo, resumo_acesso, por_que_combina, texto_por,
+                                tiktok_url, fonte, vibes_json, por_participante_json
                             ) VALUES (
                                 %s, %s, %s, %s, %s, %s, %s,
                                 %s, %s, %s, %s, %s, %s,
                                 %s, %s, %s, %s, %s,
                                 %s, %s, %s, %s,
-                                %s, %s, %s, %s, %s
+                                %s, %s, %s, %s, %s,
+                                %s, %s, %s, %s
                             );
                             """,
                             (
@@ -1552,7 +1589,9 @@ class RepositorioSupabase(Repositorio):
                                 s.horario_situacao, s.contagem,
                                 quantizar_decimal(s.consumo_rs), quantizar_decimal(s.gasto_min), quantizar_decimal(s.gasto_max),
                                 s.tempo_medio_min, s.tempo_max_min, float(s.nota_justica), float(s.pontuacao),
-                                s.explicacao, s.tiktok_url, s.fonte,
+                                s.explicacao, (s.titulo[:200] if s.titulo else None), s.resumo_acesso or None,
+                                s.por_que_combina or None, (s.texto_por[:60] if s.texto_por else None),
+                                s.tiktok_url, s.fonte,
                                 json.dumps(s.vibes, ensure_ascii=False),
                                 json.dumps(s.por_participante, ensure_ascii=False),
                             ),
@@ -1590,9 +1629,9 @@ class RepositorioSupabase(Repositorio):
                     INSERT INTO salas (
                         id, codigo_sala, nome_role, organizador_nome, token_organizador_hash,
                         status, janela_escolhida_inicio, janela_escolhida_fim, sugestao_vencedora_id,
-                        janelas_comuns_json, resultado_json, avisos_json, expira_em, criado_em, atualizado_em
+                        janelas_comuns_json, resultado_json, avisos_json, motor, trace_url, expira_em, criado_em, atualizado_em
                     )
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, ?, ?, ?, ?)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, ?, ?, ?, ?, ?, ?)
                     ON CONFLICT (codigo_sala) DO UPDATE SET
                         nome_role = excluded.nome_role,
                         organizador_nome = excluded.organizador_nome,
@@ -1604,12 +1643,16 @@ class RepositorioSupabase(Repositorio):
                         janelas_comuns_json = excluded.janelas_comuns_json,
                         resultado_json = excluded.resultado_json,
                         avisos_json = excluded.avisos_json,
+                        motor = excluded.motor,
+                        trace_url = excluded.trace_url,
                         atualizado_em = excluded.atualizado_em;
                     """,
                     (
                         sala_id, codigo, sala.nome_role, sala.organizador_nome, sala.token_organizador_hash,
                         sala.status, janela_ini_iso, janela_fim_iso,
-                        janelas_comuns_str, resultado_str, avisos_str, expira_iso, criado_iso, agora_iso,
+                        janelas_comuns_str, resultado_str, avisos_str,
+                        (sala.motor[:40] if sala.motor else None), sala.trace_url,
+                        expira_iso, criado_iso, agora_iso,
                     ),
                 )
 
@@ -1687,13 +1730,15 @@ class RepositorioSupabase(Repositorio):
                             regiao_ra, regiao_texto, endereco, inicio, fim, horario_texto,
                             horario_situacao, contagem, consumo_rs, gasto_min, gasto_max,
                             tempo_medio_min, tempo_max_min, nota_justica, pontuacao,
-                            explicacao, tiktok_url, fonte, vibes_json, por_participante_json
+                            explicacao, titulo, resumo_acesso, por_que_combina, texto_por,
+                            tiktok_url, fonte, vibes_json, por_participante_json
                         ) VALUES (
                             ?, ?, ?, ?, ?, ?, ?,
                             ?, ?, ?, ?, ?, ?,
                             ?, ?, ?, ?, ?,
                             ?, ?, ?, ?,
-                            ?, ?, ?, ?, ?
+                            ?, ?, ?, ?, ?,
+                            ?, ?, ?, ?
                         );
                         """,
                         (
@@ -1705,7 +1750,9 @@ class RepositorioSupabase(Repositorio):
                             str(quantizar_decimal(s.gasto_min)),
                             str(quantizar_decimal(s.gasto_max)),
                             s.tempo_medio_min, s.tempo_max_min, float(s.nota_justica), float(s.pontuacao),
-                            s.explicacao, s.tiktok_url, s.fonte,
+                            s.explicacao, (s.titulo[:200] if s.titulo else None), s.resumo_acesso or None,
+                            s.por_que_combina or None, (s.texto_por[:60] if s.texto_por else None),
+                            s.tiktok_url, s.fonte,
                             json.dumps(s.vibes, ensure_ascii=False),
                             json.dumps(s.por_participante, ensure_ascii=False),
                         ),
@@ -1858,6 +1905,10 @@ class RepositorioSupabase(Repositorio):
                     fonte=str(rs.get("fonte") or "2fa"),
                     vibes=list(vibes),
                     por_participante=dict(por_part),
+                    titulo=str(rs.get("titulo") or ""),
+                    resumo_acesso=str(rs.get("resumo_acesso") or ""),
+                    por_que_combina=str(rs.get("por_que_combina") or ""),
+                    texto_por=str(rs.get("texto_por") or ""),
                 )
             )
 
@@ -1912,6 +1963,8 @@ class RepositorioSupabase(Repositorio):
             votos=votos,
             resultado=resultado,
             avisos=avisos,
+            motor=dados_sala.get("motor"),
+            trace_url=dados_sala.get("trace_url"),
         )
 
     @staticmethod

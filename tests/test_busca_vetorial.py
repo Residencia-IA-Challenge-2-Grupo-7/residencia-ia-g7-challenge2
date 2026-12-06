@@ -45,6 +45,7 @@ def isolar(monkeypatch, tmp_path):
     busca_vetorial.limpar_cache()
     monkeypatch.delenv("LANGFUSE_PUBLIC_KEY", raising=False)
     monkeypatch.delenv("LANGFUSE_SECRET_KEY", raising=False)
+    monkeypatch.delenv("OFFLINE", raising=False)
     yield
     busca_vetorial.limpar_cache()
 

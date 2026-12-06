@@ -3,6 +3,7 @@ import { ApiError, CODIGO_DEMO, buildInviteUrl, normalizeRoomCode } from '../api
 import type { AppRoute, PainelSala, RoomModalTab, RoomStatus, SavedRoomMeta } from '../types/role';
 
 interface HomePageProps {
+  isAuthenticated: boolean;
   defaultOrganizer: string;
   createdRoomCode: string | null;
   savedRooms: SavedRoomMeta[];
@@ -23,6 +24,7 @@ const STATUS_TO_UI: Record<
 };
 
 export function HomePage({
+  isAuthenticated,
   defaultOrganizer,
   createdRoomCode,
   savedRooms,
@@ -77,7 +79,10 @@ export function HomePage({
     setSubmitting(true);
     try {
       const sala = await onCreateRoom(cleanedRoom, cleanedOrg, true);
+      setNewRoomName('');
+      setModalOpen(false);
       onToast(`Sala "${sala.nome_role}" criada! Código ${sala.codigo}`);
+      onNavigate('/meus-dados');
     } catch (err) {
       const msg = err instanceof ApiError ? err.message : 'Não foi possível criar a sala agora.';
       setModalError(msg);
@@ -143,7 +148,9 @@ export function HomePage({
           </h1>
           <p>Crie um novo rolê, entre com um código ou acompanhe seus grupos ativos no DF.</p>
         </div>
-        <span className="info-tag ok">Sem login obrigatório para convidados</span>
+        {!isAuthenticated && (
+          <span className="info-tag ok">Sem login obrigatório para convidados</span>
+        )}
       </div>
 
       <div className="home-columns">

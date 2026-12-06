@@ -99,7 +99,11 @@ def avaliar_gate_amostral(
         reg = por_id.get(gdf_item["id"])
         if not reg or not horario_consistente(reg):
             erros_gdf += 1
-        if gdf_item["id"] == "gdf_cop_ceilandia_parque" and "QNP 21" not in str(gdf_item.get("endereco", "")):
+        if gdf_item["id"] == "gdf_cop_ceilandia_parque" and (
+            "QNP 21" not in str(gdf_item.get("endereco", ""))
+            or not reg
+            or "QNP 21" not in str(reg.get("endereco", ""))
+        ):
             erros_gdf += 1
         if gdf_item["subcategoria"] == "centro_olimpico" and not (reg and reg.get("horarios_uso_livre")):
             erros_gdf += 1

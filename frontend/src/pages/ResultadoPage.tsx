@@ -424,7 +424,7 @@ export function ResultadoPage({
               ? 'Ponto de encontro: CLS 109 Bloco A · Calçada lateral'
               : `Ponto de encontro: ${winner?.endereco || winner?.regiao_administrativa || 'Brasília'}`
           }
-          historyItems={HISTORY_ITEMS.slice(0, 2)}
+          historyItems={isDemo ? HISTORY_ITEMS.slice(0, 2) : []}
           onPinClick={(pin) => onToast(pin.infoText)}
         />
       </aside>

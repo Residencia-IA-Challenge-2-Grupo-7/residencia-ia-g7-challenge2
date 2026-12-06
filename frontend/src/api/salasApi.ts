@@ -14,6 +14,30 @@ const STORAGE_SALAS_KEY = 'orquestrador:salas';
 const STORAGE_ACTIVE_CODE_KEY = 'orquestrador:codigo_ativo';
 const STORAGE_SAVED_ROOMS_KEY = 'orquestrador:meus_roles';
 const STORAGE_AUTH_TOKEN_KEY = 'orquestrador:auth_token';
+const STORAGE_AUTH_USER_KEY = 'orquestrador:auth_user_id';
+
+let activeCredentialScope = (() => {
+  try {
+    const uid = localStorage.getItem(STORAGE_AUTH_USER_KEY);
+    return uid ? `u:${uid}` : 'guest';
+  } catch {
+    return 'guest';
+  }
+})();
+
+export function setCredentialScope(userId: string | null): void {
+  activeCredentialScope = userId ? `u:${userId}` : 'guest';
+  try {
+    if (userId) localStorage.setItem(STORAGE_AUTH_USER_KEY, userId);
+    else localStorage.removeItem(STORAGE_AUTH_USER_KEY);
+  } catch {
+    // private mode fallback
+  }
+}
+
+function getScopedSalasKey(): string {
+  return `${STORAGE_SALAS_KEY}:${activeCredentialScope}`;
+}
 
 export class ApiError extends Error {
   status: number;
@@ -87,9 +111,17 @@ export function setActiveRoomCode(codigo: string): string {
   return normalized;
 }
 
+export function clearActiveRoomCode(): void {
+  try {
+    sessionStorage.removeItem(STORAGE_ACTIVE_CODE_KEY);
+  } catch {
+    // private mode fallback
+  }
+}
+
 function readAllCredentials(): Record<string, RoomCredentials> {
   try {
-    const raw = localStorage.getItem(STORAGE_SALAS_KEY);
+    const raw = localStorage.getItem(getScopedSalasKey());
     return raw ? (JSON.parse(raw) as Record<string, RoomCredentials>) : {};
   } catch {
     return {};
@@ -121,7 +153,7 @@ export function saveRoomCredentials(codigo: string, next: RoomCredentials): Room
 
   all[norm] = merged;
   try {
-    localStorage.setItem(STORAGE_SALAS_KEY, JSON.stringify(all));
+    localStorage.setItem(getScopedSalasKey(), JSON.stringify(all));
   } catch {
     // private mode fallback
   }
@@ -143,7 +175,7 @@ export function switchActiveParticipant(codigo: string, participanteId: string):
   };
   all[norm] = updated;
   try {
-    localStorage.setItem(STORAGE_SALAS_KEY, JSON.stringify(all));
+    localStorage.setItem(getScopedSalasKey(), JSON.stringify(all));
   } catch {
     // private mode fallback
   }
@@ -175,7 +207,7 @@ export function startNewParticipantMode(codigo: string): RoomCredentials {
   delete updated.nome_sugerido;
   all[norm] = updated;
   try {
-    localStorage.setItem(STORAGE_SALAS_KEY, JSON.stringify(all));
+    localStorage.setItem(getScopedSalasKey(), JSON.stringify(all));
   } catch {
     // private mode fallback
   }
@@ -196,7 +228,7 @@ export function clearParticipantCredentials(codigo: string): void {
       );
     }
     try {
-      localStorage.setItem(STORAGE_SALAS_KEY, JSON.stringify(all));
+      localStorage.setItem(getScopedSalasKey(), JSON.stringify(all));
     } catch {
       // private mode fallback
     }
@@ -537,6 +569,19 @@ export function logoutUsuario(authToken: string): Promise<{ ok: boolean }> {
   return apiFetch<{ ok: boolean }>(
     'POST',
     '/api/auth/logout',
+    undefined,
+    undefined,
+    { 'X-Auth-Token': authToken },
+  );
+}
+
+export function listarMinhasSalas(
+  authToken: string,
+  limite = 50,
+): Promise<{ salas_vinculadas: LinkedSala[] }> {
+  return apiFetch<{ salas_vinculadas: LinkedSala[] }>(
+    'GET',
+    `/api/auth/salas?limite=${encodeURIComponent(String(limite))}`,
     undefined,
     undefined,
     { 'X-Auth-Token': authToken },

@@ -508,3 +508,89 @@ def test_comunicacao_resolve_lugar_oficial_sem_lugares_base_explicito():
     assert cartoes[0]["nome"] == "Parque Ecológico Saburo Onoyama"
     assert "Taguatinga" in cartoes[0]["endereco"]
     assert "IBRAM" in cartoes[0]["fonte"]
+
+
+def test_busca_aberta_nao_quebra_em_producao_sem_database_url(monkeypatch):
+    from src.agentes.contratos import Consulta
+
+    monkeypatch.setenv("ENVIRONMENT", "producao")
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+
+    consulta = Consulta(texto="parque ecologico em taguatinga", tipos_role=["ar_livre_gratuito"], exigir=[], ras=["Taguatinga"])
+    achados = ferramentas.buscar_base_aberta(consulta, grupo={"tipos": ["Ao Ar Livre / Parque"], "vibes": []})
+    assert any(a["id"] == "ibram_parque_saburo_onoyama" for a in achados)
+
+    res = pesquisa.pesquisar(
+        {"tamanho": 2, "tipos": ["Ao Ar Livre / Parque"], "tipos_pedidos": {}, "vibes": ["Baratinho"],
+         "evitar": [], "restricoes": [], "trechos_pedido": ["parque taguatinga"], "janela": None},
+        None,
+        [],
+        ClienteLLM(chave="", offline=True),
+        incluir_base_aberta=True,
+    )
+    assert res["documentos"]
+    assert any(ft in {"ibram", "gdf", "secec", "setur"} for ft in res["distribuicao_fonte_tipo"])
+
+
+def test_consulta_explicitamente_comer_beber_nao_mistura_base_aberta():
+    from src.agentes.contratos import Consulta
+
+    consulta = Consulta(texto="hamburgueria artesanal", tipos_role=["comer_beber"], exigir=[], ras=[])
+    grupo_misto = {"tipos": ["Restaurante / Gastronomia", "Ao Ar Livre / Parque"], "vibes": []}
+    achados = ferramentas.buscar_base_aberta(consulta, grupo=grupo_misto, lugares_abertos=_amostra_aberta())
+    assert achados == []
+
+
+def test_grafo_no_finalizar_aplica_atribuicao_odbl_e_fonte_tipo_para_osm():
+    from src.agentes.grafo import executar_fluxo_multiagente
+
+    osm_lugar = _amostra_aberta()[4]  # osm_parque_verificado (Samambaia, 6h-18h)
+    dados_sala = {
+        "codigo": "SALA-OSM",
+        "agora": datetime(2026, 12, 10, 10, 0),
+        "membros": [
+            {"nome": "Ana", "origem": "Samambaia", "horarios": "sábado de 9h às 16h", "teto": "R$ 50",
+             "preferencias": "parque ao ar livre"},
+            {"nome": "Beto", "origem": "Taguatinga", "horarios": "sábado de 9h às 16h", "teto": "R$ 50",
+             "preferencias": "parque ao ar livre"},
+        ],
+    }
+    final = executar_fluxo_multiagente(
+        dados_sala,
+        cliente=ClienteLLM(chave="", offline=True),
+        lugares=[osm_lugar],
+        incluir_base_aberta=False,
+    )
+    cartoes = final["resultado_final_cartoes"]
+    assert len(cartoes) == 1
+    assert cartoes[0]["fonte_tipo"] == "osm"
+    assert "© OpenStreetMap contributors" in cartoes[0]["fonte"]
+
+
+def test_gerenciador_salas_ativa_base_aberta_no_fluxo_real():
+    from src.salas.gerenciador_salas import GerenciadorSalas
+    from src.state import RepositorioMemoria
+
+    ger = GerenciadorSalas(
+        repo=RepositorioMemoria(),
+        relogio=lambda: datetime(2026, 12, 10, 10, 0),
+        cliente_llm=ClienteLLM(chave="", offline=True),
+        usar_multiagente=True,
+    )
+    sala, token_org = ger.criar_sala("Parque no sábado", "Ana", maior_de_idade=True)
+    p1, t1 = ger.entrar(
+        sala.codigo, "Ana",
+        origem="Taguatinga", horarios="sábado de 9h às 16h", teto="R$ 40",
+        preferencias="parque ao ar livre barato", maior_de_idade=True,
+    )
+    p2, t2 = ger.entrar(
+        sala.codigo, "Beto",
+        origem="Ceilândia", horarios="sábado de 9h às 16h", teto="R$ 40",
+        preferencias="parque ao ar livre gratuito", maior_de_idade=True,
+    )
+    ger.confirmar(sala.codigo, p1.id, t1)
+    ger.confirmar(sala.codigo, p2.id, t2)
+
+    painel = ger.gerar_sugestoes(sala.codigo, token_org)
+    assert painel["sugestoes"]
+    assert any(s.get("fonte_tipo") in {"ibram", "gdf", "secec", "setur"} for s in painel["sugestoes"])

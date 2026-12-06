@@ -320,7 +320,11 @@ def app_no_banco(tmp_path, monkeypatch):
     def reiniciar():
         salas_db, auth_db = SupabaseClient(db_path=arquivo), SupabaseClient(db_path=arquivo)
         clientes.extend([salas_db, auth_db])
-        monkeypatch.setattr(salas_rotas, "_gerenciador", GerenciadorSalas(RepositorioSupabase(salas_db)))
+        monkeypatch.setattr(
+            salas_rotas,
+            "_gerenciador",
+            GerenciadorSalas(RepositorioSupabase(salas_db), relogio=lambda: datetime(2026, 4, 14, 15, 0)),
+        )
         trocar_repositorio_auth(RepositorioAuthSQL(auth_db))
 
     reiniciar()
@@ -349,7 +353,7 @@ def _convidado_entra(codigo, nome="Bia", cabecalhos=None):
     r = cliente.post(
         f"/api/salas/{codigo}/participantes",
         headers=cabecalhos or {},
-        json={"nome": nome, "maior_de_idade": True, "origem": "Guará", "horarios": "sábado à noite",
+        json={"nome": nome, "maior_de_idade": True, "origem": "Guará", "horarios": "amanhã à noite",
               "teto": "50", "preferencias": "barzinho"},
     )
     assert r.status_code == 201, r.text

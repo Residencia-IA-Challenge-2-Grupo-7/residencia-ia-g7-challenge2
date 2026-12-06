@@ -3,6 +3,7 @@ pytest>=8.0.0
 
 # Observabilidade e Telemetria (ML/LLMOps)
 langfuse>=2.0.0
+# FastAPI 0.165.1 (_native_telemetry) chama _logs.get_logger com 3 argumentos posicionais, incompatível com opentelemetry-api 1.46.0
 opentelemetry-api>=1.45.0,<1.46.0
 opentelemetry-sdk>=1.45.0,<1.46.0
 

@@ -80,44 +80,46 @@ export function MapAndHistoryAccordions({
         </section>
       )}
 
-      <section className="retractable-card">
-        <button
-          type="button"
-          className="retractable-btn"
-          aria-expanded={openSection === 'history'}
-          onClick={() => toggle('history')}
-        >
-          <span className="retractable-title">Histórico de rolês</span>
-          <span className="retractable-pill">
-            {openSection === 'history' ? 'Fechar aba ▴' : 'Abrir aba ▾'}
-          </span>
-        </button>
+      {historyItems.length > 0 && (
+        <section className="retractable-card">
+          <button
+            type="button"
+            className="retractable-btn"
+            aria-expanded={openSection === 'history'}
+            onClick={() => toggle('history')}
+          >
+            <span className="retractable-title">Histórico de rolês</span>
+            <span className="retractable-pill">
+              {openSection === 'history' ? 'Fechar aba ▴' : 'Abrir aba ▾'}
+            </span>
+          </button>
 
-        {openSection === 'history' && (
-          <div className="retractable-body">
-            <div className="history-list">
-              {historyItems.map((item) =>
-                item.route && onNavigate ? (
-                  <button
-                    key={item.id}
-                    type="button"
-                    className="history-item"
-                    onClick={() => onNavigate(item.route!)}
-                  >
-                    <strong>{item.title}</strong>
-                    <span>{item.meta}</span>
-                  </button>
-                ) : (
-                  <div key={item.id} className="history-item">
-                    <strong>{item.title}</strong>
-                    <span>{item.meta}</span>
-                  </div>
-                ),
-              )}
+          {openSection === 'history' && (
+            <div className="retractable-body">
+              <div className="history-list">
+                {historyItems.map((item) =>
+                  item.route && onNavigate ? (
+                    <button
+                      key={item.id}
+                      type="button"
+                      className="history-item"
+                      onClick={() => onNavigate(item.route!)}
+                    >
+                      <strong>{item.title}</strong>
+                      <span>{item.meta}</span>
+                    </button>
+                  ) : (
+                    <div key={item.id} className="history-item">
+                      <strong>{item.title}</strong>
+                      <span>{item.meta}</span>
+                    </div>
+                  ),
+                )}
+              </div>
             </div>
-          </div>
-        )}
-      </section>
+          )}
+        </section>
+      )}
     </div>
   );
 }

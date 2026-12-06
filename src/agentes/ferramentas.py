@@ -7,6 +7,7 @@ teto em reais) e devolve os lugares da base de 93 com a pontuação. Não aplica
 """
 from __future__ import annotations
 
+import os
 import re
 
 from src.agentes.contratos import Consulta
@@ -63,9 +64,10 @@ def _cumpre(lugar: dict, restricao: str) -> bool:
                                                     ("nome", "resumo_sensorial", "legenda_original")))))
 
 
-def buscar(consulta: Consulta, lugares: list[dict], *, busca: str = "lexica", k: int = 12) -> tuple[list[dict], dict]:
-    """(lugares ordenados, metadados da busca). `busca`: "lexica" ou "vetorial" (cai para a léxica sem chave ou
-    sem rede, ADR 0012)."""
+def buscar(consulta: Consulta, lugares: list[dict], *, busca: str = "lexica", k: int = 12,
+           sessao=None) -> tuple[list[dict], dict]:
+    """(lugares ordenados, metadados da busca). `busca`: "lexica" ou "vetorial" (cai para a léxica sem chave,
+    em modo offline ou em falha/timeout da OpenRouter, ADR 0012)."""
     meta = {"busca": "lexica", "embedding_ms": 0.0, "custo_usd": 0.0, "erro": None}
     base = list(lugares)
     if consulta.tipos_role:
@@ -78,11 +80,14 @@ def buscar(consulta: Consulta, lugares: list[dict], *, busca: str = "lexica", k:
 
     cos = None
     if busca == "vetorial":
-        from src.rag.busca_vetorial import similaridades
-        cos, m = similaridades(consulta.texto)
-        meta.update(embedding_ms=m.get("latencia_ms", 0.0), custo_usd=m.get("custo_usd", 0.0), erro=m.get("erro"))
-        if cos is not None:
-            meta["busca"] = "vetorial"
+        try:
+            from src.rag.busca_vetorial import similaridades
+            cos, m = similaridades(consulta.texto, sessao=sessao)
+            meta.update(embedding_ms=m.get("latencia_ms", 0.0), custo_usd=m.get("custo_usd", 0.0), erro=m.get("erro"))
+            if cos is not None:
+                meta["busca"] = "vetorial"
+        except Exception as exc:
+            meta["erro"] = f"falha vetorial: {type(exc).__name__}"
 
     def nota(l: dict) -> float:
         lid = id_lugar(l)
@@ -106,14 +111,25 @@ _RE_TERMOS_MACRO_ABERTA: tuple[tuple[str, re.Pattern[str]], ...] = (
 
 def _macro_categorias_da_consulta(consulta: Consulta, grupo: dict | None = None) -> list[str]:
     macros: list[str] = []
+    if consulta.tipos_role:
+        for tr in consulta.tipos_role:
+            for m in TIPO_ROLE_PARA_MACRO.get(tr, ()):
+                if m not in macros:
+                    macros.append(m)
+        if not macros:
+            # Consulta explicitamente restrita a gastronomia/vida noturna (`comer_beber`)
+            return []
+        # Refina pelas macro-categorias específicas do grupo quando compatíveis com os tipos_role pedidos
+        macros_grupo = [
+            m for tipo in (grupo or {}).get("tipos") or []
+            for m in TIPO_PARA_MACRO.get(tipo, ())
+            if m in macros
+        ]
+        if macros_grupo:
+            return list(dict.fromkeys(macros_grupo))
+        return macros
     for tipo in (grupo or {}).get("tipos") or []:
         for m in TIPO_PARA_MACRO.get(tipo, ()):
-            if m not in macros:
-                macros.append(m)
-    if macros:
-        return macros
-    for tr in consulta.tipos_role:
-        for m in TIPO_ROLE_PARA_MACRO.get(tr, ()):
             if m not in macros:
                 macros.append(m)
     if macros:
@@ -161,8 +177,43 @@ def buscar_base_aberta(
             )
         return candidatos
 
-    cli = db_client or SupabaseClient()
-    deve_fechar = db_client is None
+    if db_client is None and not os.environ.get("DATABASE_URL"):
+        candidatos = filtrar_lugares_abertos_local(
+            ras=ras,
+            macro_categorias=macros,
+            gratuito=gratuito,
+            limite=max(k * 4, 50),
+        )
+        if not candidatos and ras:
+            candidatos = filtrar_lugares_abertos_local(
+                ras=None,
+                macro_categorias=macros,
+                gratuito=gratuito,
+                limite=max(k * 4, 50),
+            )
+        return candidatos
+
+    cli = db_client
+    deve_fechar = False
+    if cli is None:
+        try:
+            cli = SupabaseClient()
+            deve_fechar = True
+        except Exception:
+            candidatos = filtrar_lugares_abertos_local(
+                ras=ras,
+                macro_categorias=macros,
+                gratuito=gratuito,
+                limite=max(k * 4, 50),
+            )
+            if not candidatos and ras:
+                candidatos = filtrar_lugares_abertos_local(
+                    ras=None,
+                    macro_categorias=macros,
+                    gratuito=gratuito,
+                    limite=max(k * 4, 50),
+                )
+            return candidatos
     try:
         candidatos = cli.buscar_lugares_abertos(
             ras=ras,
@@ -179,7 +230,7 @@ def buscar_base_aberta(
             )
         return candidatos
     finally:
-        if deve_fechar:
+        if deve_fechar and cli is not None:
             cli.fechar()
 
 
