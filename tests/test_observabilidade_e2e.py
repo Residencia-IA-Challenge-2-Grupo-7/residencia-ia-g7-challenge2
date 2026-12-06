@@ -125,7 +125,8 @@ def test_health_e_status_informam_estado_real_dos_componentes(monkeypatch):
     assert comp["repositorio"] == "memoria"
     assert comp["supabase"] == "nao_configurado"
     assert comp["supabase_conectado"] is False
-    assert comp["base_lugares"]["total"] >= 93
+    assert comp["base_lugares"]["total"] >= 289
+    assert comp["base_lugares"]["esperado"] == 289
     assert comp["base_lugares"]["ok"] is True
 
     monkeypatch.setenv("GIT_SHA", "abc1234teste")
@@ -145,7 +146,8 @@ def test_health_e_status_informam_estado_real_dos_componentes(monkeypatch):
     assert s["repositorio"] == "memoria"
     assert s["componentes"]["supabase"] == "conectado"
     assert s["componentes"]["supabase_conectado"] is True
-    assert s["base_lugares"]["total"] >= 93
+    assert s["base_lugares"]["total"] >= 289
+    assert s["base_lugares"]["esperado"] == 289
 
 
 def test_fluxo_critico_salas_executa_flush_telemetria(monkeypatch):
@@ -159,3 +161,129 @@ def test_fluxo_critico_salas_executa_flush_telemetria(monkeypatch):
     resp = cliente.post("/api/salas/INEXISTENTE/gerar-sugestoes", headers={"X-Token": "tok-x"})
     assert resp.status_code == 404
     assert chamadas["count"] == 1
+
+
+def test_logging_nivel_info_e_headers_seguranca():
+    assert main_mod.logger.getEffectiveLevel() <= logging.INFO
+    cliente = TestClient(main_mod.app)
+    resp = cliente.get("/health")
+    assert resp.headers.get("X-Content-Type-Options") == "nosniff"
+    assert resp.headers.get("X-Frame-Options") == "DENY"
+
+
+def test_http_exception_inclui_request_id_no_corpo_e_headers_seguranca():
+    cliente = TestClient(main_mod.app)
+    resp = cliente.get("/api/salas/NAOEXISTE99", headers={"X-Request-ID": "req-404-teste"})
+    assert resp.status_code == 404
+    assert resp.headers.get("X-Request-ID") == "req-404-teste"
+    assert resp.headers.get("X-Content-Type-Options") == "nosniff"
+    assert resp.headers.get("X-Frame-Options") == "DENY"
+    corpo = resp.json()
+    assert corpo["request_id"] == "req-404-teste"
+    assert "detail" in corpo
+
+
+def test_health_retorna_503_degraded_quando_base_lugares_indisponivel(monkeypatch):
+    monkeypatch.setenv("ROLES_REPOSITORIO", "memoria")
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    monkeypatch.delenv("SUPABASE_URL", raising=False)
+    monkeypatch.delenv("SUPABASE_KEY", raising=False)
+    monkeypatch.setattr(main_mod, "checar_conexao_langfuse", lambda: True)
+    monkeypatch.setattr(main_mod, "carregar_base_oficial_leticia", lambda: [])
+
+    cliente = TestClient(main_mod.app)
+    resp = cliente.get("/health")
+    assert resp.status_code == 503
+    corpo = resp.json()
+    assert corpo["status"] == "degraded"
+    assert "base_lugares_indisponivel" in corpo["motivos"]
+    assert corpo["componentes"]["base_lugares"]["ok"] is False
+    assert corpo["componentes"]["base_lugares"]["esperado"] == 289
+
+
+def test_health_retorna_503_degraded_quando_supabase_obrigatorio_falha(monkeypatch):
+    monkeypatch.setenv("ROLES_REPOSITORIO", "supabase")
+    monkeypatch.setattr(main_mod, "checar_conexao_langfuse", lambda: True)
+    from src.db import supabase_client as supa_mod
+
+    monkeypatch.setattr(supa_mod, "checar_conexao_supabase", lambda: {"conectado": False, "erro": "timeout"})
+    cliente = TestClient(main_mod.app)
+    resp = cliente.get("/health")
+    assert resp.status_code == 503
+    corpo = resp.json()
+    assert corpo["status"] == "degraded"
+    assert "supabase_desconectado" in corpo["motivos"]
+    assert corpo["componentes"]["supabase_conectado"] is False
+
+    # Quando Supabase reconecta, volta a 200 healthy
+    monkeypatch.setattr(supa_mod, "checar_conexao_supabase", lambda: {"conectado": True, "tipo": "PostgreSQL"})
+    resp_ok = cliente.get("/health")
+    assert resp_ok.status_code == 200
+    assert resp_ok.json()["status"] == "healthy"
+
+
+def test_limitador_taxa_janela_deslizante_com_relogio_deterministico():
+    from src.rate_limit import LimitadorTaxa
+
+    agora = [100.0]
+    lim = LimitadorTaxa(max_requisicoes=2, janela_segundos=30, relogio=lambda: agora[0])
+    assert lim.permitir("ip1") == (True, 0)
+    agora[0] = 110.0
+    assert lim.permitir("ip1") == (True, 0)
+    ok, espera = lim.permitir("ip1")
+    assert ok is False and espera == 20
+    # Outro IP não é afetado
+    assert lim.permitir("ip2") == (True, 0)
+    # Após expirar a primeira requisição (100 + 30 = 130), volta a permitir
+    agora[0] = 131.0
+    assert lim.permitir("ip1") == (True, 0)
+
+
+def test_rate_limit_login_retorna_429_e_isola_por_ip(monkeypatch):
+    from src.rate_limit import LimitadorTaxa
+    from src.auth import rotas as auth_rotas
+
+    monkeypatch.setattr(auth_rotas, "limitador_login", LimitadorTaxa(max_requisicoes=3, janela_segundos=60))
+    cliente = TestClient(main_mod.app)
+    payload = {"email": "naoexiste@exemplo.com", "senha": "errada"}
+
+    for _ in range(3):
+        r = cliente.post("/api/auth/login", json=payload, headers={"X-Forwarded-For": "203.0.113.10"})
+        assert r.status_code == 401
+
+    r_429 = cliente.post("/api/auth/login", json=payload, headers={"X-Forwarded-For": "203.0.113.10"})
+    assert r_429.status_code == 429
+    assert int(r_429.headers["Retry-After"]) >= 1
+    assert r_429.headers.get("X-Request-ID")
+    corpo = r_429.json()
+    assert corpo["request_id"] == r_429.headers["X-Request-ID"]
+    assert corpo["detail"]["erro"] == "limite_requisicoes"
+
+    # Outro IP continua livre
+    r_outro = cliente.post("/api/auth/login", json=payload, headers={"X-Forwarded-For": "203.0.113.11"})
+    assert r_outro.status_code == 401
+
+
+def test_rate_limit_comparativo_retorna_429_antes_de_chamar_llm(monkeypatch):
+    from src.rate_limit import LimitadorTaxa
+
+    chamadas = {"count": 0}
+
+    def _falso_comparativo(*args, **kwargs):
+        chamadas["count"] += 1
+        return {"pergunta": "teste", "modo_a_llm_pura": {}, "modo_b_rag": {}}
+
+    monkeypatch.setattr(main_mod, "limitador_comparativo", LimitadorTaxa(max_requisicoes=2, janela_segundos=60))
+    monkeypatch.setattr(main_mod, "executar_comparacao_ab", _falso_comparativo)
+    monkeypatch.setattr(main_mod, "flush_telemetria", lambda: None)
+
+    cliente = TestClient(main_mod.app)
+    for _ in range(2):
+        r = cliente.post("/api/comparativo/executar", json={"pergunta": "café"}, headers={"X-Forwarded-For": "198.51.100.5"})
+        assert r.status_code == 200
+
+    r_429 = cliente.post("/api/comparativo/executar", json={"pergunta": "café"}, headers={"X-Forwarded-For": "198.51.100.5"})
+    assert r_429.status_code == 429
+    assert int(r_429.headers["Retry-After"]) >= 1
+    assert chamadas["count"] == 2
+    assert r_429.json()["detail"]["erro"] == "limite_requisicoes"

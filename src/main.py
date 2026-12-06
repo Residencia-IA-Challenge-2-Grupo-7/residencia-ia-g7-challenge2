@@ -11,9 +11,11 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from src.auth.rotas import router as auth_router
 from src.rag.comparador_ab import ErroComparativo, executar_comparacao_ab, listar_golden
+from src.rate_limit import limitador_comparativo, verificar_rate_limit
 from src.salas.rotas import router as salas_router
 from src.telemetria.logger_metricas import sanitizar_texto_pii
 from src.telemetria.telemetria import (
@@ -25,7 +27,15 @@ from src.telemetria.telemetria import (
 )
 from src.voz.rotas import router as voz_router
 
+logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
+logger.setLevel(logging.INFO)
+
+BASE_LUGARES_ESPERADO = 289
+_SECURITY_HEADERS = {
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+}
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FRONTEND_DIR = os.path.join(BASE_DIR, "frontend")
@@ -111,6 +121,8 @@ async def middleware_observabilidade_http(request: Request, call_next):
 
     duracao_ms = (time.perf_counter() - inicio) * 1000.0
     response.headers["X-Request-ID"] = request_id
+    for nome_header, valor_header in _SECURITY_HEADERS.items():
+        response.headers.setdefault(nome_header, valor_header)
     _registrar_log_http(
         request_id=request_id,
         method=request.method,
@@ -119,6 +131,24 @@ async def middleware_observabilidade_http(request: Request, call_next):
         duracao_ms=duracao_ms,
     )
     return response
+
+
+@app.exception_handler(StarletteHTTPException)
+async def tratador_http_exception(request: Request, exc: StarletteHTTPException):
+    """Preserva `detail` e headers da HTTPException incluindo `request_id` para rastreabilidade."""
+    request_id = _obter_ou_gerar_request_id(request)
+    headers = dict(exc.headers) if exc.headers else {}
+    headers["X-Request-ID"] = request_id
+    for nome_header, valor_header in _SECURITY_HEADERS.items():
+        headers.setdefault(nome_header, valor_header)
+    return JSONResponse(
+        status_code=exc.status_code,
+        headers=headers,
+        content={
+            "detail": exc.detail,
+            "request_id": request_id,
+        },
+    )
 
 
 @app.exception_handler(RequestValidationError)
@@ -325,8 +355,8 @@ def _coletar_estado_componentes() -> dict:
         "supabase_conectado": supabase_ok,
         "base_lugares": {
             "total": total_lugares,
-            "esperado": 93,
-            "ok": total_lugares >= 93,
+            "esperado": BASE_LUGARES_ESPERADO,
+            "ok": total_lugares >= BASE_LUGARES_ESPERADO,
         },
     }
 
@@ -352,8 +382,23 @@ def status_api():
 
 @app.get("/health")
 def health():
-    """Health check com estado real dos componentes essenciais."""
+    """Health check com estado real dos componentes essenciais (retorna 503 se degradado)."""
     componentes = _coletar_estado_componentes()
+    motivos = []
+    if not componentes["base_lugares"]["ok"]:
+        motivos.append("base_lugares_indisponivel")
+    if componentes["repositorio"] == "supabase" and not componentes["supabase_conectado"]:
+        motivos.append("supabase_desconectado")
+
+    if motivos:
+        return JSONResponse(
+            status_code=503,
+            content={
+                "status": "degraded",
+                "motivos": motivos,
+                "componentes": componentes,
+            },
+        )
     return {
         "status": "healthy",
         "componentes": componentes,
@@ -411,13 +456,14 @@ def comparativo_golden():
 
 
 @app.post("/api/comparativo/executar")
-def comparativo_executar(requisicao: ComparativoRequest):
+def comparativo_executar(requisicao: ComparativoRequest, request: Request):
     """
-    Roda a mesma pergunta no Modo A (LLM pura, sem documentos) e no Modo B (RAG sobre a base de 93 lugares,
+    Roda a mesma pergunta no Modo A (LLM pura, sem documentos) e no Modo B (RAG sobre a base oficial de 289 lugares,
     com guardrails), lado a lado (issue #34). Com `id_golden`, devolve também o gabarito do caso.
     `raciocinio` liga o raciocínio do modelo nos dois modos; `busca` escolhe a busca do Modo B (por palavras,
     por embeddings `gemini-embedding-001` ou as duas juntas).
     """
+    verificar_rate_limit(limitador_comparativo, request, escopo="comparativo")
     try:
         resultado = executar_comparacao_ab(requisicao.pergunta, requisicao.id_golden,
                                            raciocinio=requisicao.raciocinio, busca=requisicao.busca)
