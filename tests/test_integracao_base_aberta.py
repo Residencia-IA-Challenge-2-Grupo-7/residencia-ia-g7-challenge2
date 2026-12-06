@@ -594,3 +594,42 @@ def test_gerenciador_salas_ativa_base_aberta_no_fluxo_real():
     painel = ger.gerar_sugestoes(sala.codigo, token_org)
     assert painel["sugestoes"]
     assert any(s.get("fonte_tipo") in {"ibram", "gdf", "secec", "setur"} for s in painel["sugestoes"])
+
+
+def test_cli_carregar_base_aberta_exige_postgres_quando_flag_ativa(monkeypatch, tmp_path: Path):
+    import scripts.carregar_base_aberta as cli_carga
+
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    monkeypatch.setenv("ENVIRONMENT", "teste")
+    monkeypatch.setattr(
+        cli_carga,
+        "SupabaseClient",
+        lambda: SupabaseClient(db_path=tmp_path / "isolado.db"),
+    )
+    codigo = cli_carga.main(["--exigir-postgres"])
+    assert codigo == 1
+
+
+def test_cli_carregar_base_aberta_verifica_e_escreve_step_summary(monkeypatch, tmp_path: Path):
+    import scripts.carregar_base_aberta as cli_carga
+
+    arquivo_json = tmp_path / "oficiais.json"
+    arquivo_json.write_text(json.dumps(_amostra_aberta()[:3], ensure_ascii=False), encoding="utf-8")
+    summary_path = tmp_path / "step_summary.md"
+
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    monkeypatch.setenv("ENVIRONMENT", "teste")
+    monkeypatch.setenv("GITHUB_STEP_SUMMARY", str(summary_path))
+    monkeypatch.setattr(
+        cli_carga,
+        "SupabaseClient",
+        lambda: SupabaseClient(db_path=tmp_path / "carga.db"),
+    )
+
+    codigo = cli_carga.main(["--caminho", str(arquivo_json), "--verificar"])
+    assert codigo == 0
+    conteudo = summary_path.read_text(encoding="utf-8")
+    assert "Sincronização Supabase" in conteudo
+    assert "`gdf`" in conteudo
+    assert "`ibram`" in conteudo
+    assert "`secec`" in conteudo
