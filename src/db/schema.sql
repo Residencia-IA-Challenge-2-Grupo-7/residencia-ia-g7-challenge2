@@ -241,6 +241,7 @@ CREATE TABLE IF NOT EXISTS sugestoes_role (
     texto_por VARCHAR(60) NULL,                        -- Origem do texto (agente_comunicacao, reserva_por_regras...)
     tiktok_url TEXT NULL,
     fonte VARCHAR(80) DEFAULT '2fa',
+    fonte_tipo VARCHAR(40) NOT NULL DEFAULT 'tiktok',
     vibes_json JSONB NULL,
     por_participante_json JSONB NULL,                  -- Custo e tempo por participante (RF-15)
     criado_em TIMESTAMPTZ DEFAULT NOW(),
@@ -311,6 +312,7 @@ BEGIN
     ALTER TABLE sugestoes_role ADD COLUMN IF NOT EXISTS texto_por VARCHAR(60) NULL;
     ALTER TABLE sugestoes_role ADD COLUMN IF NOT EXISTS tiktok_url TEXT NULL;
     ALTER TABLE sugestoes_role ADD COLUMN IF NOT EXISTS fonte VARCHAR(80) DEFAULT '2fa';
+    ALTER TABLE sugestoes_role ADD COLUMN IF NOT EXISTS fonte_tipo VARCHAR(40) NOT NULL DEFAULT 'tiktok';
     ALTER TABLE sugestoes_role ADD COLUMN IF NOT EXISTS vibes_json JSONB NULL;
     ALTER TABLE sugestoes_role ADD COLUMN IF NOT EXISTS por_participante_json JSONB NULL;
     ALTER TABLE sugestoes_role ADD COLUMN IF NOT EXISTS lugar_ref_id VARCHAR(64) NULL REFERENCES lugares(id) ON DELETE SET NULL;

@@ -188,14 +188,22 @@ class SupabaseClient:
         self._schema_inicializado = False
 
     def _get_connection(self):
-        """Retorna uma conexão ativa (conexão lazy, sob demanda)."""
+        """Retorna uma conexão ativa (conexão lazy, sob demanda), descartando conexões quebradas."""
         if self.is_postgres:
-            if self._conn is None or self._conn.closed:
+            if self._conn is not None and (self._conn.closed or getattr(self._conn, "broken", False)):
+                self.fechar()
+            if self._conn is None:
                 # prepare_threshold=None garante compatibilidade com Transaction Pooler (porta 6543 / PgBouncer)
+                # keepalives evita queda silenciosa de conexão ociosa em containers de longa duração
                 self._conn = psycopg.connect(
                     self.database_url,
                     row_factory=dict_row,
                     prepare_threshold=None,
+                    connect_timeout=10,
+                    keepalives=1,
+                    keepalives_idle=30,
+                    keepalives_interval=10,
+                    keepalives_count=3,
                 )
                 self._conn.autocommit = True
             return self._conn
@@ -213,6 +221,16 @@ class SupabaseClient:
                     self._conn.row_factory = sqlite3.Row
                     self._conn.execute("PRAGMA foreign_keys = ON;")
                 return self._conn
+
+    def executar_com_reconexao(self, operacao):
+        """Executa `operacao()` e reconecta uma vez caso a conexão PostgreSQL ociosa tenha caído."""
+        if not self.is_postgres or not PSYCOPG_DISPONIVEL:
+            return operacao()
+        try:
+            return operacao()
+        except (psycopg.OperationalError, psycopg.InterfaceError):
+            self.fechar()
+            return operacao()
 
     def garantir_schema(self) -> None:
         """Aplica o schema.sql como fonte única da verdade."""
@@ -257,6 +275,7 @@ class SupabaseClient:
                 ("vibes_json", "TEXT NULL"),
                 ("por_participante_json", "TEXT NULL"),
                 ("lugar_ref_id", "VARCHAR(64) NULL"),
+                ("fonte_tipo", "VARCHAR(40) DEFAULT 'tiktok'"),
             ],
         }
         for tabela, colunas in migracoes.items():
@@ -313,10 +332,9 @@ class SupabaseClient:
     # VERIFICAÇÃO DE CONECTIVIDADE
     # ==========================================================================
     def checar_conexao(self) -> Dict[str, Any]:
-        """Testa conectividade com o banco de dados (PostgreSQL ou SQLite de teste/dev)."""
-        self.garantir_schema()
-        conn = self._get_connection()
+        """Testa conectividade leve com o banco (SELECT 1, sem reexecutar DDL/schema)."""
         try:
+            conn = self._get_connection()
             if self.is_postgres:
                 with conn.cursor() as cur:
                     cur.execute("SELECT 1 as teste;")
@@ -1406,15 +1424,16 @@ class RepositorioSupabase(Repositorio):
     def existe(self, codigo: str) -> bool:
         if not codigo:
             return False
+        cod = codigo.strip().upper()
         with self._trava:
-            return self.cliente.obter_sala(codigo.strip().upper()) is not None
+            return self.cliente.executar_com_reconexao(lambda: self.cliente.obter_sala(cod) is not None)
 
     def salvar(self, sala: Sala) -> None:
         """Grava o estado completo da Sala nas tabelas normalizadas de forma transacional."""
         if not isinstance(sala, Sala):
             raise TypeError(f"RepositorioSupabase.salvar espera um objeto Sala, recebeu {type(sala).__name__}.")
         with self._trava:
-            self._salvar_sem_trava(sala)
+            self.cliente.executar_com_reconexao(lambda: self._salvar_sem_trava(sala))
 
     def _salvar_sem_trava(self, sala: Sala) -> None:
         self.cliente.garantir_schema()
@@ -1585,14 +1604,14 @@ class RepositorioSupabase(Repositorio):
                                 horario_situacao, contagem, consumo_rs, gasto_min, gasto_max,
                                 tempo_medio_min, tempo_max_min, nota_justica, pontuacao,
                                 explicacao, titulo, resumo_acesso, por_que_combina, texto_por,
-                                tiktok_url, fonte, vibes_json, por_participante_json
+                                tiktok_url, fonte, fonte_tipo, vibes_json, por_participante_json
                             ) VALUES (
                                 %s, %s, %s, %s, %s, %s, %s,
                                 %s, %s, %s, %s, %s, %s,
                                 %s, %s, %s, %s, %s,
                                 %s, %s, %s, %s,
                                 %s, %s, %s, %s, %s,
-                                %s, %s, %s, %s
+                                %s, %s, %s, %s, %s
                             );
                             """,
                             (
@@ -1604,7 +1623,7 @@ class RepositorioSupabase(Repositorio):
                                 s.tempo_medio_min, s.tempo_max_min, float(s.nota_justica), float(s.pontuacao),
                                 s.explicacao, (s.titulo[:200] if s.titulo else None), s.resumo_acesso or None,
                                 s.por_que_combina or None, (s.texto_por[:60] if s.texto_por else None),
-                                s.tiktok_url, s.fonte,
+                                s.tiktok_url, s.fonte, (s.fonte_tipo or "tiktok"),
                                 json.dumps(s.vibes, ensure_ascii=False),
                                 json.dumps(s.por_participante, ensure_ascii=False),
                             ),
@@ -1744,14 +1763,14 @@ class RepositorioSupabase(Repositorio):
                             horario_situacao, contagem, consumo_rs, gasto_min, gasto_max,
                             tempo_medio_min, tempo_max_min, nota_justica, pontuacao,
                             explicacao, titulo, resumo_acesso, por_que_combina, texto_por,
-                            tiktok_url, fonte, vibes_json, por_participante_json
+                            tiktok_url, fonte, fonte_tipo, vibes_json, por_participante_json
                         ) VALUES (
                             ?, ?, ?, ?, ?, ?, ?,
                             ?, ?, ?, ?, ?, ?,
                             ?, ?, ?, ?, ?,
                             ?, ?, ?, ?,
                             ?, ?, ?, ?, ?,
-                            ?, ?, ?, ?
+                            ?, ?, ?, ?, ?
                         );
                         """,
                         (
@@ -1765,7 +1784,7 @@ class RepositorioSupabase(Repositorio):
                             s.tempo_medio_min, s.tempo_max_min, float(s.nota_justica), float(s.pontuacao),
                             s.explicacao, (s.titulo[:200] if s.titulo else None), s.resumo_acesso or None,
                             s.por_que_combina or None, (s.texto_por[:60] if s.texto_por else None),
-                            s.tiktok_url, s.fonte,
+                            s.tiktok_url, s.fonte, (s.fonte_tipo or "tiktok"),
                             json.dumps(s.vibes, ensure_ascii=False),
                             json.dumps(s.por_participante, ensure_ascii=False),
                         ),
@@ -1802,7 +1821,7 @@ class RepositorioSupabase(Repositorio):
         if not codigo:
             return None
         with self._trava:
-            return self._obter_sem_trava(codigo)
+            return self.cliente.executar_com_reconexao(lambda: self._obter_sem_trava(codigo))
 
     def _obter_sem_trava(self, codigo: str) -> Sala | None:
         dados_sala = self.cliente.obter_sala(codigo.strip().upper())
@@ -1920,6 +1939,7 @@ class RepositorioSupabase(Repositorio):
                     explicacao=str(rs["explicacao"]),
                     tiktok_url=rs.get("tiktok_url"),
                     fonte=str(rs.get("fonte") or "2fa"),
+                    fonte_tipo=str(rs.get("fonte_tipo") or "tiktok"),
                     vibes=list(vibes),
                     por_participante=dict(por_part),
                     titulo=str(rs.get("titulo") or ""),

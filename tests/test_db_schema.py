@@ -519,3 +519,98 @@ def test_carregar_lugares_nao_chama_supabase_inexistente(monkeypatch):
         assert len(lugares) > 0
     finally:
         integ.carregar_lugares.cache_clear()
+
+
+def test_checar_conexao_nao_executa_garantir_schema(tmp_path, monkeypatch):
+    """Health check deve rodar apenas SELECT 1 sem disparar DDL/schema.sql."""
+    cliente = SupabaseClient(db_path=tmp_path / "health_leve.db", database_url="")
+
+    def _nao_rodar_schema():
+        raise AssertionError("checar_conexao() não deve executar garantir_schema()")
+
+    monkeypatch.setattr(cliente, "garantir_schema", _nao_rodar_schema)
+    try:
+        res = cliente.checar_conexao()
+        assert res["conectado"] is True
+        assert res["resultado"] == 1
+    finally:
+        cliente.fechar()
+
+
+def test_repositorio_supabase_preserva_fonte_tipo_sugestao(tmp_path):
+    """Sugestao.fonte_tipo (osm, gdf, ibram...) deve sobreviver ao salvar/obter no banco."""
+    from src.salas.modelos import VOTACAO, Sala, Sugestao
+
+    cliente = SupabaseClient(db_path=tmp_path / "fonte_tipo.db", database_url="")
+    repo = RepositorioSupabase(cliente=cliente)
+    try:
+        sala = Sala(
+            codigo="ROLE-FT01",
+            nome_role="Parque e Museu",
+            organizador_nome="Duda",
+            token_organizador_hash="hash-ft01",
+            criado_em=datetime(2026, 12, 6, 18, 0, tzinfo=timezone.utc),
+            status=VOTACAO,
+            sugestoes=[
+                Sugestao(
+                    id="A",
+                    posicao=1,
+                    lugar_id="gdf_parque_cidade",
+                    nome="Parque da Cidade",
+                    tipo="Ao Ar Livre / Parque",
+                    ra="Plano Piloto",
+                    regiao_texto="Plano Piloto",
+                    endereco="Asa Sul",
+                    inicio=datetime(2026, 12, 7, 15, 0, tzinfo=timezone.utc),
+                    fim=datetime(2026, 12, 7, 18, 0, tzinfo=timezone.utc),
+                    horario_texto="15h às 18h",
+                    horario_situacao="aberto",
+                    contagem="todos podem",
+                    consumo_rs=Decimal("0.00"),
+                    gasto_min=Decimal("0.00"),
+                    gasto_max=Decimal("10.00"),
+                    tempo_medio_min=15,
+                    tempo_max_min=20,
+                    nota_justica=9.5,
+                    pontuacao=9.2,
+                    explicacao="Parque gratuito",
+                    tiktok_url=None,
+                    fonte="base_aberta",
+                    fonte_tipo="osm",
+                ),
+            ],
+        )
+        repo.salvar(sala)
+        lida = repo.obter("ROLE-FT01")
+        assert lida is not None
+        assert len(lida.sugestoes) == 1
+        assert lida.sugestoes[0].fonte_tipo == "osm"
+    finally:
+        cliente.fechar()
+
+
+def test_executar_com_reconexao_recupera_operational_error(monkeypatch):
+    """Simula queda de conexão ociosa do PostgreSQL e garante fechamento + 1 retry."""
+    from src.db import supabase_client as mod
+
+    if not mod.PSYCOPG_DISPONIVEL:
+        pytest.skip("psycopg não disponível")
+
+    cliente = SupabaseClient(use_memory_fallback=True)
+    cliente.is_postgres = True
+    eventos = {"tentativas": 0, "fechou": 0}
+
+    def _fechar():
+        eventos["fechou"] += 1
+        cliente._conn = None
+
+    monkeypatch.setattr(cliente, "fechar", _fechar)
+
+    def _operacao():
+        eventos["tentativas"] += 1
+        if eventos["tentativas"] == 1:
+            raise mod.psycopg.OperationalError("server closed the connection unexpectedly")
+        return "ok"
+
+    assert cliente.executar_com_reconexao(_operacao) == "ok"
+    assert eventos == {"tentativas": 2, "fechou": 1}
