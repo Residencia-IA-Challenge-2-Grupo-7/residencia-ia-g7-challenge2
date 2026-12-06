@@ -195,3 +195,23 @@ def carregar_lugares() -> tuple[dict, ...]:
 
     arq = RAIZ / "data" / "banco_aprovado_2fa.json"
     return tuple(json.loads(arq.read_text(encoding="utf-8"))) if arq.exists() else ()
+
+
+def formatar_fonte_lugar(lugar: dict) -> str:
+    """Formata a linha de crédito/atribuição da fonte, garantindo ODbL-1.0 para registros OSM."""
+    fonte_tipo = str(lugar.get("fonte_tipo") or "").strip().lower()
+    if fonte_tipo == "osm":
+        verificado = lugar.get("verificado_em") or lugar.get("data_publicacao") or "s/d"
+        atrib = str(lugar.get("atribuicao") or "").strip()
+        if "© OpenStreetMap contributors" not in atrib:
+            atrib = f"{atrib} — © OpenStreetMap contributors".strip(" —")
+        return f"OpenStreetMap ({atrib}) — verificado em {verificado}"
+    if fonte_tipo and fonte_tipo != "tiktok" and not (lugar.get("autor_tiktok") or lugar.get("tiktok_url")):
+        verificado = lugar.get("verificado_em") or lugar.get("data_publicacao") or "s/d"
+        atrib = str(lugar.get("atribuicao") or "").strip()
+        if atrib:
+            return f"{atrib} — verificada em {verificado}"
+        return f"Fonte {fonte_tipo} verificada em {verificado}"
+    autor = lugar.get("autor_tiktok", "autor desconhecido")
+    data_pub = lugar.get("data_publicacao", "s/d")
+    return f"Vídeo de {autor} publicado em {data_pub}"

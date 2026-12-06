@@ -156,7 +156,7 @@ CREATE TABLE IF NOT EXISTS lugares (
     resumo_sensorial TEXT NULL,
     place_id VARCHAR(120) NULL,
     fonte_tipo VARCHAR(30) NOT NULL DEFAULT 'tiktok'
-        CHECK (fonte_tipo IN ('tiktok', 'osm', 'gdf', 'cadastur', 'wikidata', 'agenda_oficial', 'busca_web', 'comunidade')),
+        CHECK (fonte_tipo IN ('tiktok', 'osm', 'gdf', 'ibram', 'secec', 'setur', 'cadastur', 'wikidata', 'agenda_oficial', 'busca_web', 'comunidade')),
     fonte_url TEXT NULL,
     licenca VARCHAR(80) NOT NULL DEFAULT 'uso_academico',
     metodo VARCHAR(40) NOT NULL DEFAULT 'extracao_ia_2fa',
@@ -368,6 +368,18 @@ CREATE TABLE IF NOT EXISTS usuario_salas (
 );
 
 CREATE INDEX IF NOT EXISTS idx_usuario_salas_recentes ON usuario_salas(usuario_id, vinculado_em DESC);
+
+-- ==============================================================================
+-- MIGRAÇÃO IDEMPOTENTE DE CONSTRAINTS (PostgreSQL)
+-- Garante aceitação das fontes oficiais (ibram/secec/setur) em bancos já criados
+-- ==============================================================================
+DO $$
+BEGIN
+    ALTER TABLE lugares DROP CONSTRAINT IF EXISTS lugares_fonte_tipo_check;
+    ALTER TABLE lugares
+        ADD CONSTRAINT lugares_fonte_tipo_check
+        CHECK (fonte_tipo IN ('tiktok', 'osm', 'gdf', 'ibram', 'secec', 'setur', 'cadastur', 'wikidata', 'agenda_oficial', 'busca_web', 'comunidade'));
+END $$;
 
 -- ==============================================================================
 -- BLINDAGEM ROW LEVEL SECURITY (RLS) - RNF-01 e RNF-02

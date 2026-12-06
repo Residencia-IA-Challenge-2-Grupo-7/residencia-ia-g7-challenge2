@@ -282,7 +282,8 @@ def _mapear_cartoes_multiagente(
                 pontuacao=float(c.get("pontuacao") or 0.0),
                 explicacao=str(c.get("explicacao") or c.get("por_que_combina") or ""),
                 tiktok_url=c.get("tiktok_url"),
-                fonte=str(c.get("fonte") or "2fa"),
+                fonte=str(c.get("fonte") or integ.formatar_fonte_lugar(lugar)),
+                fonte_tipo=str(c.get("fonte_tipo") or lugar.get("fonte_tipo") or "tiktok"),
                 vibes=list(c.get("vibes") or []),
                 por_participante=por_participante,
                 titulo=str(c.get("titulo") or c.get("nome") or ""),
@@ -334,7 +335,8 @@ def _flag_multiagente_ativa() -> bool:
 class GerenciadorSalas:
     def __init__(self, repo: Repositorio | None = None, relogio=agora_local, llm_horarios=None,
                  lugares: list[dict] | None = None, cliente_llm: ClienteLLM | None = None,
-                 busca: str | None = None, store=None, usar_multiagente: bool | None = None):
+                 busca: str | None = None, store=None, usar_multiagente: bool | None = None,
+                 incluir_base_aberta: bool | None = None):
         self.repo = repo or obter_repositorio()
         self.relogio = relogio
         self.llm_horarios = llm_horarios  # cliente do ADR 0007, só como reserva do campo de horários
@@ -343,6 +345,7 @@ class GerenciadorSalas:
         self.busca = busca
         self._store = store
         self.usar_multiagente = usar_multiagente
+        self.incluir_base_aberta = incluir_base_aberta
 
     def _deve_usar_multiagente(self) -> bool:
         return self.usar_multiagente if self.usar_multiagente is not None else _flag_multiagente_ativa()
@@ -511,8 +514,10 @@ class GerenciadorSalas:
             busca = self.busca or (os.environ.get("AGENTES_BUSCA") or "").strip().lower() or None
             final = None
             erro_grafo: Exception | None = None
+            usar_aberta = (self._lugares is None) if self.incluir_base_aberta is None else self.incluir_base_aberta
             try:
-                final = executar(cofre, cliente, busca=busca, thread_id=sala.codigo)
+                final = executar(cofre, cliente, busca=busca, thread_id=sala.codigo,
+                                 incluir_base_aberta=usar_aberta)
             except Exception as exc:
                 erro_grafo = exc
                 logger.warning("Falha no fluxo multiagente da sala %s (%s); acionando fallback determinístico.",
@@ -535,7 +540,7 @@ class GerenciadorSalas:
                             cartoes_grafo,
                             sala.janelas_comuns,
                             perfis,
-                            lugares_por_id,
+                            lugares_por_id=cofre.lugares or lugares_por_id,
                             sala_codigo=sala.codigo,
                             nomes_por_pid={p.id: p.nome for p in confirmados},
                             agora=agora,

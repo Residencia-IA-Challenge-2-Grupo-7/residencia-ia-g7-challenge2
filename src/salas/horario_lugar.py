@@ -203,7 +203,7 @@ def funcionamento_do_lugar(lugar: dict, padrao_ano: int) -> Funcionamento:
             datas_evento.add(atual)
             atual += timedelta(days=1)
 
-    horarios_est = lugar.get("horarios")
+    horarios_est = lugar.get("horarios_uso_livre") or lugar.get("horarios")
     if isinstance(horarios_est, list) and horarios_est:
         regras: list[Regra] = []
         for h in horarios_est:

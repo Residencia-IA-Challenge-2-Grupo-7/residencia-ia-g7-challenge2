@@ -58,6 +58,7 @@ class Sugestao:
     explicacao: str
     tiktok_url: str | None
     fonte: str
+    fonte_tipo: str = "tiktok"
     vibes: list[str] = field(default_factory=list)
     por_participante: dict[str, dict] = field(default_factory=dict)  # segredo: custo e tempo de cada um
     titulo: str = ""
@@ -80,7 +81,7 @@ class Sugestao:
             "resumo_acesso": self.resumo_acesso, "por_que_combina": self.por_que_combina,
             "texto_por": self.texto_por or "motor_deterministico",
             "tiktok_url": self.tiktok_url,
-            "fonte": self.fonte, "vibes": self.vibes,
+            "fonte": self.fonte, "fonte_tipo": self.fonte_tipo, "vibes": self.vibes,
         }
 
 
