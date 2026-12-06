@@ -1,48 +1,103 @@
-# Residência IA UnB · Grupo 7 · Challenge 2
+# Qual o Plano? — Orquestrador de Rolês
 
-Programa de Residência em IA do Instituto Eldorado em parceria com a UnB (metodologia CBL).
+Aplicação web com IA para ajudar grupos de amigos no Distrito Federal a decidirem **onde, quando e como sair** sem expor o orçamento individual de ninguém.
 
-**Big Idea:** Qualidade de Vida — *"Empoderando pessoas com IA para compreender melhor, decidir melhor e viver melhor."*
-
-**Desafio:** projetar e desenvolver uma solução baseada em IA capaz de apoiar a tomada de decisão em um contexto relacionado à qualidade de vida.
-
-## 🚀 Aplicação em Produção (Render)
-
-* **🎭 Aplicação & Chat RAG:** [https://orquestrador-roles.onrender.com/rag](https://orquestrador-roles.onrender.com/rag)
-* **📂 Central Interativa de Entregáveis (Semana 2):** [https://orquestrador-roles.onrender.com/entregaveis](https://orquestrador-roles.onrender.com/entregaveis)
-* **Status da API:** [https://orquestrador-roles.onrender.com/status](https://orquestrador-roles.onrender.com/status)
+Desenvolvido no **Programa de Residência em IA** (Instituto Eldorado + Universidade de Brasília · Grupo 7 · Challenge 2 — *Qualidade de Vida*).
 
 ---
 
-| Semana | Foco | Entregável |
-|---|---|---|
-| 1 | Problema, stakeholders, riscos e métricas | Definições do projeto |
-| 2 | Base de conhecimento e recuperação | Primeiro mecanismo RAG |
-| 3 | Comparação LLM x RAG | Respostas baseadas em evidências |
-| 4 | Sistema multiagentes | Primeiro sistema multiagentes |
-| 5 | Multimodalidade | Agentes multimodais |
-| 6 | Integração completa | Aplicação funcional |
-| 7 | Testes e refinamento | Relatório final + apresentação |
+## Aplicação em Produção (Azure)
 
-## Onde está cada coisa
+- **App Web:** https://orquestrador-roles.livelymushroom-c97826bd.northcentralus.azurecontainerapps.io
+- **Documentação da API (Swagger):** https://orquestrador-roles.livelymushroom-c97826bd.northcentralus.azurecontainerapps.io/docs
+- **Status da API:** https://orquestrador-roles.livelymushroom-c97826bd.northcentralus.azurecontainerapps.io/status
+- **Health Check:** https://orquestrador-roles.livelymushroom-c97826bd.northcentralus.azurecontainerapps.io/health
 
-- **[GUIA_OFICIAL_PROJETO.md](GUIA_OFICIAL_PROJETO.md): GUIA OFICIAL ÚNICO DO PROJETO (arquitetura fechada, telas, banco na nuvem e divisão de tarefas)**
-- [STATUS.md](STATUS.md): em que pé o projeto está agora
-- [AGENTS.md](AGENTS.md): contexto e regras para agentes de IA (e humanos)
-- [docs/desafio/](docs/desafio/): enunciado original do Challenge 2
-- [docs/decisoes/](docs/decisoes/): decisões técnicas (ADRs)
-- [docs/semanas/](docs/semanas/): registro semanal
+---
 
-## Deploy em Produção (Azure Container Apps) e Rollback
+## Como funciona
 
-Cada merge na `main` dispara o workflow [`.github/workflows/deploy-azure.yaml`](.github/workflows/deploy-azure.yaml), que executa toda a suíte `pytest` (com build do front-end Vite), constrói a imagem Docker passando `ARG GIT_SHA`, publica no GHCR (`ghcr.io/residencia-ia-challenge-2-grupo-7/residencia-ia-g7-challenge2:<sha>`) e atualiza o Container App `orquestrador-roles`, validando `/health` e o campo `versao` em `/status`.
+1. **Crie uma sala** e compartilhe o link ou código com o grupo (convidados não precisam criar conta).
+2. **Cada participante informa em segredo** seu teto de gasto, de onde sai, transporte, horários (texto ou áudio) e o que prefere fazer.
+3. **O sistema multiagente + RAG** cruza horários, filtra opções viáveis dentro do orçamento sigiloso (logística determinística, sem expor tetos) e gera cartões de sugestão com base em dados reais do DF.
+4. **Votação rápida** com desempate por justiça de deslocamento e resumo pronto para o WhatsApp e agenda.
 
-- **Configuração necessária no repositório GitHub:**
-  - **Secret:** `AZURE_DEPLOY_WEBHOOK_URL` (URL do webhook do Logic App `logic-deploy-orquestrador` em `rg-orquestrador-roles-prod`)
-- **Rollback para versão anterior:** basta apontar o Container App para a tag do commit anterior já publicada no GHCR:
-  ```bash
-  az containerapp update \
-    -n orquestrador-roles \
-    -g <AZURE_RESOURCE_GROUP> \
-    --image ghcr.io/residencia-ia-challenge-2-grupo-7/residencia-ia-g7-challenge2:<sha-anterior>
-  ```
+---
+
+## Stack
+
+- **Front-end:** React 19, TypeScript, Vite (SPA servido pelo FastAPI)
+- **Back-end:** Python 3.12, FastAPI, Pydantic
+- **IA & Dados:** LangGraph (sistema multiagente), RAG híbrido (busca léxica + vetorial), OpenRouter (DeepSeek / GLM / Whisper com ZDR), base curada de locais do DF
+- **Persistência & Observabilidade:** Supabase (PostgreSQL + `pgvector`) e Langfuse
+- **Infraestrutura:** Docker, GitHub Actions, GHCR e Azure Container Apps
+
+---
+
+## Execução Local
+
+### Pré-requisitos
+- Python 3.12+
+- Node.js 20+ (para compilar o front-end)
+
+### 1. Instalar dependências e compilar o front-end
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+
+cd frontend
+npm ci
+npm run build
+cd ..
+```
+
+### 2. Configurar variáveis de ambiente
+
+Copie `.env.example` para `.env` e preencha as chaves desejadas (`OPENROUTER_API_KEY`, `LANGFUSE_*`, `DATABASE_URL`).  
+Para testar localmente sem banco externo, use `ROLES_REPOSITORIO=memoria` (padrão).
+
+### 3. Subir a aplicação
+
+```bash
+ROLES_REPOSITORIO=memoria uvicorn src.main:app --reload --port 8000
+```
+
+Acesse em `http://localhost:8000`.
+
+### Via Docker Compose
+
+```bash
+docker compose up --build
+```
+
+### Testes automatizados
+
+```bash
+ROLES_REPOSITORIO=memoria OFFLINE=1 pytest -q tests
+```
+
+---
+
+## Documentação do Projeto
+
+- [GUIA_OFICIAL_PROJETO.md](GUIA_OFICIAL_PROJETO.md) — visão fechada do produto, arquitetura e regras
+- [STATUS.md](STATUS.md) — estado atual do desenvolvimento
+- [AGENTS.md](AGENTS.md) — estrutura do repositório e convenções de engenharia
+- [docs/decisoes/](docs/decisoes/) — registros de decisão arquitetural (ADRs)
+
+---
+
+## Deploy e Rollback (Azure Container Apps)
+
+Cada merge na `main` dispara o workflow [`.github/workflows/deploy-azure.yaml`](.github/workflows/deploy-azure.yaml): executa a suíte `pytest` com o build do front-end Vite, publica a imagem no GHCR (`ghcr.io/residencia-ia-challenge-2-grupo-7/residencia-ia-g7-challenge2:<sha>`), atualiza o Container App `orquestrador-roles` via `AZURE_DEPLOY_WEBHOOK_URL` e valida `/health` e `/status`.
+
+Para rollback de versão:
+
+```bash
+az containerapp update \
+  -n orquestrador-roles \
+  -g <AZURE_RESOURCE_GROUP> \
+  --image ghcr.io/residencia-ia-challenge-2-grupo-7/residencia-ia-g7-challenge2:<sha-anterior>
+```
