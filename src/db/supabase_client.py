@@ -28,6 +28,7 @@ import os
 from pathlib import Path
 import re
 import sqlite3
+import threading
 from typing import Any, Dict, List, Optional, Sequence, Union
 import unicodedata
 import uuid
@@ -1399,17 +1400,23 @@ class RepositorioSupabase(Repositorio):
 
     def __init__(self, cliente: Optional[SupabaseClient] = None):
         self.cliente = cliente or SupabaseClient()
+        # Uma conexão só compartilhada entre threads do FastAPI: serializa as operações.
+        self._trava = threading.Lock()
 
     def existe(self, codigo: str) -> bool:
         if not codigo:
             return False
-        return self.cliente.obter_sala(codigo.strip().upper()) is not None
+        with self._trava:
+            return self.cliente.obter_sala(codigo.strip().upper()) is not None
 
     def salvar(self, sala: Sala) -> None:
         """Grava o estado completo da Sala nas tabelas normalizadas de forma transacional."""
         if not isinstance(sala, Sala):
             raise TypeError(f"RepositorioSupabase.salvar espera um objeto Sala, recebeu {type(sala).__name__}.")
+        with self._trava:
+            self._salvar_sem_trava(sala)
 
+    def _salvar_sem_trava(self, sala: Sala) -> None:
         self.cliente.garantir_schema()
         conn = self.cliente._get_connection()
         codigo = sala.codigo.strip().upper()
@@ -1794,6 +1801,10 @@ class RepositorioSupabase(Repositorio):
         """Reconstrói e devolve o objeto Sala completo a partir das tabelas normalizadas."""
         if not codigo:
             return None
+        with self._trava:
+            return self._obter_sem_trava(codigo)
+
+    def _obter_sem_trava(self, codigo: str) -> Sala | None:
         dados_sala = self.cliente.obter_sala(codigo.strip().upper())
         if not dados_sala:
             return None
@@ -2050,7 +2061,10 @@ class RepositorioSupabase(Repositorio):
 def checar_conexao_supabase() -> Dict[str, Any]:
     """Função utilitária para rotas FastAPI checarem status do Supabase."""
     cliente = SupabaseClient()
-    res = cliente.checar_conexao()
+    try:
+        res = cliente.checar_conexao()
+    finally:
+        cliente.fechar()
 
     url = os.environ.get("SUPABASE_URL")
     key = os.environ.get("SUPABASE_KEY")

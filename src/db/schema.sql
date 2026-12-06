@@ -259,24 +259,73 @@ BEGIN
         FOREIGN KEY (sugestao_vencedora_id) REFERENCES sugestoes_role(id) ON DELETE SET NULL;
     END IF;
 
+    ALTER TABLE salas ADD COLUMN IF NOT EXISTS organizador_nome VARCHAR(80) NOT NULL DEFAULT 'Organizador';
+    ALTER TABLE salas ADD COLUMN IF NOT EXISTS token_organizador_hash VARCHAR(64) NOT NULL DEFAULT '';
+    ALTER TABLE salas ADD COLUMN IF NOT EXISTS janela_escolhida_inicio TIMESTAMPTZ NULL;
+    ALTER TABLE salas ADD COLUMN IF NOT EXISTS janela_escolhida_fim TIMESTAMPTZ NULL;
+    ALTER TABLE salas ADD COLUMN IF NOT EXISTS expira_em TIMESTAMPTZ DEFAULT (NOW() + INTERVAL '30 days');
     ALTER TABLE salas ADD COLUMN IF NOT EXISTS janelas_comuns_json JSONB NULL;
     ALTER TABLE salas ADD COLUMN IF NOT EXISTS resultado_json JSONB NULL;
     ALTER TABLE salas ADD COLUMN IF NOT EXISTS avisos_json JSONB NULL;
     ALTER TABLE salas ADD COLUMN IF NOT EXISTS motor VARCHAR(40) NULL;
     ALTER TABLE salas ADD COLUMN IF NOT EXISTS trace_url TEXT NULL;
+    IF EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_schema = 'public' AND table_name = 'salas' AND column_name = 'criador_nome'
+    ) THEN
+        ALTER TABLE salas ALTER COLUMN criador_nome DROP NOT NULL;
+    END IF;
 
     ALTER TABLE sala_participantes ADD COLUMN IF NOT EXISTS codigo_participante VARCHAR(64) NULL;
+    ALTER TABLE sala_participantes ADD COLUMN IF NOT EXISTS token_hash VARCHAR(64) NOT NULL DEFAULT '';
+    ALTER TABLE sala_participantes ADD COLUMN IF NOT EXISTS confirmado BOOLEAN NOT NULL DEFAULT FALSE;
     ALTER TABLE sala_participantes ADD COLUMN IF NOT EXISTS perfil_json JSONB NULL;
     ALTER TABLE sala_participantes ALTER COLUMN limite_gasto_rs DROP NOT NULL;
+    IF EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_schema = 'public' AND table_name = 'sala_participantes' AND column_name = 'janelas_disponiveis_json'
+    ) THEN
+        ALTER TABLE sala_participantes ALTER COLUMN janelas_disponiveis_json DROP NOT NULL;
+    END IF;
 
+    ALTER TABLE sugestoes_role ADD COLUMN IF NOT EXISTS posicao INT DEFAULT 1;
+    ALTER TABLE sugestoes_role ADD COLUMN IF NOT EXISTS letra_card VARCHAR(4) DEFAULT 'A';
+    ALTER TABLE sugestoes_role ADD COLUMN IF NOT EXISTS tipo VARCHAR(60) NOT NULL DEFAULT 'bar';
     ALTER TABLE sugestoes_role ADD COLUMN IF NOT EXISTS regiao_texto VARCHAR(120) NULL;
+    ALTER TABLE sugestoes_role ADD COLUMN IF NOT EXISTS inicio TIMESTAMPTZ NULL;
+    ALTER TABLE sugestoes_role ADD COLUMN IF NOT EXISTS fim TIMESTAMPTZ NULL;
+    ALTER TABLE sugestoes_role ADD COLUMN IF NOT EXISTS horario_texto VARCHAR(120) NOT NULL DEFAULT 'Consultar no local';
+    ALTER TABLE sugestoes_role ADD COLUMN IF NOT EXISTS horario_situacao VARCHAR(40) DEFAULT 'aberto';
+    ALTER TABLE sugestoes_role ADD COLUMN IF NOT EXISTS contagem VARCHAR(40) DEFAULT 'todos podem';
+    ALTER TABLE sugestoes_role ADD COLUMN IF NOT EXISTS consumo_rs NUMERIC(10, 2) NOT NULL DEFAULT 0.00;
+    ALTER TABLE sugestoes_role ADD COLUMN IF NOT EXISTS gasto_min NUMERIC(10, 2) NOT NULL DEFAULT 0.00;
+    ALTER TABLE sugestoes_role ADD COLUMN IF NOT EXISTS gasto_max NUMERIC(10, 2) NOT NULL DEFAULT 0.00;
+    ALTER TABLE sugestoes_role ADD COLUMN IF NOT EXISTS tempo_medio_min INT NULL;
+    ALTER TABLE sugestoes_role ADD COLUMN IF NOT EXISTS tempo_max_min INT NULL;
+    ALTER TABLE sugestoes_role ADD COLUMN IF NOT EXISTS nota_justica NUMERIC(5, 2) DEFAULT 0.00;
+    ALTER TABLE sugestoes_role ADD COLUMN IF NOT EXISTS pontuacao NUMERIC(5, 2) DEFAULT 0.00;
+    ALTER TABLE sugestoes_role ADD COLUMN IF NOT EXISTS explicacao TEXT NOT NULL DEFAULT '';
     ALTER TABLE sugestoes_role ADD COLUMN IF NOT EXISTS titulo VARCHAR(200) NULL;
     ALTER TABLE sugestoes_role ADD COLUMN IF NOT EXISTS resumo_acesso TEXT NULL;
     ALTER TABLE sugestoes_role ADD COLUMN IF NOT EXISTS por_que_combina TEXT NULL;
     ALTER TABLE sugestoes_role ADD COLUMN IF NOT EXISTS texto_por VARCHAR(60) NULL;
+    ALTER TABLE sugestoes_role ADD COLUMN IF NOT EXISTS tiktok_url TEXT NULL;
+    ALTER TABLE sugestoes_role ADD COLUMN IF NOT EXISTS fonte VARCHAR(80) DEFAULT '2fa';
     ALTER TABLE sugestoes_role ADD COLUMN IF NOT EXISTS vibes_json JSONB NULL;
     ALTER TABLE sugestoes_role ADD COLUMN IF NOT EXISTS por_participante_json JSONB NULL;
     ALTER TABLE sugestoes_role ADD COLUMN IF NOT EXISTS lugar_ref_id VARCHAR(64) NULL REFERENCES lugares(id) ON DELETE SET NULL;
+    IF EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_schema = 'public' AND table_name = 'sugestoes_role' AND column_name = 'dia_horario_sugerido'
+    ) THEN
+        ALTER TABLE sugestoes_role ALTER COLUMN dia_horario_sugerido DROP NOT NULL;
+    END IF;
+    IF EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_schema = 'public' AND table_name = 'sugestoes_role' AND column_name = 'faixa_gasto_rs'
+    ) THEN
+        ALTER TABLE sugestoes_role ALTER COLUMN faixa_gasto_rs DROP NOT NULL;
+    END IF;
 
     IF EXISTS (SELECT 1 FROM pg_available_extensions WHERE name = 'vector') THEN
         CREATE EXTENSION IF NOT EXISTS vector;
