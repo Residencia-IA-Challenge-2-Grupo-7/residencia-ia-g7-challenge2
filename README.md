@@ -28,8 +28,8 @@ Desenvolvido no **Programa de Residência em IA** (Instituto Eldorado + Universi
 
 - **Front-end:** React 19, TypeScript, Vite (SPA servido pelo FastAPI)
 - **Back-end:** Python 3.12, FastAPI, Pydantic
-- **IA & Dados:** LangGraph (sistema multiagente), RAG híbrido (busca léxica + vetorial), OpenRouter (DeepSeek / GLM / Whisper com ZDR), base curada de locais do DF
-- **Persistência & Observabilidade:** Supabase (PostgreSQL + `pgvector`) e Langfuse
+- **IA & Dados:** LangGraph (sistema multiagente), RAG híbrido (busca léxica + vetorial), OpenRouter (DeepSeek / GLM / Whisper com ZDR / Gemini Embeddings), base curada de locais do DF
+- **Persistência & Observabilidade:** Supabase (PostgreSQL + `pgvector`) e Langfuse Cloud
 - **Infraestrutura:** Docker, GitHub Actions, GHCR e Azure Container Apps
 
 ---
