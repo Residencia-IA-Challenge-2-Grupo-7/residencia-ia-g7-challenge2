@@ -52,7 +52,7 @@ class RepositorioAuthSQL(RepositorioAuth):
 
     def _executar(self, sql: str, parametros: tuple = (), buscar: str | None = None) -> Any:
         """Roda um comando. `buscar`: None (nada), "um" (uma linha ou None) ou "todos" (lista)."""
-        with self._trava:
+        def _rodar() -> Any:
             self.cliente.garantir_schema()
             conn = self.cliente._get_connection()
             if self._postgres:
@@ -68,6 +68,9 @@ class RepositorioAuthSQL(RepositorioAuth):
             except Exception:
                 conn.rollback()
                 raise
+
+        with self._trava:
+            return self.cliente.executar_com_reconexao(_rodar)
 
     @staticmethod
     def _resultado(cur, buscar: str | None) -> Any:

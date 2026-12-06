@@ -1,6 +1,6 @@
 # 0019 — Contas, sessões e histórico de salas persistidos no banco
 
-- **Status:** proposta
+- **Status:** aceita (validada em PostgreSQL real / Supabase em 2026-12-06 — Issue #127)
 - **Data:** 2026-12-03
 - **Semana do roadmap:** 6
 
@@ -60,3 +60,14 @@ O `schema.sql` (PR #50) já tinha a tabela `usuarios`, mas sem senha nem bairro,
 - `python -m pytest tests` sem falhas (1106 testes na entrega, 51 deles de auth e banco).
 - Num Postgres de teste: subir a API com `ROLES_REPOSITORIO=supabase` e `DATABASE_URL`, cadastrar, criar sala, vincular, reiniciar e conferir `/api/auth/me` e `GET /api/auth/salas`; depois do logout e de outro reinício, `/me` com o token antigo deve dar 401.
 - No Supabase, a chave `anon` não lê `usuarios`, `sessoes_auth` nem `usuario_salas` pela API REST (RLS).
+
+## Evidências de validação em PostgreSQL real (2026-12-06 — Issue #127)
+
+Checklist executado contra o PostgreSQL real do Supabase (`Transaction Pooler`, `ROLES_REPOSITORIO=supabase`):
+
+- [x] **Conectividade e zero vazamento:** 5 chamadas consecutivas a `checar_conexao_supabase()` retornaram `{"conectado": True, "tipo": "PostgreSQL"}` com fechamento garantido via `try/finally: cliente.fechar()`.
+- [x] **Constraints e tipos no Postgres:** `pg_constraint` em `usuarios` confirmou remoção do `CHECK` antigo de transporte (`[('usuarios_email_key', 'u'), ('usuarios_pkey', 'p')]`); conversão `str` → `UUID` e `TIMESTAMPTZ` validada via `psycopg` com transporte `'Uber / 99'`.
+- [x] **Migração idempotente de drift legado:** `src/db/schema.sql` passou a alinhar colunas e relaxar `NOT NULL` legados em `salas`, `sala_participantes` e `sugestoes_role` em bancos criados nas primeiras semanas.
+- [x] **Persistência após reinício:** cadastro (`201`), criação de sala (`201`), vínculo organizador (`200`), entrada e confirmação de 2 participantes, geração de sugestões e voto sobreviveram ao descarte completo dos repositórios/conexões e foram reconstruídos em `GET /api/auth/me`, `GET /api/auth/salas` e `GET /api/salas/{codigo}`.
+- [x] **Revogação após reinício:** `POST /api/auth/logout` seguido de novo reinício retornou `401` em `GET /api/auth/me` com o token antigo.
+- [x] **Bloqueio RLS (`anon`):** `pg_class.relrowsecurity = true` confirmado em `usuarios`, `sessoes_auth`, `usuario_salas`, `salas`, `sala_participantes`, `votos` e `lugares`, sem políticas permissivas em `pg_policies` para a role `anon`.
