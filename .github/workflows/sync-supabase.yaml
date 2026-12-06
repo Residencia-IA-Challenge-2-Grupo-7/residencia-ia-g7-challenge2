@@ -30,7 +30,7 @@ jobs:
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
         run: |
-          if [ -z "$DATABASE_URL" ]; then
+          if [ -z "$(printf '%s' "$DATABASE_URL" | tr -d '[:space:]')" ]; then
             echo "Erro: configure DATABASE_URL em Settings -> Secrets and variables -> Actions -> New repository secret."
             exit 1
           fi

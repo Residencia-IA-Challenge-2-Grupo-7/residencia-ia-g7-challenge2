@@ -633,3 +633,8 @@ def test_cli_carregar_base_aberta_verifica_e_escreve_step_summary(monkeypatch, t
     assert "`gdf`" in conteudo
     assert "`ibram`" in conteudo
     assert "`secec`" in conteudo
+
+
+def test_supabase_client_faz_strip_em_database_url_com_quebra_de_linha():
+    cli = SupabaseClient(database_url="postgresql://user:pass@aws-1-us-east-1.pooler.supabase.com:6543/postgres\r\n")
+    assert cli.database_url == "postgresql://user:pass@aws-1-us-east-1.pooler.supabase.com:6543/postgres"
