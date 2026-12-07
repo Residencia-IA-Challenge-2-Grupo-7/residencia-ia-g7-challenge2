@@ -689,11 +689,8 @@ export function VotacaoPage({
                 </div>
 
                 <section
-                  className="roles-grid"
-                  style={
-                    realSuggestions.length === 4
-                      ? { gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' }
-                      : undefined
+                  className={
+                    realSuggestions.length === 4 ? 'roles-grid roles-grid--four' : 'roles-grid'
                   }
                   aria-label="Cartões de votação"
                 >

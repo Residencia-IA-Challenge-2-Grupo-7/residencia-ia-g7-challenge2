@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { AppRoute, AuthUser, ModalKind } from '../types/role';
 
 interface TopbarProps {
@@ -30,6 +30,15 @@ export function Topbar({
   const [menuOpen, setMenuOpen] = useState(false);
   const firstName = user ? user.nome.split(' ')[0] : '';
 
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMenuOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [menuOpen]);
+
   const go = (route: AppRoute) => {
     setMenuOpen(false);
     onNavigate(route);
@@ -43,9 +52,10 @@ export function Topbar({
             type="button"
             className="brand-link"
             title="Qual o Plano? — Início"
+            aria-label="Qual o Plano? — Ir para o início"
             onClick={() => go('/')}
           >
-            <img src="/assets/logos/carro_icone_192.png" alt="Qual o Plano?" className="brand-icon" />
+            <img src="/assets/logos/carro_icone_192.png" alt="" aria-hidden="true" className="brand-icon" />
             <img src="/assets/logos/logo_nome_220.png" alt="Qual o Plano?" className="brand-wordmark" />
           </button>
           <div className="brand-divider" aria-hidden="true" />
@@ -56,6 +66,7 @@ export function Topbar({
           <button
             type="button"
             className={`nav-pill ${currentRoute === '/' ? 'active' : ''}`}
+            aria-current={currentRoute === '/' ? 'page' : undefined}
             onClick={() => go('/')}
           >
             Meus Rolês
@@ -63,6 +74,7 @@ export function Topbar({
           <button
             type="button"
             className={`nav-pill ${currentRoute === '/como-funciona' ? 'active' : ''}`}
+            aria-current={currentRoute === '/como-funciona' ? 'page' : undefined}
             onClick={() => go('/como-funciona')}
           >
             Como funciona
@@ -71,6 +83,7 @@ export function Topbar({
             <button
               type="button"
               className={`nav-pill ${currentRoute === '/teste' ? 'active' : ''}`}
+              aria-current={currentRoute === '/teste' ? 'page' : undefined}
               onClick={() => go('/teste')}
               title="Área de testes / DEMO separada do deploy oficial"
             >
@@ -99,6 +112,7 @@ export function Topbar({
           type="button"
           className="mobile-menu-toggle"
           aria-expanded={menuOpen}
+          aria-controls="mobile-nav-drawer"
           aria-label={menuOpen ? 'Fechar menu' : 'Abrir menu'}
           onClick={() => setMenuOpen((prev) => !prev)}
         >
@@ -118,10 +132,11 @@ export function Topbar({
       </div>
 
       {menuOpen && (
-        <nav className="mobile-nav-drawer" aria-label="Menu móvel">
+        <nav id="mobile-nav-drawer" className="mobile-nav-drawer" aria-label="Menu móvel">
           <button
             type="button"
             className={`nav-pill ${currentRoute === '/' ? 'active' : ''}`}
+            aria-current={currentRoute === '/' ? 'page' : undefined}
             onClick={() => go('/')}
           >
             Meus Rolês
@@ -129,6 +144,7 @@ export function Topbar({
           <button
             type="button"
             className={`nav-pill ${currentRoute === '/como-funciona' ? 'active' : ''}`}
+            aria-current={currentRoute === '/como-funciona' ? 'page' : undefined}
             onClick={() => go('/como-funciona')}
           >
             Como funciona
@@ -137,6 +153,7 @@ export function Topbar({
             <button
               type="button"
               className={`nav-pill ${currentRoute === '/teste' ? 'active' : ''}`}
+              aria-current={currentRoute === '/teste' ? 'page' : undefined}
               onClick={() => go('/teste')}
             >
               🧪 Teste
