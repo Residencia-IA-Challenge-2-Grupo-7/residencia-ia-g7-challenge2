@@ -19,7 +19,7 @@ from collections.abc import Callable
 from datetime import datetime, timedelta, timezone
 from typing import Literal
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Query
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
 from pydantic import BaseModel, ConfigDict, Field
 
 from src.auth.repositorio import (
@@ -32,6 +32,7 @@ from src.auth.repositorio import (
     Sessao,
     Usuario,
 )
+from src.rate_limit import limitador_login, verificar_rate_limit
 from src.salas.gerenciador_salas import ErroSala, GerenciadorSalas
 from src.salas.rotas import obter_gerenciador
 
@@ -283,9 +284,11 @@ def cadastrar_usuario(req: CadastroReq, auth: GerenciadorAuth = Depends(obter_au
 @router.post("/login")
 def login_usuario(
     req: LoginReq,
+    request: Request,
     auth: GerenciadorAuth = Depends(obter_auth),
     g: GerenciadorSalas = Depends(obter_gerenciador),
 ):
+    verificar_rate_limit(limitador_login, request, escopo="login")
     usuario, token = auth.login(req.email, req.senha)
     return {
         "token": token,
