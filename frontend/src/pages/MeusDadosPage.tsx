@@ -22,10 +22,62 @@ import {
   type PerfilDono,
   type SavedParticipantSession,
   type SecretFormState,
+  type TransportMode,
   type VisaoParticipante,
 } from '../types/role';
 
 const TRANSPORTS = TRANSPORT_MODES;
+
+function mapApiTransport(raw: string | undefined, fallback: TransportMode): TransportMode {
+  if (!raw) return fallback;
+  const norm = raw.toLowerCase();
+  if (norm.includes('metr')) return 'Metrô DF';
+  if (norm.includes('nibus') || norm.includes('onibus')) return 'Ônibus';
+  if (norm.includes('carro')) return 'Carro próprio';
+  if (norm.includes('uber') || norm.includes('99') || norm.includes('app')) return 'Uber / 99';
+  return fallback;
+}
+
+function janelasToSlots(janelas: PerfilDono['janelas']): string[] {
+  const slotSet = new Set<string>();
+  for (const j of janelas ?? []) {
+    if (j.disponivel === false) continue;
+    const start = new Date(j.inicio);
+    const end = new Date(j.fim);
+    if (!Number.isNaN(start.getTime()) && !Number.isNaN(end.getTime()) && end > start) {
+      const dayIdx = (start.getDay() + 6) % 7;
+      const sMins = start.getHours() * 60 + start.getMinutes();
+      let eMins = end.getHours() * 60 + end.getMinutes();
+      if (eMins === 0) eMins = 24 * 60;
+      const sSlot = Math.max(12, Math.floor(sMins / 30));
+      const eSlot = Math.min(47, Math.max(sSlot, Math.ceil(eMins / 30) - 1));
+      for (let s = sSlot; s <= eSlot; s++) {
+        slotSet.add(`${dayIdx}-${s}`);
+      }
+    } else if (j.texto) {
+      for (const slot of parseVoiceHorariosToSlots(j.texto).slots) {
+        slotSet.add(slot);
+      }
+    }
+  }
+  return Array.from(slotSet);
+}
+
+function perfilToSecretForm(perfil: PerfilDono, current: SecretFormState): SecretFormState {
+  const vibeParts = [
+    ...(perfil.tipos ?? []),
+    ...(perfil.vibes ?? []),
+    ...(perfil.restricoes ?? []),
+  ].filter(Boolean);
+  const slots = janelasToSlots(perfil.janelas);
+  return {
+    budget: perfil.teto ? String(perfil.teto) : current.budget,
+    transport: mapApiTransport(perfil.transporte?.[0], current.transport),
+    origin: perfil.ra || perfil.regiao || current.origin,
+    vibe: vibeParts.length > 0 ? vibeParts.join(', ') : current.vibe,
+    selectedSlots: slots.length > 0 ? slots : current.selectedSlots,
+  };
+}
 
 interface MeusDadosPageProps {
   roomCode: string;
@@ -85,15 +137,16 @@ export function MeusDadosPage({
   const [interpretedPerfil, setInterpretedPerfil] = useState<PerfilDono | null>(null);
   const [savedDemo, setSavedDemo] = useState(false);
 
-  // Voice transcription (ADR 0017)
+  // Voice transcription (ADR 0017: apenas campo de horários)
   const [voiceAvailable, setVoiceAvailable] = useState(false);
   const [voiceMaxSec, setVoiceMaxSec] = useState(25);
   const [voiceConsent, setVoiceConsent] = useState(false);
-  const [voiceRecordingTarget, setVoiceRecordingTarget] = useState<'horarios' | 'vibe' | null>(null);
-  const [voiceBusyTarget, setVoiceBusyTarget] = useState<'horarios' | 'vibe' | null>(null);
+  const [voiceRecording, setVoiceRecording] = useState(false);
+  const [voiceBusy, setVoiceBusy] = useState(false);
   const [voiceText, setVoiceText] = useState('');
   const recorderRef = useRef<MediaRecorder | null>(null);
   const voiceTimerRef = useRef<number | null>(null);
+  const hydratedKeyRef = useRef<string | null>(null);
 
   useEffect(() => {
     setParticipantName(defaultParticipantName);
@@ -102,7 +155,19 @@ export function MeusDadosPage({
   useEffect(() => {
     setInterpretedPerfil(myView?.perfil ?? null);
     setFormError(null);
-  }, [roomCode, myView?.participante_id]);
+  }, [roomCode, myView?.participante_id, myView?.perfil]);
+
+  useEffect(() => {
+    if (isDemo) return;
+    const key = myView?.participante_id ? `${roomCode}:${myView.participante_id}` : null;
+    if (!key || !myView?.perfil) {
+      hydratedKeyRef.current = null;
+      return;
+    }
+    if (hydratedKeyRef.current === key) return;
+    hydratedKeyRef.current = key;
+    onChangeForm(perfilToSecretForm(myView.perfil, formState));
+  }, [isDemo, roomCode, myView?.participante_id, myView?.perfil, formState, onChangeForm]);
 
   useEffect(() => {
     if (isDemo) {
@@ -141,11 +206,11 @@ export function MeusDadosPage({
     if (recorderRef.current && recorderRef.current.state === 'recording') {
       recorderRef.current.stop();
     }
-    setVoiceRecordingTarget(null);
+    setVoiceRecording(false);
   };
 
-  const handleToggleVoice = async (target: 'horarios' | 'vibe') => {
-    if (voiceRecordingTarget !== null) {
+  const handleToggleVoice = async () => {
+    if (voiceRecording) {
       stopRecording();
       return;
     }
@@ -175,34 +240,26 @@ export function MeusDadosPage({
         stream.getTracks().forEach((t) => t.stop());
         const blob = new Blob(chunks, { type: recorder.mimeType || 'audio/webm' });
         if (blob.size === 0) return;
-        setVoiceBusyTarget(target);
+        setVoiceBusy(true);
         try {
           const res = await transcreverVozHorarios(roomCode, blob);
-          if (target === 'horarios') {
-            setVoiceText(res.texto);
-            const { slots } = parseVoiceHorariosToSlots(res.texto);
-            if (slots.length > 0) {
-              onChangeForm({ ...formState, selectedSlots: slots });
-              onToast(res.aviso || 'Horários marcados no calendário! Confira os quadrados.');
-            } else {
-              onToast(res.aviso || 'Horários transcritos! Confira abaixo antes de salvar.');
-            }
+          setVoiceText(res.texto);
+          const { slots } = parseVoiceHorariosToSlots(res.texto);
+          if (slots.length > 0) {
+            onChangeForm({ ...formState, selectedSlots: slots });
+            onToast(res.aviso || 'Horários marcados no calendário! Confira os quadrados.');
           } else {
-            const nextVibe = formState.vibe.trim()
-              ? `${formState.vibe.trim()} ${res.texto}`
-              : res.texto;
-            onChangeForm({ ...formState, vibe: nextVibe });
-            onToast('Preferências transcritas para o campo 3!');
+            onToast(res.aviso || 'Horários transcritos! Confira abaixo antes de salvar.');
           }
         } catch (err) {
           onToast(err instanceof ApiError ? err.message : 'Falha ao transcrever áudio.');
         } finally {
-          setVoiceBusyTarget(null);
+          setVoiceBusy(false);
         }
       };
 
       recorder.start();
-      setVoiceRecordingTarget(target);
+      setVoiceRecording(true);
       voiceTimerRef.current = window.setTimeout(stopRecording, voiceMaxSec * 1000);
     } catch {
       onToast('Não consegui acessar o microfone. Use a digitação ou o calendário.');
@@ -497,7 +554,7 @@ export function MeusDadosPage({
 
             {!isDemo && interpretedPerfil && !hasPendencias && (
               <div className="summary-preview-bar" role="status">
-                <div>
+                <div className="summary-preview-text" title={interpretedPerfil.resumo}>
                   <strong>Resumo secreto entendido:</strong>{' '}
                   <span>{interpretedPerfil.resumo}</span>
                 </div>
@@ -594,26 +651,9 @@ export function MeusDadosPage({
                 </div>
 
                 <div className="field grow">
-                  <div className="field-label-row">
-                    <label htmlFor="vibeInput">
-                      3. O que tô afim / restrições <span className="hint">(clima, comida, som)</span>
-                    </label>
-                    {!isDemo && voiceAvailable && (
-                      <button
-                        type="button"
-                        className={`btn-compact ${voiceRecordingTarget === 'vibe' ? 'is-recording' : ''}`}
-                        disabled={voiceBusyTarget === 'vibe'}
-                        onClick={() => void handleToggleVoice('vibe')}
-                        title="Falar suas preferências e restrições"
-                      >
-                        {voiceBusyTarget === 'vibe'
-                          ? 'Lendo voz…'
-                          : voiceRecordingTarget === 'vibe'
-                            ? '⏹ Parar'
-                            : '🎙 Falar'}
-                      </button>
-                    )}
-                  </div>
+                  <label htmlFor="vibeInput">
+                    3. O que tô afim / restrições <span className="hint">(clima, comida, som)</span>
+                  </label>
                   <textarea
                     id="vibeInput"
                     className="text-area"
@@ -629,9 +669,9 @@ export function MeusDadosPage({
                 onChangeSlots={(slots) => onChangeForm({ ...formState, selectedSlots: slots })}
                 onCleared={() => onToast('Horários limpos.')}
                 voiceAvailable={!isDemo && voiceAvailable}
-                voiceRecording={voiceRecordingTarget === 'horarios'}
-                voiceBusy={voiceBusyTarget === 'horarios'}
-                onToggleVoice={() => void handleToggleVoice('horarios')}
+                voiceRecording={voiceRecording}
+                voiceBusy={voiceBusy}
+                onToggleVoice={() => void handleToggleVoice()}
                 voiceText={voiceText}
                 onChangeVoiceText={setVoiceText}
                 pendingQuestion={pendencias.horarios}

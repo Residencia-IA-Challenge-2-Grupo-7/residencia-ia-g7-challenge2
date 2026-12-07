@@ -22,12 +22,15 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
+from functools import lru_cache
 import json
 import os
 from pathlib import Path
 import re
 import sqlite3
-from typing import Any, Dict, List, Optional, Union
+import threading
+from typing import Any, Dict, List, Optional, Sequence, Union
+import unicodedata
 import uuid
 
 from src.interpretador.campos import PerfilInterpretado, Preferencias
@@ -52,8 +55,11 @@ except ImportError:
     HTTPX_DISPONIVEL = False
 
 # Caminhos padrão e fuso de Brasília (America/Sao_Paulo)
+ROOT_DIR = Path(__file__).resolve().parents[2]
 SCHEMA_SQL_PATH = Path(__file__).parent / "schema.sql"
 LOCAL_DB_PATH = Path("data/app_local.db")
+BASE_ABERTA_JSON_PATH = ROOT_DIR / "data" / "base_aberta" / "lugares_oficiais_df.json"
+FONTES_BASE_ABERTA: tuple[str, ...] = ("gdf", "ibram", "secec", "setur", "osm")
 FUSO_BRASILIA = timezone(timedelta(hours=-3))
 
 
@@ -158,7 +164,8 @@ class SupabaseClient:
         use_memory_fallback: bool = False,
         db_path: Optional[Path] = None,
     ):
-        self.database_url = database_url if database_url is not None else os.environ.get("DATABASE_URL")
+        raw_url = database_url if database_url is not None else os.environ.get("DATABASE_URL")
+        self.database_url = raw_url.strip() if isinstance(raw_url, str) and raw_url.strip() else None
         self.use_memory = use_memory_fallback
         self.db_path = db_path or LOCAL_DB_PATH
         self._explicit_fallback = bool(use_memory_fallback or db_path is not None)
@@ -181,10 +188,23 @@ class SupabaseClient:
         self._schema_inicializado = False
 
     def _get_connection(self):
-        """Retorna uma conexão ativa (conexão lazy, sob demanda)."""
+        """Retorna uma conexão ativa (conexão lazy, sob demanda), descartando conexões quebradas."""
         if self.is_postgres:
-            if self._conn is None or self._conn.closed:
-                self._conn = psycopg.connect(self.database_url, row_factory=dict_row)
+            if self._conn is not None and (self._conn.closed or getattr(self._conn, "broken", False)):
+                self.fechar()
+            if self._conn is None:
+                # prepare_threshold=None garante compatibilidade com Transaction Pooler (porta 6543 / PgBouncer)
+                # keepalives evita queda silenciosa de conexão ociosa em containers de longa duração
+                self._conn = psycopg.connect(
+                    self.database_url,
+                    row_factory=dict_row,
+                    prepare_threshold=None,
+                    connect_timeout=10,
+                    keepalives=1,
+                    keepalives_idle=30,
+                    keepalives_interval=10,
+                    keepalives_count=3,
+                )
                 self._conn.autocommit = True
             return self._conn
         else:
@@ -201,6 +221,16 @@ class SupabaseClient:
                     self._conn.row_factory = sqlite3.Row
                     self._conn.execute("PRAGMA foreign_keys = ON;")
                 return self._conn
+
+    def executar_com_reconexao(self, operacao):
+        """Executa `operacao()` e reconecta uma vez caso a conexão PostgreSQL ociosa tenha caído."""
+        if not self.is_postgres or not PSYCOPG_DISPONIVEL:
+            return operacao()
+        try:
+            return operacao()
+        except (psycopg.OperationalError, psycopg.InterfaceError):
+            self.fechar()
+            return operacao()
 
     def garantir_schema(self) -> None:
         """Aplica o schema.sql como fonte única da verdade."""
@@ -245,6 +275,7 @@ class SupabaseClient:
                 ("vibes_json", "TEXT NULL"),
                 ("por_participante_json", "TEXT NULL"),
                 ("lugar_ref_id", "VARCHAR(64) NULL"),
+                ("fonte_tipo", "VARCHAR(40) DEFAULT 'tiktok'"),
             ],
         }
         for tabela, colunas in migracoes.items():
@@ -301,10 +332,9 @@ class SupabaseClient:
     # VERIFICAÇÃO DE CONECTIVIDADE
     # ==========================================================================
     def checar_conexao(self) -> Dict[str, Any]:
-        """Testa conectividade com o banco de dados (PostgreSQL ou SQLite de teste/dev)."""
-        self.garantir_schema()
-        conn = self._get_connection()
+        """Testa conectividade leve com o banco (SELECT 1, sem reexecutar DDL/schema)."""
         try:
+            conn = self._get_connection()
             if self.is_postgres:
                 with conn.cursor() as cur:
                     cur.execute("SELECT 1 as teste;")
@@ -1077,6 +1107,297 @@ class SupabaseClient:
             )
             return [dict(r) for r in cur.fetchall()]
 
+    # ==========================================================================
+    # BASE ABERTA OFICIAL (GDF/IBRAM/SECEC/SETUR/OSM) NA TABELA `lugares` (#124)
+    # ==========================================================================
+    @staticmethod
+    def _normalizar_para_tabela_lugares(reg: Dict[str, Any], *, status_padrao: str = "ativo") -> Optional[Dict[str, Any]]:
+        """Mapeia um registro da base aberta (`lugares_oficiais_df.json`) para as colunas da tabela `lugares`."""
+        lugar_id = str(reg.get("id") or reg.get("video_id") or "").strip()
+        if not lugar_id:
+            return None
+
+        horarios_val = reg.get("horarios_json") if reg.get("horarios_json") is not None else reg.get("horarios")
+        if horarios_val is not None and not isinstance(horarios_val, str):
+            horarios_str = json.dumps(horarios_val, ensure_ascii=False)
+        else:
+            horarios_str = horarios_val
+
+        vibes_val = reg.get("vibes_json") if reg.get("vibes_json") is not None else reg.get("vibes")
+        if vibes_val is not None and not isinstance(vibes_val, str):
+            vibes_str = json.dumps(vibes_val, ensure_ascii=False)
+        else:
+            vibes_str = vibes_val
+
+        gratuito = bool(reg.get("gratuito", False))
+        regiao_ra = str(reg.get("regiao_ra") or reg.get("regiao_administrativa") or "Distrito Federal")[:80]
+        horario_texto = str(reg.get("horario_texto") or reg.get("horario_funcionamento") or "Consultar no local")
+        custo_raw = reg.get("custo_medio_rs")
+        custo_medio = float(custo_raw) if custo_raw is not None else 0.0
+        agora_iso = datetime.now(timezone.utc).isoformat()
+
+        return {
+            "id": lugar_id[:64],
+            "nome": str(reg.get("nome") or "Local sem nome")[:160],
+            "tipo_de_role": str(reg.get("tipo_de_role") or "Ao Ar Livre / Parque")[:60],
+            "macro_categoria": str(reg.get("macro_categoria") or "turismo")[:40],
+            "subcategoria": str(reg.get("subcategoria") or "parque")[:60],
+            "regiao_ra": regiao_ra,
+            "endereco": str(reg.get("endereco") or f"{regiao_ra}, Distrito Federal"),
+            "lat": float(reg["lat"]) if reg.get("lat") is not None else None,
+            "lng": float(reg["lng"]) if reg.get("lng") is not None else None,
+            "coord_precisao": str(reg.get("coord_precisao") or "desconhecida")[:20],
+            "gratuito": gratuito,
+            "faixa_de_preco": str(reg.get("faixa_de_preco") or ("Gratuito" if gratuito else "Moderado ($$)"))[:40],
+            "custo_medio_rs": max(0.0, custo_medio),
+            "horarios_json": horarios_str,
+            "horario_texto": horario_texto,
+            "vibes_json": vibes_str,
+            "kid_friendly": bool(reg.get("kid_friendly", False)),
+            "resumo_sensorial": reg.get("resumo_sensorial"),
+            "place_id": reg.get("place_id"),
+            "fonte_tipo": str(reg.get("fonte_tipo") or "gdf")[:30],
+            "fonte_url": reg.get("fonte_url"),
+            "licenca": str(reg.get("licenca") or "LAI-Dados-Abertos-GDF")[:80],
+            "metodo": str(reg.get("metodo") or "catalogo_oficial_gdf")[:40],
+            "status": str(reg.get("status") or status_padrao)[:30],
+            "verificado_em": str(reg.get("verificado_em") or agora_iso),
+            "atualizado_em": agora_iso,
+        }
+
+    @staticmethod
+    def _linha_tabela_para_lugar(row: Dict[str, Any]) -> Dict[str, Any]:
+        """Converte uma linha da tabela `lugares` para o dicionário padrão consumido pelos agentes."""
+        fonte_tipo = row.get("fonte_tipo") or "gdf"
+        atribuicao = row.get("atribuicao")
+        if not atribuicao:
+            if fonte_tipo == "osm":
+                atribuicao = "© OpenStreetMap contributors"
+            elif fonte_tipo in ("gdf", "ibram", "secec", "setur"):
+                atribuicao = f"Governo do Distrito Federal ({fonte_tipo.upper()})"
+
+        horarios = _decodificar_json(row.get("horarios_json"), [])
+        vibes = _decodificar_json(row.get("vibes_json"), [])
+        horarios_lista = horarios if isinstance(horarios, list) else []
+        horario_texto = row.get("horario_texto") or "Consultar no local"
+        lugar_dict: Dict[str, Any] = {
+            "id": row["id"],
+            "nome": row["nome"],
+            "tipo_de_role": row["tipo_de_role"],
+            "macro_categoria": row.get("macro_categoria"),
+            "subcategoria": row.get("subcategoria"),
+            "regiao_administrativa": row.get("regiao_ra") or "",
+            "regiao_ra": row.get("regiao_ra") or "",
+            "endereco": row.get("endereco") or "",
+            "lat": float(row["lat"]) if row.get("lat") is not None else None,
+            "lng": float(row["lng"]) if row.get("lng") is not None else None,
+            "coord_precisao": row.get("coord_precisao") or "desconhecida",
+            "gratuito": bool(row.get("gratuito")),
+            "faixa_de_preco": row.get("faixa_de_preco") or "Gratuito",
+            "custo_medio_rs": float(row.get("custo_medio_rs") or 0.0),
+            "horarios": horarios_lista,
+            "horario_funcionamento": horario_texto,
+            "vibes": vibes if isinstance(vibes, list) else [],
+            "kid_friendly": bool(row.get("kid_friendly")),
+            "resumo_sensorial": row.get("resumo_sensorial") or "",
+            "place_id": row.get("place_id"),
+            "fonte_tipo": fonte_tipo,
+            "fonte_url": row.get("fonte_url"),
+            "licenca": row.get("licenca"),
+            "atribuicao": atribuicao,
+            "metodo": row.get("metodo"),
+            "status": row.get("status") or "ativo",
+            "verificado_em": str(row.get("verificado_em") or ""),
+        }
+        # Preserva a janela de uso livre (sáb/dom) dos COPs no round-trip via banco
+        if row.get("subcategoria") == "centro_olimpico" and "uso livre" in horario_texto.lower():
+            uso_livre = [h for h in horarios_lista if isinstance(h, dict) and h.get("dia") in ("sab", "dom")]
+            if uso_livre:
+                lugar_dict["horarios_uso_livre"] = uso_livre
+        return lugar_dict
+
+    def upsert_lugares_abertos(self, registros: Sequence[Dict[str, Any]], *, status_padrao: str = "ativo") -> int:
+        """Upsert idempotente de lugares da base aberta oficial na tabela `lugares`, sem gerar embeddings."""
+        self.garantir_schema()
+        conn = self._get_connection()
+        colunas = (
+            "id", "nome", "tipo_de_role", "macro_categoria", "subcategoria", "regiao_ra",
+            "endereco", "lat", "lng", "coord_precisao", "gratuito", "faixa_de_preco",
+            "custo_medio_rs", "horarios_json", "horario_texto", "vibes_json", "kid_friendly",
+            "resumo_sensorial", "place_id", "fonte_tipo", "fonte_url", "licenca", "metodo",
+            "status", "verificado_em", "atualizado_em",
+        )
+        ph = "%s" if self.is_postgres else "?"
+        placeholders = ", ".join([ph] * len(colunas))
+        updates = ", ".join(f"{c} = EXCLUDED.{c}" for c in colunas if c != "id")
+        sql = (
+            f"INSERT INTO lugares ({', '.join(colunas)}) VALUES ({placeholders}) "
+            f"ON CONFLICT (id) DO UPDATE SET {updates};"
+        )
+
+        linhas: List[tuple[Any, ...]] = []
+        for reg in registros:
+            norm = self._normalizar_para_tabela_lugares(reg, status_padrao=status_padrao)
+            if not norm:
+                continue
+            if not self.is_postgres:
+                norm["gratuito"] = int(norm["gratuito"])
+                norm["kid_friendly"] = int(norm["kid_friendly"])
+            linhas.append(tuple(norm[c] for c in colunas))
+
+        if not linhas:
+            return 0
+
+        if self.is_postgres:
+            with conn.cursor() as cur:
+                cur.executemany(sql, linhas)
+        else:
+            cur = conn.cursor()
+            cur.executemany(sql, linhas)
+            conn.commit()
+        return len(linhas)
+
+    def carregar_base_aberta_json(self, caminho: Optional[Path] = None) -> int:
+        """Carrega `data/base_aberta/lugares_oficiais_df.json` e faz upsert idempotente na tabela `lugares`."""
+        arq = Path(caminho) if caminho is not None else BASE_ABERTA_JSON_PATH
+        if not arq.exists():
+            return 0
+        dados = json.loads(arq.read_text(encoding="utf-8"))
+        if not isinstance(dados, list):
+            return 0
+        return self.upsert_lugares_abertos(dados)
+
+    def buscar_lugares_abertos(
+        self,
+        *,
+        ras: Optional[Sequence[str]] = None,
+        macro_categorias: Optional[Sequence[str]] = None,
+        gratuito: Optional[bool] = None,
+        fonte_tipos: Optional[Sequence[str]] = FONTES_BASE_ABERTA,
+        limite: int = 100,
+        caminho_fallback: Optional[Path] = None,
+    ) -> List[Dict[str, Any]]:
+        """Consulta estruturada na tabela `lugares` por RA, `macro_categoria`, `gratuito` e `status='ativo'`.
+
+        Faz fallback para leitura local de `data/base_aberta/lugares_oficiais_df.json` quando o banco
+        estiver offline ou sem registros da base aberta carregados.
+        """
+        ph = "%s" if self.is_postgres else "?"
+        fontes = list(fonte_tipos) if fonte_tipos else list(FONTES_BASE_ABERTA)
+
+        try:
+            conn = self._get_connection()
+
+            # Verifica se existem registros da base aberta no banco antes de assumir base populada
+            placeholders_f = ", ".join([ph] * len(fontes))
+            sql_count = f"SELECT COUNT(*) AS total FROM lugares WHERE fonte_tipo IN ({placeholders_f}) AND status = 'ativo';"
+            if self.is_postgres:
+                with conn.cursor() as cur:
+                    cur.execute(sql_count, tuple(fontes))
+                    total = int((cur.fetchone() or {}).get("total", 0))
+            else:
+                cur = conn.cursor()
+                cur.execute(sql_count, tuple(fontes))
+                row_c = cur.fetchone()
+                total = int(row_c["total"]) if row_c else 0
+
+            if total > 0:
+                conds = ["status = 'ativo'", f"fonte_tipo IN ({placeholders_f})"]
+                params: List[Any] = list(fontes)
+
+                if ras:
+                    ras_lista = [r for r in ras if r]
+                    if ras_lista:
+                        conds.append(f"regiao_ra IN ({', '.join([ph] * len(ras_lista))})")
+                        params.extend(ras_lista)
+                if macro_categorias:
+                    cats_lista = [c for c in macro_categorias if c]
+                    if cats_lista:
+                        conds.append(f"macro_categoria IN ({', '.join([ph] * len(cats_lista))})")
+                        params.extend(cats_lista)
+                if gratuito is not None:
+                    conds.append(f"gratuito = {ph}")
+                    params.append(bool(gratuito) if self.is_postgres else int(bool(gratuito)))
+
+                sql = f"SELECT * FROM lugares WHERE {' AND '.join(conds)} LIMIT {ph};"
+                params.append(int(limite))
+
+                if self.is_postgres:
+                    with conn.cursor() as cur:
+                        cur.execute(sql, tuple(params))
+                        rows = [dict(r) for r in cur.fetchall()]
+                else:
+                    cur = conn.cursor()
+                    cur.execute(sql, tuple(params))
+                    rows = [dict(r) for r in cur.fetchall()]
+                return [self._linha_tabela_para_lugar(r) for r in rows]
+        except Exception:
+            pass
+
+        return filtrar_lugares_abertos_local(
+            ras=ras,
+            macro_categorias=macro_categorias,
+            gratuito=gratuito,
+            fonte_tipos=fontes,
+            limite=limite,
+            caminho=caminho_fallback,
+        )
+
+
+def _norm_ra(texto: str) -> str:
+    sem_acento = unicodedata.normalize("NFKD", texto or "").encode("ascii", "ignore").decode("ascii")
+    return " ".join(sem_acento.lower().split())
+
+
+@lru_cache(maxsize=8)
+def _ler_json_base_aberta_cache(caminho_str: str, mtime_ns: int) -> tuple[Dict[str, Any], ...]:
+    del mtime_ns  # usado apenas como chave de invalidação do cache
+    dados = json.loads(Path(caminho_str).read_text(encoding="utf-8"))
+    return tuple(dados) if isinstance(dados, list) else ()
+
+
+def filtrar_lugares_abertos_local(
+    *,
+    ras: Optional[Sequence[str]] = None,
+    macro_categorias: Optional[Sequence[str]] = None,
+    gratuito: Optional[bool] = None,
+    fonte_tipos: Optional[Sequence[str]] = FONTES_BASE_ABERTA,
+    limite: int = 100,
+    caminho: Optional[Path] = None,
+    registros: Optional[Sequence[Dict[str, Any]]] = None,
+) -> List[Dict[str, Any]]:
+    """Fallback local sobre `data/base_aberta/lugares_oficiais_df.json` com cache por mtime e filtros estruturados."""
+    if registros is None:
+        arq = Path(caminho) if caminho is not None else BASE_ABERTA_JSON_PATH
+        if not arq.exists():
+            return []
+        dados: Sequence[Dict[str, Any]] = _ler_json_base_aberta_cache(str(arq.resolve()), arq.stat().st_mtime_ns)
+    else:
+        dados = list(registros)
+
+    fontes_set = set(fonte_tipos) if fonte_tipos else set(FONTES_BASE_ABERTA)
+    ras_set = {_norm_ra(r) for r in ras if r} if ras else None
+    cats_set = set(macro_categorias) if macro_categorias else None
+
+    filtrados: List[Dict[str, Any]] = []
+    for item in dados:
+        if (item.get("status") or "ativo") != "ativo":
+            continue
+        if fontes_set and item.get("fonte_tipo") not in fontes_set:
+            continue
+        if ras_set:
+            ra_item = _norm_ra(str(item.get("regiao_ra") or item.get("regiao_administrativa") or ""))
+            if ra_item not in ras_set:
+                continue
+        if cats_set and item.get("macro_categoria") not in cats_set:
+            continue
+        if gratuito is not None and bool(item.get("gratuito")) != bool(gratuito):
+            continue
+        filtrados.append(dict(item))
+        if len(filtrados) >= limite:
+            break
+    return filtrados
+
 
 # ==============================================================================
 # IMPLEMENTAÇÃO DA INTERFACE REPOSITÓRIO (COMPATÍVEL COM src/state.py - PR #48)
@@ -1097,17 +1418,24 @@ class RepositorioSupabase(Repositorio):
 
     def __init__(self, cliente: Optional[SupabaseClient] = None):
         self.cliente = cliente or SupabaseClient()
+        # Uma conexão só compartilhada entre threads do FastAPI: serializa as operações.
+        self._trava = threading.Lock()
 
     def existe(self, codigo: str) -> bool:
         if not codigo:
             return False
-        return self.cliente.obter_sala(codigo.strip().upper()) is not None
+        cod = codigo.strip().upper()
+        with self._trava:
+            return self.cliente.executar_com_reconexao(lambda: self.cliente.obter_sala(cod) is not None)
 
     def salvar(self, sala: Sala) -> None:
         """Grava o estado completo da Sala nas tabelas normalizadas de forma transacional."""
         if not isinstance(sala, Sala):
             raise TypeError(f"RepositorioSupabase.salvar espera um objeto Sala, recebeu {type(sala).__name__}.")
+        with self._trava:
+            self.cliente.executar_com_reconexao(lambda: self._salvar_sem_trava(sala))
 
+    def _salvar_sem_trava(self, sala: Sala) -> None:
         self.cliente.garantir_schema()
         conn = self.cliente._get_connection()
         codigo = sala.codigo.strip().upper()
@@ -1276,14 +1604,14 @@ class RepositorioSupabase(Repositorio):
                                 horario_situacao, contagem, consumo_rs, gasto_min, gasto_max,
                                 tempo_medio_min, tempo_max_min, nota_justica, pontuacao,
                                 explicacao, titulo, resumo_acesso, por_que_combina, texto_por,
-                                tiktok_url, fonte, vibes_json, por_participante_json
+                                tiktok_url, fonte, fonte_tipo, vibes_json, por_participante_json
                             ) VALUES (
                                 %s, %s, %s, %s, %s, %s, %s,
                                 %s, %s, %s, %s, %s, %s,
                                 %s, %s, %s, %s, %s,
                                 %s, %s, %s, %s,
                                 %s, %s, %s, %s, %s,
-                                %s, %s, %s, %s
+                                %s, %s, %s, %s, %s
                             );
                             """,
                             (
@@ -1295,7 +1623,7 @@ class RepositorioSupabase(Repositorio):
                                 s.tempo_medio_min, s.tempo_max_min, float(s.nota_justica), float(s.pontuacao),
                                 s.explicacao, (s.titulo[:200] if s.titulo else None), s.resumo_acesso or None,
                                 s.por_que_combina or None, (s.texto_por[:60] if s.texto_por else None),
-                                s.tiktok_url, s.fonte,
+                                s.tiktok_url, s.fonte, (s.fonte_tipo or "tiktok"),
                                 json.dumps(s.vibes, ensure_ascii=False),
                                 json.dumps(s.por_participante, ensure_ascii=False),
                             ),
@@ -1435,14 +1763,14 @@ class RepositorioSupabase(Repositorio):
                             horario_situacao, contagem, consumo_rs, gasto_min, gasto_max,
                             tempo_medio_min, tempo_max_min, nota_justica, pontuacao,
                             explicacao, titulo, resumo_acesso, por_que_combina, texto_por,
-                            tiktok_url, fonte, vibes_json, por_participante_json
+                            tiktok_url, fonte, fonte_tipo, vibes_json, por_participante_json
                         ) VALUES (
                             ?, ?, ?, ?, ?, ?, ?,
                             ?, ?, ?, ?, ?, ?,
                             ?, ?, ?, ?, ?,
                             ?, ?, ?, ?,
                             ?, ?, ?, ?, ?,
-                            ?, ?, ?, ?
+                            ?, ?, ?, ?, ?
                         );
                         """,
                         (
@@ -1456,7 +1784,7 @@ class RepositorioSupabase(Repositorio):
                             s.tempo_medio_min, s.tempo_max_min, float(s.nota_justica), float(s.pontuacao),
                             s.explicacao, (s.titulo[:200] if s.titulo else None), s.resumo_acesso or None,
                             s.por_que_combina or None, (s.texto_por[:60] if s.texto_por else None),
-                            s.tiktok_url, s.fonte,
+                            s.tiktok_url, s.fonte, (s.fonte_tipo or "tiktok"),
                             json.dumps(s.vibes, ensure_ascii=False),
                             json.dumps(s.por_participante, ensure_ascii=False),
                         ),
@@ -1492,6 +1820,10 @@ class RepositorioSupabase(Repositorio):
         """Reconstrói e devolve o objeto Sala completo a partir das tabelas normalizadas."""
         if not codigo:
             return None
+        with self._trava:
+            return self.cliente.executar_com_reconexao(lambda: self._obter_sem_trava(codigo))
+
+    def _obter_sem_trava(self, codigo: str) -> Sala | None:
         dados_sala = self.cliente.obter_sala(codigo.strip().upper())
         if not dados_sala:
             return None
@@ -1607,6 +1939,7 @@ class RepositorioSupabase(Repositorio):
                     explicacao=str(rs["explicacao"]),
                     tiktok_url=rs.get("tiktok_url"),
                     fonte=str(rs.get("fonte") or "2fa"),
+                    fonte_tipo=str(rs.get("fonte_tipo") or "tiktok"),
                     vibes=list(vibes),
                     por_participante=dict(por_part),
                     titulo=str(rs.get("titulo") or ""),
@@ -1748,7 +2081,10 @@ class RepositorioSupabase(Repositorio):
 def checar_conexao_supabase() -> Dict[str, Any]:
     """Função utilitária para rotas FastAPI checarem status do Supabase."""
     cliente = SupabaseClient()
-    res = cliente.checar_conexao()
+    try:
+        res = cliente.checar_conexao()
+    finally:
+        cliente.fechar()
 
     url = os.environ.get("SUPABASE_URL")
     key = os.environ.get("SUPABASE_KEY")

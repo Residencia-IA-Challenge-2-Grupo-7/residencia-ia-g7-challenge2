@@ -16,7 +16,6 @@ import importlib
 import inspect
 import json
 import math
-import os
 import re
 from decimal import Decimal
 from functools import lru_cache
@@ -177,21 +176,25 @@ def aderencia(texto: str, lugar: dict) -> float | None:
 
 @lru_cache(maxsize=1)
 def carregar_lugares() -> tuple[dict, ...]:
-    fonte = (os.environ.get("RAG_FONTE") or "").strip().lower()
-    usar_db = (fonte == "supabase" or (fonte != "json" and (os.environ.get("ROLES_REPOSITORIO") or "").strip().lower() == "supabase"))
-    if usar_db and os.environ.get("DATABASE_URL"):
-        try:
-            from src.db.supabase_client import SupabaseClient
-
-            cli = SupabaseClient()
-            try:
-                itens = cli.listar_lugares_rag()
-            finally:
-                cli.fechar()
-            if itens:
-                return tuple(itens)
-        except Exception:
-            pass
-
     arq = RAIZ / "data" / "banco_aprovado_2fa.json"
     return tuple(json.loads(arq.read_text(encoding="utf-8"))) if arq.exists() else ()
+
+
+def formatar_fonte_lugar(lugar: dict) -> str:
+    """Formata a linha de crédito/atribuição da fonte, garantindo ODbL-1.0 para registros OSM."""
+    fonte_tipo = str(lugar.get("fonte_tipo") or "").strip().lower()
+    if fonte_tipo == "osm":
+        verificado = lugar.get("verificado_em") or lugar.get("data_publicacao") or "s/d"
+        atrib = str(lugar.get("atribuicao") or "").strip()
+        if "© OpenStreetMap contributors" not in atrib:
+            atrib = f"{atrib} — © OpenStreetMap contributors".strip(" —")
+        return f"OpenStreetMap ({atrib}) — verificado em {verificado}"
+    if fonte_tipo and fonte_tipo != "tiktok" and not (lugar.get("autor_tiktok") or lugar.get("tiktok_url")):
+        verificado = lugar.get("verificado_em") or lugar.get("data_publicacao") or "s/d"
+        atrib = str(lugar.get("atribuicao") or "").strip()
+        if atrib:
+            return f"{atrib} — verificada em {verificado}"
+        return f"Fonte {fonte_tipo} verificada em {verificado}"
+    autor = lugar.get("autor_tiktok", "autor desconhecido")
+    data_pub = lugar.get("data_publicacao", "s/d")
+    return f"Vídeo de {autor} publicado em {data_pub}"

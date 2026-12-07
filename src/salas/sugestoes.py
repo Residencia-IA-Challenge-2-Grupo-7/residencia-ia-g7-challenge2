@@ -201,11 +201,8 @@ def gerar(perfis: dict[str, PerfilInterpretado], janelas: list[JanelaComum], lug
             tempo_max_min=round(max(tempos)) if tempos else None, nota_justica=justica, pontuacao=round(pont, 3),
             explicacao=_explicacao(jc, conhecidos, res.teto_aplicado, pediram, com_tipo, tipo, sit, faltam),
             tiktok_url=lugar.get("tiktok_url") or lugar.get("fonte_url"),
-            fonte=(
-                f"Vídeo de {lugar.get('autor_tiktok', 'autor desconhecido')} publicado em {lugar.get('data_publicacao', 's/d')}"
-                if lugar.get("autor_tiktok") or lugar.get("tiktok_url") or not lugar.get("fonte_tipo")
-                else f"Fonte {lugar.get('fonte_tipo')} verificada em {lugar.get('verificado_em') or lugar.get('data_publicacao', 's/d')}"
-            ),
+            fonte=integ.formatar_fonte_lugar(lugar),
+            fonte_tipo=str(lugar.get("fonte_tipo") or "tiktok"),
             vibes=list(lugar.get("vibes") or []),
             por_participante={p: ({"modo": d["modo"], "minutos": d["minutos"],
                                    "gasto_total_rs": str(consumo + d["custo_ida_volta"])} if d else None)
