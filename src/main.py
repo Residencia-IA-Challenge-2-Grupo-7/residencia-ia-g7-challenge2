@@ -133,14 +133,19 @@ async def middleware_observabilidade_http(request: Request, call_next):
     return response
 
 
+def _headers_resposta_erro(request_id: str, extras: dict | None = None) -> dict[str, str]:
+    headers = dict(extras) if extras else {}
+    headers["X-Request-ID"] = request_id
+    for nome_header, valor_header in _SECURITY_HEADERS.items():
+        headers.setdefault(nome_header, valor_header)
+    return headers
+
+
 @app.exception_handler(StarletteHTTPException)
 async def tratador_http_exception(request: Request, exc: StarletteHTTPException):
     """Preserva `detail` e headers da HTTPException incluindo `request_id` para rastreabilidade."""
     request_id = _obter_ou_gerar_request_id(request)
-    headers = dict(exc.headers) if exc.headers else {}
-    headers["X-Request-ID"] = request_id
-    for nome_header, valor_header in _SECURITY_HEADERS.items():
-        headers.setdefault(nome_header, valor_header)
+    headers = _headers_resposta_erro(request_id, exc.headers)
     return JSONResponse(
         status_code=exc.status_code,
         headers=headers,
@@ -169,7 +174,7 @@ async def tratador_erro_validacao(request: Request, exc: RequestValidationError)
     campos_unicos = ", ".join(dict.fromkeys(campos)) or "dados enviados"
     return JSONResponse(
         status_code=422,
-        headers={"X-Request-ID": request_id},
+        headers=_headers_resposta_erro(request_id),
         content={
             "erro": "dados_invalidos",
             "mensagem": f"Dados inválidos nos campos: {campos_unicos}.",
@@ -196,7 +201,7 @@ async def tratador_timeout_externo(request: Request, exc: TimeoutError):
     )
     return JSONResponse(
         status_code=504,
-        headers={"X-Request-ID": request_id},
+        headers=_headers_resposta_erro(request_id),
         content={
             "erro": "tempo_esgotado",
             "mensagem": "O serviço externo demorou mais que o esperado para responder. Tente novamente em instantes.",
@@ -222,7 +227,7 @@ async def tratador_indisponibilidade_externa(request: Request, exc: ConnectionEr
     )
     return JSONResponse(
         status_code=503,
-        headers={"X-Request-ID": request_id},
+        headers=_headers_resposta_erro(request_id),
         content={
             "erro": "servico_indisponivel",
             "mensagem": "Serviço externo temporariamente indisponível. Tente novamente em instantes.",
@@ -244,7 +249,7 @@ async def tratador_erro_interno(request: Request, exc: Exception):
     )
     return JSONResponse(
         status_code=500,
-        headers={"X-Request-ID": request_id},
+        headers=_headers_resposta_erro(request_id),
         content={
             "erro": "erro_interno",
             "mensagem": "Ocorreu um erro interno inesperado. Tente novamente em instantes.",

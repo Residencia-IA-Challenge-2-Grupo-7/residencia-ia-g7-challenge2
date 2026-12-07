@@ -96,6 +96,9 @@ def chave_cliente_http(request: Request) -> str:
     if encaminhado:
         primeiro_ip = encaminhado.split(",", 1)[0].strip()
         if primeiro_ip:
+            # Alguns proxies (ex.: Azure) podem enviar IPv4 com porta efêmera ("1.2.3.4:54321")
+            if primeiro_ip.count(":") == 1 and "." in primeiro_ip:
+                primeiro_ip = primeiro_ip.split(":", 1)[0]
             return primeiro_ip
     if request.client and request.client.host:
         return request.client.host

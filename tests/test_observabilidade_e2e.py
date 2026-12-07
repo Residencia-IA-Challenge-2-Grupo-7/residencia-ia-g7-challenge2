@@ -285,5 +285,77 @@ def test_rate_limit_comparativo_retorna_429_antes_de_chamar_llm(monkeypatch):
     r_429 = cliente.post("/api/comparativo/executar", json={"pergunta": "café"}, headers={"X-Forwarded-For": "198.51.100.5"})
     assert r_429.status_code == 429
     assert int(r_429.headers["Retry-After"]) >= 1
+    assert r_429.headers.get("X-Content-Type-Options") == "nosniff"
+    assert r_429.headers.get("X-Frame-Options") == "DENY"
     assert chamadas["count"] == 2
     assert r_429.json()["detail"]["erro"] == "limite_requisicoes"
+    assert isinstance(r_429.json()["detail"]["mensagem"], str)
+
+
+def test_headers_seguranca_presentes_em_todos_os_erros_422_503_504_e_500():
+    class _GerenciadorFalho:
+        def __init__(self, exc):
+            self._exc = exc
+
+        def painel(self, codigo: str):
+            raise self._exc
+
+    cliente = TestClient(main_mod.app, raise_server_exceptions=False)
+    r422 = cliente.post("/api/salas", json={"organizador": ""})
+    assert r422.status_code == 422
+    assert r422.headers.get("X-Content-Type-Options") == "nosniff"
+    assert r422.headers.get("X-Frame-Options") == "DENY"
+
+    try:
+        for exc, status_esperado in (
+            (TimeoutError("timeout"), 504),
+            (ConnectionError("offline"), 503),
+            (RuntimeError("falha interna"), 500),
+        ):
+            main_mod.app.dependency_overrides[obter_gerenciador] = lambda e=exc: _GerenciadorFalho(e)
+            resp = cliente.get("/api/salas/TESTE1")
+            assert resp.status_code == status_esperado
+            assert resp.headers.get("X-Request-ID")
+            assert resp.headers.get("X-Content-Type-Options") == "nosniff"
+            assert resp.headers.get("X-Frame-Options") == "DENY"
+    finally:
+        main_mod.app.dependency_overrides.clear()
+
+
+def test_rate_limit_normaliza_x_forwarded_for_multiplos_proxies_e_porta_ipv4(monkeypatch):
+    from src.rate_limit import LimitadorTaxa
+    from src.auth import rotas as auth_rotas
+
+    monkeypatch.setattr(auth_rotas, "limitador_login", LimitadorTaxa(max_requisicoes=2, janela_segundos=60))
+    cliente = TestClient(main_mod.app)
+    payload = {"email": "naoexiste@exemplo.com", "senha": "errada"}
+
+    # Mesmo IPv4 com portas efêmeras diferentes atrás de proxy (padrão Azure) deve compartilhar o limite
+    r1 = cliente.post("/api/auth/login", json=payload, headers={"X-Forwarded-For": "203.0.113.50:40001, 10.0.0.1"})
+    r2 = cliente.post("/api/auth/login", json=payload, headers={"X-Forwarded-For": "203.0.113.50:40002, 10.0.0.2"})
+    r3 = cliente.post("/api/auth/login", json=payload, headers={"X-Forwarded-For": "203.0.113.50"})
+    assert r1.status_code == 401
+    assert r2.status_code == 401
+    assert r3.status_code == 429
+
+
+def test_limitador_taxa_thread_safe_sob_concorrencia():
+    from concurrent.futures import ThreadPoolExecutor
+    from src.rate_limit import LimitadorTaxa
+
+    lim = LimitadorTaxa(max_requisicoes=5, janela_segundos=60)
+    with ThreadPoolExecutor(max_workers=10) as pool:
+        resultados = list(pool.map(lambda _: lim.permitir("ip-concorrente")[0], range(20)))
+    assert resultados.count(True) == 5
+    assert resultados.count(False) == 15
+
+
+def test_limitador_taxa_respeita_teto_de_chaves_em_memoria(monkeypatch):
+    from src import rate_limit as rl
+
+    monkeypatch.setattr(rl, "_MAX_CHAVES_MEMORIA", 3)
+    lim = rl.LimitadorTaxa(max_requisicoes=2, janela_segundos=60)
+    for i in range(10):
+        ok, _ = lim.permitir(f"ip-{i}")
+        assert ok is True
+    assert len(lim._registros) <= 3
