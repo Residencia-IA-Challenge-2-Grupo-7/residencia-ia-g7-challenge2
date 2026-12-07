@@ -341,6 +341,19 @@ export function ResultadoPage({
               </button>
             )}
           </div>
+
+          {!isDemo && (winner?.fonte_tipo ?? '').trim().toLowerCase() === 'osm' && (
+            <div className="osm-attribution on-dark" style={{ marginTop: '10px' }}>
+              <span>Dados geográficos: </span>
+              <a
+                href="https://www.openstreetmap.org/copyright"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                © OpenStreetMap contributors
+              </a>
+            </div>
+          )}
         </section>
 
         <section className="panel-card runnerups-card">

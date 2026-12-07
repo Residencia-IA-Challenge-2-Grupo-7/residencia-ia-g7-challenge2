@@ -262,6 +262,17 @@ def frontend_favicon():
     raise HTTPException(status_code=404, detail="favicon.ico não encontrado.")
 
 
+@app.get("/manifest.webmanifest", include_in_schema=False)
+def frontend_manifest():
+    for caminho in (
+        os.path.join(FRONTEND_DIST_DIR, "manifest.webmanifest"),
+        os.path.join(FRONTEND_DIR, "public", "manifest.webmanifest"),
+    ):
+        if os.path.isfile(caminho):
+            return FileResponse(caminho, media_type="application/manifest+json")
+    raise HTTPException(status_code=404, detail="manifest.webmanifest não encontrado.")
+
+
 @app.get("/como-funciona", response_class=HTMLResponse, include_in_schema=False)
 @app.get("/teste", response_class=HTMLResponse, include_in_schema=False)
 @app.get("/meus-dados", response_class=HTMLResponse, include_in_schema=False)

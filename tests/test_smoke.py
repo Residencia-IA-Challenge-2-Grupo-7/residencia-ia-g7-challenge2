@@ -75,6 +75,23 @@ def test_spa_react_servido_na_raiz():
     assert res_legado.headers["location"] == "/?codigo=ROLE-7KQ2"
 
 
+def test_manifest_pwa_servido():
+    """Valida que /manifest.webmanifest é servido corretamente para suporte PWA (RNF-09 / Issue #132)."""
+    from fastapi.testclient import TestClient
+    from src.main import app
+
+    client = TestClient(app)
+    res = client.get("/manifest.webmanifest")
+    assert res.status_code == 200
+    assert "manifest+json" in res.headers.get("content-type", "")
+    dados = res.json()
+    assert dados["name"]
+    assert dados["start_url"] == "/"
+    assert dados["display"] == "standalone"
+    assert any(icone.get("sizes") == "192x192" for icone in dados.get("icons", []))
+    assert any(icone.get("sizes") == "512x512" for icone in dados.get("icons", []))
+
+
 def test_simulacao_rag_telemetria():
     """Valida a execução da função de busca do RAG com observabilidade."""
     from src.telemetria.telemetria import simular_recuperacao_rag
