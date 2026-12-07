@@ -119,6 +119,8 @@ export interface SugestaoPublica {
   explicacao: string;
   tiktok_url: string | null;
   fonte: string;
+  fonte_tipo?: string;
+  texto_por?: string;
   vibes: string[];
 }
 
@@ -147,6 +149,8 @@ export interface PainelSala {
   votaram: string;
   resultado: ResultadoSala | null;
   avisos: string[];
+  motor?: 'multiagente_langgraph' | 'regras' | string | null;
+  trace_url?: string | null;
 }
 
 export interface PerfilDono {
