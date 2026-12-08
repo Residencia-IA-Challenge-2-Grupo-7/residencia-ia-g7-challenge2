@@ -25,9 +25,10 @@ from __future__ import annotations
 import re
 import time
 from collections import Counter
+from contextlib import nullcontext
 from datetime import datetime
 from decimal import Decimal
-from typing import Callable
+from typing import Any, Callable
 
 from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.graph import END, START, StateGraph
@@ -438,7 +439,8 @@ def construir_grafo(cofre: Cofre, cliente: ClienteLLM, *, busca: str | None = No
 
 def executar(cofre: Cofre, cliente: ClienteLLM, *, busca: str | None = None, juiz_parecer: bool = False,
              ao_atualizar: Callable[[str, dict], None] | None = None, thread_id: str = "sala",
-             incluir_base_aberta: bool = False) -> dict:
+             incluir_base_aberta: bool = False,
+             metadados_experimento: dict[str, Any] | None = None) -> dict:
     """Roda o grafo e devolve o estado final. `ao_atualizar(nó, atualização)` recebe o progresso de cada agente
     (RNF-14: mostrar o progresso), como o `stream_mode="updates"` do LangGraph entrega."""
     busca_efetiva = pesquisa._resolver_busca(busca, cliente)
@@ -446,23 +448,46 @@ def executar(cofre: Cofre, cliente: ClienteLLM, *, busca: str | None = None, jui
                             incluir_base_aberta=incluir_base_aberta)
     config = {"configurable": {"thread_id": thread_id}, "recursion_limit": 40}
     nomes_cofre = cofre.nomes()
+    meta_exp = dict(metadados_experimento) if metadados_experimento else {}
+    if meta_exp:
+        meta_exp.setdefault("experimento_busca", busca_efetiva)
 
     @_observado("sala_multiagente", "chain")
     def rodar():
-        n0 = len(cliente.chamadas)
-        _registrar({"membros": len(cofre.membros), "busca": busca_efetiva}, None,
-                   nome_agente="grafo_sala_multiagente", nomes_proibidos=nomes_cofre)
-        inicial = {"sala_id": cofre.sala_id, "membros": list(cofre.membros)}
-        for parte in grafo.stream(inicial, config, stream_mode="updates"):
-            for no, atualizacao in parte.items():
-                if ao_atualizar and atualizacao:
-                    ao_atualizar(no, atualizacao)
-        final = dict(grafo.get_state(config).values)
-        metricas_finais = _metricas_chamadas(cliente.chamadas[n0:])
-        _registrar(None, {"cartoes": [c["nome"] for c in final.get("resultado_final_cartoes", [])]},
-                   nome_agente="grafo_sala_multiagente", nomes_proibidos=nomes_cofre, **metricas_finais)
-        final["trace_url"] = _url_do_trace()
-        return final
+        cm = nullcontext()
+        if meta_exp:
+            meta_propagado = {k: str(v) for k, v in meta_exp.items() if v is not None}
+            tags_exp = (
+                [
+                    f"exp:{meta_propagado['experimento_ativo']}",
+                    f"variante:{meta_propagado['experimento_variante']}",
+                ]
+                if "experimento_ativo" in meta_propagado and "experimento_variante" in meta_propagado
+                else None
+            )
+            try:
+                from langfuse import propagate_attributes
+
+                cm = propagate_attributes(metadata=meta_propagado, tags=tags_exp)
+            except Exception:
+                cm = nullcontext()
+
+        with cm:
+            n0 = len(cliente.chamadas)
+            _registrar({"membros": len(cofre.membros), "busca": busca_efetiva}, None,
+                       nome_agente="grafo_sala_multiagente", nomes_proibidos=nomes_cofre, **meta_exp)
+            inicial = {"sala_id": cofre.sala_id, "membros": list(cofre.membros)}
+            for parte in grafo.stream(inicial, config, stream_mode="updates"):
+                for no, atualizacao in parte.items():
+                    if ao_atualizar and atualizacao:
+                        ao_atualizar(no, atualizacao)
+            final = dict(grafo.get_state(config).values)
+            metricas_finais = _metricas_chamadas(cliente.chamadas[n0:])
+            _registrar(None, {"cartoes": [c["nome"] for c in final.get("resultado_final_cartoes", [])]},
+                       nome_agente="grafo_sala_multiagente", nomes_proibidos=nomes_cofre,
+                       **meta_exp, **metricas_finais)
+            final["trace_url"] = _url_do_trace()
+            return final
 
     return rodar()
 

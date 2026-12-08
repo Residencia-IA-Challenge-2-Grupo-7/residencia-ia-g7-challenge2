@@ -148,6 +148,8 @@ class Sala:
     avisos: list[str] = field(default_factory=list)
     motor: str | None = None              # "multiagente_langgraph" | "regras"
     trace_url: str | None = None
+    experimento_ativo: str | None = None      # "desligado" | "ab_busca" (Issue #161)
+    experimento_variante: str | None = None   # "controle_A" | "tratamento_B" | "padrao"
 
     def confirmados(self) -> list[Participante]:
         return [p for p in self.participantes.values() if p.confirmado and p.perfil is not None]
