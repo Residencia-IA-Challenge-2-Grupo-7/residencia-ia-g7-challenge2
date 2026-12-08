@@ -1,0 +1,14 @@
+{
+  "versao": "2026-12-08",
+  "dataset_referencia": "data/golden_dataset_semana3.json",
+  "retriever": "haystack_bm25",
+  "top_k": 3,
+  "casos_com_gabarito": 18,
+  "acertos_baseline": 14,
+  "recall_at_3": 0.7778,
+  "tolerancia_regressao": 0.02,
+  "invariantes": {
+    "min_lugares_oficial": 289,
+    "dimensoes_embedding": 3072
+  }
+}
