@@ -9,7 +9,7 @@ Grafo em LangGraph ([ADR 0015](../../docs/decisoes/0015-orquestracao-com-langgra
 | `logistica.py` | 2. Logística e Justiça (issue #67): `executar_agente_logistica` mede o trajeto de cada um, aplica a Menor Miséria e ordena; `gerar_parecer` escreve o parecer sem apontar ninguém | não |
 | `validacao.py` | 3. Validação: `validar_candidatos_regras` faz os vetos em código (issue #68); `selecionar_cartoes` e a varredura de vazamento dos cartões (`varrer_cartao`, `verificar_cartoes`) ficam no fim do arquivo (issue #71) | não |
 | `juiz.py` | Juiz LLM em 2 passagens (issue #72): sobre os motivos da Pesquisa (opcional, `juiz_parecer=True`) e sobre os cartões da Comunicação (sempre), com regras quando o LLM não responde | GLM 5.3 Flash |
-| `comunicacao.py` | 4. Comunicação: `executar_agente_comunicacao` (issue #69) e, no fim do arquivo, `montar_fatos`, `escrever` e `texto_reserva`, que o grafo usa para reescrever um cartão só | sim (DeepSeek V4.1 Flash) |
+| `comunicacao.py` | 4. Comunicação: `montar_fatos`, `escrever`, `texto_reserva`, `texto_conforme_regras` e esquema `CartaoSugestaoValidado` (consolidado na issue #130) | sim (DeepSeek V4.1 Flash) |
 | `grafo.py` | Orquestrador (issue #71): os nós `no_*`, a aresta `avaliar_convergencia` (volta para a Pesquisa enquanto houver menos de 3 validados, até 2 voltas; sem nenhum validado, vai direto ao fim), a reescrita dos cartões, o cofre, `executar_fluxo_multiagente(dados_sala)` e os spans do Langfuse | não |
 | `estado.py` | `MultiAgentState` (issue #64): o estado público do grafo, os esquemas que o validam e a serialização em JSON que recusa dado do cofre | — |
 | `contratos.py` | Mensagens entre agentes (Pydantic) e o cofre do servidor | — |

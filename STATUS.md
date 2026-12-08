@@ -8,6 +8,12 @@
 
 ## Agora
 
+- **Separação da busca léxica e consolidação da Comunicação (Cauan Soares, 08/12), issue #130, branch `refactor/130-separar-busca-lexica`:**
+  - `src/rag/busca_lexica.py`: extraídos `carregar_base_oficial_leticia`, `calcular_similaridade_leticia`, `fundir_rankings`, `recuperar_com_guardrails` e `simular_recuperacao_rag` de `src/telemetria/telemetria.py` (mantendo re-exports limpos para compatibilidade e carregador compartilhado `src/telemetria/_env.py`);
+  - remoção de registros falsos de geração/tokens/custo (`texto-fixo-sem-llm`) no Langfuse em `_etapa_generation`, `simular_recuperacao_rag` e `llm_rag._registrar_langfuse` (usando apenas `span` com `usa_llm=False`);
+  - `src/agentes/comunicacao.py`: removida a implementação duplicada fora do grafo (`executar_agente_comunicacao` / `no_comunicacao` legado), mantendo `montar_fatos`, `escrever`, `texto_reserva`, `texto_conforme_regras` e `CartaoSugestaoValidado` (preservando `custo_medio_rs`, `fonte_tipo` e `texto_por` dos PRs #140 e #145); removidas menções hardcoded a `"93 lugares"`/`"93 locais"`/`"93 rolês"` em prompts ativos e guardrails;
+  - `tests/test_busca_lexica_separacao.py`, `tests/test_agente_comunicacao.py` e `tests/test_integracao_base_aberta.py`: suíte completa verde após sincronização com `origin/main`.
+
 - **Rotas REST de Pós-Rolê: divisão de conta + Pix BR Code (Cauan Soares, 08/12), issue #133, branch `feat/133-pos-role-despesas-pix`:**
   - `src/salas/modelos.py`, `src/salas/gerenciador_salas.py`, `src/salas/rotas.py`: modelos `ItemDespesa`, `RateioDespesa` e `DespesaPosRole` integrados à `Sala`, expondo 5 rotas autenticadas via `X-Token` sob `/api/salas/{codigo}/despesas` (`POST /`, `GET /`, `GET /{despesa_id}`, `GET /{despesa_id}/pix`, `POST /{despesa_id}/rateios/{devedor_id}/pagar`), reutilizando `dividir_despesa` (`Decimal`/`Fraction`) e `gerar_pix` (BR Code com CRC16) de `src/financas/` (sem OCR de nota, fora do escopo);
   - privacidade por ator (`RF-33`, `RF-34`, `RNF-02`): painel público nunca expõe chaves Pix nem dívidas individuais; pagador e organizador veem os rateios completos; cada devedor vê apenas o próprio rateio e o próprio código Pix com aviso de conferência; participante isento vê somente metadados mínimos; baixa do rateio restrita ao pagador ou organizador e idempotente;

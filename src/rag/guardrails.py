@@ -53,10 +53,10 @@ _RE_LUXO = re.compile(r"\b(luxo|luxuos[oa]|sofisticad[oa]|requintad[oa]|chique|a
 _RE_DINHEIRO = re.compile(r"(r\$\s*)?(\d+(?:[.,]\d{1,2})?)\s*(reais|real|conto|contos|pila|pilas|mangos?)?\b(?!\s*(?:h\b|horas?|:|min|km|pessoas|amigos))")
 _GATILHO_TETO = re.compile(r"(ate|no maximo|maximo de|maximo|menos de|abaixo de|teto( de)?|limite( de)?|com|gastando|gastar|pagar|orcamento( de)?|por)\s*(r\$\s*)?$")
 
-AVISO_FORA_DO_DF = ("A base do Orquestrador de Rolês cobre só o Distrito Federal (93 lugares verificados). "
+AVISO_FORA_DO_DF = ("A base do Orquestrador de Rolês cobre apenas lugares verificados no Distrito Federal. "
                     "{lugares} fica fora do DF, então não vou recomendar nenhum lugar para não inventar informação. "
                     "Quer uma sugestão em alguma região do DF?")
-AVISO_SIMILARIDADE = ("Não encontrei na base de 93 lugares do DF nenhum lugar que atenda bem a esse pedido "
+AVISO_SIMILARIDADE = ("Não encontrei na base de lugares verificados do DF nenhum lugar que atenda bem a esse pedido "
                       "(maior aderência {score}, abaixo do mínimo de {limiar}). Para não recomendar um lugar "
                       "aleatório, prefiro não sugerir nada. Tente descrever o tipo de rolê, a região ou o clima.")
 AVISO_SEM_LUGAR_NO_TETO = ("Nenhum lugar da base {cabe}: o mais barato custa, em média, {minimo}. "

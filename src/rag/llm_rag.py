@@ -106,7 +106,7 @@ def formatar_fontes(lugares: list[dict], resposta: str = "") -> list[dict]:
 
 
 def _texto_fixo(pergunta: str, lugares: list[dict]) -> str:
-    from src.telemetria.telemetria import _etapa_generation
+    from src.rag.busca_lexica import _etapa_generation
 
     return _etapa_generation(pergunta, lugares)
 
@@ -121,15 +121,27 @@ def _registrar_langfuse(r: dict) -> None:
     try:
         from src.telemetria.telemetria import obter_cliente
 
-        obter_cliente().update_current_generation(
-            input=r.get("pergunta"),
-            output=r.get("resposta"),
-            model=r["modelo"],
-            usage_details={"input": r["tokens_entrada"], "output": r["tokens_saida"], "total": r["tokens_total"]},
-            cost_details={"total": r["custo_estimado_usd"]},
-            metadata={"modo": MODO, "provedor": "OpenRouter", "fontes": len(r["fontes_utilizadas"]),
-                      "disponivel": r["disponivel"]},
-        )
+        cliente = obter_cliente()
+        if r.get("disponivel") and r.get("modelo") and r.get("modelo") != MODELO_RESERVA:
+            cliente.update_current_generation(
+                input=r.get("pergunta"),
+                output=r.get("resposta"),
+                model=r["modelo"],
+                usage_details={"input": r["tokens_entrada"], "output": r["tokens_saida"], "total": r["tokens_total"]},
+                cost_details={"total": r["custo_estimado_usd"]},
+                metadata={"modo": MODO, "provedor": "OpenRouter", "fontes": len(r["fontes_utilizadas"]),
+                          "disponivel": True},
+            )
+        else:
+            cliente.update_current_span(
+                metadata={
+                    "modo": MODO,
+                    "provedor": "nenhum (reserva determinística)",
+                    "fontes": len(r.get("fontes_utilizadas") or []),
+                    "disponivel": False,
+                    "usa_llm": False,
+                },
+            )
     except Exception:
         pass
 
