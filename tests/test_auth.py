@@ -15,6 +15,7 @@ from src.db.supabase_client import RepositorioSupabase, SupabaseClient
 from src.main import app
 from src.salas import rotas as salas_rotas
 from src.salas.gerenciador_salas import GerenciadorSalas
+from src.state import RepositorioMemoria as RepositorioSalasMemoria
 
 cliente = TestClient(app)
 
@@ -93,7 +94,7 @@ def test_cadastro_login_perfil_e_vinculo_de_sala():
 
     r_vinc = cliente.post(
         "/api/auth/salas",
-        headers={"X-Auth-Token": token_login},
+        headers={"X-Auth-Token": token_login, "X-Token": r_sala.json()["token_organizador"]},
         json={"codigo": cod, "papel": "organizador"},
     )
     assert r_vinc.status_code == 200
@@ -176,13 +177,18 @@ def test_organizador_que_abre_a_propria_sala_continua_organizador():
         "/api/auth/cadastro",
         json={"nome": "Org", "email": email, "senha": "segredo123", "maior_de_idade": True},
     ).json()["token"]
-    cod = cliente.post(
+    sala = cliente.post(
         "/api/salas",
         json={"nome_role": "Sábado", "organizador": "Org", "maior_de_idade": True},
-    ).json()["codigo"]
+    ).json()
+    cod = sala["codigo"]
     cabecalho = {"X-Auth-Token": token}
 
-    cliente.post("/api/auth/salas", headers=cabecalho, json={"codigo": cod, "papel": "organizador"})
+    cliente.post(
+        "/api/auth/salas",
+        headers={**cabecalho, "X-Token": sala["token_organizador"]},
+        json={"codigo": cod, "papel": "organizador"},
+    )
     r = cliente.post("/api/auth/salas", headers=cabecalho, json={"codigo": cod, "papel": "participante"})
 
     assert r.status_code == 200
@@ -238,11 +244,16 @@ def test_api_mantem_conta_sessao_e_salas_depois_de_reiniciar(auth_no_banco):
         json={"nome": "Marina", "email": "marina@exemplo.com", "senha": "segredo123", "maior_de_idade": True},
     )
     token = r.json()["token"]
-    cod = cliente.post(
+    sala = cliente.post(
         "/api/salas",
         json={"nome_role": "Sexta", "organizador": "Marina", "maior_de_idade": True},
-    ).json()["codigo"]
-    cliente.post("/api/auth/salas", headers={"X-Auth-Token": token}, json={"codigo": cod, "papel": "organizador"})
+    ).json()
+    cod = sala["codigo"]
+    cliente.post(
+        "/api/auth/salas",
+        headers={"X-Auth-Token": token, "X-Token": sala["token_organizador"]},
+        json={"codigo": cod, "papel": "organizador"},
+    )
 
     auth_no_banco()  # "reinicia" a parte de contas: nada fica na memória do repositório antigo
 
@@ -267,10 +278,15 @@ def test_get_salas_lista_o_historico_da_conta():
 
     codigos = []
     for nome in ("Primeira", "Segunda", "Terceira"):
-        cod = cliente.post(
+        sala = cliente.post(
             "/api/salas", json={"nome_role": nome, "organizador": "Hist", "maior_de_idade": True}
-        ).json()["codigo"]
-        cliente.post("/api/auth/salas", headers=cabecalho, json={"codigo": cod, "papel": "organizador"})
+        ).json()
+        cod = sala["codigo"]
+        cliente.post(
+            "/api/auth/salas",
+            headers={**cabecalho, "X-Token": sala["token_organizador"]},
+            json={"codigo": cod, "papel": "organizador"},
+        )
         codigos.append(cod)
 
     r = cliente.get("/api/auth/salas", headers=cabecalho)
@@ -344,9 +360,10 @@ def _cadastrar(nome="Marina Costa", email="marina@exemplo.com"):
 
 
 def _criar_sala(nome_role="Sexta no Beirute", organizador="Marina"):
+    """Cria a sala e devolve `(codigo, token_organizador)`."""
     r = cliente.post("/api/salas", json={"nome_role": nome_role, "organizador": organizador, "maior_de_idade": True})
     assert r.status_code == 201
-    return r.json()["codigo"]
+    return r.json()["codigo"], r.json()["token_organizador"]
 
 
 def _convidado_entra(codigo, nome="Bia", cabecalhos=None):
@@ -364,8 +381,8 @@ def test_fluxo_completo_sobrevive_a_reinicios_com_tudo_no_banco(app_no_banco):
     token = _cadastrar()
     cab = {"X-Auth-Token": token}
     cliente.put("/api/auth/me", headers=cab, json={"bairro_padrao": "Águas Claras", "transporte_padrao": "Metrô DF"})
-    cod = _criar_sala()
-    cliente.post("/api/auth/salas", headers=cab, json={"codigo": cod, "papel": "organizador"})
+    cod, tok_org = _criar_sala()
+    cliente.post("/api/auth/salas", headers={**cab, "X-Token": tok_org}, json={"codigo": cod, "papel": "organizador"})
     pid_bia, token_bia = _convidado_entra(cod)  # convidada sem conta, só com o código
 
     app_no_banco()  # reinício 1
@@ -393,7 +410,7 @@ def test_fluxo_completo_sobrevive_a_reinicios_com_tudo_no_banco(app_no_banco):
 
 
 def test_convidado_entra_por_codigo_sem_conta():
-    cod = _criar_sala(organizador="Ana")
+    cod, _ = _criar_sala(organizador="Ana")
 
     _convidado_entra(cod, "Bia")
     _convidado_entra(cod, "Cadu", cabecalhos={"X-Auth-Token": "token-que-nao-existe"})  # sessão inválida não atrapalha
@@ -410,7 +427,7 @@ def test_respostas_nao_expoem_senha_hash_nem_token(app_no_banco):
     r_login = cliente.post("/api/auth/login", json={"email": "marina@exemplo.com", "senha": SENHA})
     tokens = [r_cad.json()["token"], r_login.json()["token"]]
     cab = {"X-Auth-Token": tokens[1]}
-    cod = _criar_sala()
+    cod, tok_org = _criar_sala()
 
     # O token só aparece no corpo do cadastro e do login, que é como o front o recebe
     respostas = [
@@ -418,7 +435,7 @@ def test_respostas_nao_expoem_senha_hash_nem_token(app_no_banco):
         r_login,
         cliente.get("/api/auth/me", headers=cab),
         cliente.put("/api/auth/me", headers=cab, json={"nome": "Marina Costa"}),
-        cliente.post("/api/auth/salas", headers=cab, json={"codigo": cod, "papel": "organizador"}),
+        cliente.post("/api/auth/salas", headers={**cab, "X-Token": tok_org}, json={"codigo": cod, "papel": "organizador"}),
         cliente.get("/api/auth/salas", headers=cab),
         cliente.get(f"/api/salas/{cod}"),
     ]
@@ -428,5 +445,120 @@ def test_respostas_nao_expoem_senha_hash_nem_token(app_no_banco):
         assert SENHA not in r.text
         assert not _RE_PBKDF2.search(r.text)
         assert "token_hash" not in r.text
+        assert tok_org not in r.text  # o token de organizador só sai na criação da sala
     for r in respostas[2:]:
         assert all(t not in r.text for t in tokens)
+
+
+# ------------------------------------------------------------------ vínculo como organizador (issue #131)
+# Critério de aceite: vincular como `organizador` sem um X-Token válido daquela sala retorna 403 e não grava nada.
+
+_NEGADO = "Só quem criou a sala pode vinculá-la como organizador."
+
+
+def _vincular(token_conta, codigo, papel="organizador", x_token=None):
+    cab = {"X-Auth-Token": token_conta}
+    if x_token is not None:
+        cab["X-Token"] = x_token
+    return cliente.post("/api/auth/salas", headers=cab, json={"codigo": codigo, "papel": papel})
+
+
+@pytest.mark.parametrize(
+    "caso",
+    ["sem_x_token", "x_token_vazio", "x_token_inventado", "x_token_de_outra_sala", "token_de_participante"],
+)
+def test_vincular_como_organizador_sem_prova_valida_retorna_403(app_no_banco, caso):
+    token = _cadastrar()
+    cod, _tok_org = _criar_sala()
+    _outra, tok_outra = _criar_sala(nome_role="Outra sala")
+    _pid, tok_participante = _convidado_entra(cod)
+    x_token = {
+        "sem_x_token": None,
+        "x_token_vazio": "",
+        "x_token_inventado": "tok-inventado-123",
+        "x_token_de_outra_sala": tok_outra,
+        "token_de_participante": tok_participante,
+    }[caso]
+
+    r = _vincular(token, cod, x_token=x_token)
+
+    assert r.status_code == 403
+    assert r.json()["detail"]["mensagem"] == _NEGADO  # mesma mensagem em todos os casos: não diz o que estava errado
+    assert cliente.get("/api/auth/salas", headers={"X-Auth-Token": token}).json() == {"salas_vinculadas": []}
+
+
+def test_vincular_como_organizador_de_sala_inexistente_retorna_403_e_nao_404(app_no_banco):
+    """404 contaria a um atacante quais códigos existem; aqui ele só sabe que não tem a prova."""
+    token = _cadastrar()
+    _cod, tok_org = _criar_sala()
+
+    r = _vincular(token, "ROLEZZZZ", x_token=tok_org)
+
+    assert r.status_code == 403
+    assert r.json()["detail"]["mensagem"] == _NEGADO
+
+
+def test_vincular_como_organizador_com_x_token_certo_funciona(app_no_banco):
+    token = _cadastrar()
+    cod, tok_org = _criar_sala()
+
+    r = _vincular(token, cod.lower(), x_token=tok_org)  # o código é normalizado antes de conferir
+
+    assert r.status_code == 200
+    assert [(s["codigo"], s["papel"]) for s in r.json()["salas_vinculadas"]] == [(cod, "organizador")]
+    assert tok_org not in r.text
+
+
+def test_sessao_e_conferida_antes_do_papel(app_no_banco):
+    """Sem sessão é 401 mesmo com X-Token certo: primeiro quem é você, depois o que você pode."""
+    cod, tok_org = _criar_sala()
+
+    r = cliente.post(
+        "/api/auth/salas",
+        headers={"X-Token": tok_org},
+        json={"codigo": cod, "papel": "organizador"},
+    )
+
+    assert r.status_code == 401
+
+
+def test_vincular_como_participante_continua_sem_x_token(app_no_banco):
+    token = _cadastrar()
+    cod, _ = _criar_sala()
+
+    r = _vincular(token, cod, papel="participante")
+
+    assert r.status_code == 200
+    assert [(s["codigo"], s["papel"]) for s in r.json()["salas_vinculadas"]] == [(cod, "participante")]
+
+
+def test_confere_organizador_sem_token_nem_le_o_banco():
+    """Sem X-Token a resposta já é False: não vale remontar a sala inteira no Supabase para descartá-la."""
+
+    class RepoQueContaLeituras(RepositorioSalasMemoria):
+        leituras = 0
+
+        def obter(self, codigo):
+            RepoQueContaLeituras.leituras += 1
+            return super().obter(codigo)
+
+    g = GerenciadorSalas(RepoQueContaLeituras())
+    sala, tok_org = g.criar_sala("Sexta", "Ana", True)
+
+    assert g.confere_organizador(sala.codigo, None) is False
+    assert g.confere_organizador(sala.codigo, "") is False
+    assert RepoQueContaLeituras.leituras == 0
+    assert g.confere_organizador(sala.codigo, tok_org) is True  # com token, lê e confere como antes
+    assert RepoQueContaLeituras.leituras == 1
+
+
+def test_gerenciador_nega_organizador_quando_ninguem_passa_prova():
+    """Padrão fechado: quem chamar `vincular_sala` sem `prova_organizador` não consegue virar organizador."""
+    auth = GerenciadorAuth(RepositorioAuthMemoria(), dias_sessao=30)
+    _, token = auth.cadastrar("Marina", "marina@exemplo.com", "segredo123", True)
+
+    with pytest.raises(HTTPException) as erro:
+        auth.vincular_sala(token, "ROLEABCD", "organizador")
+    assert erro.value.status_code == 403
+
+    assert auth.vincular_sala(token, "ROLEABCD", "organizador", prova_organizador=lambda cod: cod == "ROLEABCD")

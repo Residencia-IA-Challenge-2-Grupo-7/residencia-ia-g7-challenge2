@@ -1,24 +1,32 @@
-"""Rotas da API das salas (guia oficial, Telas 1 a 3), montadas em `src/main.py` sob `/api/salas`.
+"""Rotas da API das salas (guia oficial, Telas 1 a 4), montadas em `src/main.py` sob `/api/salas`.
 
 Autenticação leve: criar a sala devolve o `token_organizador`; entrar devolve o `token` do participante.
 Os dois vão no cabeçalho `X-Token` das rotas que pedem. Nenhum token vai na URL (ficaria nos logs).
 
-| Método e rota                                         | Quem          | Tela |
-|-------------------------------------------------------|---------------|------|
-| `POST /api/salas`                                     | qualquer um   | 1    |
-| `GET  /api/salas/{codigo}`                            | qualquer um   | 3    |
-| `POST /api/salas/{codigo}/participantes`              | quem tem o link | 2  |
-| `PUT  /api/salas/{codigo}/participantes/{id}`         | o participante | 2   |
-| `POST /api/salas/{codigo}/participantes/{id}/confirmar` | o participante | 2 |
-| `GET  /api/salas/{codigo}/participantes/{id}`         | o participante | 2 e 3 |
-| `POST /api/salas/{codigo}/gerar-sugestoes`            | o organizador | 3    |
-| `POST /api/salas/{codigo}/votar`                      | o participante | 3   |
-| `POST /api/salas/{codigo}/fechar-votacao`             | o organizador | 3    |
+| Método e rota                                                              | Quem                   | Tela |
+|----------------------------------------------------------------------------|------------------------|------|
+| `POST /api/salas`                                                          | qualquer um            | 1    |
+| `GET  /api/salas/{codigo}`                                                 | qualquer um            | 3    |
+| `POST /api/salas/{codigo}/participantes`                                   | quem tem o link        | 2    |
+| `PUT  /api/salas/{codigo}/participantes/{id}`                              | o participante         | 2    |
+| `POST /api/salas/{codigo}/participantes/{id}/confirmar`                    | o participante         | 2    |
+| `GET  /api/salas/{codigo}/participantes/{id}`                              | o participante         | 2 e 3 |
+| `POST /api/salas/{codigo}/gerar-sugestoes`                                 | o organizador          | 3    |
+| `POST /api/salas/{codigo}/votar`                                           | o participante         | 3    |
+| `POST /api/salas/{codigo}/fechar-votacao`                                  | o organizador          | 3    |
+| `POST /api/salas/{codigo}/despesas`                                        | pagador ou organizador | 4    |
+| `GET  /api/salas/{codigo}/despesas`                                        | participante/organizador | 4  |
+| `GET  /api/salas/{codigo}/despesas/{despesa_id}`                           | participante/organizador | 4  |
+| `GET  /api/salas/{codigo}/despesas/{despesa_id}/pix`                       | o devedor              | 4    |
+| `POST /api/salas/{codigo}/despesas/{despesa_id}/rateios/{devedor_id}/pagar`| pagador ou organizador | 4    |
 """
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, Header, HTTPException
-from pydantic import BaseModel, ConfigDict, Field
+from decimal import Decimal
+from typing import Literal
+
+from fastapi import APIRouter, BackgroundTasks, Depends, Header, HTTPException
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from src.salas.gerenciador_salas import ErroSala, GerenciadorSalas
 from src.telemetria.telemetria import flush_telemetria
@@ -65,17 +73,57 @@ class Votar(_Base):
     opcoes: list[str] = Field(min_length=1, max_length=4, examples=[["A", "C"]])
 
 
+def _rejeitar_bool_monetario(v):
+    if isinstance(v, bool):
+        raise ValueError("O valor monetário não pode ser booleano.")
+    return v
+
+
+class ItemDespesaReq(_Base):
+    descricao: str = Field("", max_length=80, examples=["Chope"])
+    valor: Decimal | str | int | float = Field(examples=["60.00"])
+    excluidos: list[str] = Field(default_factory=list, max_length=20)
+    consumidores: list[str] = Field(default_factory=list, max_length=20)
+
+    @field_validator("valor", mode="before")
+    @classmethod
+    def _validar_valor(cls, v):
+        return _rejeitar_bool_monetario(v)
+
+
+class LancarDespesa(_Base):
+    valor_total_rs: Decimal | str | int | float = Field(examples=["200.00"])
+    chave_pix: str = Field(min_length=1, max_length=120, examples=["rafaela@email.com"])
+    tipo_chave_pix: Literal["cpf", "cnpj", "email", "telefone", "aleatoria", "evp"] | None = Field(
+        default=None, examples=["email"]
+    )
+    pagador_participante_id: str | None = Field(default=None, max_length=64)
+    participantes_presentes: list[str] | None = Field(default=None, max_length=20)
+    itens: list[ItemDespesaReq] = Field(default_factory=list, max_length=50)
+    descricao: str = Field("", max_length=80, examples=["Conta do bar"])
+    cidade_pix: str = Field("Brasilia", max_length=40, examples=["Brasilia"])
+
+    @field_validator("valor_total_rs", mode="before")
+    @classmethod
+    def _validar_valor_total(cls, v):
+        return _rejeitar_bool_monetario(v)
+
+
 def _erro(e: ErroSala) -> HTTPException:
     return HTTPException(status_code=e.status, detail={"mensagem": e.mensagem, **e.extra})
 
 
 @router.post("", status_code=201)
-def criar_sala(req: CriarSala, g: GerenciadorSalas = Depends(obter_gerenciador)):
-    """Tela 1: cria a sala e devolve o link de convite e o token do organizador (guarde-o)."""
+def criar_sala(req: CriarSala, tarefas: BackgroundTasks, g: GerenciadorSalas = Depends(obter_gerenciador)):
+    """Tela 1: cria a sala e devolve o link de convite e o token do organizador (guarde-o).
+
+    Depois de responder, apaga as salas vencidas há mais de 30 dias (ADR 0008), no máximo uma vez por hora.
+    """
     try:
         sala, token = g.criar_sala(req.nome_role, req.organizador, req.maior_de_idade)
     except ErroSala as e:
         raise _erro(e)
+    tarefas.add_task(g.expurgar_se_preciso)
     return {"codigo": sala.codigo, "link_convite": f"/?codigo={sala.codigo}", "token_organizador": token,
             "sala": g.painel(sala.codigo)}
 
@@ -164,3 +212,64 @@ def fechar_votacao(codigo: str, x_token: str | None = Header(None),
         raise _erro(e)
     finally:
         flush_telemetria()
+
+
+@router.post("/{codigo}/despesas", status_code=201)
+def lancar_despesa(codigo: str, req: LancarDespesa, x_token: str | None = Header(None),
+                   g: GerenciadorSalas = Depends(obter_gerenciador)):
+    """Tela 4 (pós-rolê): lança uma despesa, calcula rateio em Decimal/Fraction e valida a chave Pix."""
+    try:
+        return g.lancar_despesa(
+            codigo,
+            x_token,
+            valor_total_rs=req.valor_total_rs,
+            chave_pix=req.chave_pix,
+            tipo_chave_pix=req.tipo_chave_pix,
+            pagador_participante_id=req.pagador_participante_id,
+            participantes_presentes=req.participantes_presentes,
+            itens=[i.model_dump() for i in req.itens],
+            descricao=req.descricao,
+            cidade_pix=req.cidade_pix,
+        )
+    except ErroSala as e:
+        raise _erro(e)
+
+
+@router.get("/{codigo}/despesas")
+def listar_despesas(codigo: str, x_token: str | None = Header(None),
+                    g: GerenciadorSalas = Depends(obter_gerenciador)):
+    """Tela 4 (pós-rolê): lista despesas com sigilo por ator (rateios para pagador/org; meu_rateio+Pix para devedor)."""
+    try:
+        return g.listar_despesas(codigo, x_token)
+    except ErroSala as e:
+        raise _erro(e)
+
+
+@router.get("/{codigo}/despesas/{despesa_id}")
+def obter_despesa(codigo: str, despesa_id: str, x_token: str | None = Header(None),
+                  g: GerenciadorSalas = Depends(obter_gerenciador)):
+    """Tela 4 (pós-rolê): consulta uma despesa específica respeitando sigilo por ator."""
+    try:
+        return g.obter_despesa(codigo, despesa_id, x_token)
+    except ErroSala as e:
+        raise _erro(e)
+
+
+@router.get("/{codigo}/despesas/{despesa_id}/pix")
+def obter_pix_despesa(codigo: str, despesa_id: str, x_token: str | None = Header(None),
+                      g: GerenciadorSalas = Depends(obter_gerenciador)):
+    """Tela 4 (pós-rolê): devolve o código Pix BR Code estático (CRC16) exclusivo do devedor autenticado."""
+    try:
+        return g.obter_pix_despesa(codigo, despesa_id, x_token)
+    except ErroSala as e:
+        raise _erro(e)
+
+
+@router.post("/{codigo}/despesas/{despesa_id}/rateios/{devedor_id}/pagar")
+def dar_baixa_rateio(codigo: str, despesa_id: str, devedor_id: str, x_token: str | None = Header(None),
+                     g: GerenciadorSalas = Depends(obter_gerenciador)):
+    """Tela 4 (pós-rolê): pagador ou organizador marca o rateio individual de um devedor como pago (RF-34)."""
+    try:
+        return g.dar_baixa_rateio(codigo, despesa_id, devedor_id, x_token)
+    except ErroSala as e:
+        raise _erro(e)

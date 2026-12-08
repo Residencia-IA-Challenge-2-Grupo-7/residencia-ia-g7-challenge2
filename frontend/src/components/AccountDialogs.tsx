@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import {
   ApiError,
   atualizarMeuPerfil,
@@ -23,6 +23,7 @@ interface DialogWrapperProps {
 
 function ModalDialog({ open, onClose, title, children }: DialogWrapperProps) {
   const ref = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
 
   useEffect(() => {
     const dlg = ref.current;
@@ -38,6 +39,7 @@ function ModalDialog({ open, onClose, title, children }: DialogWrapperProps) {
     <dialog
       ref={ref}
       className="app-dialog"
+      aria-labelledby={titleId}
       onCancel={(e) => {
         e.preventDefault();
         onClose();
@@ -47,8 +49,8 @@ function ModalDialog({ open, onClose, title, children }: DialogWrapperProps) {
       }}
     >
       <div className="dialog-head">
-        <h3>{title}</h3>
-        <button type="button" className="dialog-close" onClick={onClose}>
+        <h3 id={titleId}>{title}</h3>
+        <button type="button" className="dialog-close" aria-label={`Fechar ${title}`} onClick={onClose}>
           Fechar
         </button>
       </div>

@@ -1,14 +1,15 @@
 """Estado de uma sala: participantes, perfis secretos, cartões de sugestão, votos e resultado.
 
-Mapeia as 5 tabelas do banco da Eduarda (guia oficial): `salas` (Sala), `participantes` (Participante, com o
-perfil secreto), `sugestoes_role` (Sugestao), `votos` (Sala.votos) e `despesas_pos_role` (semana 5, ainda fora).
+Mapeia as tabelas do banco da Eduarda (guia oficial): `salas` (Sala), `sala_participantes` (Participante, com o
+perfil secreto), `sugestoes_role` (Sugestao), `votos` (Sala.votos) e `despesas_pos_role` / `despesa_rateios`
+(DespesaPosRole / RateioDespesa, pós-rolê — issue #133).
 
 O que é segredo fica marcado no campo. Só `painel_publico()` do gerenciador monta o que o grupo vê.
 """
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 
 from src.interpretador.campos import PerfilInterpretado
@@ -16,6 +17,8 @@ from src.salas.janelas import JanelaComum
 
 LIMITE_PARTICIPANTES = 20  # RF-03
 MINIMO_PARTICIPANTES = 2   # RF-03 e RF-05
+RETENCAO_LGPD = timedelta(days=30)  # ADR 0008: a sala e os 4 campos de todos somem 30 dias depois de criada
+FUSO_BRASILIA = timezone(timedelta(hours=-3))  # datas sem fuso nas salas são horário de Brasília (`agora_local`)
 
 # Situações da sala
 COLETANDO = "coletando"        # recebendo os 4 campos
@@ -96,6 +99,39 @@ class Resultado:
 
 
 @dataclass
+class ItemDespesa:
+    descricao: str
+    valor: Decimal
+    excluidos: list[str] = field(default_factory=list)
+
+
+@dataclass
+class RateioDespesa:
+    devedor_participante_id: str
+    devedor_nome: str
+    valor: Decimal
+    pago_em: datetime | None = None
+
+
+@dataclass
+class DespesaPosRole:
+    id: str
+    pagador_participante_id: str
+    pagador_nome: str
+    valor_total_rs: Decimal
+    chave_pix: str                            # segredo: dado pessoal (CPF/telefone/e-mail/aleatória)
+    tipo_chave_pix: str
+    criado_em: datetime
+    descricao: str = ""
+    cidade_pix: str = "Brasilia"
+    centavos_do_pagador: Decimal = Decimal("0.00")
+    participantes_presentes: list[str] = field(default_factory=list)
+    itens: list[ItemDespesa] = field(default_factory=list)
+    rateios: list[RateioDespesa] = field(default_factory=list)
+    quitado: bool = False
+
+
+@dataclass
 class Sala:
     codigo: str
     nome_role: str
@@ -108,6 +144,7 @@ class Sala:
     sugestoes: list[Sugestao] = field(default_factory=list)
     votos: dict[str, list[str]] = field(default_factory=dict)  # participante -> cartões (votação múltipla)
     resultado: Resultado | None = None
+    despesas: list[DespesaPosRole] = field(default_factory=list)  # segredo: chave Pix e rateios individuais (RF-32..34)
     avisos: list[str] = field(default_factory=list)
     motor: str | None = None              # "multiagente_langgraph" | "regras"
     trace_url: str | None = None

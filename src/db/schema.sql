@@ -335,6 +335,10 @@ BEGIN
     END IF;
 END $$;
 
+-- Descarte LGPD (ADR 0008): o DELETE de apagar_salas_expiradas() filtra por expira_em.
+-- Fica depois do bloco acima, e não junto da tabela, porque bancos antigos só ganham expira_em nele.
+CREATE INDEX IF NOT EXISTS idx_salas_expira_em ON salas(expira_em);
+
 -- ------------------------------------------------------------------------------
 -- 7. TABELA: votos
 -- Votação democrática vinculada estritamente à mesma sala
