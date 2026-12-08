@@ -2,7 +2,6 @@ import datetime
 import json
 import os
 import re
-import ssl
 import tempfile
 import time
 import urllib.parse
@@ -31,8 +30,6 @@ BANCO_APROVADO_FILE = DATA_DIR / "banco_aprovado_2fa.json"
 QUARENTENA_FILE = DATA_DIR / "fila_quarentena_2fa.json"
 CATALOGO_2026_FILE = DATA_DIR / "catalogo_videos_2026.json"
 ENV_FILE = PROJECT_ROOT / ".env"
-
-SSL_CTX = ssl._create_unverified_context()
 
 # secUid oficial do perfil @rolezandoembrasilia no TikTok (padrão retrocompatível) e registro parametrizável
 ROLEZANDO_SEC_UID = "MS4wLjABAAAA6Q-LVlhGmtU6NheDGYbzIoMFzEIdGQqJm8RWp2wd3LAX0W7uEbheF-B2RCw3ENUT"
@@ -140,7 +137,6 @@ def sincronizar_catalogo_2026(
         "extract_flat": True,
         "playlistend": max_fetch,
         "sleep_interval_requests": 2,
-        "nocheckcertificate": True,
         "quiet": True,
     }
     try:
@@ -243,7 +239,7 @@ def transcrever_audio_whisper_groq(audio_path: Path, groq_key: str) -> str:
         },
     )
     try:
-        with urllib.request.urlopen(req, timeout=25, context=SSL_CTX) as resp:
+        with urllib.request.urlopen(req, timeout=25) as resp:
             data = json.loads(resp.read().decode("utf-8"))
             return data.get("text", "").strip()
     except Exception:
@@ -265,7 +261,6 @@ def extrair_midia_tiktok(video_url: str, groq_key: str) -> Dict[str, Any]:
         ydl_opts = {
             "format": "bestaudio/best",
             "outtmpl": out_tmpl,
-            "nocheckcertificate": True,
             "quiet": True,
         }
         try:
@@ -355,7 +350,7 @@ REGRAS ESTRITAS:
                     data=json.dumps(payload).encode("utf-8"),
                     headers={"Content-Type": "application/json"},
                 )
-                with urllib.request.urlopen(req, timeout=12, context=SSL_CTX) as resp:
+                with urllib.request.urlopen(req, timeout=12) as resp:
                     res = json.loads(resp.read().decode("utf-8"))
                     raw_text = res["candidates"][0]["content"]["parts"][0]["text"].strip()
                     modelo_usado = f"Google Gemini ({m})"
@@ -383,7 +378,7 @@ REGRAS ESTRITAS:
                         "User-Agent": "OrquestradorRoles2FA/1.0",
                     },
                 )
-                with urllib.request.urlopen(req, timeout=15, context=SSL_CTX) as resp:
+                with urllib.request.urlopen(req, timeout=15) as resp:
                     res = json.loads(resp.read().decode("utf-8"))
                     raw_text = res["choices"][0]["message"]["content"].strip()
                     modelo_usado = f"Groq Cloud ({m})"
@@ -441,7 +436,7 @@ def executar_fator_2_places(fator1: Dict[str, Any], env: Dict[str, str]) -> Dict
                     "X-Goog-FieldMask": field_mask,
                 },
             )
-            with urllib.request.urlopen(req, timeout=8, context=SSL_CTX) as resp:
+            with urllib.request.urlopen(req, timeout=8) as resp:
                 data = json.loads(resp.read().decode("utf-8"))
                 places = data.get("places", [])
                 if places:
@@ -464,7 +459,7 @@ def executar_fator_2_places(fator1: Dict[str, Any], env: Dict[str, str]) -> Dict
         osm_url = f"https://nominatim.openstreetmap.org/search?q={urllib.parse.quote(busca_osm)}&format=json&limit=1"
         try:
             req_osm = urllib.request.Request(osm_url, headers={"User-Agent": "OrquestradorRolesUnB/1.0"})
-            with urllib.request.urlopen(req_osm, timeout=6, context=SSL_CTX) as resp:
+            with urllib.request.urlopen(req_osm, timeout=6) as resp:
                 osm_data = json.loads(resp.read().decode("utf-8"))
                 if osm_data:
                     lat_confirmada = round(float(osm_data[0]["lat"]), 5)

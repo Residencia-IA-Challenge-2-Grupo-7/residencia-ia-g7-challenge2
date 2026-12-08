@@ -1,7 +1,6 @@
 import csv
 import json
 import math
-import ssl
 import sys
 import urllib.request
 from pathlib import Path
@@ -42,9 +41,6 @@ except ImportError:
     from taxonomia import classificar_taxonomia  # type: ignore
 
 
-SSL_CTX = ssl._create_unverified_context()
-
-
 def gerar_embedding_gemini(texto: str, gem_key: str) -> Optional[List[float]]:
     """
     Converte o documento textual do local (Nome + Tipo + Vibes + Resumo + Áudio Whisper)
@@ -64,7 +60,7 @@ def gerar_embedding_gemini(texto: str, gem_key: str) -> Optional[List[float]]:
             data=json.dumps(payload).encode("utf-8"),
             headers={"Content-Type": "application/json"},
         )
-        with urllib.request.urlopen(req, timeout=10, context=SSL_CTX) as resp:
+        with urllib.request.urlopen(req, timeout=10) as resp:
             data = json.loads(resp.read().decode("utf-8"))
             return data.get("embedding", {}).get("values")
     except Exception:

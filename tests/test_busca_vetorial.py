@@ -130,3 +130,25 @@ def test_rota_aceita_busca_e_raciocinio_e_recusa_valores_fora_da_lista(monkeypat
     assert corpo["modo_b_rag"]["fontes_utilizadas"][0]["id"] == DONA_CLEIDE
     for invalido in ({"id_golden": "golden_02", "busca": "semantica"}, {"id_golden": "golden_02", "raciocinio": "max"}):
         assert cliente.post("/api/comparativo/executar", json=invalido).status_code == 422
+
+
+def test_base_vetorial_100_por_cento_vetores_3072_dimensoes():
+    """Garante integridade vetorial 100% (issue #128), incluindo Boutique Cara Preta."""
+    assert len(VETORES) == 289
+    assert "tiktok_7676106621365259538" in VETORES
+    for item_id, registro in VETORES.items():
+        vetor = registro.get("embedding_vector") or []
+        assert registro.get("dimensoes_vetor") == 3072, item_id
+        assert len(vetor) == 3072, item_id
+        assert registro.get("modelo_embedding") == "models/gemini-embedding-001", item_id
+        norma = float(np.linalg.norm(np.array(vetor, dtype=np.float32)))
+        assert np.isfinite(norma) and norma > 0, item_id
+
+
+def test_coletores_nao_desabilitam_verificacao_tls():
+    """Garante que os coletores usam verificação TLS padrão e rótulo Gemini correto (issue #128)."""
+    for caminho in (RAIZ / "src" / "rag" / "banco_vetorial.py", RAIZ / "src" / "rag" / "coletor_tiktok_2fa.py"):
+        codigo = caminho.read_text(encoding="utf-8")
+        assert "_create_unverified_context" not in codigo, caminho.name
+        assert "nocheckcertificate" not in codigo, caminho.name
+        assert "text-embedding-3-large" not in codigo, caminho.name
