@@ -1,4 +1,5 @@
 """Testes da busca vetorial e híbrida do Modo B (embeddings gemini-embedding-001 pela OpenRouter). Sem rede."""
+import csv
 import io
 import json
 import urllib.error
@@ -135,8 +136,14 @@ def test_rota_aceita_busca_e_raciocinio_e_recusa_valores_fora_da_lista(monkeypat
 
 
 def test_base_vetorial_100_por_cento_vetores_3072_dimensoes():
-    """Garante integridade vetorial 100% (issue #128), incluindo Boutique Cara Preta."""
+    """Garante integridade vetorial 100% (issue #128), incluindo Boutique Cara Preta e CSV."""
+    base_2fa = {
+        d["id"]: d
+        for d in json.loads((RAIZ / "data" / "banco_aprovado_2fa.json").read_text(encoding="utf-8"))
+    }
+    assert len(base_2fa) == 289
     assert len(VETORES) == 289
+    assert set(base_2fa) == set(VETORES)
     assert "tiktok_7676106621365259538" in VETORES
     for item_id, registro in VETORES.items():
         vetor = registro.get("embedding_vector") or []
@@ -145,6 +152,16 @@ def test_base_vetorial_100_por_cento_vetores_3072_dimensoes():
         assert registro.get("modelo_embedding") == "models/gemini-embedding-001", item_id
         norma = float(np.linalg.norm(np.array(vetor, dtype=np.float32)))
         assert np.isfinite(norma) and norma > 0, item_id
+
+    limite_anterior = csv.field_size_limit(10 * 1024 * 1024)
+    try:
+        with open(RAIZ / "data" / "banco_vetorial_embeddings.csv", encoding="utf-8", newline="") as f:
+            linhas_csv = list(csv.DictReader(f))
+    finally:
+        csv.field_size_limit(limite_anterior)
+    assert len(linhas_csv) == 289
+    assert all(linha["dimensoes_vetor"] == "3072" for linha in linhas_csv)
+    assert all(linha["modelo_embedding"] == "models/gemini-embedding-001" for linha in linhas_csv)
 
 
 def test_coletores_nao_desabilitam_verificacao_tls():
@@ -194,7 +211,8 @@ def test_gerar_embedding_gemini_usa_header_e_faz_retry_em_503(monkeypatch):
     assert res == vetor_valido
     assert len(chamadas) == 2
     assert "?key=" not in chamadas[0][0]
-    assert chamadas[0][1].get("X-goog-api-key") == "chave-secreta"
+    headers_lower = {k.lower(): v for k, v in chamadas[0][1].items()}
+    assert headers_lower.get("x-goog-api-key") == "chave-secreta"
 
     # 401 não deve repetir tentativas
     chamadas_401 = []
@@ -231,6 +249,7 @@ def test_load_env_remove_aspas_de_valores(monkeypatch, tmp_path):
     monkeypatch.setattr(coletor_tiktok_2fa, "ENV_FILE", env_file)
     monkeypatch.delenv("GEMINI_API_KEY", raising=False)
     monkeypatch.delenv("GROQ_API_KEY", raising=False)
+    monkeypatch.delenv("GOOGLE_MAPS_API_KEY", raising=False)
     env = coletor_tiktok_2fa.load_env()
     assert env["GEMINI_API_KEY"] == "chave-com-aspas"
     assert env["GROQ_API_KEY"] == "groq-aspas"

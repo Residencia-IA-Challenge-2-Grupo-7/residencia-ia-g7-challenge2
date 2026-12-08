@@ -87,6 +87,7 @@ def gerar_embedding_gemini(texto: str, gem_key: str, *, tentativas: int = 3) -> 
                 return None
         except urllib.error.HTTPError as exc:
             logger.warning("Erro HTTP ao gerar embedding Gemini: status=%s", exc.code)
+            exc.close()
             if exc.code in (400, 401, 403, 404):
                 return None
         except (urllib.error.URLError, TimeoutError, OSError, json.JSONDecodeError, ValueError) as exc:
