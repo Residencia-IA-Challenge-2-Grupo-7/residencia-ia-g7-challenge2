@@ -1,4 +1,5 @@
 import csv
+import http.client
 import json
 import logging
 import math
@@ -50,6 +51,19 @@ EMBEDDING_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-
 logger = logging.getLogger(__name__)
 
 
+def _vetor_embedding_valido(valores: Any) -> bool:
+    """Valida vetor de 3.072 dimensões numéricas finitas (sem bool) e norma > 0."""
+    return (
+        isinstance(valores, list)
+        and len(valores) == DIMENSOES_EMBEDDING
+        and all(
+            isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
+            for v in valores
+        )
+        and any(v != 0 for v in valores)
+    )
+
+
 def gerar_embedding_gemini(texto: str, gem_key: str, *, tentativas: int = 3) -> Optional[List[float]]:
     """
     Converte o documento textual do local (Nome + Tipo + Vibes + Resumo + Áudio Whisper)
@@ -77,11 +91,7 @@ def gerar_embedding_gemini(texto: str, gem_key: str, *, tentativas: int = 3) -> 
             with urllib.request.urlopen(req, timeout=10) as resp:
                 data = json.loads(resp.read().decode("utf-8"))
                 valores = data.get("embedding", {}).get("values")
-                if (
-                    isinstance(valores, list)
-                    and len(valores) == DIMENSOES_EMBEDDING
-                    and all(isinstance(v, (int, float)) and math.isfinite(v) for v in valores)
-                ):
+                if _vetor_embedding_valido(valores):
                     return valores
                 logger.warning("Embedding Gemini inválido ou dimensão inesperada (%s)", len(valores) if isinstance(valores, list) else type(valores).__name__)
                 return None
@@ -90,7 +100,14 @@ def gerar_embedding_gemini(texto: str, gem_key: str, *, tentativas: int = 3) -> 
             exc.close()
             if exc.code in (400, 401, 403, 404):
                 return None
-        except (urllib.error.URLError, TimeoutError, OSError, json.JSONDecodeError, ValueError) as exc:
+        except (
+            urllib.error.URLError,
+            http.client.HTTPException,
+            TimeoutError,
+            OSError,
+            json.JSONDecodeError,
+            ValueError,
+        ) as exc:
             logger.warning("Falha transitória ao gerar embedding Gemini (%s)", type(exc).__name__)
         if tentativa + 1 < total_tentativas:
             time.sleep(0.5 * (2 ** tentativa))
@@ -223,7 +240,7 @@ def sincronizar_banco_vetorial(*, regerar_se_alterado: bool = False) -> List[Dic
     mapa_existentes: Dict[str, Tuple[List[float], str]] = {}
     for x in banco_vetorial_atual:
         vec = x.get("embedding_vector")
-        if isinstance(vec, list) and len(vec) == DIMENSOES_EMBEDDING:
+        if _vetor_embedding_valido(vec):
             doc_existente = str(x.get("documento_indexado") or "")
             if x.get("id"):
                 mapa_existentes[str(x["id"])] = (vec, doc_existente)
@@ -247,7 +264,19 @@ def sincronizar_banco_vetorial(*, regerar_se_alterado: bool = False) -> List[Dic
 
         if not vetor:
             vetor = gerar_embedding_gemini(doc_texto, gem_key)
-            doc_final = doc_texto
+            if vetor:
+                doc_final = doc_texto
+            elif existente is not None:
+                vec_existente, doc_existente = existente
+                logger.warning(
+                    "Falha ao regenerar embedding de %s (%s); preservando vetor existente",
+                    chave_id or chave_vid or "registro",
+                    item.get("nome") or "sem nome",
+                )
+                vetor = vec_existente
+                doc_final = doc_existente or doc_texto
+            else:
+                doc_final = doc_texto
 
         registro = {
             **item,

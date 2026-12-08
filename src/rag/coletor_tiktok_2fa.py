@@ -5,6 +5,7 @@ import os
 import re
 import tempfile
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 import uuid
@@ -33,6 +34,12 @@ CATALOGO_2026_FILE = DATA_DIR / "catalogo_videos_2026.json"
 ENV_FILE = PROJECT_ROOT / ".env"
 
 logger = logging.getLogger(__name__)
+
+
+def _fechar_erro_http(exc: BaseException) -> None:
+    """Fecha resposta de HTTPError para evitar ResourceWarning em handles abertos."""
+    if isinstance(exc, urllib.error.HTTPError):
+        exc.close()
 
 # secUid oficial do perfil @rolezandoembrasilia no TikTok (padrão retrocompatível) e registro parametrizável
 ROLEZANDO_SEC_UID = "MS4wLjABAAAA6Q-LVlhGmtU6NheDGYbzIoMFzEIdGQqJm8RWp2wd3LAX0W7uEbheF-B2RCw3ENUT"
@@ -246,6 +253,7 @@ def transcrever_audio_whisper_groq(audio_path: Path, groq_key: str) -> str:
             data = json.loads(resp.read().decode("utf-8"))
             return data.get("text", "").strip()
     except Exception as exc:
+        _fechar_erro_http(exc)
         logger.warning("Falha na transcrição Groq Whisper (%s)", type(exc).__name__)
         return ""
 
@@ -363,6 +371,7 @@ REGRAS ESTRITAS:
                     modelo_usado = f"Google Gemini ({m})"
                     break
             except Exception as exc:
+                _fechar_erro_http(exc)
                 logger.warning("Falha na classificação Fator 1 via Gemini %s (%s)", m, type(exc).__name__)
                 continue
 
@@ -392,6 +401,7 @@ REGRAS ESTRITAS:
                     modelo_usado = f"Groq Cloud ({m})"
                     break
             except Exception as exc:
+                _fechar_erro_http(exc)
                 logger.warning("Falha na classificação Fator 1 via Groq %s (%s)", m, type(exc).__name__)
                 continue
 
@@ -461,6 +471,7 @@ def executar_fator_2_places(fator1: Dict[str, Any], env: Dict[str, str]) -> Dict
                     if lat_confirmada is not None and lng_confirmada is not None:
                         coord_precisao = "exata"
         except Exception as exc:
+            _fechar_erro_http(exc)
             logger.warning("Falha ao consultar Google Places (%s)", type(exc).__name__)
 
     if not lat_confirmada and (bairro_citado or ra_estimada):
@@ -477,6 +488,7 @@ def executar_fator_2_places(fator1: Dict[str, Any], env: Dict[str, str]) -> Dict
                     fonte_fator2 = "Geocodificador Oficial DF (OpenStreetMap + Âncora Geográfica)"
                     coord_precisao = "geocodificada"
         except Exception as exc:
+            _fechar_erro_http(exc)
             logger.warning("Falha ao consultar Nominatim OSM (%s)", type(exc).__name__)
 
     if not lat_confirmada and ra_estimada in COORDENADAS_RAS_DF:

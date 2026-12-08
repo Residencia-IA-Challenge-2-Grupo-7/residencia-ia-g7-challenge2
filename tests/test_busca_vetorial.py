@@ -1,7 +1,10 @@
 """Testes da busca vetorial e híbrida do Modo B (embeddings gemini-embedding-001 pela OpenRouter). Sem rede."""
 import csv
+import http.client
 import io
 import json
+import logging
+import math
 import urllib.error
 from pathlib import Path
 
@@ -10,6 +13,7 @@ import pytest
 import requests
 from fastapi.testclient import TestClient
 
+from src.logistica.transporte_df import resolver_ra
 from src.main import app
 from src.rag import banco_vetorial, busca_vetorial, coletor_tiktok_2fa, guardrails as gr, llm_pura
 from src.telemetria import logger_metricas as lm
@@ -233,6 +237,33 @@ def test_gerar_embedding_gemini_usa_header_e_faz_retry_em_503(monkeypatch):
     )
     assert banco_vetorial.gerar_embedding_gemini("teste", "chave-ok", tentativas=2) is None
 
+    # Vetor com bool, todo zerado ou NaN/inf é rejeitado
+    for vetor_invalido in (
+        [True] + [0.1] * 3071,
+        [0.0] * 3072,
+        [float("nan")] + [0.1] * 3071,
+        [float("inf")] + [0.1] * 3071,
+    ):
+        monkeypatch.setattr(
+            banco_vetorial.urllib.request,
+            "urlopen",
+            lambda req, timeout=10, vec=vetor_invalido: _RespUrllib({"embedding": {"values": vec}}),
+        )
+        assert banco_vetorial.gerar_embedding_gemini("teste", "chave-ok", tentativas=1) is None
+
+    # IncompleteRead (http.client.HTTPException) entra no retry e recupera na tentativa seguinte
+    chamadas_incomplete = []
+
+    def fake_incomplete(req, timeout=10):
+        chamadas_incomplete.append(req.full_url)
+        if len(chamadas_incomplete) == 1:
+            raise http.client.IncompleteRead(b"")
+        return _RespUrllib({"embedding": {"values": vetor_valido}})
+
+    monkeypatch.setattr(banco_vetorial.urllib.request, "urlopen", fake_incomplete)
+    assert banco_vetorial.gerar_embedding_gemini("teste", "chave-ok", tentativas=2) == vetor_valido
+    assert len(chamadas_incomplete) == 2
+
 
 def test_similaridade_cosseno_trata_tamanhos_diferentes_e_vetor_nulo():
     """Evita zip silencioso em vetores incompatíveis e divisão por zero."""
@@ -312,3 +343,87 @@ def test_sincronizar_banco_vetorial_preserva_doc_existente_e_regenera_invalido(m
     assert len(chamados) == 1
     assert res2[0]["embedding_vector"] == vec_novo
     assert "Local: Local A" in res2[0]["documento_indexado"]
+
+
+def test_sincronizar_preserva_vetor_existente_quando_regeneracao_falha(monkeypatch, tmp_path, caplog):
+    """Em falha na regeneração, preserva (vec_existente, doc_existente) e emite warning sem zerar vetor."""
+    banco_arq = tmp_path / "banco_aprovado.json"
+    vet_arq = tmp_path / "banco_vetorial.json"
+    csv_limpo = tmp_path / "clean.csv"
+    csv_vet = tmp_path / "vet.csv"
+
+    item_a = {
+        "id": "loc_a",
+        "nome": "Local A Atualizado",
+        "tipo_de_role": "Café / Doceria",
+        "regiao_administrativa": "Plano Piloto",
+        "endereco": "CLS 102",
+        "custo_medio_rs": 30.0,
+        "faixa_de_preco": "Barato ($)",
+    }
+    item_sem_vec = {**item_a, "id": "loc_novo", "nome": "Local Novo"}
+    banco_arq.write_text(json.dumps([item_a, item_sem_vec]), encoding="utf-8")
+
+    vec_a = [0.25] * 3072
+    vet_arq.write_text(
+        json.dumps([
+            {**item_a, "documento_indexado": "doc_antigo_a", "embedding_vector": vec_a},
+        ]),
+        encoding="utf-8",
+    )
+
+    monkeypatch.setattr(banco_vetorial, "BANCO_APROVADO_FILE", banco_arq)
+    monkeypatch.setattr(banco_vetorial, "VECTOR_DB_FILE", vet_arq)
+    monkeypatch.setattr(banco_vetorial, "CSV_CLEAN_FILE", csv_limpo)
+    monkeypatch.setattr(banco_vetorial, "CSV_VECTOR_FILE", csv_vet)
+    monkeypatch.setattr(banco_vetorial, "load_env", lambda: {"GEMINI_API_KEY": "chave-teste"})
+    monkeypatch.setattr(banco_vetorial, "gerar_embedding_gemini", lambda texto, gem_key: None)
+
+    with caplog.at_level(logging.WARNING, logger=banco_vetorial.logger.name):
+        res = banco_vetorial.sincronizar_banco_vetorial(regerar_se_alterado=True)
+
+    assert res[0]["embedding_vector"] == vec_a
+    assert res[0]["dimensoes_vetor"] == 3072
+    assert res[0]["documento_indexado"] == "doc_antigo_a"
+    assert res[1]["embedding_vector"] == []
+    assert res[1]["dimensoes_vetor"] == 0
+    assert any("loc_a" in rec.message and "preservando vetor existente" in rec.message for rec in caplog.records)
+
+
+def test_base_2fa_integridade_geografica_e_ras_resolvidas():
+    """Garante 289/289 registros com lat/lng válidos e RAs resolvidas sem ambiguidade."""
+    base_2fa = json.loads((RAIZ / "data" / "banco_aprovado_2fa.json").read_text(encoding="utf-8"))
+    por_id = {d["id"]: d for d in base_2fa}
+    assert len(base_2fa) == 289
+    for reg in base_2fa:
+        ra = reg.get("regiao_administrativa")
+        assert resolver_ra(ra), reg["id"]
+        lat, lng = reg.get("lat"), reg.get("lng")
+        assert isinstance(lat, (int, float)) and not isinstance(lat, bool) and math.isfinite(lat), reg["id"]
+        assert isinstance(lng, (int, float)) and not isinstance(lng, bool) and math.isfinite(lng), reg["id"]
+
+    assert por_id["tiktok_7670312298690481415"]["regiao_administrativa"] == "Sudoeste/Octogonal"
+    assert por_id["tiktok_7660161333119192327"]["regiao_administrativa"] == "Sudoeste/Octogonal"
+    tradicional = por_id["tiktok_7688862229533445383"]
+    assert (tradicional["lat"], tradicional["lng"]) == (-15.619, -47.6515)
+    assert "Centróide Oficial" in tradicional["fonte_validacao_fator2"]
+
+
+def test_coletor_fecha_http_error_em_transcrever_audio(monkeypatch, tmp_path):
+    """Garante que HTTPError capturado no coletor tem o handle fechado (evita ResourceWarning)."""
+    audio = tmp_path / "amostra.mp3"
+    audio.write_bytes(b"fake-mp3")
+    erro_http = urllib.error.HTTPError(
+        "https://api.groq.com/openai/v1/audio/transcriptions",
+        503,
+        "Service Unavailable",
+        {},
+        io.BytesIO(b"erro"),
+    )
+
+    def fake_urlopen(req, timeout=25):
+        raise erro_http
+
+    monkeypatch.setattr(coletor_tiktok_2fa.urllib.request, "urlopen", fake_urlopen)
+    assert coletor_tiktok_2fa.transcrever_audio_whisper_groq(audio, "groq-key") == ""
+    assert erro_http.fp.closed is True
