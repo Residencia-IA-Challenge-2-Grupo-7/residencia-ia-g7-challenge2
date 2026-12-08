@@ -8,6 +8,12 @@
 
 ## Agora
 
+- **Pipeline automatizado de retreino RAG com gate de regressão e rollback (Maria Eduarda, 08/12), issue #162, branch `feat/162-pipeline-retreino-rag`:**
+  - `scripts/atualizar_e_validar_indice.py`: opera em diretório isolado de staging validando higiene temporal (`expira_em < hoje` + auditoria de `horario_funcionamento` via `funcionamento_do_lugar`), esquema/taxonomia (`src/rag/taxonomia.py`), gate amostral da base oficial (`eval/gate_base_oficial.py`), invariantes completos (`dentro_do_df`, `resolver_ra` com tratamento de `ValueError`, paridade exata `ids_aprovados == ids_vetoriais`, vetores 3.072 dims com norma unitária e detecção de degeneração, `min_lugares` com margem de 15% sobre `knowledge.total_2fa`) e gate de regressão usando os retrievers reais de produção (`src/rag/busca_lexica.simular_recuperacao_rag` offline e `busca_vetorial` opcional via `--online`) sobre o contrato canônico de `eval/baseline_drift.json`; promove atomicamente `.json` e `.csv` em aprovação ou aborta com `exit 1` e rollback completo em reprovação;
+  - `.github/workflows/retreino-rag.yaml`: execução semanal (`cron: "0 6 * * 1"`) e manual (`workflow_dispatch` com `dry_run` passado via `env: INPUT_DRY_RUN`), publicação do relatório JSON como artifact de 30 dias e sincronização condicional da base oficial no Supabase;
+  - [ADR 0022](docs/decisoes/0022-estrategia-retreino-rag-llmops.md) (indexado em `docs/decisoes/README.md`) formalizando os dois ciclos fechados de retreino em LLMOps/RAGOps e o escopo do runner efêmero do GitHub Actions;
+  - `tests/test_retreino_rag.py`: suíte unitária isolada de rede cobrindo promoção atômica (`.json` + `.csv`), rollback por queda de Recall@3/MRR, vetor corrompido, RA inválida, vetor órfão, coordenada fora do DF, embeddings degenerados e integridade da base real.
+
 - **Detector de drift em 3 camadas + baseline versionado + workflow agendado (Cauan Soares, 08/12), issue #160, branch `feat/160-detector-drift`:**
   - `eval/baseline_drift.json`: baseline versionado sobre a base consolidada (289 locais 2FA + 79 oficiais DF = 368 locais, 27 RAs canônicas unificadas) com métricas offline/online da revalidação #163 e limiares objetivos para cada camada;
   - `eval/checar_drift.py`: detector em 3 camadas gerando JSON + resumo Markdown e código de saída `2` em alerta (`--nao-falhar-em-drift` opcional):

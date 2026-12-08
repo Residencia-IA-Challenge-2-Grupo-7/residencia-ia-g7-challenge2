@@ -14,7 +14,18 @@ on:
         options:
           - "false"
           - "true"
+      online:
+        description: "Validar também busca vetorial online no Golden Dataset (requer OPENROUTER_API_KEY)"
+        required: false
+        default: "false"
+        type: choice
+        options:
+          - "false"
+          - "true"
 
+# Escopo do runner efêmero (ADR 0022): com `contents: read`, o CI valida o staging,
+# publica o relatório JSON como artifact auditável e sincroniza a base aberta no Supabase.
+# Alterações em `data/` versionadas no git exigem commit/PR dedicado após revisão do relatório.
 permissions:
   contents: read
 
@@ -47,13 +58,18 @@ jobs:
         env:
           PYTHONPATH: .
           ENVIRONMENT: teste
-          HAYSTACK_TELEMETRY_ENABLED: "False"
           LANGFUSE_TRACING_ENABLED: "false"
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          INPUT_DRY_RUN: ${{ inputs.dry_run }}
+          INPUT_ONLINE: ${{ inputs.online }}
         run: |
           ARGS="--relatorio eval/resultados/retreino_rag_ultimo.json"
-          if [ "${{ inputs.dry_run }}" = "true" ]; then
+          if [ "$INPUT_DRY_RUN" = "true" ]; then
             ARGS="$ARGS --dry-run"
+          fi
+          if [ "$INPUT_ONLINE" = "true" ]; then
+            ARGS="$ARGS --online"
           fi
           python scripts/atualizar_e_validar_indice.py $ARGS
 
