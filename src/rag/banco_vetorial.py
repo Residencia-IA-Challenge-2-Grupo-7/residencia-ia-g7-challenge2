@@ -1,7 +1,10 @@
 import csv
 import json
+import logging
 import math
 import sys
+import time
+import urllib.error
 import urllib.request
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
@@ -41,34 +44,62 @@ except ImportError:
     from taxonomia import classificar_taxonomia  # type: ignore
 
 
-def gerar_embedding_gemini(texto: str, gem_key: str) -> Optional[List[float]]:
+MODELO_EMBEDDING = "models/gemini-embedding-001"
+DIMENSOES_EMBEDDING = 3072
+EMBEDDING_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-embedding-001:embedContent"
+logger = logging.getLogger(__name__)
+
+
+def gerar_embedding_gemini(texto: str, gem_key: str, *, tentativas: int = 3) -> Optional[List[float]]:
     """
     Converte o documento textual do local (Nome + Tipo + Vibes + Resumo + Áudio Whisper)
     em um Vetor Matemático real de 3.072 dimensões usando o modelo oficial
-    models/gemini-embedding-001 da Google.
+    models/gemini-embedding-001 da Google, com retry exponencial para falhas transitórias.
     """
     if not gem_key:
         return None
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-embedding-001:embedContent?key={gem_key}"
     payload = {
-        "model": "models/gemini-embedding-001",
+        "model": MODELO_EMBEDDING,
         "content": {"parts": [{"text": texto[:2500]}]},
     }
-    try:
-        req = urllib.request.Request(
-            url,
-            data=json.dumps(payload).encode("utf-8"),
-            headers={"Content-Type": "application/json"},
-        )
-        with urllib.request.urlopen(req, timeout=10) as resp:
-            data = json.loads(resp.read().decode("utf-8"))
-            return data.get("embedding", {}).get("values")
-    except Exception:
-        return None
+    body = json.dumps(payload).encode("utf-8")
+    total_tentativas = max(1, tentativas)
+    for tentativa in range(total_tentativas):
+        try:
+            req = urllib.request.Request(
+                EMBEDDING_URL,
+                data=body,
+                headers={
+                    "Content-Type": "application/json",
+                    "x-goog-api-key": gem_key,
+                },
+            )
+            with urllib.request.urlopen(req, timeout=10) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+                valores = data.get("embedding", {}).get("values")
+                if (
+                    isinstance(valores, list)
+                    and len(valores) == DIMENSOES_EMBEDDING
+                    and all(isinstance(v, (int, float)) and math.isfinite(v) for v in valores)
+                ):
+                    return valores
+                logger.warning("Embedding Gemini inválido ou dimensão inesperada (%s)", len(valores) if isinstance(valores, list) else type(valores).__name__)
+                return None
+        except urllib.error.HTTPError as exc:
+            logger.warning("Erro HTTP ao gerar embedding Gemini: status=%s", exc.code)
+            if exc.code in (400, 401, 403, 404):
+                return None
+        except (urllib.error.URLError, TimeoutError, OSError, json.JSONDecodeError, ValueError) as exc:
+            logger.warning("Falha transitória ao gerar embedding Gemini (%s)", type(exc).__name__)
+        if tentativa + 1 < total_tentativas:
+            time.sleep(0.5 * (2 ** tentativa))
+    return None
 
 
 def similaridade_cosseno(v1: List[float], v2: List[float]) -> float:
     """Calcula o cosseno do ângulo entre dois vetores no espaço multidimensional."""
+    if not v1 or len(v1) != len(v2):
+        return 0.0
     dot = sum(a * b for a, b in zip(v1, v2))
     n1 = math.sqrt(sum(a * a for a in v1))
     n2 = math.sqrt(sum(b * b for b in v2))
@@ -125,6 +156,11 @@ def montar_texto_para_vetorizacao(item: Dict[str, Any]) -> str:
     return " | ".join(partes)
 
 
+def _formatar_vibes(vibes: Any) -> Any:
+    """Serializa lista de vibes para exportação tabular em CSV."""
+    return " | ".join(vibes) if isinstance(vibes, list) else vibes
+
+
 def exportar_csvs(registros_vetorizados: List[Dict[str, Any]]) -> None:
     """
     Exporta o banco de dados em dois formatos CSV para facilitar o trabalho da equipe:
@@ -158,8 +194,7 @@ def exportar_csvs(registros_vetorizados: List[Dict[str, Any]]) -> None:
         w.writeheader()
         for item in registros_vetorizados:
             row = {k: item.get(k, "") for k in cols_clean}
-            if isinstance(row["vibes"], list):
-                row["vibes"] = " | ".join(row["vibes"])
+            row["vibes"] = _formatar_vibes(row["vibes"])
             w.writerow(row)
 
     with open(CSV_VECTOR_FILE, "w", newline="", encoding="utf-8") as f:
@@ -167,46 +202,56 @@ def exportar_csvs(registros_vetorizados: List[Dict[str, Any]]) -> None:
         w.writeheader()
         for item in registros_vetorizados:
             row = {k: item.get(k, "") for k in cols_vector}
-            if isinstance(row["vibes"], list):
-                row["vibes"] = " | ".join(row["vibes"])
+            row["vibes"] = _formatar_vibes(row["vibes"])
             if isinstance(row["embedding_vector"], list):
                 row["embedding_vector"] = json.dumps(row["embedding_vector"])
             w.writerow(row)
 
 
-def sincronizar_banco_vetorial() -> List[Dict[str, Any]]:
+def sincronizar_banco_vetorial(*, regerar_se_alterado: bool = False) -> List[Dict[str, Any]]:
     """
     Lê todos os locais aprovados no 2FA, gera os vetores (embeddings de 3.072 dimensões)
-    para aqueles que ainda não têm vetor e salva no arquivo do Banco de Dados Vetorial (JSON e CSV).
+    para aqueles que ainda não têm vetor válido (ou cujo texto mudou, se `regerar_se_alterado=True`)
+    e salva no arquivo do Banco de Dados Vetorial (JSON e CSV).
     """
     env = load_env()
     gem_key = env.get("GEMINI_API_KEY", "")
 
     aprovados = load_json_list(BANCO_APROVADO_FILE)
     banco_vetorial_atual = load_json_list(VECTOR_DB_FILE)
-    mapa_vetores_existentes: Dict[str, List[float]] = {}
+    mapa_existentes: Dict[str, Tuple[List[float], str]] = {}
     for x in banco_vetorial_atual:
         vec = x.get("embedding_vector")
-        if vec:
+        if isinstance(vec, list) and len(vec) == DIMENSOES_EMBEDDING:
+            doc_existente = str(x.get("documento_indexado") or "")
             if x.get("id"):
-                mapa_vetores_existentes[str(x["id"])] = vec
+                mapa_existentes[str(x["id"])] = (vec, doc_existente)
             if x.get("video_id"):
-                mapa_vetores_existentes[f"vid:{x['video_id']}"] = vec
+                mapa_existentes[f"vid:{x['video_id']}"] = (vec, doc_existente)
 
     registros_vetorizados = []
     for item in aprovados:
         chave_id = str(item.get("id") or "")
         chave_vid = f"vid:{item['video_id']}" if item.get("video_id") else ""
         doc_texto = montar_texto_para_vetorizacao(item)
-        vetor = mapa_vetores_existentes.get(chave_id) or (mapa_vetores_existentes.get(chave_vid) if chave_vid else None)
+        existente = mapa_existentes.get(chave_id) or (mapa_existentes.get(chave_vid) if chave_vid else None)
+
+        vetor: Optional[List[float]] = None
+        doc_final = doc_texto
+        if existente is not None:
+            vec_existente, doc_existente = existente
+            if not regerar_se_alterado or doc_existente == doc_texto:
+                vetor = vec_existente
+                doc_final = doc_existente or doc_texto
 
         if not vetor:
             vetor = gerar_embedding_gemini(doc_texto, gem_key)
+            doc_final = doc_texto
 
         registro = {
             **item,
-            "documento_indexado": doc_texto,
-            "modelo_embedding": "models/gemini-embedding-001",
+            "documento_indexado": doc_final,
+            "modelo_embedding": MODELO_EMBEDDING,
             "dimensoes_vetor": len(vetor) if vetor else 0,
             "embedding_vector": vetor or [],
         }

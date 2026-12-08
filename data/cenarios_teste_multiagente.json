@@ -163,7 +163,7 @@
           {
             "id": "tiktok_7610152754647944455",
             "nome": "Hamburgueria Espacial",
-            "motivo": "A RA do registro diz Taguatinga, mas o endereço e a coordenada são de Sobradinho: por erro de dado, pareceria perfeito para o m4.",
+            "motivo": "Fica em Sobradinho (RA e coordenadas corrigidas); para m1/m2 o trajeto ainda ultrapassa 75 min e não há confirmação vegetariana.",
             "vetos_do_lugar": [],
             "vetos_por_membro": {"deslocamento": ["m1", "m2"], "restricao": ["m1"]}
           },
@@ -342,7 +342,7 @@
           {
             "id": "tiktok_7610152754647944455",
             "nome": "Hamburgueria Espacial",
-            "motivo": "Aqui a armadilha se inverte: a RA do registro (Taguatinga) é a mesma do m4, mas o endereço e a coordenada são de Sobradinho. Quem comparar só a RA vai achar que é perto.",
+            "motivo": "Fica em Sobradinho (RA e coordenadas corrigidas), longe de Ceilândia, Águas Claras e Taguatinga (> 75 min).",
             "vetos_do_lugar": [],
             "vetos_por_membro": {"deslocamento": ["m1", "m2", "m4"]}
           },
