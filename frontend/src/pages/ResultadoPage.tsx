@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import {
   buildWhatsappUrl,
   formatPriceRange,
@@ -113,6 +114,47 @@ export function ResultadoPage({
   onNavigate,
   onToast,
 }: ResultadoPageProps) {
+  const storageKey = `qual_o_plano_role_finalizado_${roomCode}`;
+  const [roleFinalizado, setRoleFinalizado] = useState<boolean>(() => {
+    if (isDemo) return false;
+    try {
+      return window.localStorage.getItem(storageKey) === '1';
+    } catch {
+      return false;
+    }
+  });
+  const [activeTab, setActiveTab] = useState<'resultado' | 'pos-role'>('resultado');
+  const [splitDecision, setSplitDecision] = useState<'sim' | 'nao' | null>(null);
+
+  useEffect(() => {
+    if (isDemo) {
+      setRoleFinalizado(false);
+    } else {
+      try {
+        setRoleFinalizado(window.localStorage.getItem(storageKey) === '1');
+      } catch {
+        setRoleFinalizado(false);
+      }
+    }
+    setActiveTab('resultado');
+    setSplitDecision(null);
+  }, [isDemo, storageKey]);
+
+  const handleFinalizarRole = () => {
+    if (!roleFinalizado) {
+      setRoleFinalizado(true);
+      if (!isDemo) {
+        try {
+          window.localStorage.setItem(storageKey, '1');
+        } catch {
+          // ignore storage quota errors
+        }
+      }
+      onToast('Rolê marcado como finalizado! Escolha se precisa dividir a conta.');
+    }
+    setActiveTab('pos-role');
+  };
+
   const resultado = !isDemo ? panel?.resultado : null;
   const winner: SugestaoPublica | null =
     !isDemo && resultado && panel
@@ -285,158 +327,269 @@ export function ResultadoPage({
           />
         )}
 
-        <section className="winner-card" aria-label="Destino vencedor">
-          <div className="winner-head">
-            <div>
-              <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
-                <span className="info-tag ok">
-                  {isDemo
-                    ? 'Vencedor · 3 de 4 votos'
-                    : `Opção ${winner?.id} · ${resultado?.votos ?? 0} voto(s)${
-                        resultado?.desempate_por_justica ? ' (Menor Miséria)' : ''
-                      }`}
-                </span>
-                <span className="info-tag on-dark">
-                  {isDemo ? 'Sexta · 20h00' : winner?.horario}
-                </span>
-                <span className="info-tag on-dark">
-                  {isDemo ? 'Asa Sul' : winner?.regiao_administrativa || winner?.ra || 'DF'}
-                </span>
-              </div>
-              <div className="winner-title-row">
-                <div className="winner-badge-icon" aria-hidden="true">
-                  🏆
-                </div>
+        {roleFinalizado && (
+          <div className="resultado-tabs" role="tablist" aria-label="Etapas do resultado">
+            <button
+              type="button"
+              role="tab"
+              id="tab-resultado"
+              aria-selected={activeTab === 'resultado'}
+              aria-controls="panel-resultado"
+              className={`resultado-tab-btn ${activeTab === 'resultado' ? 'is-active' : ''}`}
+              onClick={() => setActiveTab('resultado')}
+            >
+              Resultado do rolê
+            </button>
+            <button
+              type="button"
+              role="tab"
+              id="tab-pos-role"
+              aria-selected={activeTab === 'pos-role'}
+              aria-controls="panel-pos-role"
+              className={`resultado-tab-btn ${activeTab === 'pos-role' ? 'is-active' : ''}`}
+              onClick={() => setActiveTab('pos-role')}
+            >
+              ✓ Rolê finalizado · Pós-Rolê
+            </button>
+          </div>
+        )}
+
+        {activeTab === 'resultado' ? (
+          <div id="panel-resultado" role="tabpanel" aria-labelledby={roleFinalizado ? 'tab-resultado' : undefined} className="resultado-tab-panel">
+            <section className="winner-card" aria-label="Destino vencedor">
+              <div className="winner-head">
                 <div>
-                  <h2>{isDemo ? 'Beirute Bar · Sexta, 20h00' : `${winner?.nome} · ${winner?.horario}`}</h2>
-                  <div className="winner-sub">
+                  <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                    <span className="info-tag ok">
+                      {isDemo
+                        ? 'Vencedor · 3 de 4 votos'
+                        : `Opção ${winner?.id} · ${resultado?.votos ?? 0} voto(s)${
+                            resultado?.desempate_por_justica ? ' (Menor Miséria)' : ''
+                          }`}
+                    </span>
+                    <span className="info-tag on-dark">
+                      {isDemo ? 'Sexta · 20h00' : winner?.horario}
+                    </span>
+                    <span className="info-tag on-dark">
+                      {isDemo ? 'Asa Sul' : winner?.regiao_administrativa || winner?.ra || 'DF'}
+                    </span>
+                    {roleFinalizado && <span className="info-tag ok">Rolê finalizado ✓</span>}
+                  </div>
+                  <div className="winner-title-row">
+                    <div className="winner-badge-icon" aria-hidden="true">
+                      🏆
+                    </div>
+                    <div>
+                      <h2>{isDemo ? 'Beirute Bar · Sexta, 20h00' : `${winner?.nome} · ${winner?.horario}`}</h2>
+                      <div className="winner-sub">
+                        {isDemo
+                          ? 'CLS 109 Bloco A · Asa Sul (próximo à Estação 108 Sul do Metrô)'
+                          : `${winner?.endereco || 'Endereço em Brasília'} · ${
+                              winner?.regiao_administrativa || winner?.ra || 'DF'
+                            }`}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="winner-metrics">
+                <div className="metric-box">
+                  <span>Estimativa justa</span>
+                  <strong>
+                    {isDemo ? '~R$ 65 / pessoa' : formatPriceRange(winner?.faixa_gasto_rs)}
+                  </strong>
+                </div>
+                <div className="metric-box">
+                  <span>Deslocamento médio</span>
+                  <strong>
                     {isDemo
-                      ? 'CLS 109 Bloco A · Asa Sul (próximo à Estação 108 Sul do Metrô)'
-                      : `${winner?.endereco || 'Endereço em Brasília'} · ${
-                          winner?.regiao_administrativa || winner?.ra || 'DF'
-                        }`}
-                  </div>
+                      ? '12 min · Metrô/Uber'
+                      : winner?.tempo_medio_chegada_min != null
+                        ? `~${winner.tempo_medio_chegada_min} min (máx. ${winner.tempo_maximo_chegada_min} min)`
+                        : 'Calculado para o grupo'}
+                  </strong>
+                </div>
+                <div className="metric-box">
+                  <span>Compatibilidade</span>
+                  <strong>{isDemo ? '4/4 dentro do teto' : winner?.quantos_podem}</strong>
                 </div>
               </div>
-            </div>
-          </div>
 
-          <div className="winner-metrics">
-            <div className="metric-box">
-              <span>Estimativa justa</span>
-              <strong>
-                {isDemo ? '~R$ 65 / pessoa' : formatPriceRange(winner?.faixa_gasto_rs)}
-              </strong>
-            </div>
-            <div className="metric-box">
-              <span>Deslocamento médio</span>
-              <strong>
-                {isDemo
-                  ? '12 min · Metrô/Uber'
-                  : winner?.tempo_medio_chegada_min != null
-                    ? `~${winner.tempo_medio_chegada_min} min (máx. ${winner.tempo_maximo_chegada_min} min)`
-                    : 'Calculado para o grupo'}
-              </strong>
-            </div>
-            <div className="metric-box">
-              <span>Compatibilidade</span>
-              <strong>{isDemo ? '4/4 dentro do teto' : winner?.quantos_podem}</strong>
-            </div>
-          </div>
+              <div className="winner-actions">
+                <button type="button" className="btn-primary" onClick={shareWhatsApp}>
+                  Mandar no WhatsApp
+                </button>
+                <button type="button" className="btn-secondary on-dark" onClick={copySummary}>
+                  Copiar resumo
+                </button>
+                {agendaLink ? (
+                  <a
+                    href={agendaLink}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="btn-secondary on-dark"
+                  >
+                    Abrir no Google Agenda ↗
+                  </a>
+                ) : (
+                  <button type="button" className="btn-secondary on-dark" onClick={downloadIcs}>
+                    Adicionar à agenda (.ics)
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="btn-secondary on-dark pos-role-finish-btn"
+                  onClick={handleFinalizarRole}
+                >
+                  {roleFinalizado ? 'Abrir Pós-Rolê (dividir conta) →' : '✓ Rolê finalizado'}
+                </button>
+              </div>
 
-          <div className="winner-actions">
-            <button type="button" className="btn-primary" onClick={shareWhatsApp}>
-              Mandar no WhatsApp
-            </button>
-            <button type="button" className="btn-secondary on-dark" onClick={copySummary}>
-              Copiar resumo
-            </button>
-            {agendaLink ? (
-              <a
-                href={agendaLink}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="btn-secondary on-dark"
+              {!isDemo && (winner?.fonte_tipo ?? '').trim().toLowerCase() === 'osm' && (
+                <div className="osm-attribution on-dark" style={{ marginTop: '10px' }}>
+                  <span>Dados geográficos: </span>
+                  <a
+                    href="https://www.openstreetmap.org/copyright"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    © OpenStreetMap contributors
+                  </a>
+                </div>
+              )}
+            </section>
+
+            <section className="panel-card runnerups-card">
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px' }}>
+                <h3 style={{ fontSize: '15px', fontWeight: 700 }}>Outras opções da rodada</h3>
+                <span className="info-tag">Salvas caso queiram plano B</span>
+              </div>
+              <div className="runnerup-grid">
+                {isDemo ? (
+                  <>
+                    <div className="runnerup-item">
+                      <div className="runnerup-top">
+                        <strong>2º · Godofredo Boteco</strong>
+                        <span className="info-tag">1 voto</span>
+                      </div>
+                      <p>CLN 408 Bloco B · Asa Norte · Sexta, 20h30 · ~R$ 75/pessoa</p>
+                    </div>
+                    <div className="runnerup-item">
+                      <div className="runnerup-top">
+                        <strong>3º · Café Rapport</strong>
+                        <span className="info-tag">0 votos</span>
+                      </div>
+                      <p>CLS 201 Bloco B · Asa Sul · Sábado, 17h00 · ~R$ 55/pessoa</p>
+                    </div>
+                  </>
+                ) : runnerUps.length === 0 ? (
+                  <div className="runnerup-item">
+                    <strong>Sem opções secundárias</strong>
+                    <p>Apenas esta opção passou pelos critérios do grupo nesta rodada.</p>
+                  </div>
+                ) : (
+                  runnerUps.map((opt, idx) => (
+                    <div key={opt.id} className="runnerup-item">
+                      <div className="runnerup-top">
+                        <strong>
+                          {idx + 2}º · {opt.nome}
+                        </strong>
+                        <span className="info-tag">{panel?.placar[opt.id] ?? 0} voto(s)</span>
+                      </div>
+                      <p>
+                        {opt.endereco || opt.regiao_administrativa} · {opt.horario} ·{' '}
+                        {formatPriceRange(opt.faixa_gasto_rs)}
+                      </p>
+                    </div>
+                  ))
+                )}
+              </div>
+            </section>
+          </div>
+        ) : (
+          <div id="panel-pos-role" role="tabpanel" aria-labelledby="tab-pos-role" className="resultado-tab-panel">
+            <div className="pos-role-banner">
+              <div className="pos-role-banner-info">
+                <span className="info-tag ok">Rolê finalizado ✓</span>
+                <strong>
+                  {isDemo ? 'Beirute Bar · Sexta, 20h00' : `${winner?.nome} · ${winner?.horario}`}
+                </strong>
+              </div>
+              <button
+                type="button"
+                className="btn-compact"
+                onClick={() => setActiveTab('resultado')}
               >
-                Abrir no Google Agenda ↗
-              </a>
-            ) : (
-              <button type="button" className="btn-secondary on-dark" onClick={downloadIcs}>
-                Adicionar à agenda (.ics)
+                ← Ver resultado do rolê
               </button>
-            )}
-          </div>
-
-          {!isDemo && (winner?.fonte_tipo ?? '').trim().toLowerCase() === 'osm' && (
-            <div className="osm-attribution on-dark" style={{ marginTop: '10px' }}>
-              <span>Dados geográficos: </span>
-              <a
-                href="https://www.openstreetmap.org/copyright"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                © OpenStreetMap contributors
-              </a>
             </div>
-          )}
-        </section>
 
-        <PosRoleSection
-          roomCode={isDemo ? roomCode : (panel?.codigo ?? roomCode)}
-          isDemo={isDemo}
-          participants={panel?.participantes ?? []}
-          myParticipantId={myView?.participante_id}
-          participantToken={participantToken}
-          organizerToken={organizerToken}
-          onToast={onToast}
-        />
+            {splitDecision === null && (
+              <section className="panel-card pos-role-prompt-card" aria-label="Divisão de conta pós-rolê">
+                <h3>Precisa dividir a conta com a turma?</h3>
+                <p className="card-sub">
+                  Lance o valor total, marque quem participou (inclusive itens separados) e gere o
+                  Pix copia e cola individual com centavos exatos.
+                </p>
+                <div className="btn-row">
+                  <button
+                    type="button"
+                    className="btn-primary"
+                    onClick={() => setSplitDecision('sim')}
+                  >
+                    Sim, dividir conta / ver Pix
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-secondary"
+                    onClick={() => setSplitDecision('nao')}
+                  >
+                    Não precisa dividir
+                  </button>
+                </div>
+              </section>
+            )}
 
-        <section className="panel-card runnerups-card">
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px' }}>
-            <h3 style={{ fontSize: '15px', fontWeight: 700 }}>Outras opções da rodada</h3>
-            <span className="info-tag">Salvas caso queiram plano B</span>
-          </div>
-          <div className="runnerup-grid">
-            {isDemo ? (
-              <>
-                <div className="runnerup-item">
-                  <div className="runnerup-top">
-                    <strong>2º · Godofredo Boteco</strong>
-                    <span className="info-tag">1 voto</span>
-                  </div>
-                  <p>CLN 408 Bloco B · Asa Norte · Sexta, 20h30 · ~R$ 75/pessoa</p>
+            {splitDecision === 'nao' && (
+              <section className="panel-card pos-role-prompt-card" aria-label="Rolê finalizado sem divisão">
+                <h3>Tudo certo! Rolê finalizado sem conta para dividir</h3>
+                <p className="card-sub">
+                  Se alguém lembrar de alguma despesa depois, você pode abrir a divisão de conta a
+                  qualquer momento.
+                </p>
+                <div className="btn-row">
+                  <button
+                    type="button"
+                    className="btn-primary"
+                    onClick={() => setSplitDecision('sim')}
+                  >
+                    Quero dividir uma conta
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-secondary"
+                    onClick={() => setActiveTab('resultado')}
+                  >
+                    Voltar ao resultado
+                  </button>
                 </div>
-                <div className="runnerup-item">
-                  <div className="runnerup-top">
-                    <strong>3º · Café Rapport</strong>
-                    <span className="info-tag">0 votos</span>
-                  </div>
-                  <p>CLS 201 Bloco B · Asa Sul · Sábado, 17h00 · ~R$ 55/pessoa</p>
-                </div>
-              </>
-            ) : runnerUps.length === 0 ? (
-              <div className="runnerup-item">
-                <strong>Sem opções secundárias</strong>
-                <p>Apenas esta opção passou pelos critérios do grupo nesta rodada.</p>
-              </div>
-            ) : (
-              runnerUps.map((opt, idx) => (
-                <div key={opt.id} className="runnerup-item">
-                  <div className="runnerup-top">
-                    <strong>
-                      {idx + 2}º · {opt.nome}
-                    </strong>
-                    <span className="info-tag">{panel?.placar[opt.id] ?? 0} voto(s)</span>
-                  </div>
-                  <p>
-                    {opt.endereco || opt.regiao_administrativa} · {opt.horario} ·{' '}
-                    {formatPriceRange(opt.faixa_gasto_rs)}
-                  </p>
-                </div>
-              ))
+              </section>
+            )}
+
+            {splitDecision === 'sim' && (
+              <PosRoleSection
+                roomCode={isDemo ? roomCode : (panel?.codigo ?? roomCode)}
+                isDemo={isDemo}
+                participants={panel?.participantes ?? []}
+                myParticipantId={myView?.participante_id}
+                participantToken={participantToken}
+                organizerToken={organizerToken}
+                onToast={onToast}
+              />
             )}
           </div>
-        </section>
+        )}
       </main>
 
       <aside className="right-panel" aria-label="Turma confirmada e mapa">
