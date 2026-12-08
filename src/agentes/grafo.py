@@ -139,11 +139,12 @@ def cofre_da_sala(sala: Sala, lugares, agora: datetime, store=None, usuarios: di
 # ------------------------------------------------------------------ o grafo
 
 def construir_grafo(cofre: Cofre, cliente: ClienteLLM, *, busca: str | None = None, juiz_parecer: bool = False,
-                    checkpointer=None, incluir_base_aberta: bool = False):
+                    checkpointer=None, incluir_base_aberta: bool = False, prazo_sla_s: float | None = None):
     """`juiz_parecer`: liga a 1ª passagem do juiz (#72) sobre os motivos da Pesquisa; a 2ª, sobre os cartões,
     roda sempre (sem LLM, cai nas regras do próprio juiz)."""
     lugares = list(cofre.lugares.values())
     nomes_cofre = cofre.nomes()
+    deadline = (time.perf_counter() + float(prazo_sla_s)) if prazo_sla_s is not None else None
 
     def _reg(entrada=None, saida=None, nome_agente: str = "", **metadados) -> None:
         _registrar(entrada, saida, nome_agente=nome_agente, nomes_proibidos=nomes_cofre, **metadados)
@@ -322,8 +323,12 @@ def construir_grafo(cofre: Cofre, cliente: ClienteLLM, *, busca: str | None = No
         # Varredura em código (nomes e RAs do cofre, que o juiz não vê) + 2ª passagem do juiz (#72)
         reprovados = {k: list(v) for k, v in validacao.verificar_cartoes(estado["cartoes"], estado["fatos"],
                                                                           cofre)["reprovados"].items()}
+        timeout_juiz = 25.0
+        if deadline is not None:
+            timeout_juiz = max(12.0, min(26.0, deadline - time.perf_counter()))
         julgamento, usou_juiz = juiz.julgar_cartoes_comunicacao(estado["cartoes"], estado["fatos"], llm=cliente,
-                                                                 base_completa=cofre.lugares, devolver_status=True)
+                                                                 base_completa=cofre.lugares, devolver_status=True,
+                                                                 timeout_s=timeout_juiz, tentativas=1)
         for letra, motivos in juiz.avaliar_reprovacoes_cartoes(julgamento).items():
             reprovados.setdefault(letra, []).extend(m for m in motivos if m not in reprovados[letra])
         vereditos = dict(Counter(a.veredito for a in julgamento.afirmacoes))
@@ -378,8 +383,14 @@ def construir_grafo(cofre: Cofre, cliente: ClienteLLM, *, busca: str | None = No
             conhecidos = [d for d in desl_por.values() if d]
             gastos = [consumo + d["custo_ida_volta"] for d in conhecidos] or [consumo]
             tempos = [d["minutos"] for d in conhecidos]
-            faltam = [NOME_RESTRICAO[x] for x in restr if x in TERMOS_RESTRICAO
-                      and not re.search(TERMOS_RESTRICAO[x], _texto_lugar(lugar))]
+            restricoes_atendidas = set(lugar.get("restricoes_atendidas") or [])
+            faltam = [
+                NOME_RESTRICAO[x]
+                for x in restr
+                if x in TERMOS_RESTRICAO
+                and x not in restricoes_atendidas
+                and not re.search(TERMOS_RESTRICAO[x], _texto_lugar(lugar))
+            ]
             t = textos.get(letra, {})
             texto_por = ("agente_comunicacao" if estado.get("cartoes_por_llm") and letra not in reprovados
                          else "reserva_por_regras")
@@ -438,12 +449,12 @@ def construir_grafo(cofre: Cofre, cliente: ClienteLLM, *, busca: str | None = No
 
 def executar(cofre: Cofre, cliente: ClienteLLM, *, busca: str | None = None, juiz_parecer: bool = False,
              ao_atualizar: Callable[[str, dict], None] | None = None, thread_id: str = "sala",
-             incluir_base_aberta: bool = False) -> dict:
+             incluir_base_aberta: bool = False, prazo_sla_s: float | None = 54.0) -> dict:
     """Roda o grafo e devolve o estado final. `ao_atualizar(nó, atualização)` recebe o progresso de cada agente
     (RNF-14: mostrar o progresso), como o `stream_mode="updates"` do LangGraph entrega."""
     busca_efetiva = pesquisa._resolver_busca(busca, cliente)
     grafo = construir_grafo(cofre, cliente, busca=busca_efetiva, juiz_parecer=juiz_parecer,
-                            incluir_base_aberta=incluir_base_aberta)
+                            incluir_base_aberta=incluir_base_aberta, prazo_sla_s=prazo_sla_s)
     config = {"configurable": {"thread_id": thread_id}, "recursion_limit": 40}
     nomes_cofre = cofre.nomes()
 

@@ -76,6 +76,14 @@ def obter_modelo_juiz() -> str:
     return os.environ.get("JUIZ_LLM_MODELO") or MODELO_JUIZ
 
 
+def _truncar_campo_texto(valor: Any, limite: int = 400) -> Any:
+    """Limita campos textuais longos enviados ao juiz sem cortar textos curtos."""
+    if not isinstance(valor, str):
+        return valor
+    texto = valor.strip()
+    return texto if len(texto) <= limite else texto[:limite].rstrip() + "..."
+
+
 def formatar_documento_para_juiz(doc: dict) -> dict[str, Any]:
     """Extrai os campos factuais relevantes de um local da base para alimentar o prompt do Juiz."""
     return {
@@ -87,8 +95,8 @@ def formatar_documento_para_juiz(doc: dict) -> dict[str, Any]:
         "horario": doc.get("horario_funcionamento") or doc.get("horario"),
         "custo_medio_rs": doc.get("custo_medio_rs"),
         "resumo_sensorial": doc.get("resumo_sensorial"),
-        "legenda_original": doc.get("legenda_original"),
-        "transcricao": doc.get("transcricao_audio_whisper"),
+        "legenda_original": _truncar_campo_texto(doc.get("legenda_original"), 400),
+        "transcricao": _truncar_campo_texto(doc.get("transcricao_audio_whisper"), 400),
     }
 
 
@@ -370,6 +378,8 @@ def julgar_cartoes_comunicacao(
     *,
     base_completa: Mapping[str, dict] | None = None,
     devolver_status: bool = False,
+    timeout_s: float | None = None,
+    tentativas: int = 1,
 ) -> SaidaJuizCartoes | tuple[SaidaJuizCartoes, bool]:
     """Passagem 2: Audita textos do Agente 4 para fidelidade factual e prevenção de vazamento de PII (ADR 0014).
     
@@ -426,13 +436,16 @@ def julgar_cartoes_comunicacao(
 
         try:
             modelo = obter_modelo_juiz()
+            kwargs_llm: dict[str, Any] = {"modelo": modelo, "max_tokens": 4000}
+            if isinstance(llm, ClienteLLM):
+                kwargs_llm["timeout_s"] = timeout_s
+                kwargs_llm["tentativas"] = tentativas
             saida_bruta = llm.json(
                 agente="juiz_comunicacao",
                 sistema=prompt("juiz_comunicacao"),
                 usuario=usuario,
                 esquema=esquema_estrito(SaidaJuizCartoes),
-                modelo=modelo,
-                max_tokens=4000,
+                **kwargs_llm,
             )
             resultado = SaidaJuizCartoes.model_validate(saida_bruta)
             usou_llm = True
