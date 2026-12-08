@@ -15,7 +15,12 @@ import threading
 from abc import ABC, abstractmethod
 from datetime import datetime
 
-from src.salas.modelos import RETENCAO_LGPD, Sala
+from src.salas.modelos import FUSO_BRASILIA, RETENCAO_LGPD, Sala
+
+
+def _instante(momento: datetime) -> datetime:
+    """Datetime com fuso; sem fuso, vale Brasília (como em `SupabaseClient.apagar_salas_expiradas`)."""
+    return momento if momento.tzinfo is not None else momento.replace(tzinfo=FUSO_BRASILIA)
 
 
 class Repositorio(ABC):
@@ -33,6 +38,8 @@ class Repositorio(ABC):
     def apagar_expiradas(self, agora: datetime) -> int:
         """Descarte LGPD (ADR 0008): apaga as salas criadas há mais de `RETENCAO_LGPD`, com tudo o que é delas.
 
+        `agora` pode vir com fuso (ex.: UTC) ou sem; sem fuso, vale Brasília. As implementações comparam
+        instantes, nunca o texto nem datetimes de tipos misturados.
         Devolve quantas saíram. Tem de poder rodar a qualquer hora e quantas vezes for (idempotente).
         """
 
@@ -56,9 +63,10 @@ class RepositorioMemoria(Repositorio):
             self._salas[sala.codigo] = copy.deepcopy(sala)
 
     def apagar_expiradas(self, agora: datetime) -> int:
-        # `criado_em` e `agora` vêm do mesmo relógio do gerenciador (Brasília, sem fuso): dá para comparar direto.
+        # Os dois lados viram instantes com fuso: comparar um datetime sem fuso com outro com fuso dá TypeError.
+        limite = _instante(agora)
         with self._trava:
-            vencidas = [c for c, s in self._salas.items() if s.criado_em + RETENCAO_LGPD < agora]
+            vencidas = [c for c, s in self._salas.items() if _instante(s.criado_em) + RETENCAO_LGPD < limite]
             for codigo in vencidas:
                 del self._salas[codigo]
             return len(vencidas)

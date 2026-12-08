@@ -149,6 +149,10 @@ def repo(request, banco):
     [
         pytest.param(CRIACAO + timedelta(days=30), 0, id="no-instante-exato"),
         pytest.param(CRIACAO + timedelta(days=30, seconds=1), 1, id="1s-depois"),
+        # O mesmo contrato com `agora` em UTC (com fuso): 13:00 UTC = 10:00 em Brasília, o instante exato.
+        pytest.param(EXPIRA_UTC, 0, id="utc-no-instante-exato"),
+        pytest.param(EXPIRA_UTC - timedelta(hours=1), 0, id="utc-1h-antes"),
+        pytest.param(EXPIRA_UTC + timedelta(seconds=1), 1, id="utc-1s-depois"),
     ],
 )
 def test_os_dois_repositorios_apagam_so_a_vencida(repo, agora, removidas):
