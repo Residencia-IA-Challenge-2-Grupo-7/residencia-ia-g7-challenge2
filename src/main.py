@@ -17,6 +17,7 @@ from src.auth.rotas import router as auth_router
 from src.rag.busca_lexica import carregar_base_oficial_leticia, simular_recuperacao_rag
 from src.rag.comparador_ab import ErroComparativo, executar_comparacao_ab, listar_golden
 from src.rate_limit import limitador_comparativo, verificar_rate_limit
+from src.salas.experimentos import metricas_experimentos
 from src.salas.rotas import router as salas_router
 from src.telemetria.logger_metricas import sanitizar_texto_pii
 from src.telemetria.logs_seguros import instalar_logs_sem_dados_pessoais
@@ -420,6 +421,12 @@ def health():
         "status": "healthy",
         "componentes": componentes,
     }
+
+
+@app.get("/metrics")
+def metrics():
+    """Métricas operacionais do teste A/B segmentadas por variante (Issue #161)."""
+    return metricas_experimentos.snapshot()
 
 
 @app.get("/telemetria/status")
