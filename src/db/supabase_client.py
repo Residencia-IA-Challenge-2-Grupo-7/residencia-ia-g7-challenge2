@@ -415,23 +415,32 @@ class SupabaseClient:
             row = cur.fetchone()
             return dict(row) if row else None
 
-    def apagar_salas_expiradas(self) -> int:
+    def apagar_salas_expiradas(self, agora: Optional[datetime] = None) -> int:
         """
         Remove salas cujo prazo de retenção LGPD de 30 dias (`expira_em`) já venceu (ADR 0008).
         Graças ao ON DELETE CASCADE, apaga automaticamente participantes, janelas, sugestões e votos.
-        Retorna a quantidade de salas removidas.
+        Retorna a quantidade de salas removidas. Pode rodar quantas vezes quiser (idempotente).
+
+        `agora` existe para os testes e para quem já tem o relógio em mãos; sem fuso, vale como Brasília.
+        No SQLite, `expira_em` é texto ISO com fusos variados (-03:00 de `salvar`, +00:00 de `criar_sala`):
+        `julianday()` converte os dois lados para o mesmo instante antes de comparar, em vez de comparar texto.
         """
         self.garantir_schema()
         conn = self._get_connection()
-        agora_iso = datetime.now(timezone.utc).isoformat()
+        momento = agora or datetime.now(timezone.utc)
+        if momento.tzinfo is None:
+            momento = momento.replace(tzinfo=FUSO_BRASILIA)
 
         if self.is_postgres:
             with conn.cursor() as cur:
-                cur.execute("DELETE FROM salas WHERE expira_em < NOW();")
+                if agora is None:  # sem relógio explícito, vale o do banco, como sempre foi
+                    cur.execute("DELETE FROM salas WHERE expira_em < NOW();")
+                else:  # TIMESTAMPTZ compara instantes; o psycopg manda o datetime com fuso
+                    cur.execute("DELETE FROM salas WHERE expira_em < %s;", (momento,))
                 return cur.rowcount or 0
         else:
             cur = conn.cursor()
-            cur.execute("DELETE FROM salas WHERE expira_em < ?;", (agora_iso,))
+            cur.execute("DELETE FROM salas WHERE julianday(expira_em) < julianday(?);", (momento.isoformat(),))
             removidas = cur.rowcount or 0
             conn.commit()
             return removidas
