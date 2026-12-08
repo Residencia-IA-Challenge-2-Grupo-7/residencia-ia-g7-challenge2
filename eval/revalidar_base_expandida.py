@@ -9,9 +9,11 @@ recuperação cultural/esportiva/natureza sobre os 79 locais oficiais.
 
 Uso:
     PYTHONPATH=. python eval/revalidar_base_expandida.py
+    PYTHONPATH=. python eval/revalidar_base_expandida.py --saida eval/resultados/revalidacao-base-expandida-nova.json
 """
 from __future__ import annotations
 
+import argparse
 import json
 import logging
 import statistics
@@ -46,7 +48,7 @@ from src.telemetria.evals_semana3 import (  # noqa: E402
 )
 
 SAIDA_JSON = RAIZ / "eval" / "resultados" / "revalidacao-base-expandida-2026-12-08.json"
-DOLAR_BRL = 5.80
+DOLAR_BRL = llm_pura.COTACAO_USD_BRL
 
 CONFIGS: tuple[dict[str, Any], ...] = (
     {"id": "3_rag_sem_llm_texto_fixo", "nome": "RAG sem LLM (léxica, texto fixo)", "busca": "lexica", "usa_llm": False},
@@ -209,11 +211,32 @@ def _validar_base_aberta_oficial() -> dict[str, Any]:
     return {"gate_oficial_df": gate, "consultas_recuperacao": consultas_res}
 
 
-def main() -> None:
-    if "--somente-base-aberta" in sys.argv and SAIDA_JSON.exists():
-        relatorio = json.loads(SAIDA_JSON.read_text(encoding="utf-8"))
+def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(
+        description="Revalidação consolidada na base expandida (289 2FA + 79 oficiais DF)."
+    )
+    parser.add_argument(
+        "--saida",
+        type=Path,
+        default=SAIDA_JSON,
+        help="Caminho do JSON de saída (padrão: %(default)s).",
+    )
+    parser.add_argument(
+        "--somente-base-aberta",
+        action="store_true",
+        help="Anexa apenas a validação da base aberta oficial DF ao JSON já existente.",
+    )
+    return parser.parse_args(argv)
+
+
+def main(argv: list[str] | None = None) -> None:
+    args = _parse_args(argv)
+    saida_json: Path = args.saida
+
+    if args.somente_base_aberta and saida_json.exists():
+        relatorio = json.loads(saida_json.read_text(encoding="utf-8"))
         relatorio["base_aberta_oficial_df"] = _validar_base_aberta_oficial()
-        SAIDA_JSON.write_text(json.dumps(relatorio, ensure_ascii=False, indent=2), encoding="utf-8")
+        saida_json.write_text(json.dumps(relatorio, ensure_ascii=False, indent=2), encoding="utf-8")
         gate = relatorio["base_aberta_oficial_df"]["gate_oficial_df"]
         print(f"Base aberta anexada! Gate aprovado={gate['aprovado']} total={gate['total_base']} pct_util={gate['pct_util']}%")
         return
@@ -229,7 +252,7 @@ def main() -> None:
         "gerado_em": datetime.now(timezone.utc).isoformat(),
         "total_base_2fa": len(base),
         "modelo_juiz": MODELO_JUIZ_PADRAO,
-        "dolar_brl": DOLAR_BRL,
+        "dolar_brl": llm_pura.COTACAO_USD_BRL,
         "configuracoes": {},
     }
 
@@ -256,8 +279,8 @@ def main() -> None:
         resumo = _agregar(cfg, resultados)
         resumo["duracao_total_s"] = round(time.perf_counter() - t_cfg, 1)
         relatorio["configuracoes"][cfg["id"]] = {"resumo": resumo, "casos": resultados}
-        SAIDA_JSON.parent.mkdir(parents=True, exist_ok=True)
-        SAIDA_JSON.write_text(json.dumps(relatorio, ensure_ascii=False, indent=2), encoding="utf-8")
+        saida_json.parent.mkdir(parents=True, exist_ok=True)
+        saida_json.write_text(json.dumps(relatorio, ensure_ascii=False, indent=2), encoding="utf-8")
         print(
             f"-> {cfg['id']}: {resumo['acertos_total']}/20 ({resumo['acertos_df']}/18 DF) | "
             f"Recall@3={resumo['recall_at_3_acertos']}/18 MRR={resumo['mrr']} | "
@@ -272,9 +295,9 @@ def main() -> None:
     gate = relatorio["base_aberta_oficial_df"]["gate_oficial_df"]
     print(f"-> Gate Oficial DF: aprovado={gate.get('aprovado')} | total={gate.get('total_base')} | pct_util={gate.get('pct_util')}%", flush=True)
 
-    SAIDA_JSON.parent.mkdir(parents=True, exist_ok=True)
-    SAIDA_JSON.write_text(json.dumps(relatorio, ensure_ascii=False, indent=2), encoding="utf-8")
-    print(f"\nSalvo em {SAIDA_JSON}", flush=True)
+    saida_json.parent.mkdir(parents=True, exist_ok=True)
+    saida_json.write_text(json.dumps(relatorio, ensure_ascii=False, indent=2), encoding="utf-8")
+    print(f"\nSalvo em {saida_json}", flush=True)
 
 
 if __name__ == "__main__":
