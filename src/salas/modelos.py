@@ -8,7 +8,7 @@ O que é segredo fica marcado no campo. Só `painel_publico()` do gerenciador mo
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timedelta
 from decimal import Decimal
 
 from src.interpretador.campos import PerfilInterpretado
@@ -16,6 +16,7 @@ from src.salas.janelas import JanelaComum
 
 LIMITE_PARTICIPANTES = 20  # RF-03
 MINIMO_PARTICIPANTES = 2   # RF-03 e RF-05
+RETENCAO_LGPD = timedelta(days=30)  # ADR 0008: a sala e os 4 campos de todos somem 30 dias depois de criada
 
 # Situações da sala
 COLETANDO = "coletando"        # recebendo os 4 campos

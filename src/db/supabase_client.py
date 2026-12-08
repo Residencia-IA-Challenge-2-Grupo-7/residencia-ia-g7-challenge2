@@ -1825,6 +1825,11 @@ class RepositorioSupabase(Repositorio):
                 conn.rollback()
                 raise
 
+    def apagar_expiradas(self, agora: datetime) -> int:
+        """Descarte LGPD pela coluna `expira_em`, com ON DELETE CASCADE (ver `apagar_salas_expiradas`)."""
+        with self._trava:
+            return self.cliente.executar_com_reconexao(lambda: self.cliente.apagar_salas_expiradas(agora=agora))
+
     def obter(self, codigo: str) -> Sala | None:
         """Reconstrói e devolve o objeto Sala completo a partir das tabelas normalizadas."""
         if not codigo:

@@ -13,8 +13,9 @@ import copy
 import os
 import threading
 from abc import ABC, abstractmethod
+from datetime import datetime
 
-from src.salas.modelos import Sala
+from src.salas.modelos import RETENCAO_LGPD, Sala
 
 
 class Repositorio(ABC):
@@ -27,6 +28,13 @@ class Repositorio(ABC):
 
     @abstractmethod
     def salvar(self, sala: Sala) -> None: ...
+
+    @abstractmethod
+    def apagar_expiradas(self, agora: datetime) -> int:
+        """Descarte LGPD (ADR 0008): apaga as salas criadas há mais de `RETENCAO_LGPD`, com tudo o que é delas.
+
+        Devolve quantas saíram. Tem de poder rodar a qualquer hora e quantas vezes for (idempotente).
+        """
 
 
 class RepositorioMemoria(Repositorio):
@@ -46,6 +54,14 @@ class RepositorioMemoria(Repositorio):
     def salvar(self, sala: Sala) -> None:
         with self._trava:
             self._salas[sala.codigo] = copy.deepcopy(sala)
+
+    def apagar_expiradas(self, agora: datetime) -> int:
+        # `criado_em` e `agora` vêm do mesmo relógio do gerenciador (Brasília, sem fuso): dá para comparar direto.
+        with self._trava:
+            vencidas = [c for c, s in self._salas.items() if s.criado_em + RETENCAO_LGPD < agora]
+            for codigo in vencidas:
+                del self._salas[codigo]
+            return len(vencidas)
 
 
 _repositorio: Repositorio | None = None

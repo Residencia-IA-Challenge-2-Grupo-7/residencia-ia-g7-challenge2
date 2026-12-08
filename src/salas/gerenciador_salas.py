@@ -20,6 +20,7 @@ import hmac
 import logging
 import os
 import secrets
+import threading
 from collections import Counter
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
@@ -39,6 +40,7 @@ from src.state import Repositorio, obter_repositorio
 
 logger = logging.getLogger("orquestrador.salas")
 
+INTERVALO_EXPURGO = timedelta(hours=1)  # no máximo um expurgo LGPD por hora em cada processo
 FUSO = timezone(timedelta(hours=-3))  # America/Sao_Paulo, sem horário de verão desde 2019
 ALFABETO_CODIGO = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"  # sem 0/O e 1/I, para ditar o código sem erro
 PREFIXO_CODIGO = "ROLE-"  # formato da issue #43 e do guia: ROLE-7KQ2 (32^4 ≈ 1 milhão de códigos)
@@ -346,6 +348,8 @@ class GerenciadorSalas:
         self._store = store
         self.usar_multiagente = usar_multiagente
         self.incluir_base_aberta = incluir_base_aberta
+        self._ultimo_expurgo: datetime | None = None
+        self._trava_expurgo = threading.Lock()
 
     def _deve_usar_multiagente(self) -> bool:
         return self.usar_multiagente if self.usar_multiagente is not None else _flag_multiagente_ativa()
@@ -387,6 +391,34 @@ class GerenciadorSalas:
             if not self.repo.existe(codigo):
                 return codigo
         raise ErroSala(503, "Não foi possível gerar um código de sala agora. Tente de novo.")
+
+    # ------------------------------------------------------------ descarte LGPD (ADR 0008)
+
+    def expurgar_se_preciso(self) -> int | None:
+        """Apaga as salas vencidas, se o último expurgo deste processo foi há mais de `INTERVALO_EXPURGO`.
+
+        Roda em background depois de criar sala (`BackgroundTasks`), então nunca pode derrubar nada: erro vira
+        um aviso no log (só o tipo do erro, sem dados de ninguém) e a próxima criação tenta de novo.
+        Devolve quantas salas saíram, ou None se não era hora, se outro expurgo já estava rodando ou se falhou.
+        """
+        if not self._trava_expurgo.acquire(blocking=False):
+            return None  # outra requisição já está expurgando
+        try:
+            agora = self.relogio()
+            if self._ultimo_expurgo is not None and agora - self._ultimo_expurgo < INTERVALO_EXPURGO:
+                return None
+            try:
+                removidas = self.repo.apagar_expiradas(agora)
+            except Exception as erro:  # noqa: BLE001 - tarefa de fundo: registrar e seguir
+                logger.warning("Expurgo LGPD falhou (%s); tenta de novo na próxima sala criada.",
+                               type(erro).__name__)
+                return None
+            self._ultimo_expurgo = agora
+            if removidas:
+                logger.info("Expurgo LGPD: %d sala(s) vencida(s) apagada(s).", removidas)
+            return removidas
+        finally:
+            self._trava_expurgo.release()
 
     # ------------------------------------------------------------ Tela 1: criar sala
 

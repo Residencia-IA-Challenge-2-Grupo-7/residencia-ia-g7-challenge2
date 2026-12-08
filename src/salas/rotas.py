@@ -17,7 +17,7 @@ Os dois vão no cabeçalho `X-Token` das rotas que pedem. Nenhum token vai na UR
 """
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, Header, HTTPException
+from fastapi import APIRouter, BackgroundTasks, Depends, Header, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 
 from src.salas.gerenciador_salas import ErroSala, GerenciadorSalas
@@ -70,12 +70,16 @@ def _erro(e: ErroSala) -> HTTPException:
 
 
 @router.post("", status_code=201)
-def criar_sala(req: CriarSala, g: GerenciadorSalas = Depends(obter_gerenciador)):
-    """Tela 1: cria a sala e devolve o link de convite e o token do organizador (guarde-o)."""
+def criar_sala(req: CriarSala, tarefas: BackgroundTasks, g: GerenciadorSalas = Depends(obter_gerenciador)):
+    """Tela 1: cria a sala e devolve o link de convite e o token do organizador (guarde-o).
+
+    Depois de responder, apaga as salas vencidas há mais de 30 dias (ADR 0008), no máximo uma vez por hora.
+    """
     try:
         sala, token = g.criar_sala(req.nome_role, req.organizador, req.maior_de_idade)
     except ErroSala as e:
         raise _erro(e)
+    tarefas.add_task(g.expurgar_se_preciso)
     return {"codigo": sala.codigo, "link_convite": f"/?codigo={sala.codigo}", "token_organizador": token,
             "sala": g.painel(sala.codigo)}
 
