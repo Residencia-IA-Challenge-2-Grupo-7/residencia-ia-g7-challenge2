@@ -417,6 +417,18 @@ def test_apagar_salas_expiradas_lgpd(db):
     assert db.obter_sala("ROLE-NOVA") is not None
 
 
+def test_expurgo_tem_indice_em_expira_em(db):
+    """O DELETE do expurgo filtra por expira_em: sem índice, o Postgres varre a tabela salas inteira."""
+    db.garantir_schema()
+    indices = {row["name"] for row in db._get_connection().execute("PRAGMA index_list(salas);").fetchall()}
+    assert "idx_salas_expira_em" in indices
+
+    sql = Path("src/db/schema.sql").read_text(encoding="utf-8")
+    coluna = sql.index("ALTER TABLE salas ADD COLUMN IF NOT EXISTS expira_em")
+    # No Postgres, banco antigo só ganha a coluna na migração: o índice tem de vir depois dela.
+    assert sql.index("idx_salas_expira_em") > coluna
+
+
 # ==============================================================================
 # 6. HARDENING DE CONEXÃO, THREAD-SAFETY E LIMPEZA DE CÓDIGO MORTO (ISSUE #127)
 # ==============================================================================
