@@ -67,8 +67,11 @@ d.codigos_pix(chave="rafaela@email.com", nome="Rafaela Souza")   # {"bia": "0002
 - A chave Pix é dado pessoal (pode ser CPF, telefone ou e-mail). A criptografia dela no banco (`despesas_pos_role.chave_pix`) ficou registrada para esta issue no PR #50, mas é da camada do banco (`src/db/`) e não está neste módulo.
 - Cada código Pix vai só para o próprio devedor: o valor de um não deve aparecer para outro.
 
-## O que falta para a Tela 4
+## Tela 4 (pós-rolê)
 
-- **Rotas** de lançar gasto, ver a própria dívida e marcar como pago (RF-30, RF-34), usando `dividir_despesa` e `registrar_despesa_pos_role` do banco.
-- **Lançamento por foto da nota fiscal** (RF-31).
-- **Saldo entre rolês** (RF-35, Could).
+- **Rotas REST (issue #133)** montadas em `src/salas/rotas.py` sob `/api/salas/{codigo}/despesas` (autenticadas por `X-Token`, persistidas em memória e em `RepositorioSupabase` nas tabelas `despesas_pos_role` / `despesa_rateios`):
+  - `POST /api/salas/{codigo}/despesas` — lançar despesa com itens/pagador/chave Pix;
+  - `GET /api/salas/{codigo}/despesas` e `GET /api/salas/{codigo}/despesas/{despesa_id}` — visão com sigilo por ator (`rateios` para pagador/organizador; `meu_rateio` + `codigo_pix` para devedor);
+  - `GET /api/salas/{codigo}/despesas/{despesa_id}/pix` — BR Code estático (CRC16) do devedor autenticado;
+  - `POST /api/salas/{codigo}/despesas/{despesa_id}/rateios/{devedor_id}/pagar` — baixa individual por quem recebeu ou pelo organizador (RF-34).
+- **Ainda fora (opcional/futuro):** lançamento por foto da nota fiscal (RF-31) e saldo entre rolês (RF-35, Could).

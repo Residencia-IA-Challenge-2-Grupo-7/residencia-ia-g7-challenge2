@@ -8,6 +8,12 @@
 
 ## Agora
 
+- **Rotas REST de Pós-Rolê: divisão de conta + Pix BR Code (Cauan Soares, 08/12), issue #133, branch `feat/133-pos-role-despesas-pix`:**
+  - `src/salas/modelos.py`, `src/salas/gerenciador_salas.py`, `src/salas/rotas.py`: modelos `ItemDespesa`, `RateioDespesa` e `DespesaPosRole` integrados à `Sala`, expondo 5 rotas autenticadas via `X-Token` sob `/api/salas/{codigo}/despesas` (`POST /`, `GET /`, `GET /{despesa_id}`, `GET /{despesa_id}/pix`, `POST /{despesa_id}/rateios/{devedor_id}/pagar`), reutilizando `dividir_despesa` (`Decimal`/`Fraction`) e `gerar_pix` (BR Code com CRC16) de `src/financas/` (sem OCR de nota, fora do escopo);
+  - privacidade por ator (`RF-33`, `RF-34`, `RNF-02`): painel público nunca expõe chaves Pix nem dívidas individuais; pagador e organizador veem os rateios completos; cada devedor vê apenas o próprio rateio e o próprio código Pix com aviso de conferência; participante isento vê somente metadados mínimos; baixa do rateio restrita ao pagador ou organizador e idempotente;
+  - `src/db/supabase_client.py`: persistência e leitura de `despesas_pos_role` e `despesa_rateios` nos caminhos PostgreSQL (com transação atômica na baixa) e SQLite, sem N+1; `src/financas/divisao_conta.py`: endurecimento contra `bool`, `Infinity`/`NaN` e estouro de `NUMERIC(10, 2)`;
+  - `tests/test_pos_role_despesas.py` + `tests/test_smoke.py`: suíte completa passando (cobrindo memória e SQLite com reabertura em disco).
+
 - **Segurança e LGPD em auth/salas (Samara Letícia, 08/12), issue #131, branch `fix/131-seguranca-auth-salas`:**
   - `POST /api/auth/salas` como `organizador` exige o `X-Token` da sala (`403` sem ele); o front manda o token ao criar a sala. Fecha a pendência do [ADR 0019](docs/decisoes/0019-persistencia-de-contas-e-sessoes.md);
   - o expurgo LGPD de 30 dias ([ADR 0008](docs/decisoes/0008-base-2fa-de-93-lugares-e-lgpd.md)) passa a rodar: em segundo plano ao criar sala, no máximo uma vez por hora, pelo método novo `Repositorio.apagar_expiradas` (memória e Supabase). Os testes acharam e corrigiram um bug no SQLite, que apagava a sala até 3h antes por comparar datas como texto;
