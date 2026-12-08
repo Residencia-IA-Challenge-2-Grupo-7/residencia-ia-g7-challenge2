@@ -27,6 +27,7 @@ A entrada é validada: o perfil do grupo pelo esquema `PreferenciasGrupo` e o re
 from __future__ import annotations
 
 from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 import json
 import os
 
@@ -131,8 +132,15 @@ def pesquisar(grupo: dict, pedido: dict | None, lugares: list[dict], cliente: Cl
         except Exception:
             db_client = None
     try:
-        for c in consultas:
-            itens, meta = ferramentas.buscar(c, lugares, busca=busca_efetiva)
+        if busca_efetiva == "vetorial" and len(consultas) > 1:
+            with ThreadPoolExecutor(max_workers=len(consultas)) as pool:
+                resultados_rag = list(
+                    pool.map(lambda c: ferramentas.buscar(c, lugares, busca=busca_efetiva), consultas)
+                )
+        else:
+            resultados_rag = [ferramentas.buscar(c, lugares, busca=busca_efetiva) for c in consultas]
+
+        for c, (itens, meta) in zip(consultas, resultados_rag):
             trouxe_aberta = 0
             if incluir_base_aberta:
                 abertos_raw = ferramentas.buscar_base_aberta(

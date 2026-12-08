@@ -66,7 +66,7 @@ class ClienteLLM:
         return bool(self.chave)
 
     def json(self, agente: str, sistema: str, usuario: str, esquema: dict, *, modelo: str = MODELO_AGENTES,
-             max_tokens: int = 2000) -> dict:
+             max_tokens: int = 2000, timeout_s: float | None = None, tentativas: int = 2) -> dict:
         if not self.chave:
             raise ErroLLM(f"sem {L['chave_env']}")
         corpo = {
@@ -81,11 +81,12 @@ class ClienteLLM:
         }
         if modelo not in RACIOCINIO_OBRIGATORIO:  # DeepSeek: sem raciocínio (ADR 0007, medido em 05/11)
             corpo["reasoning"] = {"enabled": False}
+        timeout = self.timeout_s if timeout_s is None else float(timeout_s)
         erros = []
-        for _ in range(2):  # a nova tentativa fica aqui, não no prompt
+        for _ in range(max(1, int(tentativas))):  # a nova tentativa fica aqui, não no prompt
             t0 = time.perf_counter()
             try:
-                r = self.sessao.post(L["url"], json=corpo, timeout=self.timeout_s,
+                r = self.sessao.post(L["url"], json=corpo, timeout=timeout,
                                      headers={"Authorization": f"Bearer {self.chave}",
                                               "X-Title": "Orquestrador de Roles - agentes (Residencia IA UnB)"})
                 dt = time.perf_counter() - t0

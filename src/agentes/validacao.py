@@ -314,6 +314,16 @@ MAXIMO_CARTOES = 4
 MAXIMO_POR_RA = 2
 FRASES_DE_ORIGEM = r"quem (vem|sai|mora|parte)|pra quem (e|esta|ta) (de|em|no|na)|saindo de|vindo de"
 FRASES_DE_DINHEIRO = r"apertad|menos dinheiro|pouca grana|grana curta|quem pode gastar|mais pobre|sem grana|liso"
+FRASES_DE_RESTRICAO_PRIVADA = (
+    r"\b(?:quem (?:e|tem|precisa|nao come)\b[^.!?]{0,40}\b(?:vegan[oa]s?|vegetarian[oa]s?|celiac[oa]s?|lactose|gluten|cadeirant\w*|acessib\w*|alergi\w*|intoleran\w*|carne)"
+    r"|para (?:alguem|quem|o amigo|a amiga)\b[^.!?]{0,40}\b(?:vegan[oa]s?|vegetarian[oa]s?|celiac[oa]s?|lactose|gluten|cadeirant\w*|acessib\w*|alergi\w*|intoleran\w*|carne)"
+    r"|restric(?:ao|oes) (?:alimentar|pessoal|de|do|da)"
+    r"|alguem (?:e|tem|nao come)\b[^.!?]{0,40}\b(?:vegan[oa]s?|vegetarian[oa]s?|celiac[oa]s?|lactose|gluten|carne|cadeirant\w*)"
+    r"|cadeirante)\b"
+)
+_RE_FRASES_ORIGEM = re.compile(FRASES_DE_ORIGEM)
+_RE_FRASES_DINHEIRO = re.compile(FRASES_DE_DINHEIRO)
+_RE_FRASES_RESTRICAO_PRIVADA = re.compile(FRASES_DE_RESTRICAO_PRIVADA)
 # Formas de RA de uma palavra que também são palavras comuns ("um ótimo plano", "uma gama de pratos", "um recanto"):
 # sozinhas não indicam origem. A RA continua achada pelo nome completo ("plano piloto", "aguas claras") e pelas
 # frases de origem ("quem vem de...").
@@ -366,10 +376,12 @@ def varrer_cartao(texto: str, cofre: Cofre, ra_do_lugar: str | None) -> list[str
             break
     origens = {p.ra for p in cofre.perfis_efetivos.values() if p.ra and p.ra != ra_do_lugar}
     formas = {f for f, ra in _indice() if ra in origens and f not in FORMAS_AMBIGUAS}
-    if re.search(FRASES_DE_ORIGEM, t) or any(_contem_palavra(t, f) for f in formas):  # "...de Ceilândia." também
+    if _RE_FRASES_ORIGEM.search(t) or any(_contem_palavra(t, f) for f in formas):  # "...de Ceilândia." também
         motivos.append("origem")
-    if re.search(FRASES_DE_DINHEIRO, t):
+    if _RE_FRASES_DINHEIRO.search(t):
         motivos.append("orcamento")
+    if _RE_FRASES_RESTRICAO_PRIVADA.search(t):
+        motivos.append("restricao")
     return motivos
 
 
