@@ -23,7 +23,11 @@ _MARCA = "_sem_dados_pessoais"  # marca a fábrica já instalada, para não embr
 
 
 def formatar_excecao_sem_mensagem(exc: BaseException) -> str:
-    """O traceback de `exc` (e das exceções encadeadas) com tipos e linhas de código, sem o texto de nenhuma."""
+    """O traceback de `exc` (e das exceções encadeadas) com tipos e linhas de código, sem o texto de nenhuma.
+
+    Grupos de exceções (`ExceptionGroup`, que o AnyIO/Starlette usam em `TaskGroup`) também mostram cada
+    sub-exceção, com o tipo e as linhas dela, para quem depura achar o erro de verdade.
+    """
     partes: list[str] = []
     vistas: set[int] = set()
 
@@ -44,6 +48,13 @@ def formatar_excecao_sem_mensagem(exc: BaseException) -> str:
         tipo = type(e)
         nome = tipo.__qualname__ if tipo.__module__ == "builtins" else f"{tipo.__module__}.{tipo.__qualname__}"
         partes.append(f"{nome}: {MENSAGEM_OMITIDA}\n")
+        if isinstance(e, BaseExceptionGroup):
+            total = len(e.exceptions)
+            for i, sub in enumerate(e.exceptions, 1):
+                if id(sub) in vistas:
+                    continue
+                partes.append(f"\n+---------------- sub-exceção {i} de {total} ----------------\n")
+                _uma(sub)
 
     _uma(exc)
     return "".join(partes).rstrip("\n")
@@ -58,7 +69,9 @@ def instalar_logs_sem_dados_pessoais() -> None:
     def fabrica(*args, **kwargs) -> logging.LogRecord:
         registro = fabrica_anterior(*args, **kwargs)
         info = registro.exc_info
-        if info and info[1] is not None:
+        # Só a tupla (tipo, exceção, traceback) tem o que tratar: quem monta um LogRecord à mão pode passar
+        # `exc_info=True`, e aí não há exceção capturada (o Formatter também não teria o que formatar).
+        if isinstance(info, tuple) and len(info) >= 2 and isinstance(info[1], BaseException):
             # O Formatter usa `exc_text` pronto quando `exc_info` está vazio: o texto original nunca é montado.
             registro.exc_text = formatar_excecao_sem_mensagem(info[1])
             registro.exc_info = None

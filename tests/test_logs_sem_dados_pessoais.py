@@ -65,6 +65,39 @@ def test_excecoes_encadeadas_tambem_perdem_a_mensagem():
     assert "direct cause" in texto
 
 
+def _falha_secundaria():
+    raise ValueError(EMAIL)
+
+
+def test_grupo_de_excecoes_mostra_cada_sub_excecao_sem_mensagem():
+    """O AnyIO/Starlette embrulham erros de `TaskGroup` em `ExceptionGroup`: o erro real fica dentro dele."""
+    erros = []
+    for falha in (_falha_interna, _falha_secundaria):
+        try:
+            falha()
+        except Exception as e:  # noqa: BLE001
+            erros.append(e)
+    try:
+        raise ExceptionGroup(TETO, erros)
+    except ExceptionGroup as grupo:
+        texto = formatar_excecao_sem_mensagem(grupo)
+
+    assert _sem_dados(texto)
+    assert "ExceptionGroup" in texto
+    assert "sub-exceção 1 de 2" in texto and "sub-exceção 2 de 2" in texto
+    assert "in _falha_interna" in texto and "in _falha_secundaria" in texto  # as linhas reais continuam lá
+    assert "RuntimeError" in texto and "ValueError" in texto
+
+
+def test_log_record_montado_a_mao_com_exc_info_true_nao_quebra():
+    """`exc_info=True` só vira tupla dentro de `Logger._log`; montado direto pela fábrica, continua `True`."""
+    fabrica = logging.getLogRecordFactory()
+
+    registro = fabrica("qualquer", logging.ERROR, __file__, 1, "msg", None, True)
+
+    assert registro.exc_info is True  # passou sem TypeError e sem mexer no que não entende
+
+
 def test_vale_para_o_log_do_uvicorn(caplog):
     """O Starlette relança o erro depois de responder, e o uvicorn loga o traceback em `uvicorn.error`."""
     with caplog.at_level(logging.ERROR, logger="uvicorn.error"):
