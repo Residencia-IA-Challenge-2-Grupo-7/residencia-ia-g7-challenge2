@@ -381,7 +381,10 @@ class GerenciadorSalas:
 
         Sala inexistente e token errado dão o mesmo `False`: quem pergunta não descobre se o código existe.
         Usado pelo vínculo de conta (`POST /api/auth/salas`) para provar o papel de organizador.
+        Sem token nem lê o banco: no Supabase, `obter` remonta a sala inteira só para ser descartada.
         """
+        if not token:
+            return False
         sala = self.repo.obter((codigo or "").strip().upper())
         return sala is not None and _confere(token, sala.token_organizador_hash)
 

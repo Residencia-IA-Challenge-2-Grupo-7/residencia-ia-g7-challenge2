@@ -15,6 +15,7 @@ from src.db.supabase_client import RepositorioSupabase, SupabaseClient
 from src.main import app
 from src.salas import rotas as salas_rotas
 from src.salas.gerenciador_salas import GerenciadorSalas
+from src.state import RepositorioMemoria as RepositorioSalasMemoria
 
 cliente = TestClient(app)
 
@@ -529,6 +530,26 @@ def test_vincular_como_participante_continua_sem_x_token(app_no_banco):
 
     assert r.status_code == 200
     assert [(s["codigo"], s["papel"]) for s in r.json()["salas_vinculadas"]] == [(cod, "participante")]
+
+
+def test_confere_organizador_sem_token_nem_le_o_banco():
+    """Sem X-Token a resposta já é False: não vale remontar a sala inteira no Supabase para descartá-la."""
+
+    class RepoQueContaLeituras(RepositorioSalasMemoria):
+        leituras = 0
+
+        def obter(self, codigo):
+            RepoQueContaLeituras.leituras += 1
+            return super().obter(codigo)
+
+    g = GerenciadorSalas(RepoQueContaLeituras())
+    sala, tok_org = g.criar_sala("Sexta", "Ana", True)
+
+    assert g.confere_organizador(sala.codigo, None) is False
+    assert g.confere_organizador(sala.codigo, "") is False
+    assert RepoQueContaLeituras.leituras == 0
+    assert g.confere_organizador(sala.codigo, tok_org) is True  # com token, lê e confere como antes
+    assert RepoQueContaLeituras.leituras == 1
 
 
 def test_gerenciador_nega_organizador_quando_ninguem_passa_prova():
