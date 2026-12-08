@@ -120,7 +120,7 @@ def _explicacao(jc: JanelaComum, desl: list[dict], teto: bool, pediram: int, com
                    "provavel": "abre nesse dia; confirme o horário antes de ir",
                    "incerto": "o vídeo não informa o horário; confirme antes de ir"}[situacao])
     if faltam:
-        partes.append("confirme " + " e ".join(faltam) + " no local")
+        partes.append("confirme atendimento às preferências do grupo no local")
     return "; ".join(partes) + "."
 
 
@@ -166,7 +166,12 @@ def gerar(perfis: dict[str, PerfilInterpretado], janelas: list[JanelaComum], lug
         pont = (PESOS["aderencia"] * ader + PESOS["justica"] * justica / 100
                 + PESOS["horario"] * CERTEZA_HORARIO[sit])
         texto = _texto_lugar(lugar)
-        faltam = [NOME_RESTRICAO[r] for r in restr if not re.search(TERMOS_RESTRICAO[r], texto)]
+        restricoes_atendidas = set(lugar.get("restricoes_atendidas") or [])
+        faltam = [
+            NOME_RESTRICAO[r]
+            for r in restr
+            if r not in restricoes_atendidas and not re.search(TERMOS_RESTRICAO[r], texto)
+        ]
         ini, fim = _horario_sugerido(*(trecho or (jc.inicio, jc.fim)), lugar.get("tipo_de_role", ""))
         tempos = [d["minutos"] for d in conhecidos]
         candidatos.append((pont, justica, lugar, jc, sit, ini, fim, consumo, gastos, tempos, desl_por, pediram,
