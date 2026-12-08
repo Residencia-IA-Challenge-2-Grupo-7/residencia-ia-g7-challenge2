@@ -1,0 +1,123 @@
+# Especificação declarativa do Azure Container App — Orquestrador de Rolês (Issue #158 / ADR 0021)
+#
+# Sem segredos neste arquivo: todas as credenciais referenciam `secretRef` e são
+# injetadas via `az containerapp secret set` (ver `infra/provisionar_azure.sh`).
+#
+# Uso como template de referência:
+#   - Substituir `<SUBSCRIPTION_ID>`, `<RESOURCE_GROUP>` (produção: `rg-orquestrador-roles-prod`)
+#     e `<ENVIRONMENT_NAME>` (produção: `env-orquestrador`).
+#   - Ao aplicar via `az containerapp update --yaml`, configurar os segredos antes com
+#     `az containerapp secret set` e omitir o bloco `properties.configuration.secrets`
+#     vazio abaixo (a API ARM exige `value` ou `keyVaultUrl` quando `secrets` é enviado).
+
+name: orquestrador-roles
+location: northcentralus
+type: Microsoft.App/containerApps
+properties:
+  managedEnvironmentId: /subscriptions/<SUBSCRIPTION_ID>/resourceGroups/<RESOURCE_GROUP>/providers/Microsoft.App/managedEnvironments/<ENVIRONMENT_NAME>
+  configuration:
+    activeRevisionsMode: Single
+    ingress:
+      external: true
+      targetPort: 8000
+      transport: auto
+      allowInsecure: false
+      traffic:
+        - latestRevision: true
+          weight: 100
+    # Segredos registrados sem valores em texto claro (preenchidos fora do git via `az containerapp secret set`)
+    secrets:
+      - name: database-url
+      - name: supabase-url
+      - name: supabase-key
+      - name: openrouter-api-key
+      - name: langfuse-public-key
+      - name: langfuse-secret-key
+  template:
+    containers:
+      - name: orquestrador-roles
+        image: ghcr.io/residencia-ia-challenge-2-grupo-7/residencia-ia-g7-challenge2:latest
+        resources:
+          # Perfil ativo em produção no Azure (piloto com scale-to-zero = US$ 0/mês no grant gratuito).
+          # Para modo always-on (minReplicas: 1), recomenda-se o perfil enxuto 0.5 vCPU / 1.0Gi (~US$ 34/mês).
+          cpu: 1.0
+          memory: 2.0Gi
+        env:
+          # Configuração não sensível (alinhada ao .env.example e Dockerfile)
+          - name: PORT
+            value: "8000"
+          - name: ENVIRONMENT
+            value: producao
+          - name: ROLES_REPOSITORIO
+            value: supabase
+          - name: ROLES_USAR_MULTIAGENTE
+            value: "1"
+          - name: AUTH_SESSAO_DIAS
+            value: "30"
+          - name: LANGFUSE_BASE_URL
+            value: https://cloud.langfuse.com
+          - name: RATE_LIMIT_LOGIN_MAX
+            value: "10"
+          - name: RATE_LIMIT_LOGIN_JANELA_S
+            value: "60"
+          - name: RATE_LIMIT_COMPARATIVO_MAX
+            value: "5"
+          - name: RATE_LIMIT_COMPARATIVO_JANELA_S
+            value: "60"
+          # Controle de experimento A/B (Issue #161 — rollback instantâneo sem redeploy)
+          - name: EXPERIMENTO_ATIVO
+            value: desligado
+          - name: EXPERIMENTO_PERCENTUAL_B
+            value: "0"
+          # Segredos injetados via secretRef (zero credenciais no repositório)
+          - name: DATABASE_URL
+            secretRef: database-url
+          - name: SUPABASE_URL
+            secretRef: supabase-url
+          - name: SUPABASE_KEY
+            secretRef: supabase-key
+          - name: OPENROUTER_API_KEY
+            secretRef: openrouter-api-key
+          - name: LANGFUSE_PUBLIC_KEY
+            secretRef: langfuse-public-key
+          - name: LANGFUSE_SECRET_KEY
+            secretRef: langfuse-secret-key
+        # Probes HTTP recomendadas para aplicar via `--yaml` (a revisão inicial criada pelo portal usa probes padrão)
+        probes:
+          - type: Startup
+            httpGet:
+              path: /health
+              port: 8000
+              scheme: HTTP
+            initialDelaySeconds: 10
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 12
+          - type: Readiness
+            httpGet:
+              path: /health
+              port: 8000
+              scheme: HTTP
+            initialDelaySeconds: 15
+            periodSeconds: 15
+            timeoutSeconds: 3
+            failureThreshold: 3
+          - type: Liveness
+            httpGet:
+              path: /health
+              port: 8000
+              scheme: HTTP
+            initialDelaySeconds: 30
+            periodSeconds: 30
+            timeoutSeconds: 3
+            failureThreshold: 3
+    scale:
+      # Perfil ativo em produção (piloto): minReplicas: 0, maxReplicas: 1, http-scaler=10.
+      # Em tração/escala: subir maxReplicas para 3..4 (e minReplicas: 1 com 0.5 vCPU / 1.0Gi se quiser evitar cold start).
+      minReplicas: 0
+      maxReplicas: 1
+      rules:
+        - name: http-scaler
+          http:
+            metadata:
+              concurrentRequests: "10"

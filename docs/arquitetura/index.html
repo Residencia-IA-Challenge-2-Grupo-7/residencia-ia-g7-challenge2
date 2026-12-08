@@ -629,10 +629,10 @@ const CARDS = [
  fora:['Criptografia da chave Pix em repouso: pendente para o pós-rolê.','Bateria adversarial automatizada contínua (semana 7).'],
  rq:['RNF-01, RNF-02, RNF-11','src/rate_limit.py, src/telemetria/logs_seguros.py']},
 {id:'i-infra',k:'infra',z:'seg',x:70,y:1660,w:260,eb:'Operação',t:'Repositório e hospedagem',far:'Hospedagem',st:'ok',
- tx:'GitHub do grupo, Docker multi-stage, GitHub Actions, GHCR e deploy no Azure Container Apps.',ch:['Azure','CI/CD'],
- faz:'O repositório guarda requisitos, ADRs, código e o build integrado React + FastAPI. CI roda testes automatizados, build do frontend e sync do Supabase (schema e base aberta). Em produção no Azure Container Apps com /health degradado (503) e rastreio de spans explícitos no Langfuse Cloud.',
+ tx:'GitHub do grupo, Docker multi-stage, GitHub Actions, GHCR, IaC em infra/ e deploy no Azure Container Apps.',ch:['Azure','CI/CD','IaC'],
+ faz:'O repositório guarda requisitos, ADRs, código, manifest/script reproduzível do Azure Container App (infra/) e o build integrado React + FastAPI. CI roda testes automatizados, build do frontend e sync do Supabase (schema e base aberta). Em produção no Azure Container Apps com /health degradado (503), probes HTTP versionadas em infra/ e rastreio de spans explícitos no Langfuse Cloud.',
  fora:['Expurgo LGPD por relógio via pg_cron no Supabase (hoje roda em background ao criar sala).'],
- rq:['RNF-15','STATUS.md e .github/workflows/']},
+ rq:['RNF-15','ADR 0021 · proposta','infra/ e .github/workflows/']},
 
 // Base e avaliação
 {id:'r-fontes',k:'dados',z:'rag',x:470,y:1395,w:250,eb:'Fontes',t:'TikTok 2FA + Dados Abertos DF',far:'Fontes',st:'ok',
@@ -859,6 +859,7 @@ const DEC = [
  {g:'Em aberto',t:'Modelo de visão da nota fiscal',s:'a decidir · semana 5',tx:'Os agentes usam o DeepSeek V4.1 Flash e o juiz o GLM 5.3 Flash (ADR 0014). Falta o modelo que lê a foto da nota.',c:['e-llm','ia-modelos','ia-multimodal']},
  {g:'Em aberto',t:'Transporte público do DF',s:'a confirmar',tx:'Confirmar se os dados abertos (GTFS) existem e estão atualizados.',c:['e-rotas','c-custo']},
  {g:'Privacidade',t:'Login com e-mail e senha, sessões e vínculo com prova',s:'ADR 0019 · proposta · issue #131',tx:'Senha só como hash com salt, token só como SHA-256, rate-limit no login, sessão de 30 dias com revogação no logout e vínculo como organizador exigindo X-Token da sala. Convidado entra só pelo código.',c:['e-login','b-auth','b-db','i-seg']},
+ {g:'Operação',t:'Serving híbrido (batch x online), TCO e construir x comprar',s:'ADR 0021 · proposta · issue #158',tx:'Coleta 2FA, base aberta, embeddings, gates e drift rodam em batch/CI; salas, busca NumPy e grafo rodam online no Azure Container Apps. TCO projetado em 3 faixas (100 a 10 mil rolês/mês) com IaC versionado em infra/ sem segredos.',c:['i-infra','b-api','e-llm','e-supabase']},
 ];
 
 const EDGE_KINDS = [
