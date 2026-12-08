@@ -626,12 +626,24 @@ class SupabaseClient:
                     (sala["id"],),
                 )
                 rows = [dict(r) for r in cur.fetchall()]
-                for p in rows:
+                janelas_por_part: Dict[str, List[Dict[str, Any]]] = {}
+                if rows:
                     cur.execute(
-                        "SELECT id, inicio, fim, disponivel, ra_origem as regiao_ra FROM participante_janelas WHERE participante_id = %s;",
-                        (p["id"],),
+                        """
+                        SELECT j.id, j.participante_id, j.inicio, j.fim, j.disponivel, j.ra_origem as regiao_ra
+                        FROM participante_janelas j
+                        JOIN sala_participantes p ON p.id = j.participante_id
+                        WHERE p.sala_id = %s
+                        ORDER BY j.inicio ASC;
+                        """,
+                        (sala["id"],),
                     )
-                    p["janelas_disponiveis"] = [dict(j) for j in cur.fetchall()]
+                    for j in cur.fetchall():
+                        jd = dict(j)
+                        pid = str(jd.pop("participante_id"))
+                        janelas_por_part.setdefault(pid, []).append(jd)
+                for p in rows:
+                    p["janelas_disponiveis"] = janelas_por_part.get(str(p["id"]), [])
                     if not incluir_sigilo:
                         p.pop("limite_gasto_rs", None)
                 return rows
@@ -647,12 +659,24 @@ class SupabaseClient:
                 (sala["id"],),
             )
             rows = [dict(r) for r in cur.fetchall()]
-            for p in rows:
+            janelas_por_part = {}
+            if rows:
                 cur.execute(
-                    "SELECT id, inicio, fim, disponivel, ra_origem as regiao_ra FROM participante_janelas WHERE participante_id = ?;",
-                    (p["id"],),
+                    """
+                    SELECT j.id, j.participante_id, j.inicio, j.fim, j.disponivel, j.ra_origem as regiao_ra
+                    FROM participante_janelas j
+                    JOIN sala_participantes p ON p.id = j.participante_id
+                    WHERE p.sala_id = ?
+                    ORDER BY j.inicio ASC;
+                    """,
+                    (sala["id"],),
                 )
-                p["janelas_disponiveis"] = [dict(j) for j in cur.fetchall()]
+                for j in cur.fetchall():
+                    jd = dict(j)
+                    pid = str(jd.pop("participante_id"))
+                    janelas_por_part.setdefault(pid, []).append(jd)
+            for p in rows:
+                p["janelas_disponiveis"] = janelas_por_part.get(str(p["id"]), [])
                 if not incluir_sigilo:
                     p.pop("limite_gasto_rs", None)
             return rows
@@ -2070,12 +2094,19 @@ class RepositorioSupabase(Repositorio):
                 )
                 rows_part = [dict(r) for r in cur.fetchall()]
                 janelas_por_part: Dict[str, List[Dict[str, Any]]] = {}
-                for rp in rows_part:
+                if rows_part:
                     cur.execute(
-                        "SELECT * FROM participante_janelas WHERE participante_id = %s ORDER BY inicio ASC;",
-                        (rp["id"],),
+                        """
+                        SELECT j.*
+                        FROM participante_janelas j
+                        JOIN sala_participantes p ON p.id = j.participante_id
+                        WHERE p.sala_id = %s
+                        ORDER BY j.inicio ASC;
+                        """,
+                        (sala_id,),
                     )
-                    janelas_por_part[str(rp["id"])] = [dict(j) for j in cur.fetchall()]
+                    for rj in cur.fetchall():
+                        janelas_por_part.setdefault(str(rj["participante_id"]), []).append(dict(rj))
 
                 cur.execute(
                     "SELECT * FROM sugestoes_role WHERE sala_id = %s ORDER BY posicao ASC;",
@@ -2116,12 +2147,19 @@ class RepositorioSupabase(Repositorio):
             )
             rows_part = [dict(r) for r in cur.fetchall()]
             janelas_por_part = {}
-            for rp in rows_part:
+            if rows_part:
                 cur.execute(
-                    "SELECT * FROM participante_janelas WHERE participante_id = ? ORDER BY inicio ASC;",
-                    (rp["id"],),
+                    """
+                    SELECT j.*
+                    FROM participante_janelas j
+                    JOIN sala_participantes p ON p.id = j.participante_id
+                    WHERE p.sala_id = ?
+                    ORDER BY j.inicio ASC;
+                    """,
+                    (sala_id,),
                 )
-                janelas_por_part[str(rp["id"])] = [dict(j) for j in cur.fetchall()]
+                for rj in cur.fetchall():
+                    janelas_por_part.setdefault(str(rj["participante_id"]), []).append(dict(rj))
 
             cur.execute(
                 "SELECT * FROM sugestoes_role WHERE sala_id = ? ORDER BY posicao ASC;",

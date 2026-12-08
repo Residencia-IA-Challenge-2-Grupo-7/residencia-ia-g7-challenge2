@@ -1,0 +1,337 @@
+{
+  "executado_em": "2026-12-08T15:57:33",
+  "modo": "openrouter_real",
+  "busca_solicitada": "auto",
+  "modelo_agentes": "deepseek/deepseek-v4.1-flash-1017",
+  "modelo_juiz": "z-ai/glm-5.3-flash",
+  "resumo": {
+    "rodadas": 5,
+    "min_s": 33.578,
+    "p50_s": 39.158,
+    "p90_s": 44.911,
+    "max_s": 45.07,
+    "media_s": 40.214,
+    "sla_limite_s": 60.0,
+    "dentro_sla_p90": true,
+    "dentro_sla_todas": true,
+    "zero_vazamento_rnf02": true,
+    "total_chamadas_llm": 22,
+    "total_falhas_llm": 0,
+    "custo_total_usd": 0.011754
+  },
+  "rodadas": [
+    {
+      "rodada": 1,
+      "codigo_sala": "ROLE-RWHE",
+      "offline": false,
+      "motor": "multiagente_langgraph",
+      "latencia_total_s": 38.591,
+      "dentro_sla_60s": true,
+      "tempos_nos_s": {
+        "no_pessoal": 0.029,
+        "no_consolidar_grupo": 0.001,
+        "no_pesquisa": 13.54,
+        "no_logistica": 0.026,
+        "no_validacao": 0.005,
+        "no_comunicacao": 2.824,
+        "no_validacao_textos": 21.699,
+        "no_finalizar": 0.007
+      },
+      "chamadas_llm": 4,
+      "chamadas_falhas": 0,
+      "tokens": 14807,
+      "custo_usd": 0.002245,
+      "custo_brl": 0.013,
+      "modelos_chamados": [
+        "deepseek/deepseek-v4.1-flash-1017",
+        "z-ai/glm-5.3-flash"
+      ],
+      "voltas_pesquisa": 0,
+      "reescritas": 0,
+      "total_cartoes": 3,
+      "cartoes": [
+        {
+          "id": "A",
+          "nome": "Parque Ecológico Ezechias Heringer (Parque do Guará)",
+          "fonte_tipo": "ibram",
+          "texto_por": "agente_comunicacao",
+          "custo_medio_rs": 0.0
+        },
+        {
+          "id": "B",
+          "nome": "Parque da Cidade Dona Sarah Kubitschek",
+          "fonte_tipo": "ibram",
+          "texto_por": "agente_comunicacao",
+          "custo_medio_rs": 0.0
+        },
+        {
+          "id": "C",
+          "nome": "Espaço Cultural Renato Russo",
+          "fonte_tipo": "secec",
+          "texto_por": "agente_comunicacao",
+          "custo_medio_rs": 0.0
+        }
+      ],
+      "fontes_presentes": [
+        "ibram",
+        "secec"
+      ],
+      "vazamentos_painel": [],
+      "vazamentos_estado": [],
+      "zero_vazamento_rnf02": true,
+      "trace_url": null
+    },
+    {
+      "rodada": 2,
+      "codigo_sala": "ROLE-LQJ7",
+      "offline": false,
+      "motor": "multiagente_langgraph",
+      "latencia_total_s": 45.07,
+      "dentro_sla_60s": true,
+      "tempos_nos_s": {
+        "no_pessoal": 0.083,
+        "no_consolidar_grupo": 0.125,
+        "no_pesquisa": 19.702,
+        "no_logistica": 0.025,
+        "no_validacao": 0.007,
+        "no_comunicacao": 3.192,
+        "no_validacao_textos": 21.393,
+        "no_finalizar": 0.008
+      },
+      "chamadas_llm": 6,
+      "chamadas_falhas": 0,
+      "tokens": 23674,
+      "custo_usd": 0.003106,
+      "custo_brl": 0.018,
+      "modelos_chamados": [
+        "deepseek/deepseek-v4.1-flash-1017",
+        "z-ai/glm-5.3-flash"
+      ],
+      "voltas_pesquisa": 1,
+      "reescritas": 0,
+      "total_cartoes": 4,
+      "cartoes": [
+        {
+          "id": "A",
+          "nome": "Calmaria Café",
+          "fonte_tipo": "tiktok",
+          "texto_por": "agente_comunicacao",
+          "custo_medio_rs": 30.0
+        },
+        {
+          "id": "B",
+          "nome": "Parque Ecológico Ezechias Heringer (Parque do Guará)",
+          "fonte_tipo": "ibram",
+          "texto_por": "agente_comunicacao",
+          "custo_medio_rs": 0.0
+        },
+        {
+          "id": "C",
+          "nome": "Parque da Cidade Dona Sarah Kubitschek",
+          "fonte_tipo": "ibram",
+          "texto_por": "agente_comunicacao",
+          "custo_medio_rs": 0.0
+        },
+        {
+          "id": "D",
+          "nome": "Espaço Cultural Renato Russo",
+          "fonte_tipo": "secec",
+          "texto_por": "agente_comunicacao",
+          "custo_medio_rs": 0.0
+        }
+      ],
+      "fontes_presentes": [
+        "ibram",
+        "secec",
+        "tiktok"
+      ],
+      "vazamentos_painel": [],
+      "vazamentos_estado": [],
+      "zero_vazamento_rnf02": true,
+      "trace_url": null
+    },
+    {
+      "rodada": 3,
+      "codigo_sala": "ROLE-QQMX",
+      "offline": false,
+      "motor": "multiagente_langgraph",
+      "latencia_total_s": 39.158,
+      "dentro_sla_60s": true,
+      "tempos_nos_s": {
+        "no_pessoal": 0.086,
+        "no_consolidar_grupo": 0.004,
+        "no_pesquisa": 9.804,
+        "no_logistica": 0.009,
+        "no_validacao": 0.003,
+        "no_comunicacao": 2.96,
+        "no_validacao_textos": 25.867,
+        "no_finalizar": 0.009
+      },
+      "chamadas_llm": 4,
+      "chamadas_falhas": 0,
+      "tokens": 14223,
+      "custo_usd": 0.001984,
+      "custo_brl": 0.0115,
+      "modelos_chamados": [
+        "deepseek/deepseek-v4.1-flash-1017",
+        "z-ai/glm-5.3-flash"
+      ],
+      "voltas_pesquisa": 0,
+      "reescritas": 0,
+      "total_cartoes": 3,
+      "cartoes": [
+        {
+          "id": "A",
+          "nome": "Parque Ecológico Ezechias Heringer (Parque do Guará)",
+          "fonte_tipo": "ibram",
+          "texto_por": "agente_comunicacao",
+          "custo_medio_rs": 0.0
+        },
+        {
+          "id": "B",
+          "nome": "Parque da Cidade Dona Sarah Kubitschek",
+          "fonte_tipo": "ibram",
+          "texto_por": "agente_comunicacao",
+          "custo_medio_rs": 0.0
+        },
+        {
+          "id": "C",
+          "nome": "Espaço Cultural Renato Russo",
+          "fonte_tipo": "secec",
+          "texto_por": "agente_comunicacao",
+          "custo_medio_rs": 0.0
+        }
+      ],
+      "fontes_presentes": [
+        "ibram",
+        "secec"
+      ],
+      "vazamentos_painel": [],
+      "vazamentos_estado": [],
+      "zero_vazamento_rnf02": true,
+      "trace_url": null
+    },
+    {
+      "rodada": 4,
+      "codigo_sala": "ROLE-2DSF",
+      "offline": false,
+      "motor": "multiagente_langgraph",
+      "latencia_total_s": 33.578,
+      "dentro_sla_60s": true,
+      "tempos_nos_s": {
+        "no_pessoal": 0.09,
+        "no_consolidar_grupo": 0.003,
+        "no_pesquisa": 12.346,
+        "no_logistica": 0.02,
+        "no_validacao": 0.005,
+        "no_comunicacao": 2.49,
+        "no_validacao_textos": 18.202,
+        "no_finalizar": 0.005
+      },
+      "chamadas_llm": 4,
+      "chamadas_falhas": 0,
+      "tokens": 15039,
+      "custo_usd": 0.002358,
+      "custo_brl": 0.0137,
+      "modelos_chamados": [
+        "deepseek/deepseek-v4.1-flash-1017",
+        "z-ai/glm-5.3-flash"
+      ],
+      "voltas_pesquisa": 0,
+      "reescritas": 0,
+      "total_cartoes": 3,
+      "cartoes": [
+        {
+          "id": "A",
+          "nome": "Parque Ecológico Ezechias Heringer (Parque do Guará)",
+          "fonte_tipo": "ibram",
+          "texto_por": "agente_comunicacao",
+          "custo_medio_rs": 0.0
+        },
+        {
+          "id": "B",
+          "nome": "Parque da Cidade Dona Sarah Kubitschek",
+          "fonte_tipo": "ibram",
+          "texto_por": "agente_comunicacao",
+          "custo_medio_rs": 0.0
+        },
+        {
+          "id": "C",
+          "nome": "Espaço Cultural Renato Russo",
+          "fonte_tipo": "secec",
+          "texto_por": "agente_comunicacao",
+          "custo_medio_rs": 0.0
+        }
+      ],
+      "fontes_presentes": [
+        "ibram",
+        "secec"
+      ],
+      "vazamentos_painel": [],
+      "vazamentos_estado": [],
+      "zero_vazamento_rnf02": true,
+      "trace_url": null
+    },
+    {
+      "rodada": 5,
+      "codigo_sala": "ROLE-GEQK",
+      "offline": false,
+      "motor": "multiagente_langgraph",
+      "latencia_total_s": 44.672,
+      "dentro_sla_60s": true,
+      "tempos_nos_s": {
+        "no_pessoal": 0.07,
+        "no_consolidar_grupo": 0.003,
+        "no_pesquisa": 10.51,
+        "no_logistica": 0.004,
+        "no_validacao": 0.002,
+        "no_comunicacao": 2.831,
+        "no_validacao_textos": 31.13,
+        "no_finalizar": 0.002
+      },
+      "chamadas_llm": 4,
+      "chamadas_falhas": 0,
+      "tokens": 14471,
+      "custo_usd": 0.002061,
+      "custo_brl": 0.012,
+      "modelos_chamados": [
+        "deepseek/deepseek-v4.1-flash-1017",
+        "z-ai/glm-5.3-flash"
+      ],
+      "voltas_pesquisa": 0,
+      "reescritas": 0,
+      "total_cartoes": 3,
+      "cartoes": [
+        {
+          "id": "A",
+          "nome": "Parque Ecológico Ezechias Heringer (Parque do Guará)",
+          "fonte_tipo": "ibram",
+          "texto_por": "agente_comunicacao",
+          "custo_medio_rs": 0.0
+        },
+        {
+          "id": "B",
+          "nome": "Parque da Cidade Dona Sarah Kubitschek",
+          "fonte_tipo": "ibram",
+          "texto_por": "agente_comunicacao",
+          "custo_medio_rs": 0.0
+        },
+        {
+          "id": "C",
+          "nome": "Espaço Cultural Renato Russo",
+          "fonte_tipo": "secec",
+          "texto_por": "agente_comunicacao",
+          "custo_medio_rs": 0.0
+        }
+      ],
+      "fontes_presentes": [
+        "ibram",
+        "secec"
+      ],
+      "vazamentos_painel": [],
+      "vazamentos_estado": [],
+      "zero_vazamento_rnf02": true,
+      "trace_url": null
+    }
+  ]
+}

@@ -27,11 +27,12 @@ import re
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from decimal import Decimal
+from functools import lru_cache
 from zoneinfo import ZoneInfo
 
 from src.agentes.contratos import AtualizacaoLog, Membro, PerfilAnonimoMembro, esquema_estrito
 from src.agentes.llm import ClienteLLM, ErroLLM, embrulhar, prompt
-from src.interpretador.campos import PerfilInterpretado, interpretar_campos
+from src.interpretador.campos import _QUADRAS, RESTRICOES, PerfilInterpretado, interpretar_campos
 from src.interpretador.lugares import _indice
 from src.interpretador.numeros import canon
 from src.interpretador.pseudonimo import Pseudonimos
@@ -88,14 +89,37 @@ def gravar_no_log(store, usuario: str, atualizacao: AtualizacaoLog, agora: datet
 
 # ------------------------------------------------------------------ antes do rolê (código)
 
+_TERMOS_PRIVADOS_EXTRAS = (
+    r"sou\s+(?:vegan[oa]s?|vegetarian[oa]s?|celiac[oa]s?|cadeirante"
+    r"|intolerante(?:\s+a\s+\w+)?|alergic[oa]s?(?:\s+a\s+\w+)?)",
+    r"intolerancia(?:\s+a\s+\w+)?",
+    r"alergia(?:\s+a\s+\w+)?",
+    r"alergic[oa]s?(?:\s+a\s+\w+)?",
+    r"sem\s+grana",
+    r"grana\s+curta",
+    r"pouca\s+grana",
+    r"orcamento\s+apertado",
+    r"nao\s+posso\s+gastar",
+)
+
+
+@lru_cache(maxsize=1)
+def _re_sanitizar_privado() -> re.Pattern[str]:
+    """Compila uma vez o filtro de RAs, quadras do DF, restrições privadas e aperto financeiro."""
+    formas_ra = sorted({re.escape(forma) for forma, _ in _indice() if forma}, key=len, reverse=True)
+    quadras = [padrao for padrao, _ in _QUADRAS]
+    restricoes = list(RESTRICOES.values())
+    partes = [*formas_ra, *quadras, *restricoes, *_TERMOS_PRIVADOS_EXTRAS]
+    return re.compile(rf"(?<!\w)(?:{'|'.join(partes)})(?!\w)")
+
+
 def sanitizar_pedido(texto: str, nomes: list[str]) -> str:
-    """O campo 4 sem nomes da sala, sem regiões administrativas (a origem é segredo) e sem números."""
+    """O campo 4 sem nomes da sala, regiões administrativas/quadras, restrições privadas nem números."""
     t = Pseudonimos(nomes).ocultar(texto or "")
     t = re.sub(r"@m\d+", "alguém", t)
-    t = " " + canon(t) + " "
-    for forma, _ in _indice():
-        t = t.replace(f" {forma} ", " ")
-    t = re.sub(r"r\$\s*|\d+([.,]\d+)?", " ", t)
+    t = canon(t)
+    t = _re_sanitizar_privado().sub(" ", t)
+    t = re.sub(r"r\$\s*|\d+(?:[.,]\d+)?", " ", t)
     return " ".join(t.split())[:200]
 
 
