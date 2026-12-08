@@ -1,0 +1,96 @@
+name: Retreino Contínuo RAG (Atualização, Gate e Rollback)
+
+on:
+  schedule:
+    # Execução semanal toda segunda-feira às 06h00 UTC (03h00 Brasília)
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Validar no staging sem promover alterações nem sincronizar Supabase"
+        required: false
+        default: "false"
+        type: choice
+        options:
+          - "false"
+          - "true"
+      online:
+        description: "Validar também busca vetorial online no Golden Dataset (requer OPENROUTER_API_KEY)"
+        required: false
+        default: "false"
+        type: choice
+        options:
+          - "false"
+          - "true"
+
+# Escopo do runner efêmero (ADR 0022): com `contents: read`, o CI valida o staging,
+# publica o relatório JSON como artifact auditável e sincroniza a base aberta no Supabase.
+# Alterações em `data/` versionadas no git exigem commit/PR dedicado após revisão do relatório.
+permissions:
+  contents: read
+
+concurrency:
+  group: retreino-rag-producao
+  cancel-in-progress: false
+
+jobs:
+  retreino-rag:
+    name: Staging, Gate de Regressão e Promoção RAG
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: 1. Checkout do Repositório
+        uses: actions/checkout@v4
+
+      - name: 2. Configurar Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: 3. Instalar Dependências
+        run: |
+          python -m pip install --upgrade pip
+          if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
+
+      - name: 4. Executar Pipeline de Retreino RAG em Staging com Gate de Regressão
+        id: gate_retreino
+        env:
+          PYTHONPATH: .
+          ENVIRONMENT: teste
+          LANGFUSE_TRACING_ENABLED: "false"
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          INPUT_DRY_RUN: ${{ inputs.dry_run }}
+          INPUT_ONLINE: ${{ inputs.online }}
+        run: |
+          ARGS="--relatorio eval/resultados/retreino_rag_ultimo.json"
+          if [ "$INPUT_DRY_RUN" = "true" ]; then
+            ARGS="$ARGS --dry-run"
+          fi
+          if [ "$INPUT_ONLINE" = "true" ]; then
+            ARGS="$ARGS --online"
+          fi
+          python scripts/atualizar_e_validar_indice.py $ARGS
+
+      - name: 5. Publicar Relatório do Gate (Aprovado ou Bloqueado/Rollback)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: relatorio-retreino-rag
+          path: eval/resultados/retreino_rag_ultimo.json
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: 6. Sincronizar Base Oficial no Supabase (somente se Gate Aprovado e DATABASE_URL configurada)
+        if: ${{ success() && inputs.dry_run != 'true' }}
+        env:
+          PYTHONPATH: .
+          ENVIRONMENT: producao
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          if [ -z "$(printf '%s' "$DATABASE_URL" | tr -d '[:space:]')" ]; then
+            echo "DATABASE_URL não configurada neste ambiente; sincronização com Supabase pulada (gate aprovado)."
+            exit 0
+          fi
+          python scripts/carregar_base_aberta.py --exigir-postgres --verificar
