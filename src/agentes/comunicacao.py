@@ -84,7 +84,7 @@ def texto_conforme_regras(texto: str) -> bool:
         return False
     if re.search(r"\d", texto):
         return False
-    if re.search(r"\b(r\$|reais|min|minuto|minutos|km|quilometro|quilometros)\b", texto, re.IGNORECASE):
+    if re.search(r"(?:r\$|\b(?:reais|min|minuto|minutos|km|quilometro|quilometros)\b)", texto, re.IGNORECASE):
         return False
     if re.search(r"(quem vem de|pra quem sai de|quem sai de|vindo de|saindo de)", texto, re.IGNORECASE):
         return False
@@ -143,13 +143,15 @@ def texto_reserva(f: dict, *, seguro: bool = False) -> dict:
     )
     tipo_principal = (f.get("tipo") or "rolê").split(" / ")[0]
     generico = f"Combina com o que o grupo pediu: {tipo_principal.lower()}."
-    combina = generico if seguro else (f.get("motivo_da_pesquisa") or generico)
+    combina = (generico if seguro else (f.get("motivo_da_pesquisa") or generico)).strip()
+    if combina and combina[-1] not in ".!?":
+        combina += "."
     if f["sinais"]["cabe_no_orcamento_do_grupo"]:
         combina += " Cabe no orçamento do grupo."
     if f.get("horario_situacao") in ("provavel", "incerto"):
         combina += " Confirme o horário antes de ir."
     tipo_lower = (f.get("tipo") or "").lower()
-    if any(k in tipo_lower for k in ("bar", "pub", "boteco")):
+    if re.search(r"\b(bar|pub|boteco|cervejaria|choperia)\b", tipo_lower):
         combina += " Lembrem-se de combinar a volta com carona ou transporte sem dirigir."
     return {"id": f["id"], "titulo": f["nome"][:60], "resumo_acesso": acesso, "por_que_combina": combina}
 
@@ -161,10 +163,10 @@ def escrever(
     correcoes: dict[str, list[str]] | None = None,
 ) -> dict:
     """-> {cartoes: [...], usou_llm}. `correcoes`: {letra: motivos da Validação} na reescrita."""
-    if not fatos:
-        return {"cartoes": [], "usou_llm": False}
     if correcoes:  # na reescrita, só os cartões reprovados vão para o LLM e voltam (revisão do #80)
         fatos = [f for f in fatos if f["id"] in correcoes]
+    if not fatos:
+        return {"cartoes": [], "usou_llm": False}
     if cliente is not None and cliente.disponivel:
         fatos_llm = [{k: v for k, v in f.items() if k not in ("lugar_id",)} for f in fatos]
         mensagem = embrulhar("fatos_dos_cartoes", {"pedido_do_grupo": pedido_grupo, "cartoes": fatos_llm})

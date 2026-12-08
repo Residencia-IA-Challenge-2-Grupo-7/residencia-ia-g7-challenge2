@@ -1,11 +1,11 @@
 """Pipeline RAG corporativo construído com Haystack (haystack-ai v3.x).
 
 Atende à recomendação dos mentores para a Semana 3 (demonstração de pipeline RAG
-via framework corporativo Haystack), operando sobre a base de 93 rolês auditados
+via framework corporativo Haystack), operando sobre a base oficial de rolês auditados
 (data/banco_aprovado_2fa.json).
 
 Arquitetura do Pipeline Haystack:
-  1. InMemoryDocumentStore (93 documentos da base 2FA)
+  1. InMemoryDocumentStore (documentos da base 2FA)
   2. InMemoryBM25Retriever (recuperação lexical / BM25)
   3. ChatPromptBuilder (montagem do prompt Modo B ancorado)
   4. Gerador LLM (OpenRouter / DeepSeek V4.1 com fallback determinístico)
@@ -41,7 +41,7 @@ PROMPT_SISTEMA_HAYSTACK = (
 TEMPLATE_USUARIO = [
     ChatMessage.from_system(PROMPT_SISTEMA_HAYSTACK),
     ChatMessage.from_user(
-        "Documentos recuperados da base de 93 rolês:\n\n"
+        "Documentos recuperados da base oficial de rolês do DF:\n\n"
         "{% for doc in documents %}"
         "[FONTE #{{ loop.index }}]\n"
         "Nome: {{ doc.meta['nome'] }}\n"
@@ -58,7 +58,7 @@ TEMPLATE_USUARIO = [
 
 
 def carregar_documentos_base() -> list[Document]:
-    """Lê os 93 rolês auditados e converte em Documentos do Haystack."""
+    """Lê os rolês auditados da base oficial e converte em Documentos do Haystack."""
     if not ARQUIVO_BASE.exists():
         return []
     try:

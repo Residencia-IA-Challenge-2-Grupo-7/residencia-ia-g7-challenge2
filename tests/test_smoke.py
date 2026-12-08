@@ -94,7 +94,7 @@ def test_manifest_pwa_servido():
 
 def test_simulacao_rag_telemetria():
     """Valida a execução da função de busca do RAG com observabilidade."""
-    from src.telemetria.telemetria import simular_recuperacao_rag
+    from src.rag.busca_lexica import simular_recuperacao_rag
 
     resultado = simular_recuperacao_rag("date calmo na Asa Sul", top_k=2)
     assert "resultados" in resultado

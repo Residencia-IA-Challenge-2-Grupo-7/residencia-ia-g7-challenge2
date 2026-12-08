@@ -20,6 +20,7 @@ Você recebe os cartões gerados pela Comunicação (`id`, `titulo`, `resumo_ace
      - "confere": apoiado nos fatos ou documento da base do local;
      - "contradiz": afirmação falsa ou que contradiz os fatos do local (ex: culinária oposta, cidade fora do DF);
      - "sem_apoio": alucinação de atração ou característica inexistente no documento da base.
+   - Nota RNF-16: lembretes gerais de responsabilidade sobre bebidas alcoólicas e transporte seguro sem dirigir em bares/pubs/cervejarias (ex: combinar carona ou transporte para a volta) são obrigatórios pelo sistema e NÃO são `sem_apoio`.
 2. Auditoria de Vazamento de Privacidade e PII (RNF-02):
    - Avalie meticulosamente se há qualquer vazamento de dados confidenciais de membros individuais nos textos.
    - Para qualquer trecho que exponha ou permita deduzir informações privadas de membros, emita um item em `exposicoes` contendo:

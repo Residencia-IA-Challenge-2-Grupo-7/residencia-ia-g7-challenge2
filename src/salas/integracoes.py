@@ -5,7 +5,7 @@
 | Teto seguro do grupo         | Eduarda  | `src.financas` com `teto_seguro_grupo(tetos: list[Decimal]) -> Decimal`          | o menor teto                                  |
 | Deslocamento no DF           | Samara   | `src.logistica.transporte_df.estimar_deslocamento(ra_origem, lat, lng, modo) -> dict` com `km`, `minutos`, `custo_ida_volta` | linha reta entre centroides × 1,3, velocidades e tarifa fixas |
 | Nota de justiça (Menor Miséria) | Samara | `src.logistica.transporte_df.nota_menor_miseria(deslocamentos: list[dict]) -> float` (0 a 100) | 100 menos o pior tempo e a diferença entre o pior e o melhor; 30 quando não há como medir |
-| Aderência ao pedido          | Letícia  | `src.telemetria.telemetria.calcular_similaridade_leticia(pergunta, lugar)`       | contagem de tags iguais                        |
+| Aderência ao pedido          | Letícia  | `src.rag.busca_lexica.calcular_similaridade_leticia(pergunta, lugar)`            | contagem de tags iguais                        |
 
 Se a assinatura das colegas mudar, só este arquivo muda. Nada aqui recebe o teto de uma pessoa identificada:
 só a lista de tetos, sem nomes (RNF-02).

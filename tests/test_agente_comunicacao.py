@@ -113,6 +113,8 @@ def test_montar_fatos_calcula_sinais_logisticos_e_limita_4_cartoes():
     [
         "Fica a apenas 15 min de distância.",  # números e 'min'
         "Custa cerca de R$ 50 por pessoa.",    # 'R$' e número
+        "Custa R$ cinquenta por pessoa.",      # 'R$' sem dígitos
+        "Aceita R$ na porta.",                 # 'R$' isolado
         "Gasto de vinte reais.",               # 'reais'
         "Apenas 3 km da estação.",             # número e 'km'
         "Perfeito pra quem sai de Ceilândia.", # origem individual
@@ -158,6 +160,20 @@ def test_texto_reserva_respeita_sinais_e_modo_seguro():
     assert "transporte sem dirigir" in c_longe["por_que_combina"]  # RNF-16 para Bar / Cervejaria
     assert texto_conforme_regras(c_longe["resumo_acesso"])
     assert texto_conforme_regras(c_longe["por_que_combina"])
+
+
+def test_texto_reserva_seguro_false_pontua_motivo_e_evita_falso_positivo_de_bar():
+    fato_publico = {
+        "id": "A",
+        "nome": "Parque da Cidade",
+        "tipo": "Espaço público / Ar livre",
+        "motivo_da_pesquisa": "Ótimo espaço ao ar livre para caminhar",
+        "horario_situacao": "aberto",
+        "sinais": {"chegada_equilibrada": True, "cabe_no_orcamento_do_grupo": True, "todos_podem_na_janela": True},
+    }
+    cartao = texto_reserva(fato_publico, seguro=False)
+    assert "caminhar. Cabe no orçamento do grupo." in cartao["por_que_combina"]
+    assert "transporte sem dirigir" not in cartao["por_que_combina"]
 
 
 # -----------------------------------------------------------------------------
@@ -207,6 +223,27 @@ def test_escrever_reescrita_envia_apenas_cartoes_reprovados():
     assert [c["id"] for c in res["cartoes"]] == ["B"]
     assert '"id": "B"' in mock.chamadas_recebidas[0]
     assert '"id": "A"' not in mock.chamadas_recebidas[0]
+
+
+def test_escrever_nao_chama_llm_quando_correcoes_nao_casam_e_cai_em_reserva_se_incompleto():
+    ranking, candidatos, documentos = _ranking_e_docs(2)
+    fatos = montar_fatos(["loc_1", "loc_2"], ranking, candidatos, documentos, teto_aplicado=True)
+
+    # Correções sem interseção -> lista vazia, zero chamadas ao LLM
+    mock_sem_uso = MockLLMSucesso()
+    res_vazio = escrever(fatos, {"tipos": ["Café"]}, mock_sem_uso, correcoes={"Z": ["não existe"]})
+    assert res_vazio == {"cartoes": [], "usou_llm": False}
+    assert mock_sem_uso.chamadas_recebidas == []
+
+    # LLM devolve só 1 de 2 cartões -> fallback determinístico
+    mock_incompleto = MockLLMSucesso(
+        cartoes_resposta=[
+            {"id": "A", "titulo": "Só A", "resumo_acesso": "Fácil acesso.", "por_que_combina": "Combina."}
+        ]
+    )
+    res_incompleto = escrever(fatos, {"tipos": ["Café"]}, mock_incompleto)
+    assert res_incompleto["usou_llm"] is False
+    assert [c["id"] for c in res_incompleto["cartoes"]] == ["A", "B"]
 
 
 # -----------------------------------------------------------------------------

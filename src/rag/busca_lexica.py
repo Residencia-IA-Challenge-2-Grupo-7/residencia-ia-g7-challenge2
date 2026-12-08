@@ -14,6 +14,10 @@ from typing import Any, Dict, List, Optional
 from langfuse import observe
 
 from src.rag import guardrails as gr
+from src.telemetria._env import carregar_env
+
+# Garante que credenciais Langfuse no .env estejam carregadas antes dos decoradores @observe
+carregar_env()
 
 BUSCAS = ("lexica", "vetorial", "hibrida")
 K_FUSAO = 60  # constante usual da fusão por posição (Reciprocal Rank Fusion)
@@ -377,11 +381,13 @@ def simular_recuperacao_rag(
 
     trace_url = None
     if trace_id:
+        from src.telemetria.langfuse_agentes import obter_trace_url
+
         try:
             client.set_current_trace_as_public()
-            trace_url = client.get_trace_url() or f"https://cloud.langfuse.com/project/cmw59be2y01d8ad0jqbgsjut6/traces/{trace_id}"
+            trace_url = client.get_trace_url() or obter_trace_url(trace_id)
         except Exception:
-            trace_url = f"https://cloud.langfuse.com/project/cmw59be2y01d8ad0jqbgsjut6/traces/{trace_id}"
+            trace_url = obter_trace_url(trace_id)
 
         try:
             client.create_score(
@@ -406,15 +412,15 @@ def simular_recuperacao_rag(
         "resultados": roles,
         "total_encontrados": len(roles),
         "latencia_ms": duracao_ms,
-        "latencia_total_segundos": round(duracao_ms / 1000.0, 4) if duracao_ms else 0.021,
+        "latencia_total_segundos": round(duracao_ms / 1000.0, 4),
         "pontuacao_fidelidade": 1.0,  # RNF-03 Zero Alucinação: 100% ancorado na base auditada
         "fidelidade_rnf03": "100% auditado (data/banco_aprovado_2fa.json)",
         "qualidade_recuperacao": score_medio_recuperacao,
         "tokens_utilizados": 0,
         "custo_estimado_brl": 0.0,
         "trace_id": trace_id,
-        "langfuse_trace_id": trace_id or "trace-2fa-audit",
-        "trace_url": trace_url or f"https://cloud.langfuse.com/project/cmw59be2y01d8ad0jqbgsjut6/traces/{trace_id or ''}",
+        "langfuse_trace_id": trace_id,
+        "trace_url": trace_url,
         "status_sla": "conforme_rnf_14" if duracao_ms < 2500 else "atencao",
         "guardrails": guard.para_json(),
     }
