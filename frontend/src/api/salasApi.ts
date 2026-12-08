@@ -1,10 +1,15 @@
 import type {
   AuthResponse,
   AuthUser,
+  DarBaixaRateioResposta,
+  DespesaPosRole,
   LinkedSala,
+  ListaDespesasResposta,
   PainelSala,
+  PixDespesaResposta,
   RoomCredentials,
   SavedRoomMeta,
+  TipoChavePix,
   VisaoParticipante,
   VozStatus,
 } from '../types/role';
@@ -604,5 +609,85 @@ export function vincularSalaConta(
     { codigo, papel },
     papel === 'organizador' ? tokenOrganizador : undefined,
     { 'X-Auth-Token': authToken },
+  );
+}
+
+export interface ItemDespesaPayload {
+  descricao: string;
+  valor: string | number;
+  consumidores?: string[];
+  excluidos?: string[];
+}
+
+export interface LancarDespesaPayload {
+  valor_total_rs: string | number;
+  chave_pix: string;
+  tipo_chave_pix?: TipoChavePix | null;
+  pagador_participante_id?: string | null;
+  participantes_presentes?: string[] | null;
+  itens?: ItemDespesaPayload[];
+  descricao?: string;
+  cidade_pix?: string;
+}
+
+export function lancarDespesa(
+  codigo: string,
+  token: string,
+  payload: LancarDespesaPayload,
+): Promise<DespesaPosRole> {
+  return apiFetch<DespesaPosRole>(
+    'POST',
+    `/api/salas/${encodeURIComponent(codigo)}/despesas`,
+    payload,
+    token,
+  );
+}
+
+export function listarDespesas(codigo: string, token: string): Promise<ListaDespesasResposta> {
+  return apiFetch<ListaDespesasResposta>(
+    'GET',
+    `/api/salas/${encodeURIComponent(codigo)}/despesas`,
+    undefined,
+    token,
+  );
+}
+
+export function obterDespesa(
+  codigo: string,
+  despesaId: string,
+  token: string,
+): Promise<DespesaPosRole> {
+  return apiFetch<DespesaPosRole>(
+    'GET',
+    `/api/salas/${encodeURIComponent(codigo)}/despesas/${encodeURIComponent(despesaId)}`,
+    undefined,
+    token,
+  );
+}
+
+export function obterPixDespesa(
+  codigo: string,
+  despesaId: string,
+  token: string,
+): Promise<PixDespesaResposta> {
+  return apiFetch<PixDespesaResposta>(
+    'GET',
+    `/api/salas/${encodeURIComponent(codigo)}/despesas/${encodeURIComponent(despesaId)}/pix`,
+    undefined,
+    token,
+  );
+}
+
+export function darBaixaRateio(
+  codigo: string,
+  despesaId: string,
+  devedorId: string,
+  token: string,
+): Promise<DarBaixaRateioResposta> {
+  return apiFetch<DarBaixaRateioResposta>(
+    'POST',
+    `/api/salas/${encodeURIComponent(codigo)}/despesas/${encodeURIComponent(despesaId)}/rateios/${encodeURIComponent(devedorId)}/pagar`,
+    undefined,
+    token,
   );
 }
