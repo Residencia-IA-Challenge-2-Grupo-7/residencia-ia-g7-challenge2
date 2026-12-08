@@ -1,14 +1,85 @@
 {
-  "versao": "2026-12-08",
-  "dataset_referencia": "data/golden_dataset_semana3.json",
-  "retriever": "haystack_bm25",
-  "top_k": 3,
-  "casos_com_gabarito": 18,
-  "acertos_baseline": 14,
-  "recall_at_3": 0.7778,
-  "tolerancia_regressao": 0.02,
-  "invariantes": {
-    "min_lugares_oficial": 289,
-    "dimensoes_embedding": 3072
+  "versao_schema": 1,
+  "gerado_em": "2026-12-08",
+  "origem_medicao": "Base consolidada pós-#128/#130/#142 (289 locais 2FA + 79 oficiais DF) e revalidação #163",
+  "knowledge": {
+    "total_2fa": 289,
+    "total_vetores": 289,
+    "dimensoes_vetor_esperadas": 3072,
+    "modelo_embedding_esperado": "models/gemini-embedding-001",
+    "ras_canonicas_2fa": 18,
+    "total_base_aberta": 79,
+    "ras_canonicas_base_aberta": 26,
+    "ras_canonicas_unificadas": 27,
+    "eventos_expirados_baseline_2fa": 20,
+    "pct_eventos_expirados_baseline_2fa": 6.92,
+    "idade_mediana_dias_2fa": 133.0,
+    "idade_maxima_dias_2fa": 315,
+    "gate_base_aberta_pct_util": 100.0,
+    "gate_base_aberta_pct_falso_gratuito": 0.0
+  },
+  "retrieval_offline_lexica": {
+    "total_casos_golden": 20,
+    "total_casos_df": 18,
+    "recall_at_3": 0.2778,
+    "recall_at_3_acertos": 5,
+    "mrr": 0.213,
+    "recusa_fora_df_taxa": 1.0,
+    "score_medio_df": 0.9182,
+    "score_min_df": 0.62
+  },
+  "retrieval_online_vetorial": {
+    "modelo_embedding": "google/gemini-embedding-001",
+    "modelo_juiz": "z-ai/glm-5.3-flash",
+    "total_casos_golden": 20,
+    "total_casos_df": 18,
+    "recall_at_3": 0.8889,
+    "recall_at_3_acertos": 16,
+    "mrr": 0.8333,
+    "recusa_fora_df_taxa": 1.0,
+    "cosseno_medio_df": 0.7641,
+    "cosseno_p50_df": 0.7796,
+    "cosseno_min_df": 0.6395,
+    "fidelidade_factual_rnf03": 0.9907,
+    "taxa_alucinacao": 0.0,
+    "lugares_inventados": 0,
+    "latencia_p50_s": 4.07,
+    "latencia_p90_s": 5.4
+  },
+  "limiares": {
+    "knowledge": {
+      "max_pct_eventos_expirados": 5.0,
+      "max_idade_mediana_dias": 270.0,
+      "max_pct_registros_acima_365_dias": 15.0,
+      "min_ras_canonicas_2fa": 18,
+      "min_ras_canonicas_base_aberta": 25,
+      "min_gate_base_aberta_pct_util": 90.0,
+      "max_gate_base_aberta_pct_falso_gratuito": 3.0,
+      "norma_vetor_tolerancia": 0.05
+    },
+    "retrieval_offline": {
+      "max_queda_recall_at_3": 0.05,
+      "max_queda_mrr": 0.05,
+      "min_recusa_fora_df_taxa": 1.0
+    },
+    "retrieval_online": {
+      "max_queda_recall_at_3": 0.1,
+      "max_queda_mrr": 0.1,
+      "max_queda_cosseno_medio": 0.05,
+      "min_fidelidade_factual_rnf03": 0.95,
+      "max_taxa_alucinacao": 0.01,
+      "max_lugares_inventados": 0,
+      "max_latencia_p90_s": 8.0,
+      "min_recusa_fora_df_taxa": 1.0,
+      "max_taxa_fallback_busca_vetorial": 0.1
+    },
+    "input_feedback": {
+      "max_taxa_fallback_multiagente": 0.3,
+      "max_taxa_fallback_lexico": 0.25,
+      "max_taxa_fallback_llm_tela2": 0.4,
+      "max_taxa_zero_sugestoes": 0.25,
+      "max_taxa_vetos_agente3": 0.6,
+      "max_taxa_erro_5xx": 0.05
+    }
   }
 }
