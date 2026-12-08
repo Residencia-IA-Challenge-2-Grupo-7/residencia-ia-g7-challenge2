@@ -372,6 +372,15 @@ class GerenciadorSalas:
         if not _confere(token, sala.token_organizador_hash):
             raise ErroSala(403, "Só quem criou a sala pode fazer isso.")
 
+    def confere_organizador(self, codigo: str, token: str | None) -> bool:
+        """Diz se `token` é o token de organizador da sala `codigo`, sem lançar erro.
+
+        Sala inexistente e token errado dão o mesmo `False`: quem pergunta não descobre se o código existe.
+        Usado pelo vínculo de conta (`POST /api/auth/salas`) para provar o papel de organizador.
+        """
+        sala = self.repo.obter((codigo or "").strip().upper())
+        return sala is not None and _confere(token, sala.token_organizador_hash)
+
     def _novo_codigo(self) -> str:
         for _ in range(50):
             codigo = PREFIXO_CODIGO + "".join(secrets.choice(ALFABETO_CODIGO) for _ in range(4))
