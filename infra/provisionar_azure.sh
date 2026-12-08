@@ -9,23 +9,28 @@
 #       SUPABASE_URL, SUPABASE_KEY, LANGFUSE_PUBLIC_KEY, LANGFUSE_SECRET_KEY
 #
 # Uso:
-#   AZURE_RESOURCE_GROUP=rg-orquestrador-roles \
+#   AZURE_RESOURCE_GROUP=rg-orquestrador-roles-prod \
 #   AZURE_LOCATION=northcentralus \
-#   AZURE_CONTAINERAPP_ENV=env-orquestrador-roles \
+#   AZURE_CONTAINERAPP_ENV=env-orquestrador \
 #   AZURE_CONTAINERAPP_NAME=orquestrador-roles \
 #   ./infra/provisionar_azure.sh
+#
+# Nota: probes HTTP customizadas em `/health` não são expostas como flags diretas
+# em `az containerapp create/update`; para aplicá-las, utilize `infra/azure-containerapp.yaml`
+# com `az containerapp update --yaml` após configurar os segredos via este script.
 
 set -euo pipefail
 
-RESOURCE_GROUP="${AZURE_RESOURCE_GROUP:-rg-orquestrador-roles}"
+RESOURCE_GROUP="${AZURE_RESOURCE_GROUP:-rg-orquestrador-roles-prod}"
 LOCATION="${AZURE_LOCATION:-northcentralus}"
-ENV_NAME="${AZURE_CONTAINERAPP_ENV:-env-orquestrador-roles}"
+ENV_NAME="${AZURE_CONTAINERAPP_ENV:-env-orquestrador}"
 APP_NAME="${AZURE_CONTAINERAPP_NAME:-orquestrador-roles}"
 IMAGE="${AZURE_IMAGE:-ghcr.io/residencia-ia-challenge-2-grupo-7/residencia-ia-g7-challenge2:latest}"
-CPU="${AZURE_CPU:-0.5}"
-MEMORY="${AZURE_MEMORY:-1.0Gi}"
+CPU="${AZURE_CPU:-1.0}"
+MEMORY="${AZURE_MEMORY:-2.0Gi}"
 MIN_REPLICAS="${AZURE_MIN_REPLICAS:-0}"
-MAX_REPLICAS="${AZURE_MAX_REPLICAS:-3}"
+MAX_REPLICAS="${AZURE_MAX_REPLICAS:-1}"
+HTTP_CONCURRENCY="${AZURE_HTTP_CONCURRENCY:-10}"
 
 exigir_var() {
   local nome="$1"
@@ -116,6 +121,9 @@ if az containerapp show --name "$APP_NAME" --resource-group "$RESOURCE_GROUP" >/
     --memory "$MEMORY" \
     --min-replicas "$MIN_REPLICAS" \
     --max-replicas "$MAX_REPLICAS" \
+    --scale-rule-name http-scaler \
+    --scale-rule-type http \
+    --scale-rule-http-concurrency "$HTTP_CONCURRENCY" \
     --set-env-vars "${ENV_VARS[@]}" \
     --output none
 else
@@ -130,6 +138,9 @@ else
     --memory "$MEMORY" \
     --min-replicas "$MIN_REPLICAS" \
     --max-replicas "$MAX_REPLICAS" \
+    --scale-rule-name http-scaler \
+    --scale-rule-type http \
+    --scale-rule-http-concurrency "$HTTP_CONCURRENCY" \
     --secrets "${SECRETS[@]}" \
     --env-vars "${ENV_VARS[@]}" \
     --output none

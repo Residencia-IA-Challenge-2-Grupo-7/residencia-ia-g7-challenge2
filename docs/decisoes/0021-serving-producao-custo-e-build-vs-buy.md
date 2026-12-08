@@ -1,6 +1,6 @@
 # 0021 — Serving em produção (batch × online), análise de custo (TCO) e construir × comprar
 
-- **Status:** proposta (alinhada ao deploy ativo em produção no Azure Container Apps; parâmetros finais de réplicas/vCPU a confirmar com a responsável de infraestrutura)
+- **Status:** proposta (alinhada ao deploy ativo em produção no Azure Container Apps — parâmetros confirmados na revisão ativa)
 - **Data:** 2026-12-08
 - **Semana do roadmap:** 7 — Fechamento, operação em produção e defesa técnica (Issue #158)
 - **Requisitos:** RNF-01, RNF-02, RNF-03, RNF-04, RNF-10, RNF-12, RNF-14, RNF-15
@@ -45,7 +45,7 @@ Adotamos a **arquitetura híbrida de serving (Batch + Online)** sobre container 
 | **Coleta TikTok 2FA + extração LLM + geocodificação** (`src/rag/coletor_tiktok_2fa.py`) | **Batch** | Sob demanda / semanal (Issue #162) | Demorado (vídeo + áudio Whisper + LLM + geocodificação); precisa passar por quarentena 2FA antes de virar fonte (RNF-03). |
 | **Coleta base aberta oficial DF + gate amostral** (`src/rag/coletor_dados_abertos.py`, `eval/gate_base_oficial.py`) | **Batch** | Push na `main` / semanal (`sync-supabase.yaml`) | Equipamentos públicos (GDF/IBRAM/SECEC/SETUR/OSM) mudam lentamente; o gate determinístico bloqueia dados ruins antes do Postgres. |
 | **Geração do índice de embeddings** (`data/banco_vetorial_embeddings.json`, 289 × 3.072 dims) | **Batch** | Após alteração do catálogo 2FA | Gera os vetores uma única vez com `gemini-embedding-001`; no runtime o container carrega a matriz (~3,5 MB em float32) em RAM. |
-| **Benchmark Golden Dataset & Detector de Drift** (`eval/revalidar_base_expandida.py`, `eval/checar_drift.py`) | **Batch** | Semanal (`checar-drift.yaml`) + PRs críticos | Evita custo e latência no caminho do usuário; detecta eventos vencidos, queda de Recall@3 e drift de provedor antes de degradar produção. |
+| **Benchmark Golden Dataset & Detector de Drift** (`eval/revalidar_base_expandida.py`, `eval/checar_drift.py` — Issue #160) | **Batch** | Semanal (`checar-drift.yaml`, Issue #160) + PRs críticos | Evita custo e latência no caminho do usuário; detecta eventos vencidos, queda de Recall@3 e drift de provedor antes de degradar produção. |
 | **Expurgo LGPD de salas e sessões vencidas** (`expira_em` 30 dias) | **Batch / Background** | Background em `criar_sala` (1×/h) + limpeza no login | Cumpre RNF-01/ADR 0008 sem bloquear o usuário; evolução recomendada para `pg_cron` no Supabase para independência de tráfego. |
 | **Telas SPA, autenticação, criação de sala e votação** (`src/main.py`, `src/auth/`, `src/salas/`) | **Online (síncrono)** | Requisição HTTP | Interação direta do grupo; leitura/escrita transacional no Supabase com latência típica < 200 ms. |
 | **Interpretação dos 4 campos da Tela 2** (`src/interpretador/campos.py`) | **Online (regras + fallback LLM)** | Envio do formulário | Regras determinísticas respondem em < 5 ms (custo zero); LLM entra só como fallback de horários livres (p90 ≤ 2,1 s, RNF-14). |
@@ -62,10 +62,10 @@ Adotamos a **arquitetura híbrida de serving (Batch + Online)** sobre container 
 - **Câmbio de referência:** `US$ 1,00 = R$ 5,80` (mesma referência dos benchmarks da Semana 3 e da revalidação #163).
 - **Inferência por rolê (grafo multiagente completo):** medido em `US$ 0,0026–0,0045` na Semana 4 (93 locais) e `US$ 0,0011–0,0015` na revalidação #163 (289 locais, DeepSeek V4.1 Flash + GLM 5.3 Flash + `gemini-embedding-001` pela OpenRouter). Para projeção conservadora de TCO, adota-se **`US$ 0,0030` por rolê** (incluindo margem para 2 voltas de pesquisa, fallback pontual de LLM na Tela 2 e embeddings sem cache hit).
 - **Observabilidade (Langfuse Cloud):** graças aos spans explícitos do ADR 0015 (**15 observações e ~12 mil caracteres por sala**, redução de 65% em spans e 98% em volume frente às 43 observações / 634 mil caracteres do rastreio automático), o plano gratuito cobre **50.000 observações/mês** (~3.333 rolês/mês). Acima disso, plano Core (`US$ 29/mês` com 100k observações + `US$ 8` por 100k extras).
-- **Compute (Azure Container Apps — plano Consumption, `northcentralus`, perfil base `0,5 vCPU / 1 GiB RAM`):**
+- **Compute (Azure Container Apps — plano Consumption, `northcentralus`, RG `rg-orquestrador-roles-prod` / `env-orquestrador`):**
   - Grant gratuito mensal da Microsoft Azure: **180.000 vCPU-s**, **360.000 GiB-s** e **2 milhões de requisições**.
-  - **Modo econômico (`minReplicas: 0`, scale-to-zero):** custo **US$ 0/mês** em baixo volume (até ~1.000 rolês/mês), com *cold start* de ~3–6 s na primeira requisição após ociosidade.
-  - **Modo sempre ativo (`minReplicas: 1`, sem *cold start*, 730 h/mês):** ~1.314.000 vCPU-s e ~2.628.000 GiB-s → descontado o grant gratuito, **~US$ 34/mês** (ou ~US$ 18/mês com perfil `0,25 vCPU / 0,5 GiB`).
+  - **Perfil ativo em produção no piloto (`1,0 vCPU / 2,0 GiB RAM`, `minReplicas: 0`, `maxReplicas: 1`, `http-scaler: 10`):** custo **US$ 0/mês** em baixo volume (até ~1.000 rolês/mês com *scale-to-zero*), com *cold start* de ~3–6 s na primeira requisição após ociosidade.
+  - **Modo sempre ativo (`minReplicas: 1`, sem *cold start*, 730 h/mês):** recomenda-se reduzir para o perfil enxuto **`0,5 vCPU / 1,0 GiB`** (~1.314.000 vCPU-s e ~2.628.000 GiB-s → descontado o grant gratuito, **~US$ 34/mês**, ou ~US$ 18/mês com `0,25 vCPU / 0,5 GiB`). Mantendo o perfil atual de `1,0 vCPU / 2,0 GiB` em `minReplicas: 1`, o custo *always-on* sobe para **~US$ 68–70/mês**.
 - **Banco de Dados (Supabase PostgreSQL + `pgvector`, `sa-east-1`):**
   - **Free tier (`US$ 0/mês`):** 500 MB de armazenamento e 5 GB de egress (adequado ao piloto e até ~1.000 rolês/mês com expurgo LGPD de 30 dias, desde que mantido ativo pelo ping periódico de monitoramento).
   - **Pro tier (`US$ 25/mês`):** 8 GB de disco, sem pausa automática por inatividade e backups diários (recomendado para produção contínua e 10.000 rolês/mês).
@@ -75,7 +75,7 @@ Adotamos a **arquitetura híbrida de serving (Batch + Online)** sobre container 
 | Componente de Custo | 100 rolês/mês *(Piloto / Acadêmico)* | 1.000 rolês/mês *(Tração Inicial)* | 10.000 rolês/mês *(Escala DF)* |
 | :--- | ---: | ---: | ---: |
 | **LLM + Embeddings (OpenRouter ZDR)** (`US$ 0,0030`/rolê) | US$ 0,30 | US$ 3,00 | US$ 30,00 |
-| **Azure Container Apps** *(0,5 vCPU / 1 GiB)* | US$ 0,00 *(scale-to-zero)* | US$ 0,00 *(scale-to-zero)* / US$ 34,00 *(always-on)* | US$ 38,00 *(min 1, auto-scale até 4)* |
+| **Azure Container Apps** *(piloto: `1,0 vCPU / 2,0 GiB` em scale-to-zero; always-on: `0,5 vCPU / 1,0 GiB`)* | US$ 0,00 *(scale-to-zero)* | US$ 0,00 *(scale-to-zero)* / US$ 34,00 *(always-on)* | US$ 38,00 *(min 1, auto-scale até 4)* |
 | **Supabase PostgreSQL + `pgvector`** | US$ 0,00 *(Free)* | US$ 0,00 *(Free)* / US$ 25,00 *(Pro)* | US$ 25,00 *(Pro)* |
 | **Langfuse Cloud** *(15 spans/rolê — ADR 0015)* | US$ 0,00 *(1,5k obs)* | US$ 0,00 *(15k obs)* | US$ 33,00 *(150k obs — Core + excedente)* |
 | **GitHub Actions + GHCR** *(CI/CD, sync, drift)* | US$ 0,00 *(plano padrão)* | US$ 0,00 | US$ 0,00–10,00 |
@@ -110,8 +110,8 @@ Adotamos a **arquitetura híbrida de serving (Batch + Online)** sobre container 
 ## 4. Provisionamento reproduzível em nuvem (`infra/`)
 
 Para garantir reprodutibilidade ponta a ponta sem dependência de cliques manuais no Portal do Azure, a definição do Azure Container App passa a ficar versionada em [`infra/`](../../infra/README.md):
-- `infra/azure-containerapp.yaml`: especificação declarativa do Container App (imagem GHCR, porta `8000`, `0,5 vCPU / 1 GiB RAM`, probes HTTP `liveness`/`readiness` em `/health`, escala HTTP `minReplicas`/`maxReplicas`, variáveis de ambiente não sensíveis e mapeamento de `secretRef` sem nenhum valor em texto claro);
-- `infra/provisionar_azure.sh`: script idempotente usando Azure CLI (`az containerapp env create` + `az containerapp create/update`) para recriar do zero o ambiente e o aplicativo em qualquer assinatura Azure.
+- `infra/azure-containerapp.yaml`: template declarativo de referência do Container App (imagem GHCR, porta `8000`, perfil ativo `1,0 vCPU / 2,0 GiB`, regra `http-scaler` com `concurrentRequests: 10`, probes HTTP `Startup`/`Readiness`/`Liveness` em `/health`, variáveis de ambiente não sensíveis e mapeamento de `secretRef` sem nenhum valor em texto claro);
+- `infra/provisionar_azure.sh`: script idempotente usando Azure CLI (`az containerapp env create` + `az containerapp create/update` com regra de escala HTTP) para recriar do zero o ambiente (`rg-orquestrador-roles-prod` / `env-orquestrador`) e o aplicativo em qualquer assinatura Azure.
 
 ---
 
@@ -120,7 +120,7 @@ Para garantir reprodutibilidade ponta a ponta sem dependência de cliques manuai
 1. **Cold start com `minReplicas: 0`:** economiza ~US$ 34/mês no piloto, mas adiciona 3–6 s à primeira requisição após inatividade (mitigável subindo `minReplicas: 1` em produção comercial ou com monitoramento periódico de `/health`).
 2. **Pausa automática do Supabase Free após 7 dias sem tráfego:** mitigada em produção pelo monitoramento agendado (Issue #159) e eliminada ao migrar para o plano Pro (`US$ 25/mês`).
 3. **Dependência de disponibilidade/preço da OpenRouter:** mitigada pelo contrato de provedor trocável (RNF-12), fallback determinístico `multiagente → regras` e busca vetorial → léxica (RNF-15).
-4. **Parâmetros exatos da revisão atual no portal Azure:** vCPU, RAM e `minReplicas`/`maxReplicas` em `infra/azure-containerapp.yaml` representam a configuração de referência recomendada e devem ser confirmados/ajustados com a responsável pela conta Azure na revisão do PR.
+4. **Probes HTTP customizadas pendentes de aplicação via `--yaml`:** a revisão atual em produção foi criada via portal com probes padrão (`probes: null`); as probes `Startup`/`Readiness`/`Liveness` em `/health` estão versionadas em `infra/azure-containerapp.yaml` prontas para aplicação via `az containerapp update --yaml`.
 5. **Preços de nuvem sujeitos a variação cambial e reajustes dos provedores:** os valores em BRL usam câmbio fixo de `R$ 5,80/USD` (dezembro/2026) como referência comparativa.
 
 ---
@@ -128,5 +128,5 @@ Para garantir reprodutibilidade ponta a ponta sem dependência de cliques manuai
 ## Como vamos validar
 
 - **Reprodutibilidade da infraestrutura:** validação sintática do YAML (`infra/azure-containerapp.yaml`) e do script (`bash -n infra/provisionar_azure.sh`), ausência absoluta de segredos hardcoded e paridade das variáveis com `.env.example`.
-- **Aderência de custo unitário:** custo real médio por rolê medido no Langfuse Cloud e em `eval/checar_drift.py --online` mantido ≤ `US$ 0,0050`/rolê.
+- **Aderência de custo unitário:** custo real médio por rolê medido no Langfuse Cloud e em `eval/checar_drift.py --online` (Issue #160) mantido ≤ `US$ 0,0050`/rolê.
 - **SLA em produção:** `GET /health` respondendo `200` com probe configurado no Container App e `p95` da geração de sugestões ≤ 60 s (RNF-14).

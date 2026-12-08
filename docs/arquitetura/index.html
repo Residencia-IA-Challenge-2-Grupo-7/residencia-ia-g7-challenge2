@@ -630,7 +630,7 @@ const CARDS = [
  rq:['RNF-01, RNF-02, RNF-11','src/rate_limit.py, src/telemetria/logs_seguros.py']},
 {id:'i-infra',k:'infra',z:'seg',x:70,y:1660,w:260,eb:'Operação',t:'Repositório e hospedagem',far:'Hospedagem',st:'ok',
  tx:'GitHub do grupo, Docker multi-stage, GitHub Actions, GHCR, IaC em infra/ e deploy no Azure Container Apps.',ch:['Azure','CI/CD','IaC'],
- faz:'O repositório guarda requisitos, ADRs, código, manifest/script reproduzível do Azure Container App (infra/) e o build integrado React + FastAPI. CI roda testes automatizados, build do frontend e sync do Supabase (schema e base aberta). Em produção no Azure Container Apps com /health degradado (503), probes HTTP e rastreio de spans explícitos no Langfuse Cloud.',
+ faz:'O repositório guarda requisitos, ADRs, código, manifest/script reproduzível do Azure Container App (infra/) e o build integrado React + FastAPI. CI roda testes automatizados, build do frontend e sync do Supabase (schema e base aberta). Em produção no Azure Container Apps com /health degradado (503), probes HTTP versionadas em infra/ e rastreio de spans explícitos no Langfuse Cloud.',
  fora:['Expurgo LGPD por relógio via pg_cron no Supabase (hoje roda em background ao criar sala).'],
  rq:['RNF-15','ADR 0021 · proposta','infra/ e .github/workflows/']},
 

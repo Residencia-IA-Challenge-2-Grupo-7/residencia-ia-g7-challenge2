@@ -3,8 +3,12 @@
 # Sem segredos neste arquivo: todas as credenciais referenciam `secretRef` e são
 # injetadas via `az containerapp secret set` (ver `infra/provisionar_azure.sh`).
 #
-# Nota: substituir `<SUBSCRIPTION_ID>`, `<RESOURCE_GROUP>` e `<ENVIRONMENT_NAME>`
-# (ou usar `infra/provisionar_azure.sh`, que parametriza e aplica via Azure CLI).
+# Uso como template de referência:
+#   - Substituir `<SUBSCRIPTION_ID>`, `<RESOURCE_GROUP>` (produção: `rg-orquestrador-roles-prod`)
+#     e `<ENVIRONMENT_NAME>` (produção: `env-orquestrador`).
+#   - Ao aplicar via `az containerapp update --yaml`, configurar os segredos antes com
+#     `az containerapp secret set` e omitir o bloco `properties.configuration.secrets`
+#     vazio abaixo (a API ARM exige `value` ou `keyVaultUrl` quando `secrets` é enviado).
 
 name: orquestrador-roles
 location: northcentralus
@@ -21,7 +25,7 @@ properties:
       traffic:
         - latestRevision: true
           weight: 100
-    # Segredos registrados sem valores em texto claro (preenchidos fora do git)
+    # Segredos registrados sem valores em texto claro (preenchidos fora do git via `az containerapp secret set`)
     secrets:
       - name: database-url
       - name: supabase-url
@@ -34,9 +38,10 @@ properties:
       - name: orquestrador-roles
         image: ghcr.io/residencia-ia-challenge-2-grupo-7/residencia-ia-g7-challenge2:latest
         resources:
-          # Perfil de referência (confirmar valores exatos na assinatura de produção)
-          cpu: 0.5
-          memory: 1Gi
+          # Perfil ativo em produção no Azure (piloto com scale-to-zero = US$ 0/mês no grant gratuito).
+          # Para modo always-on (minReplicas: 1), recomenda-se o perfil enxuto 0.5 vCPU / 1.0Gi (~US$ 34/mês).
+          cpu: 1.0
+          memory: 2.0Gi
         env:
           # Configuração não sensível (alinhada ao .env.example e Dockerfile)
           - name: PORT
@@ -77,6 +82,7 @@ properties:
             secretRef: langfuse-public-key
           - name: LANGFUSE_SECRET_KEY
             secretRef: langfuse-secret-key
+        # Probes HTTP recomendadas para aplicar via `--yaml` (a revisão inicial criada pelo portal usa probes padrão)
         probes:
           - type: Startup
             httpGet:
@@ -106,12 +112,12 @@ properties:
             timeoutSeconds: 3
             failureThreshold: 3
     scale:
-      # minReplicas: 0 -> modo econômico (scale-to-zero, US$ 0/mês no piloto)
-      # minReplicas: 1 -> modo always-on (sem cold start, ~US$ 34/mês)
+      # Perfil ativo em produção (piloto): minReplicas: 0, maxReplicas: 1, http-scaler=10.
+      # Em tração/escala: subir maxReplicas para 3..4 (e minReplicas: 1 com 0.5 vCPU / 1.0Gi se quiser evitar cold start).
       minReplicas: 0
-      maxReplicas: 3
+      maxReplicas: 1
       rules:
-        - name: http-concurrency
+        - name: http-scaler
           http:
             metadata:
-              concurrentRequests: "20"
+              concurrentRequests: "10"
