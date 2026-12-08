@@ -242,7 +242,7 @@ BASE_2FA = {
     )
 }
 DONA_CLEIDE = BASE_2FA["tiktok_7612334793040186632"]  # no centro de Águas Claras
-TRADICIONAL = BASE_2FA["tiktok_7688862229533445383"]  # Planaltina, sem coordenadas
+TRADICIONAL = BASE_2FA["tiktok_7688862229533445383"]  # Planaltina (centróide oficial da RA)
 
 
 def test_ponto_da_ra_vem_do_catalogo():
@@ -275,8 +275,9 @@ def test_lugar_no_centro_da_propria_ra_da_zero_km():
 
 
 def test_lugar_sem_coordenadas_levanta_erro_com_o_nome_do_lugar():
+    sem_coordenadas = {**TRADICIONAL, "lat": None, "lng": None}
     with pytest.raises(ValueError, match="Tradicional Restaurante"):
-        calcular_distancia_km("Planaltina", TRADICIONAL)
+        calcular_distancia_km("Planaltina", sem_coordenadas)
 
 
 def test_toda_ra_chega_a_todo_lugar_da_base_com_coordenadas():

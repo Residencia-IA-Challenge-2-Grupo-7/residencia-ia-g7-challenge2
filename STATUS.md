@@ -8,6 +8,13 @@
 
 ## Agora
 
+- **Integridade da base 2FA, embeddings e TLS (Maria Carolina, 08/12), issue #128, branch `fix/128-dados-embeddings-tls` (PR #157):**
+  - regeneração do embedding vazio de `tiktok_7676106621365259538` (*Boutique Cara Preta*) e dos registros atualizados via `models/gemini-embedding-001` (289/289 vetores de 3.072 dimensões e norma > 0 em `data/banco_vetorial_embeddings.json` e `.csv`), preservando o `documento_indexado` original dos registros inalterados e confirmando 0 ocorrências de `text-embedding-3-large`;
+  - saneamento de 23 inconsistências em `data/banco_aprovado_2fa.json` (20 do lote inicial + 3 residuais da revisão: *Cabiburger* e *Faro Restaurante* padronizados para `"Sudoeste/Octogonal"`, e *Tradicional Restaurante* com centróide oficial de Planaltina `(-15.619, -47.6515)` até geocodificação exata), atingindo 289/289 registros com coordenadas válidas e RAs resolvidas via `resolver_ra`, mantendo o Golden Dataset da Semana 3 intacto;
+  - restauração da verificação TLS padrão em `src/rag/banco_vetorial.py` e `src/rag/coletor_tiktok_2fa.py`, envio de `x-goog-api-key` no header, retry exponencial incluindo `http.client.HTTPException`, validação estrita de vetor (sem `bool`/NaN/norma zero), preservação do vetor existente em falhas de regeneração, fechamento de `HTTPError` e guardas de norma zero em `src/rag/busca_vetorial.py`;
+  - **ressalva factual (RNF-03) / pendência de curadoria:** em *Golden Black* (`tiktok_7626407354786925831`), a retirada do preço promocional (`R$ 1,99`) eliminou o falso positivo no `cenario_controle_viavel` (22 → 21 aprovados), aplicando o valor padrão `custo_medio_rs: 50.0` da faixa `"Moderado ($$)"` (mesmo critério dos registros legados sem preço citado no áudio); o valor não consta na transcrição do vídeo e aguarda confirmação de cardápio em rodada futura de curadoria;
+  - `1.230` testes passam (`python -m pytest tests`).
+
 - **Separação da busca léxica e consolidação da Comunicação (Cauan Soares, 08/12), issue #130, branch `refactor/130-separar-busca-lexica`:**
   - `src/rag/busca_lexica.py`: extraídos `carregar_base_oficial_leticia`, `calcular_similaridade_leticia`, `fundir_rankings`, `recuperar_com_guardrails` e `simular_recuperacao_rag` de `src/telemetria/telemetria.py` (mantendo re-exports limpos para compatibilidade e carregador compartilhado `src/telemetria/_env.py`);
   - remoção de registros falsos de geração/tokens/custo (`texto-fixo-sem-llm`) no Langfuse em `_etapa_generation`, `simular_recuperacao_rag` e `llm_rag._registrar_langfuse` (usando apenas `span` com `usa_llm=False`);

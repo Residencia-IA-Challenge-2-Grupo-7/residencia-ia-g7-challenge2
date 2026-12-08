@@ -294,7 +294,7 @@ def test_cenario_controle_viavel_aprova_exatamente_os_5_esperados():
 
     esperados_viaveis = sorted(l["id"] for l in cenario["resultados_esperados"]["lugares_viaveis_esperados"])
     assert sorted(relatorio.aprovados) == esperados_viaveis
-    assert len(relatorio.aprovados) == 22
+    assert len(relatorio.aprovados) == 21
     assert relatorio.contagem["deslocamento"] > 0
 
 

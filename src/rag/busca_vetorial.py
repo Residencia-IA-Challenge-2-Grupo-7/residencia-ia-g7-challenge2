@@ -56,7 +56,9 @@ def carregar_vetores(caminho: str | None = None) -> tuple[tuple[str, ...], np.nd
     ]
     ids = tuple(d["id"] for d in validos)
     matriz = np.array([d["embedding_vector"] for d in validos], dtype=np.float32)
-    matriz /= np.linalg.norm(matriz, axis=1, keepdims=True)
+    normas = np.linalg.norm(matriz, axis=1, keepdims=True)
+    normas = np.where(normas == 0, 1.0, normas)
+    matriz /= normas
     return ids, matriz
 
 
@@ -93,7 +95,11 @@ def vetor_da_pergunta(pergunta: str, sessao=None) -> tuple[np.ndarray | None, di
                 continue
             d = r.json()
             vetor = np.array(d["data"][0]["embedding"], dtype=np.float32)
-            vetor /= np.linalg.norm(vetor)
+            norma = float(np.linalg.norm(vetor))
+            if norma == 0.0 or not np.isfinite(norma):
+                erros.append("vetor_nulo")
+                continue
+            vetor /= norma
             with _trava:
                 if len(_cache) >= MAXIMO_CACHE:
                     _cache.pop(next(iter(_cache)))
