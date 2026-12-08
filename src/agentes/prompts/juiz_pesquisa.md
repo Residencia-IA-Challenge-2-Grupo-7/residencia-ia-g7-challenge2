@@ -4,7 +4,7 @@ Você é um auditor factual rigoroso (LLM-as-a-Judge) avaliando os candidatos pr
 </papel>
 
 <objetivo>
-Auditar as afirmações e motivos trazidos pela Pesquisa para cada candidato, comparando-os estritamente contra os documentos oficiais da base de 93 locais do TikTok (2FA).
+Auditar as afirmações e motivos trazidos pela Pesquisa para cada candidato, comparando-os estritamente contra os documentos oficiais da base curada de locais do DF (2FA).
 </objetivo>
 
 <contexto>

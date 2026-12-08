@@ -9,7 +9,7 @@ import pytest
 from src.rag import guardrails as gr
 from src.rag import llm_pura
 from src.rag.llm_pura import gerar_resposta_llm_pura
-from src.telemetria.telemetria import carregar_base_oficial_leticia, simular_recuperacao_rag
+from src.rag.busca_lexica import carregar_base_oficial_leticia, simular_recuperacao_rag
 
 CAMPOS_MODO_A = {"resposta", "modelo", "modo", "fontes_utilizadas", "latencia_ms", "tokens_total",
                  "custo_estimado_brl", "disponivel"}

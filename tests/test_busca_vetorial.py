@@ -17,7 +17,7 @@ from src.logistica.transporte_df import resolver_ra
 from src.main import app
 from src.rag import banco_vetorial, busca_vetorial, coletor_tiktok_2fa, guardrails as gr, llm_pura
 from src.telemetria import logger_metricas as lm
-from src.telemetria.telemetria import fundir_rankings, recuperar_com_guardrails
+from src.rag.busca_lexica import fundir_rankings, recuperar_com_guardrails
 
 RAIZ = Path(__file__).resolve().parent.parent
 VETORES = {d["id"]: d for d in json.loads((RAIZ / "data" / "banco_vetorial_embeddings.json").read_text(encoding="utf-8"))}

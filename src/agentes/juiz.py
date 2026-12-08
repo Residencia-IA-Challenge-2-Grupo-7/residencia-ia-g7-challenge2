@@ -96,7 +96,7 @@ def _resolver_base(
     documentos: Mapping[str, dict] | None,
     base_completa: Mapping[str, dict] | None,
 ) -> dict[str, dict]:
-    """Mescla documentos específicos e a base completa curada de 93 locais."""
+    """Mescla documentos específicos e a base completa curada de locais do DF."""
     base: dict[str, dict] = {}
     if base_completa:
         base.update(base_completa)
@@ -136,7 +136,7 @@ def _fallback_julgar_parecer(
             afirmacoes.append(
                 AfirmacaoParecer(
                     id=cid,
-                    justificativa="Local não encontrado na base oficial de 93 estabelecimentos.",
+                    justificativa="Local não encontrado na base oficial de estabelecimentos do DF.",
                     veredito="sem_apoio",
                 )
             )

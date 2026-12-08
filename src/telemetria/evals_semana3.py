@@ -42,7 +42,8 @@ import requests
 
 from src.interpretador.config import CFG, segredo
 from src.rag import llm_rag
-from src.telemetria.telemetria import carregar_base_oficial_leticia, obter_cliente
+from src.rag.busca_lexica import carregar_base_oficial_leticia
+from src.telemetria.telemetria import obter_cliente
 
 MODELO_JUIZ_PADRAO = "z-ai/glm-5.3-flash"  # ADR 0014; troca por JUIZ_LLM_MODELO no .env
 URL_OPENROUTER = CFG["llm"]["url"]
@@ -445,14 +446,14 @@ def verificar_deterministico_rnf04(
                 "tipo": "lugar",
                 "trecho": loc["nome"],
                 "veredito": "confere com a base",
-                "justificativa": f"Estabelecimento '{loc['nome']}' existe nos 93 locais auditados 2FA.",
+                "justificativa": f"Estabelecimento '{loc['nome']}' existe na base de locais auditados 2FA.",
             })
         for inv in locais_inventados:
             afirmacoes_det.append({
                 "tipo": "lugar",
                 "trecho": inv,
                 "veredito": "não está na base",
-                "justificativa": f"Local '{inv}' não consta nos 93 registros de data/banco_aprovado_2fa.json.",
+                "justificativa": f"Local '{inv}' não consta nos registros de data/banco_aprovado_2fa.json.",
             })
         if endereco_inventado:
             afirmacoes_det.append({
