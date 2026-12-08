@@ -42,6 +42,7 @@ Programa de Residência em IA (Instituto Eldorado + UnB), metodologia CBL (Chall
 | `src/salas/` | Salas, cruzamento de horários, cartões de sugestão e votação; rotas em `/api/salas`; encaixe das peças de finanças, transporte e busca no `README.md` da pasta |
 | `src/voz/` | Voz no campo de horários da Tela 2 (ADR 0017, proposta): transcrição sem retenção, rota com consentimento e cotas, medição; botão integrado em `frontend/`. Regras no `README.md` da pasta |
 | `frontend/` | Interface definitiva do aplicativo em React + TypeScript + Vite (ADR 0018), compilada no container e servida pelo FastAPI na raiz `/` |
+| `infra/` | Infraestrutura como código reproduzível do Azure Container App (`azure-containerapp.yaml`, `provisionar_azure.sh` e `README.md`, ADR 0021) |
 | `eval/` | Conjuntos de teste com gabarito (50 frases, 24 frases faladas do campo de horários), roteiro de gravação (`voz/README.md`) e resultados das medições; os áudios ficam em `data/raw/voz/` |
 | `tests/` | Testes da API, do interpretador, dos 4 campos e das salas (`python -m pytest tests`; o `conftest.py` ajusta o caminho) |
 | `docs/pesquisa/` | Instrumentos de pesquisa com usuários (questionários, roteiros de entrevista) e o script que gera o Google Forms |

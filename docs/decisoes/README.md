@@ -27,6 +27,7 @@ Não apague nem reescreva uma decisão antiga: se ela mudar, crie uma nova e mar
 | [0017](0017-voz-no-campo-de-horarios.md) | Voz no campo de horários, com o Whisper pela OpenRouter | proposta |
 | [0018](0018-frontend-definitivo-react-vite.md) | Frontend definitivo em React + TypeScript (Vite) integrado ao FastAPI | aceita |
 | [0019](0019-persistencia-de-contas-e-sessoes.md) | Contas, sessões e histórico de salas persistidos no banco | proposta |
+| [0021](0021-serving-producao-custo-e-build-vs-buy.md) | Serving em produção (batch × online), análise de custo (TCO) e construir × comprar | proposta |
 
 
 A pasta [revisoes/](revisoes/) guarda as críticas feitas por outros agentes ou pessoas a um ADR (`NNNN-critica.md`), as respostas do autor e o prompt usado para pedir a crítica.

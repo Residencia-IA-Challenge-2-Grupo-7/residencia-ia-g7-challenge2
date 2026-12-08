@@ -8,6 +8,11 @@
 
 ## Agora
 
+- **Serving em produção (batch × online), TCO, construir × comprar e IaC do Azure (Cauan Soares, 08/12), issue #158, branch `docs/158-serving-custo-build-buy-iac`:**
+  - [ADR 0021](docs/decisoes/0021-serving-producao-custo-e-build-vs-buy.md) (numeração 0021 para evitar colisão com o ADR 0020 do teste A/B na issue #161): formaliza a arquitetura híbrida batch × online por componente, projeta o TCO mensal em 3 faixas de uso (100 / 1.000 / 10.000 rolês/mês: `US$ 0,30` / `US$ 3–62` / `US$ 126`, com custo unitário efetivo de `R$ 0,02–0,36`/rolê e custos evitados em Distance Matrix, Vector DB dedicado e GPU self-hosted) e consolida a matriz Construir × Comprar com gatilhos objetivos de revisão;
+  - `infra/azure-containerapp.yaml`, `infra/provisionar_azure.sh` e `infra/README.md`: provisionamento declarativo e reproduzível do Azure Container App (imagem GHCR, porta 8000, `0,5 vCPU / 1 GiB RAM`, probes `/health`, auto-scale HTTP `minReplicas: 0..3`, zero segredos hardcoded via `secretRef`, alinhado a `.env.example` e `deploy-azure.yaml`);
+  - atualizados `docs/decisoes/README.md`, `AGENTS.md` e `docs/arquitetura/index.html` (`node docs/arquitetura/checar.mjs` com 0 erros).
+
 - **Integridade da base 2FA, embeddings e TLS (Maria Carolina, 08/12), issue #128, branch `fix/128-dados-embeddings-tls` (PR #157):**
   - regeneração do embedding vazio de `tiktok_7676106621365259538` (*Boutique Cara Preta*) e dos registros atualizados via `models/gemini-embedding-001` (289/289 vetores de 3.072 dimensões e norma > 0 em `data/banco_vetorial_embeddings.json` e `.csv`), preservando o `documento_indexado` original dos registros inalterados e confirmando 0 ocorrências de `text-embedding-3-large`;
   - saneamento de 23 inconsistências em `data/banco_aprovado_2fa.json` (20 do lote inicial + 3 residuais da revisão: *Cabiburger* e *Faro Restaurante* padronizados para `"Sudoeste/Octogonal"`, e *Tradicional Restaurante* com centróide oficial de Planaltina `(-15.619, -47.6515)` até geocodificação exata), atingindo 289/289 registros com coordenadas válidas e RAs resolvidas via `resolver_ra`, mantendo o Golden Dataset da Semana 3 intacto;
