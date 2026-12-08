@@ -539,8 +539,14 @@ export function App() {
           isDemo={isDemo}
           panel={panel}
           myView={myView}
+          participantToken={roomCreds.token}
+          organizerToken={roomCreds.token_organizador}
+          savedParticipants={savedParticipants}
+          showParticipantSwitcher={isTestEnv}
           roomLoading={roomLoading}
           roomError={roomError}
+          onSwitchParticipant={handleSwitchParticipant}
+          onNewParticipant={handleNewParticipant}
           onRefreshRoom={() => refreshRoom(roomCode)}
           onOpenDemo={() => handleOpenDemo('/resultado')}
           onNavigate={navigate}
