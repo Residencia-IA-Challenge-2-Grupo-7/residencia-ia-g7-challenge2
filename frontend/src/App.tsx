@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ApiError,
   CODIGO_DEMO,
+  clearActiveRoomCode,
   clearAuthToken,
   clearParticipantCredentials,
   criarSala,
@@ -11,6 +12,7 @@ import {
   getRoomCredentials,
   getSavedRooms,
   isDemoCode,
+  listarMinhasSalas,
   logoutUsuario,
   normalizeRoomCode,
   obterMeuPerfil,
@@ -19,6 +21,7 @@ import {
   saveRoomCredentials,
   setActiveRoomCode,
   setAuthToken,
+  setCredentialScope,
   startNewParticipantMode,
   switchActiveParticipant,
   upsertSavedRoom,
@@ -104,8 +107,10 @@ export function App() {
     return base;
   });
   const [authToken, setAuthTokenState] = useState<string | null>(() => getAuthToken());
+  const [authReady, setAuthReady] = useState<boolean>(() => !getAuthToken());
   const [user, setUser] = useState<AuthUser | null>(null);
   const [linkedSalas, setLinkedSalas] = useState<LinkedSala[]>([]);
+  const autoLinkedRef = useRef<Set<string>>(new Set());
   const [guestRoomMode, setGuestRoomMode] = useState<boolean>(
     () => Boolean(initialUrlCode && !isDemoCode(initialUrlCode)),
   );
@@ -148,24 +153,31 @@ export function App() {
 
   useEffect(() => {
     if (!authToken) {
+      setCredentialScope(null);
       setUser(null);
       setLinkedSalas([]);
+      setAuthReady(true);
       return;
     }
     let active = true;
+    setAuthReady(false);
     obterMeuPerfil(authToken)
       .then((res) => {
         if (!active) return;
+        setCredentialScope(res.usuario.id);
         setUser(res.usuario);
         setLinkedSalas(res.salas_vinculadas ?? []);
         applyUserDefaults(res.usuario);
+        setAuthReady(true);
       })
       .catch(() => {
         if (!active) return;
         clearAuthToken();
+        setCredentialScope(null);
         setAuthTokenState(null);
         setUser(null);
         setLinkedSalas([]);
+        setAuthReady(true);
       });
     return () => {
       active = false;
@@ -246,17 +258,46 @@ export function App() {
   );
 
   useEffect(() => {
+    if (!authReady) return;
     if ((route === '/meus-dados' || route === '/votacao' || route === '/resultado') && !isDemo) {
       void refreshRoom(roomCode);
     }
-  }, [route, roomCode, isDemo, refreshRoom]);
+  }, [authReady, route, roomCode, isDemo, refreshRoom]);
+
+  useEffect(() => {
+    if (!authReady || !authToken || route !== '/') return;
+    let active = true;
+    listarMinhasSalas(authToken)
+      .then((res) => {
+        if (active) setLinkedSalas(res.salas_vinculadas ?? []);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [authReady, authToken, route]);
+
+  useEffect(() => {
+    if (!authReady || !authToken || !user || isDemo || !panel) return;
+    if (linkedSalas.some((s) => s.codigo === panel.codigo)) return;
+    if (autoLinkedRef.current.has(panel.codigo)) return;
+    autoLinkedRef.current.add(panel.codigo);
+    vincularSalaConta(authToken, panel.codigo, 'participante')
+      .then((r) => setLinkedSalas(r.salas_vinculadas ?? []))
+      .catch(() => {});
+  }, [authReady, authToken, user, isDemo, panel, linkedSalas]);
 
   const handleAuthSuccess = (res: AuthResponse) => {
+    setCredentialScope(res.usuario.id);
     setAuthToken(res.token);
     setAuthTokenState(res.token);
     setUser(res.usuario);
     setLinkedSalas(res.salas_vinculadas ?? []);
+    setAuthReady(true);
     setGuestRoomMode(false);
+    setPanel(null);
+    setMyView(null);
+    autoLinkedRef.current.clear();
     applyUserDefaults(res.usuario);
   };
 
@@ -265,12 +306,19 @@ export function App() {
       void logoutUsuario(authToken).catch(() => {});
     }
     clearAuthToken();
+    setCredentialScope(null);
+    clearActiveRoomCode();
     setAuthTokenState(null);
     setUser(null);
     setLinkedSalas([]);
     setCreatedRoomCode(null);
+    setPanel(null);
+    setMyView(null);
+    setRoomError(null);
+    setRoomCodeState(CODIGO_DEMO);
     setFormState(EMPTY_SECRET_FORM);
     setGuestRoomMode(false);
+    autoLinkedRef.current.clear();
     navigate('/');
     showToast('Você saiu da conta.');
   };
@@ -310,7 +358,7 @@ export function App() {
     setSavedRooms(upsertSavedRoom(res.sala));
 
     if (authToken) {
-      vincularSalaConta(authToken, res.codigo, 'organizador')
+      vincularSalaConta(authToken, res.codigo, 'organizador', res.token_organizador)
         .then((r) => setLinkedSalas(r.salas_vinculadas))
         .catch(() => {});
     }
@@ -415,6 +463,7 @@ export function App() {
 
       {route === '/' && (
         <HomePage
+          isAuthenticated={Boolean(user)}
           defaultOrganizer={user?.nome ?? ''}
           createdRoomCode={createdRoomCode}
           savedRooms={mergedSavedRooms}
@@ -505,7 +554,6 @@ export function App() {
         user={user}
         authToken={authToken}
         tiktokData={tiktokData}
-        onAuthSuccess={handleAuthSuccess}
         onUserUpdated={(updated) => {
           setUser(updated);
           applyUserDefaults(updated);

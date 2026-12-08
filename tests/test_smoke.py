@@ -1,106 +1,99 @@
 def test_ambiente_container_ok():
     """
-    Smoke test: garante que o ambiente Python e as dependencias essenciais
-    carregam com sucesso dentro do container.
+    Smoke test: garante que o ambiente Python e as dependências essenciais
+    carregam com sucesso.
     """
-    import os
-    import pytest
-
-    if os.environ.get("ORQ_SEM_TORCH") == "1":
-        pytest.skip("torch pulado via ORQ_SEM_TORCH=1 para execucao local fora do container")
-
-    import numpy
+    import fastapi
+    import httpx
     import langfuse
+    import langgraph
+    import numpy
     import pydantic
-    try:
-        import torch
-        assert not torch.cuda.is_available()
-    except ModuleNotFoundError:
-        import pytest
-        pytest.skip("torch não instalado no ambiente local (apenas no container Docker)")
 
+    assert fastapi.__version__
+    assert httpx.__version__
+    assert langfuse is not None
+    assert langgraph is not None
+    assert numpy.__version__
+    assert pydantic.__version__
 
 
 def test_api_rotas_carregadas():
-    """Garante que a aplicacao FastAPI inicializa perfeitamente com todas as rotas."""
+    """Garante que a aplicação FastAPI inicializa com o SPA React e todas as rotas de API."""
     from src.main import app
 
     assert app.title == "Orquestrador de Roles - RAG API"
-    # FastAPI recente lista o APIRouter incluído como um objeto sem .path; as rotas dele aparecem no OpenAPI
     rotas = [getattr(route, "path", None) for route in app.routes]
-    assert "/" in rotas
-    assert "/rag" in rotas
-    assert "/demo" in rotas
-    assert "/status" in rotas
-    assert "/health" in rotas
-    assert "/telemetria/status" in rotas
-    assert "/rag/buscar" in rotas
-    assert "/entregaveis" in rotas
-    assert "/visualizar/relatorio-pdf" in rotas
-    assert "/download/relatorio-pdf" in rotas
-    assert "/download/entregavel-zip" in rotas
-    assert "/visualizar/relatorio-semana3-pdf" in rotas
-    assert "/download/relatorio-semana3-pdf" in rotas
-    assert "/download/entregavel-semana3-zip" in rotas
-    assert "/api/entregaveis/arquivo" in rotas
-    assert "/api/entregaveis/dados" in rotas
+    for rota in ("/", "/como-funciona", "/meus-dados", "/votacao", "/resultado", "/status", "/health", "/telemetria/status", "/rag/buscar"):
+        assert rota in rotas
 
-    # Rotas das salas (guia oficial, semana 3)
+    # Rotas legadas de HTML removidas (Issue #125)
+    for rota_removida in ("/app", "/entregaveis", "/hub", "/comparativo", "/api/entregaveis/arquivo"):
+        assert rota_removida not in rotas
+
     caminhos = app.openapi()["paths"]
-    for rota in ("/api/salas", "/api/salas/{codigo}", "/api/salas/{codigo}/participantes",
-                 "/api/salas/{codigo}/gerar-sugestoes", "/api/salas/{codigo}/votar"):
+    for rota in (
+        "/api/salas",
+        "/api/salas/{codigo}",
+        "/api/salas/{codigo}/participantes",
+        "/api/salas/{codigo}/gerar-sugestoes",
+        "/api/salas/{codigo}/votar",
+        "/api/auth/cadastro",
+        "/api/auth/login",
+        "/api/auth/me",
+        "/api/auth/salas",
+        "/api/voz",
+        "/api/comparativo/golden",
+        "/api/comparativo/executar",
+        "/api/comparativo/avaliar",
+    ):
         assert rota in caminhos
 
 
-def test_entregaveis_endpoints():
-    """Valida as rotas de entrega interativa e integridade dos dados."""
+def test_spa_react_servido_na_raiz():
+    """Valida que a raiz serve o bundle compilado do SPA React (ou JSON quando solicitado) e redireciona /sala/{codigo}."""
+    import os
+    from fastapi.testclient import TestClient
+    from src.main import FRONTEND_DIST_DIR, app
+
+    client = TestClient(app)
+
+    res_html = client.get("/", headers={"Accept": "text/html"})
+    dist_pronto = os.path.isfile(os.path.join(FRONTEND_DIST_DIR, "index.html"))
+    if dist_pronto or os.environ.get("CI"):
+        assert res_html.status_code == 200
+        assert 'id="root"' in res_html.text
+    else:
+        assert res_html.status_code == 503
+
+    res_json = client.get("/", headers={"Accept": "application/json"})
+    assert res_json.status_code == 200
+    assert res_json.json()["status"] == "online"
+
+    res_legado = client.get("/sala/ROLE-7KQ2", follow_redirects=False)
+    assert res_legado.status_code == 307
+    assert res_legado.headers["location"] == "/?codigo=ROLE-7KQ2"
+
+
+def test_manifest_pwa_servido():
+    """Valida que /manifest.webmanifest é servido corretamente para suporte PWA (RNF-09 / Issue #132)."""
     from fastapi.testclient import TestClient
     from src.main import app
 
     client = TestClient(app)
-
-    # 1. Pagina HTML de entregaveis
-    res_page = client.get("/entregaveis")
-    assert res_page.status_code == 200
-    assert "Central de Entregáveis" in res_page.text
-
-    # 2. Dados aprovados 2FA (289 roles)
-    res_dados = client.get("/api/entregaveis/dados?colecao=aprovados")
-    assert res_dados.status_code == 200
-    dados = res_dados.json()
-    assert dados["total"] == 289
-    assert len(dados["dados"]) == 289
-
-    # 3. Quarentena (172 videos)
-    res_quarentena = client.get("/api/entregaveis/dados?colecao=quarentena")
-    assert res_quarentena.status_code == 200
-    assert res_quarentena.json()["total"] == 172
-
-    # 4. Vetores resumo (289 chunks com 3072 dims)
-    res_vetores = client.get("/api/entregaveis/dados?colecao=vetores")
-    assert res_vetores.status_code == 200
-    assert res_vetores.json()["total"] == 289
-    assert len(res_vetores.json()["dados"][0]["vetor_preview"]) == 5
-
-    # 5. Seguranca: tentar path traversal
-    res_traversal = client.get("/api/entregaveis/arquivo?caminho=../etc/passwd")
-    assert res_traversal.status_code == 403
-
-    # 6. Visualizacao inline de PDF (sem forcar download automatico)
-    res_pdf = client.get("/visualizar/relatorio-pdf")
-    assert res_pdf.status_code == 200
-    assert res_pdf.headers["content-type"] == "application/pdf"
-    assert "attachment" not in res_pdf.headers.get("content-disposition", "")
-
-    # 7. Download explicito de PDF (com header attachment)
-    res_down = client.get("/download/relatorio-pdf")
-    assert res_down.status_code == 200
-    assert "attachment" in res_down.headers.get("content-disposition", "")
-
+    res = client.get("/manifest.webmanifest")
+    assert res.status_code == 200
+    assert "manifest+json" in res.headers.get("content-type", "")
+    dados = res.json()
+    assert dados["name"]
+    assert dados["start_url"] == "/"
+    assert dados["display"] == "standalone"
+    assert any(icone.get("sizes") == "192x192" for icone in dados.get("icons", []))
+    assert any(icone.get("sizes") == "512x512" for icone in dados.get("icons", []))
 
 
 def test_simulacao_rag_telemetria():
-    """Valida a execucao da funcao de busca do RAG com observabilidade."""
+    """Valida a execução da função de busca do RAG com observabilidade."""
     from src.telemetria.telemetria import simular_recuperacao_rag
 
     resultado = simular_recuperacao_rag("date calmo na Asa Sul", top_k=2)

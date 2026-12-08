@@ -349,11 +349,12 @@ def test_integracao_repositorio_supabase_com_gerenciador_salas(db):
     Reproduz exatamente o cenário do item 1 da revisão do PR #50:
     GerenciadorSalas + RepositorioSupabase(db) salvando e reconstruindo Sala completa.
     """
+    from src.agentes.llm import ClienteLLM
     from src.salas.gerenciador_salas import GerenciadorSalas
     from src.salas.modelos import Sala
 
     repo = RepositorioSupabase(cliente=db)
-    g = GerenciadorSalas(repo, relogio=lambda: datetime(2026, 11, 10, 14, 0))
+    g = GerenciadorSalas(repo, relogio=lambda: datetime(2026, 11, 10, 14, 0), cliente_llm=ClienteLLM(offline=True))
 
     sala, tok_org = g.criar_sala("Aniversário", "Rafaela", True)
     assert repo.existe(sala.codigo) is True
@@ -414,3 +415,214 @@ def test_apagar_salas_expiradas_lgpd(db):
     assert removidas >= 1
     assert db.obter_sala("ROLE-VENC") is None
     assert db.obter_sala("ROLE-NOVA") is not None
+
+
+def test_expurgo_tem_indice_em_expira_em(db):
+    """O DELETE do expurgo filtra por expira_em: sem índice, o Postgres varre a tabela salas inteira."""
+    db.garantir_schema()
+    indices = {row["name"] for row in db._get_connection().execute("PRAGMA index_list(salas);").fetchall()}
+    assert "idx_salas_expira_em" in indices
+
+    sql = Path("src/db/schema.sql").read_text(encoding="utf-8")
+    coluna = sql.index("ALTER TABLE salas ADD COLUMN IF NOT EXISTS expira_em")
+    # No Postgres, banco antigo só ganha a coluna na migração: o índice tem de vir depois dela.
+    assert sql.index("idx_salas_expira_em") > coluna
+
+
+# ==============================================================================
+# 6. HARDENING DE CONEXÃO, THREAD-SAFETY E LIMPEZA DE CÓDIGO MORTO (ISSUE #127)
+# ==============================================================================
+
+def test_checar_conexao_supabase_fecha_cliente_em_sucesso_e_erro(monkeypatch):
+    """Garante try/finally: cliente.fechar() em checar_conexao_supabase() sem vazar conexões."""
+    from src.db import supabase_client as mod
+
+    chamadas = {"fechar": 0}
+
+    class _ClienteSucesso:
+        def checar_conexao(self):
+            return {"conectado": True, "tipo": "PostgreSQL", "resultado": 1}
+
+        def fechar(self):
+            chamadas["fechar"] += 1
+
+    monkeypatch.delenv("SUPABASE_URL", raising=False)
+    monkeypatch.delenv("SUPABASE_KEY", raising=False)
+    monkeypatch.setattr(mod, "SupabaseClient", _ClienteSucesso)
+
+    res = mod.checar_conexao_supabase()
+    assert res["conectado"] is True
+    assert chamadas["fechar"] == 1
+
+    class _ClienteFalha:
+        def checar_conexao(self):
+            raise RuntimeError("falha simulada no banco")
+
+        def fechar(self):
+            chamadas["fechar"] += 1
+
+    monkeypatch.setattr(mod, "SupabaseClient", _ClienteFalha)
+    with pytest.raises(RuntimeError, match="falha simulada"):
+        mod.checar_conexao_supabase()
+    assert chamadas["fechar"] == 2
+
+
+def test_repositorio_supabase_concorrencia_thread_safe(tmp_path):
+    """Valida que RepositorioSupabase serializa salvar/obter/existe via threading.Lock."""
+    import threading
+    from concurrent.futures import ThreadPoolExecutor
+
+    from src.salas.modelos import COLETANDO, Sala
+
+    db_path = tmp_path / "concorrencia.db"
+    cliente = SupabaseClient(db_path=db_path, database_url="")
+    repo = RepositorioSupabase(cliente=cliente)
+    assert isinstance(repo._trava, type(threading.Lock()))
+
+    # Em SQLite multi-thread para o teste, permitimos compartilhar a conexão protegida pelo Lock
+    cliente.garantir_schema()
+    cliente.fechar()
+    import sqlite3
+    conn = sqlite3.connect(str(db_path), check_same_thread=False)
+    conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA foreign_keys = ON;")
+    cliente._conn = conn
+
+    def _trabalhar(idx: int) -> str:
+        codigo = f"ROLE-{idx:04d}"
+        sala = Sala(
+            codigo=codigo,
+            nome_role=f"Rolê {idx}",
+            organizador_nome=f"Org {idx}",
+            token_organizador_hash=f"hash-{idx:04d}",
+            criado_em=datetime(2026, 12, 6, 18, 0),
+            status=COLETANDO,
+        )
+        repo.salvar(sala)
+        assert repo.existe(codigo) is True
+        lida = repo.obter(codigo)
+        assert lida is not None and lida.codigo == codigo
+        return codigo
+
+    try:
+        with ThreadPoolExecutor(max_workers=6) as pool:
+            codigos = list(pool.map(_trabalhar, range(12)))
+        assert len(set(codigos)) == 12
+    finally:
+        cliente.fechar()
+
+
+def test_carregar_lugares_nao_chama_supabase_inexistente(monkeypatch):
+    """Remove a chamada morta cli.listar_lugares_rag() em src/salas/integracoes.py."""
+    from src.db import supabase_client as mod
+    from src.salas import integracoes as integ
+
+    def _nao_deve_ser_chamado(*args, **kwargs):
+        raise AssertionError("carregar_lugares() não deve instanciar SupabaseClient")
+
+    monkeypatch.setenv("ROLES_REPOSITORIO", "supabase")
+    monkeypatch.setenv("RAG_FONTE", "supabase")
+    monkeypatch.setenv("DATABASE_URL", "postgresql://invalido:invalido@localhost:5432/nao_usar")
+    monkeypatch.setattr(mod, "SupabaseClient", _nao_deve_ser_chamado)
+
+    integ.carregar_lugares.cache_clear()
+    try:
+        lugares = integ.carregar_lugares()
+        assert len(lugares) > 0
+    finally:
+        integ.carregar_lugares.cache_clear()
+
+
+def test_checar_conexao_nao_executa_garantir_schema(tmp_path, monkeypatch):
+    """Health check deve rodar apenas SELECT 1 sem disparar DDL/schema.sql."""
+    cliente = SupabaseClient(db_path=tmp_path / "health_leve.db", database_url="")
+
+    def _nao_rodar_schema():
+        raise AssertionError("checar_conexao() não deve executar garantir_schema()")
+
+    monkeypatch.setattr(cliente, "garantir_schema", _nao_rodar_schema)
+    try:
+        res = cliente.checar_conexao()
+        assert res["conectado"] is True
+        assert res["resultado"] == 1
+    finally:
+        cliente.fechar()
+
+
+def test_repositorio_supabase_preserva_fonte_tipo_sugestao(tmp_path):
+    """Sugestao.fonte_tipo (osm, gdf, ibram...) deve sobreviver ao salvar/obter no banco."""
+    from src.salas.modelos import VOTACAO, Sala, Sugestao
+
+    cliente = SupabaseClient(db_path=tmp_path / "fonte_tipo.db", database_url="")
+    repo = RepositorioSupabase(cliente=cliente)
+    try:
+        sala = Sala(
+            codigo="ROLE-FT01",
+            nome_role="Parque e Museu",
+            organizador_nome="Duda",
+            token_organizador_hash="hash-ft01",
+            criado_em=datetime(2026, 12, 6, 18, 0, tzinfo=timezone.utc),
+            status=VOTACAO,
+            sugestoes=[
+                Sugestao(
+                    id="A",
+                    posicao=1,
+                    lugar_id="gdf_parque_cidade",
+                    nome="Parque da Cidade",
+                    tipo="Ao Ar Livre / Parque",
+                    ra="Plano Piloto",
+                    regiao_texto="Plano Piloto",
+                    endereco="Asa Sul",
+                    inicio=datetime(2026, 12, 7, 15, 0, tzinfo=timezone.utc),
+                    fim=datetime(2026, 12, 7, 18, 0, tzinfo=timezone.utc),
+                    horario_texto="15h às 18h",
+                    horario_situacao="aberto",
+                    contagem="todos podem",
+                    consumo_rs=Decimal("0.00"),
+                    gasto_min=Decimal("0.00"),
+                    gasto_max=Decimal("10.00"),
+                    tempo_medio_min=15,
+                    tempo_max_min=20,
+                    nota_justica=9.5,
+                    pontuacao=9.2,
+                    explicacao="Parque gratuito",
+                    tiktok_url=None,
+                    fonte="base_aberta",
+                    fonte_tipo="osm",
+                ),
+            ],
+        )
+        repo.salvar(sala)
+        lida = repo.obter("ROLE-FT01")
+        assert lida is not None
+        assert len(lida.sugestoes) == 1
+        assert lida.sugestoes[0].fonte_tipo == "osm"
+    finally:
+        cliente.fechar()
+
+
+def test_executar_com_reconexao_recupera_operational_error(monkeypatch):
+    """Simula queda de conexão ociosa do PostgreSQL e garante fechamento + 1 retry."""
+    from src.db import supabase_client as mod
+
+    if not mod.PSYCOPG_DISPONIVEL:
+        pytest.skip("psycopg não disponível")
+
+    cliente = SupabaseClient(use_memory_fallback=True)
+    cliente.is_postgres = True
+    eventos = {"tentativas": 0, "fechou": 0}
+
+    def _fechar():
+        eventos["fechou"] += 1
+        cliente._conn = None
+
+    monkeypatch.setattr(cliente, "fechar", _fechar)
+
+    def _operacao():
+        eventos["tentativas"] += 1
+        if eventos["tentativas"] == 1:
+            raise mod.psycopg.OperationalError("server closed the connection unexpectedly")
+        return "ok"
+
+    assert cliente.executar_com_reconexao(_operacao) == "ok"
+    assert eventos == {"tentativas": 2, "fechou": 1}

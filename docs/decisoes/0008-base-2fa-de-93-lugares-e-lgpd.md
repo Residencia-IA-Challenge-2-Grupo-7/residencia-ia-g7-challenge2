@@ -45,7 +45,8 @@ Medidas de LGPD para os dados das pessoas (proposta):
 | Teto de gasto (RNF-02) | Só o dono vê. O painel do grupo, os cartões e as explicações nunca o mostram nem atribuem descarte a alguém ("fora do orçamento do grupo"). Teste automático procura o valor na resposta pública |
 | Idade | Declaração de 18 anos ou mais; quem declara menos não tem nada guardado (RF-01) |
 | Tokens de acesso | Só o hash SHA-256 fica no banco |
-| Banco na nuvem (Supabase) | Região São Paulo (`sa-east-1`), chave só no `.env`, salas apagadas 30 dias depois do rolê (prazo a confirmar com o grupo) |
+| Banco na nuvem (Supabase) | Região São Paulo (`sa-east-1`), chave só no `.env`. Salas apagadas 30 dias depois de **criadas** (`expira_em`), com participantes, janelas, cartões e votos pelo `ON DELETE CASCADE`; o expurgo roda em segundo plano ao criar sala, no máximo uma vez por hora (issue #131). O texto original desta linha dizia "30 dias depois do rolê": o prazo e o marco ainda precisam da confirmação do grupo |
+| Logs de erro | Tracebacks vão para o log sem a mensagem da exceção, que pode trazer o que a pessoa digitou (ex.: erro do Postgres com a linha inteira); ficam o tipo, as linhas de código e o `request_id`. Vale para o nosso logger e para o do uvicorn (`src/telemetria/logs_seguros.py`, issue #131) |
 | Foto da nota fiscal e chave Pix (semana 5) | Consentimento separado (RF-02) e tratamento definido no ADR da semana 5 |
 
 ## Justificativa e evidências
@@ -67,5 +68,6 @@ Medidas de LGPD para os dados das pessoas (proposta):
 
 - **RNF-03:** 100% dos lugares dos cartões existem na base (teste automático em `tests/test_salas.py`); amostra de 30 itens conferida à mão contra o vídeo, com meta de pelo menos 95% de preço e horário corretos. A mesma amostra entra na comparação RAG × LLM pura da semana 3.
 - **Sigilo (RNF-02):** a bateria de testes da API procura o teto de cada participante nas respostas públicas. Meta: nenhum vazamento.
+- **Retenção e logs (issue #131):** `tests/test_expurgo_lgpd.py` (vencida × no prazo, cascata, borda exata do prazo com fusos diferentes, expurgo pela API e à prova de falha) e `tests/test_logs_sem_dados_pessoais.py` (traceback sem mensagem no nosso log e no do uvicorn, 422 sem ecoar senha nem teto).
 - **Cobertura (RNF-13):** proporção de lugares fora do Plano Piloto antes e depois da ampliação, e tempo máximo de deslocamento nas salas de teste com pessoas de Ceilândia e Samambaia.
 - **Atualidade:** quantos cartões saem com horário "incerto" ou evento encerrado por rodada de teste.

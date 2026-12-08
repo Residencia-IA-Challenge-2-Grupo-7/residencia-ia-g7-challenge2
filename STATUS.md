@@ -3,10 +3,24 @@
 > Arquivo vivo. Toda sessão (humana ou de agente) lê no início e atualiza no fim.
 > Mantenha curto: o histórico fica em `docs/semanas/` e no `git log`.
 
-**Atualizado em:** 2026-12-04
+**Atualizado em:** 2026-12-08
 **Semana do roadmap:** 6 — Aplicação Funcional End-to-End (Integração Completa)
 
 ## Agora
+
+- **Segurança e LGPD em auth/salas (Samara Letícia, 08/12), issue #131, branch `fix/131-seguranca-auth-salas`:**
+  - `POST /api/auth/salas` como `organizador` exige o `X-Token` da sala (`403` sem ele); o front manda o token ao criar a sala. Fecha a pendência do [ADR 0019](docs/decisoes/0019-persistencia-de-contas-e-sessoes.md);
+  - o expurgo LGPD de 30 dias ([ADR 0008](docs/decisoes/0008-base-2fa-de-93-lugares-e-lgpd.md)) passa a rodar: em segundo plano ao criar sala, no máximo uma vez por hora, pelo método novo `Repositorio.apagar_expiradas` (memória e Supabase). Os testes acharam e corrigiram um bug no SQLite, que apagava a sala até 3h antes por comparar datas como texto;
+  - logs de erro sem dados pessoais: tracebacks sem a mensagem da exceção, no nosso logger e no do uvicorn (`src/telemetria/logs_seguros.py`); 503/504 logam só o tipo do erro;
+  - 1210 testes passam (`python -m pytest tests`);
+  - **pendências:** o grupo confirmar se os 30 dias contam da criação da sala (como está) ou do rolê; os códigos de salas apagadas ficam órfãos em `usuario_salas`; auditar o que o fluxo multiagente manda ao Langfuse e ao LLM; o expurgo depende de alguém criar sala (um `pg_cron` daria garantia por relógio).
+
+- **Integração do Grafo Multiagente + RAG Vetorial na rota de sugestões (Cauan Soares, 04/12), issue #94, branch `feat/94-integracao-multiagente`:**
+  - `src/salas/gerenciador_salas.py`: `gerar_sugestoes` ligado diretamente a `cofre_da_sala` + `executar` (`src/agentes/grafo.py`) sobre a base de 289 locais (sem reinterpretar texto bruto, ADR 0008), remapeando `s.por_participante` (`m1..mN` → `Participante.id`) para preservar `meu_custo_e_tempo`; controlada por `ROLES_USAR_MULTIAGENTE` (padrão ativo; `0` força motor de regras) e fallback determinístico resiliente (`motor.gerar`) em erro/timeout externo ou 0 lugares nas travas estritas;
+  - `POST /api/salas/{codigo}/gerar-sugestoes` executa busca RAG vetorial (`src/rag/busca_vetorial.py` via `src/agentes/pesquisa.py` e `ferramentas.py`), com fallback determinístico automático para busca léxica em caso de falha/timeout da OpenRouter ou `OFFLINE=1`;
+  - `src/salas/modelos.py`, `src/agentes/comunicacao.py`, `src/agentes/grafo.py`, `src/db/schema.sql` e `src/db/supabase_client.py`: campos de cartão `titulo`, `resumo_acesso`, `por_que_combina`, `custo_medio_rs`, `pontuacao`, `texto_por`, além de `Sala.motor` (`"multiagente_langgraph"` | `"regras"`) e `Sala.trace_url` (para destravar a #132 no React), persistidos em memória e PostgreSQL/SQLite (com migração idempotente no SQLite legado e truncamento seguro `titulo[:200]`); `no_finalizar` preparado para múltiplas fontes (`tiktok_url or fonte_url` e `fonte_tipo`, #124);
+  - observabilidade: spans dos agentes no Langfuse Cloud recebem `nomes_proibidos=cofre.nomes()` para mascaramento de PII e métricas isoladas por execução (`chamadas[n0:]`), `trace_url` vai no painel da sala e `flush_telemetria()` roda no `finally` da rota;
+  - `tests/test_integracao_multiagente_salas.py`: 16 testes de integração cobrindo `cofre_da_sala` + `executar`, remap `m1..mN → p.id`, flag `ROLES_USAR_MULTIAGENTE`, campo `motor`, lugar OSM em `no_finalizar`, LGPD/datas relativas, `OFFLINE=1` (memória e SQLite/Supabase), busca vetorial + Comunicação LLM, fallback em timeout/503/offline pela rota HTTP, migração de SQLite legado, spans/flush do Langfuse e varredura contra vazamento do `Cofre`.
 
 - **Contas e sessões no banco (Samara Letícia, 03/12), issue #117, branch `feat/117-auth-persistente`:**
   - cadastro, login, perfil, logout e o histórico de salas da conta sobrevivem a reinícios com `ROLES_REPOSITORIO=supabase` (o mesmo interruptor das salas); o padrão continua `memoria` ([ADR 0019](docs/decisoes/0019-persistencia-de-contas-e-sessoes.md), proposta);
@@ -28,7 +42,7 @@
   - `tests/test_estrategia_e_esquema.py`: nova suíte validando taxonomia, gratuidade, deduplicação, horários estruturados e tabelas SQL; **1.068 testes passam** (`pytest tests --ignore=tests/test_smoke.py`).
 
 - **Semana 5, multimodal (Cauan, 24/11), branch `feat/semana5-voz`:** texto e áudio. Registro em [semana-05.md](docs/semanas/semana-05.md), entrega em [ASSISTENTE_MULTIMODAL.md](docs/entregas/semana-05/ASSISTENTE_MULTIMODAL.md) e relatório técnico em [RELATORIO_TECNICO_SEMANA_05.md](docs/entregas/semana-05/RELATORIO_TECNICO_SEMANA_05.md).
-  - **Voz só no campo de horários** da Tela 2 ([ADR 0017](docs/decisoes/0017-voz-no-campo-de-horarios.md), **proposta: falta o acordo do grupo**; o guia oficial ainda diz "sem voz"). Whisper pela OpenRouter com ZDR, áudio só em memória, consentimento e cotas; `src/voz/` e `src/telas/static/voz.js`.
+  - **Voz só no campo de horários** da Tela 2 ([ADR 0017](docs/decisoes/0017-voz-no-campo-de-horarios.md), **proposta: falta o acordo do grupo**; o guia oficial ainda diz "sem voz"). Whisper pela OpenRouter com ZDR, áudio só em memória, consentimento e cotas; backend e medição em `src/voz/` e botão integrado no React (`frontend/`).
   - **Campo 2 corrigido** ([experimento](docs/experimentos/2026-11-24-horarios-fala.md)): hora que as regras não usam vira pergunta, em vez de "dia todo".
   - **Medido só com voz sintética:** 46 de 46 ([experimento](docs/experimentos/2026-11-24-voz-horarios.md)). m2 gravou em 26/11: transcrição sem erro, mas 12 de 30 com erro silencioso do interpretador ([experimento](docs/experimentos/2026-11-26-voz-real-m2.md)). Backend da voz e interpretador na main (PR #92), sem o botão. Regras corrigidas no mesmo dia, com o vocabulário da transcrição que tinha ido errado para a main. m3 gravou o roteiro antigo: 13 de 17 lidas inéditas certas, 3 erros silenciosos ("almoço" e "fim do dia"). m4 gravou o roteiro novo: 16 de 18 lidas inéditas certas, mas só 4 de 10 falas livres, com 5 erros silenciosos ("sábado dia 14", "de segunda a quinta", "quinta" numa quinta, positivo dentro de negativo). Esse é o teste cego do relatório ([ASSISTENTE_MULTIMODAL.md](docs/entregas/semana-05/ASSISTENTE_MULTIMODAL.md)). Os casos já foram corrigidos e estão na main (PR #93); medir a correção pede outro conjunto cego ([roteiro](eval/voz/roteiro.md), com o conjunto cego), a revisão do gabarito delas por outra pessoa e o teste no celular.
   - **Demonstração:** `make demo-multimodal` (`OFFLINE=1` sem rede).

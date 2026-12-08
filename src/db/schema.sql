@@ -79,6 +79,8 @@ CREATE TABLE IF NOT EXISTS salas (
     janelas_comuns_json JSONB NULL,                    -- Janelas comuns calculadas (JanelaComum)
     resultado_json JSONB NULL,                         -- Metadados do resultado final (Resultado)
     avisos_json JSONB NULL,                            -- Avisos da orquestração
+    motor VARCHAR(40) NULL,                            -- "multiagente_langgraph" | "regras" (Issue #94 / #132)
+    trace_url TEXT NULL,                               -- Link público do trace no Langfuse Cloud (Issue #94)
     expira_em TIMESTAMPTZ DEFAULT (NOW() + INTERVAL '30 days'), -- Descarte LGPD (ADR 0008)
     criado_em TIMESTAMPTZ DEFAULT NOW(),
     atualizado_em TIMESTAMPTZ DEFAULT NOW(),
@@ -154,7 +156,7 @@ CREATE TABLE IF NOT EXISTS lugares (
     resumo_sensorial TEXT NULL,
     place_id VARCHAR(120) NULL,
     fonte_tipo VARCHAR(30) NOT NULL DEFAULT 'tiktok'
-        CHECK (fonte_tipo IN ('tiktok', 'osm', 'gdf', 'cadastur', 'wikidata', 'agenda_oficial', 'busca_web', 'comunidade')),
+        CHECK (fonte_tipo IN ('tiktok', 'osm', 'gdf', 'ibram', 'secec', 'setur', 'cadastur', 'wikidata', 'agenda_oficial', 'busca_web', 'comunidade')),
     fonte_url TEXT NULL,
     licenca VARCHAR(80) NOT NULL DEFAULT 'uso_academico',
     metodo VARCHAR(40) NOT NULL DEFAULT 'extracao_ia_2fa',
@@ -233,8 +235,13 @@ CREATE TABLE IF NOT EXISTS sugestoes_role (
     nota_justica NUMERIC(5, 2) DEFAULT 0.00,           -- Algoritmo Menor Miséria
     pontuacao NUMERIC(5, 2) DEFAULT 0.00,
     explicacao TEXT NOT NULL,
+    titulo VARCHAR(200) NULL,                          -- Título acolhedor gerado pelo agente de Comunicação
+    resumo_acesso TEXT NULL,                           -- Resumo de acesso gerado pelo agente de Comunicação
+    por_que_combina TEXT NULL,                         -- Motivo de afinidade gerado pelo agente de Comunicação
+    texto_por VARCHAR(60) NULL,                        -- Origem do texto (agente_comunicacao, reserva_por_regras...)
     tiktok_url TEXT NULL,
     fonte VARCHAR(80) DEFAULT '2fa',
+    fonte_tipo VARCHAR(40) NOT NULL DEFAULT 'tiktok',
     vibes_json JSONB NULL,
     por_participante_json JSONB NULL,                  -- Custo e tempo por participante (RF-15)
     criado_em TIMESTAMPTZ DEFAULT NOW(),
@@ -253,24 +260,84 @@ BEGIN
         FOREIGN KEY (sugestao_vencedora_id) REFERENCES sugestoes_role(id) ON DELETE SET NULL;
     END IF;
 
+    ALTER TABLE salas ADD COLUMN IF NOT EXISTS organizador_nome VARCHAR(80) NOT NULL DEFAULT 'Organizador';
+    ALTER TABLE salas ADD COLUMN IF NOT EXISTS token_organizador_hash VARCHAR(64) NOT NULL DEFAULT '';
+    ALTER TABLE salas ADD COLUMN IF NOT EXISTS janela_escolhida_inicio TIMESTAMPTZ NULL;
+    ALTER TABLE salas ADD COLUMN IF NOT EXISTS janela_escolhida_fim TIMESTAMPTZ NULL;
+    ALTER TABLE salas ADD COLUMN IF NOT EXISTS expira_em TIMESTAMPTZ DEFAULT (NOW() + INTERVAL '30 days');
     ALTER TABLE salas ADD COLUMN IF NOT EXISTS janelas_comuns_json JSONB NULL;
     ALTER TABLE salas ADD COLUMN IF NOT EXISTS resultado_json JSONB NULL;
     ALTER TABLE salas ADD COLUMN IF NOT EXISTS avisos_json JSONB NULL;
+    ALTER TABLE salas ADD COLUMN IF NOT EXISTS motor VARCHAR(40) NULL;
+    ALTER TABLE salas ADD COLUMN IF NOT EXISTS trace_url TEXT NULL;
+    IF EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_schema = 'public' AND table_name = 'salas' AND column_name = 'criador_nome'
+    ) THEN
+        ALTER TABLE salas ALTER COLUMN criador_nome DROP NOT NULL;
+    END IF;
 
     ALTER TABLE sala_participantes ADD COLUMN IF NOT EXISTS codigo_participante VARCHAR(64) NULL;
+    ALTER TABLE sala_participantes ADD COLUMN IF NOT EXISTS token_hash VARCHAR(64) NOT NULL DEFAULT '';
+    ALTER TABLE sala_participantes ADD COLUMN IF NOT EXISTS confirmado BOOLEAN NOT NULL DEFAULT FALSE;
     ALTER TABLE sala_participantes ADD COLUMN IF NOT EXISTS perfil_json JSONB NULL;
     ALTER TABLE sala_participantes ALTER COLUMN limite_gasto_rs DROP NOT NULL;
+    IF EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_schema = 'public' AND table_name = 'sala_participantes' AND column_name = 'janelas_disponiveis_json'
+    ) THEN
+        ALTER TABLE sala_participantes ALTER COLUMN janelas_disponiveis_json DROP NOT NULL;
+    END IF;
 
+    ALTER TABLE sugestoes_role ADD COLUMN IF NOT EXISTS posicao INT DEFAULT 1;
+    ALTER TABLE sugestoes_role ADD COLUMN IF NOT EXISTS letra_card VARCHAR(4) DEFAULT 'A';
+    ALTER TABLE sugestoes_role ADD COLUMN IF NOT EXISTS tipo VARCHAR(60) NOT NULL DEFAULT 'bar';
     ALTER TABLE sugestoes_role ADD COLUMN IF NOT EXISTS regiao_texto VARCHAR(120) NULL;
+    ALTER TABLE sugestoes_role ADD COLUMN IF NOT EXISTS inicio TIMESTAMPTZ NULL;
+    ALTER TABLE sugestoes_role ADD COLUMN IF NOT EXISTS fim TIMESTAMPTZ NULL;
+    ALTER TABLE sugestoes_role ADD COLUMN IF NOT EXISTS horario_texto VARCHAR(120) NOT NULL DEFAULT 'Consultar no local';
+    ALTER TABLE sugestoes_role ADD COLUMN IF NOT EXISTS horario_situacao VARCHAR(40) DEFAULT 'aberto';
+    ALTER TABLE sugestoes_role ADD COLUMN IF NOT EXISTS contagem VARCHAR(40) DEFAULT 'todos podem';
+    ALTER TABLE sugestoes_role ADD COLUMN IF NOT EXISTS consumo_rs NUMERIC(10, 2) NOT NULL DEFAULT 0.00;
+    ALTER TABLE sugestoes_role ADD COLUMN IF NOT EXISTS gasto_min NUMERIC(10, 2) NOT NULL DEFAULT 0.00;
+    ALTER TABLE sugestoes_role ADD COLUMN IF NOT EXISTS gasto_max NUMERIC(10, 2) NOT NULL DEFAULT 0.00;
+    ALTER TABLE sugestoes_role ADD COLUMN IF NOT EXISTS tempo_medio_min INT NULL;
+    ALTER TABLE sugestoes_role ADD COLUMN IF NOT EXISTS tempo_max_min INT NULL;
+    ALTER TABLE sugestoes_role ADD COLUMN IF NOT EXISTS nota_justica NUMERIC(5, 2) DEFAULT 0.00;
+    ALTER TABLE sugestoes_role ADD COLUMN IF NOT EXISTS pontuacao NUMERIC(5, 2) DEFAULT 0.00;
+    ALTER TABLE sugestoes_role ADD COLUMN IF NOT EXISTS explicacao TEXT NOT NULL DEFAULT '';
+    ALTER TABLE sugestoes_role ADD COLUMN IF NOT EXISTS titulo VARCHAR(200) NULL;
+    ALTER TABLE sugestoes_role ADD COLUMN IF NOT EXISTS resumo_acesso TEXT NULL;
+    ALTER TABLE sugestoes_role ADD COLUMN IF NOT EXISTS por_que_combina TEXT NULL;
+    ALTER TABLE sugestoes_role ADD COLUMN IF NOT EXISTS texto_por VARCHAR(60) NULL;
+    ALTER TABLE sugestoes_role ADD COLUMN IF NOT EXISTS tiktok_url TEXT NULL;
+    ALTER TABLE sugestoes_role ADD COLUMN IF NOT EXISTS fonte VARCHAR(80) DEFAULT '2fa';
+    ALTER TABLE sugestoes_role ADD COLUMN IF NOT EXISTS fonte_tipo VARCHAR(40) NOT NULL DEFAULT 'tiktok';
     ALTER TABLE sugestoes_role ADD COLUMN IF NOT EXISTS vibes_json JSONB NULL;
     ALTER TABLE sugestoes_role ADD COLUMN IF NOT EXISTS por_participante_json JSONB NULL;
     ALTER TABLE sugestoes_role ADD COLUMN IF NOT EXISTS lugar_ref_id VARCHAR(64) NULL REFERENCES lugares(id) ON DELETE SET NULL;
+    IF EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_schema = 'public' AND table_name = 'sugestoes_role' AND column_name = 'dia_horario_sugerido'
+    ) THEN
+        ALTER TABLE sugestoes_role ALTER COLUMN dia_horario_sugerido DROP NOT NULL;
+    END IF;
+    IF EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_schema = 'public' AND table_name = 'sugestoes_role' AND column_name = 'faixa_gasto_rs'
+    ) THEN
+        ALTER TABLE sugestoes_role ALTER COLUMN faixa_gasto_rs DROP NOT NULL;
+    END IF;
 
     IF EXISTS (SELECT 1 FROM pg_available_extensions WHERE name = 'vector') THEN
         CREATE EXTENSION IF NOT EXISTS vector;
         ALTER TABLE lugares ADD COLUMN IF NOT EXISTS embedding vector(3072);
     END IF;
 END $$;
+
+-- Descarte LGPD (ADR 0008): o DELETE de apagar_salas_expiradas() filtra por expira_em.
+-- Fica depois do bloco acima, e não junto da tabela, porque bancos antigos só ganham expira_em nele.
+CREATE INDEX IF NOT EXISTS idx_salas_expira_em ON salas(expira_em);
 
 -- ------------------------------------------------------------------------------
 -- 7. TABELA: votos
@@ -356,6 +423,18 @@ CREATE TABLE IF NOT EXISTS usuario_salas (
 );
 
 CREATE INDEX IF NOT EXISTS idx_usuario_salas_recentes ON usuario_salas(usuario_id, vinculado_em DESC);
+
+-- ==============================================================================
+-- MIGRAÇÃO IDEMPOTENTE DE CONSTRAINTS (PostgreSQL)
+-- Garante aceitação das fontes oficiais (ibram/secec/setur) em bancos já criados
+-- ==============================================================================
+DO $$
+BEGIN
+    ALTER TABLE lugares DROP CONSTRAINT IF EXISTS lugares_fonte_tipo_check;
+    ALTER TABLE lugares
+        ADD CONSTRAINT lugares_fonte_tipo_check
+        CHECK (fonte_tipo IN ('tiktok', 'osm', 'gdf', 'ibram', 'secec', 'setur', 'cadastur', 'wikidata', 'agenda_oficial', 'busca_web', 'comunidade'));
+END $$;
 
 -- ==============================================================================
 -- BLINDAGEM ROW LEVEL SECURITY (RLS) - RNF-01 e RNF-02

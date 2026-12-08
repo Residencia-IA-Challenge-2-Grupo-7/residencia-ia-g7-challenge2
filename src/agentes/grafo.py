@@ -114,9 +114,9 @@ def _metricas_chamadas(chamadas: list) -> dict[str, Any]:
     }
 
 
-def _registrar(entrada=None, saida=None, nome_agente: str = "", **metadados) -> None:
+def _registrar(entrada=None, saida=None, nome_agente: str = "", *, nomes_proibidos=None, **metadados) -> None:
     """Entrada e saída do span atual no Langfuse, com mascaramento estrito de PII (RNF-02, RNF-10)."""
-    registrar_span_agente(nome_agente, entrada=entrada, saida=saida, **metadados)
+    registrar_span_agente(nome_agente, entrada=entrada, saida=saida, nomes_proibidos=nomes_proibidos, **metadados)
 
 
 # ------------------------------------------------------------------ cofre a partir de uma sala real
@@ -138,11 +138,15 @@ def cofre_da_sala(sala: Sala, lugares, agora: datetime, store=None, usuarios: di
 
 # ------------------------------------------------------------------ o grafo
 
-def construir_grafo(cofre: Cofre, cliente: ClienteLLM, *, busca: str = "lexica", juiz_parecer: bool = False,
-                    checkpointer=None):
+def construir_grafo(cofre: Cofre, cliente: ClienteLLM, *, busca: str | None = None, juiz_parecer: bool = False,
+                    checkpointer=None, incluir_base_aberta: bool = False):
     """`juiz_parecer`: liga a 1ª passagem do juiz (#72) sobre os motivos da Pesquisa; a 2ª, sobre os cartões,
     roda sempre (sem LLM, cai nas regras do próprio juiz)."""
     lugares = list(cofre.lugares.values())
+    nomes_cofre = cofre.nomes()
+
+    def _reg(entrada=None, saida=None, nome_agente: str = "", **metadados) -> None:
+        _registrar(entrada, saida, nome_agente=nome_agente, nomes_proibidos=nomes_cofre, **metadados)
 
     def distribuir(estado: MultiAgentState):
         return [Send("no_pessoal", {"membro": m}) for m in estado["membros"]]
@@ -155,10 +159,10 @@ def construir_grafo(cofre: Cofre, cliente: ClienteLLM, *, busca: str = "lexica",
         cofre.perfis_efetivos[m.id] = saida.perfil_efetivo   # canais 1, 2 e 4 ficam no cofre
         a = saida.publico()                                   # canal 3 vai para o grupo
         metricas = _metricas_chamadas(cliente.chamadas[n0:])
-        _registrar({"campos_preenchidos": 4}, {"preferencias": len(a["tipos"]) + len(a["vibes"]),
-                                                "restricoes": len(a["restricoes"]),
-                                                "itens_do_log_usados": a["itens_do_log_usados"]},
-                   nome_agente="agente_0_pessoal", **metricas)
+        _reg({"campos_preenchidos": 4}, {"preferencias": len(a["tipos"]) + len(a["vibes"]),
+                                         "restricoes": len(a["restricoes"]),
+                                         "itens_do_log_usados": a["itens_do_log_usados"]},
+             nome_agente="agente_0_pessoal", **metricas)
         return {"membros_anonimos": [a]}
 
     @_observado("consolidar_grupo", "chain")
@@ -183,7 +187,7 @@ def construir_grafo(cofre: Cofre, cliente: ClienteLLM, *, busca: str = "lexica",
                  + (", ".join(f"{t.split(' / ')[0]} ({c})" for t, c in grupo["tipos_pedidos"].items()) or "nenhum")
                  + f". Restrições do grupo: {len(grupo['restricoes'])}. Itens de memória usados: {usados}."
                  + (f" Melhor janela: {grupo['janela']}." if grupo["janela"] else ""))
-        _registrar({"membros_anonimos": n}, grupo, nome_agente="agente_orquestrador_consolidar")
+        _reg({"membros_anonimos": n}, grupo, nome_agente="agente_orquestrador_consolidar")
         return {"preferencias_grupo": grupo, "iteracao_pesquisa": 0, "reescritas": 0, "vistos": [],
                 "candidatos_pesquisa": [], "pedido_nova_busca": None, "historico_erros": avisos,
                 "mensagens": [_msg("Agentes Pessoais", "Pesquisa", texto)]}
@@ -198,7 +202,9 @@ def construir_grafo(cofre: Cofre, cliente: ClienteLLM, *, busca: str = "lexica",
         mantidos = [c for c in estado.get("candidatos_pesquisa", []) if c["id"] in aprovados]
         n0 = len(cliente.chamadas)
         r = pesquisa.pesquisar(estado["preferencias_grupo"], pedido, lugares, cliente, busca=busca,
-                               excluir=set(estado.get("vistos", [])))
+                               excluir=set(estado.get("vistos", [])), incluir_base_aberta=incluir_base_aberta)
+        if r.get("lugares_recuperados"):
+            cofre.lugares.update(r["lugares_recuperados"])
         metricas = _metricas_chamadas(cliente.chamadas[n0:])
         novos = [c for c in r["candidatos"] if c["id"] not in aprovados]
         candidatos = mantidos + novos
@@ -207,11 +213,14 @@ def construir_grafo(cofre: Cofre, cliente: ClienteLLM, *, busca: str = "lexica",
         texto = (f"{'Nova busca: ' if pedido else ''}encontrei {len(novos)} candidatos na base "
                  f"({len(r['consultas'])} consultas, busca {r['buscas'][0]['busca'] if r['buscas'] else '?'}). "
                  f"Destaques: {nomes}." + (f" Observação: {r['observacao']}" if r["observacao"] else ""))
-        _registrar({"preferencias_grupo": estado["preferencias_grupo"], "pedido": pedido},
-                   {"consultas": r["consultas"], "candidatos": [c["id"] for c in novos]},
-                   nome_agente="agente_1_pesquisa", iteracao_pesquisa=estado.get("iteracao_pesquisa", 0),
-                   usou_llm=r["usou_llm"], trechos_descartados=r["descartados"],
-                   prompt=versao_prompt("pesquisa"), **metricas)
+        _reg({"preferencias_grupo": estado["preferencias_grupo"], "pedido": pedido},
+             {"consultas": r["consultas"], "candidatos": [c["id"] for c in novos],
+              "busca_usada": r["buscas"][0]["busca"] if r["buscas"] else None},
+             nome_agente="agente_1_pesquisa", iteracao_pesquisa=estado.get("iteracao_pesquisa", 0),
+             usou_llm=r["usou_llm"], trechos_descartados=r["descartados"],
+             fonte_tipo_distribuicao=r.get("distribuicao_fonte_tipo", {}),
+             macro_categoria_distribuicao=r.get("distribuicao_macro_categoria", {}),
+             prompt=versao_prompt("pesquisa"), **metricas)
         return {"candidatos_pesquisa": candidatos, "documentos": docs, "pedido_nova_busca": None,
                 "iteracao_pesquisa": estado.get("iteracao_pesquisa", 0) + (1 if pedido else 0),
                 "vistos": sorted(set(estado.get("vistos", [])) | {c["id"] for c in r["candidatos"]}),
@@ -223,9 +232,9 @@ def construir_grafo(cofre: Cofre, cliente: ClienteLLM, *, busca: str = "lexica",
         ranking = logistica.executar_agente_logistica(
             estado["candidatos_pesquisa"], cofre.perfis_efetivos, lugares=cofre.lugares, janelas=cofre.janelas,
             agora=cofre.agora, analises=cofre.analises)
-        _registrar({"candidatos": len(estado["candidatos_pesquisa"])},
-                   [{k: r[k] for k in ("id", "nota_justica", "pior_trajeto_min", "pontuacao")} for r in ranking],
-                   nome_agente="agente_2_logistica")
+        _reg({"candidatos": len(estado["candidatos_pesquisa"])},
+             [{k: r[k] for k in ("id", "nota_justica", "pior_trajeto_min", "pontuacao")} for r in ranking],
+             nome_agente="agente_2_logistica")
         return {"candidatos_avaliados": ranking,
                 "mensagens": [_msg("Logística", "Validação", logistica.gerar_parecer(ranking, cofre.analises))]}
 
@@ -271,11 +280,11 @@ def construir_grafo(cofre: Cofre, cliente: ClienteLLM, *, busca: str = "lexica",
                      + " Comunicação, pode escrever.")
             para = "Comunicação"
         metricas = _metricas_chamadas(cliente.chamadas[n0:])
-        _registrar({"ranking": [r["id"] for r in ranking]}, {k: res[k] for k in ("aprovados", "contagem")},
-                   nome_agente="agente_3_validacao", volta=voltas, iteracao_pesquisa=voltas,
-                   quantidade_vetos=len(res["vetos"]), motivos_vetos=res["contagem"],
-                   convergido=(destino != "no_pesquisa"), destino=destino,
-                   juiz=vereditos, derrubados_juiz=len(derrubados), **metricas)
+        _reg({"ranking": [r["id"] for r in ranking]}, {k: res[k] for k in ("aprovados", "contagem")},
+             nome_agente="agente_3_validacao", volta=voltas, iteracao_pesquisa=voltas,
+             quantidade_vetos=len(res["vetos"]), motivos_vetos=res["contagem"],
+             convergido=(destino != "no_pesquisa"), destino=destino,
+             juiz=vereditos, derrubados_juiz=len(derrubados), **metricas)
         erros = [f"validacao (volta {voltas}): {v['id']} vetado por {v['motivo']}" for v in res["vetos"]] + \
             [f"validacao (volta {voltas}): {i} derrubado pelo juiz do parecer" for i in sorted(derrubados)]
         return {"relatorio_validacao": res, "pedido_nova_busca": pedido, "candidatos_validados": validados,
@@ -298,8 +307,8 @@ def construir_grafo(cofre: Cofre, cliente: ClienteLLM, *, busca: str = "lexica",
         if correcoes and estado.get("cartoes"):  # na reescrita, só os reprovados mudam
             novos = {c["id"]: c for c in cartoes}
             cartoes = [novos[c["id"]] if c["id"] in correcoes else c for c in estado["cartoes"]]
-        _registrar({"fatos": fatos, "correcoes": correcoes}, cartoes, nome_agente="agente_4_comunicacao",
-                   usou_llm=r["usou_llm"], prompt=versao_prompt("comunicacao"), **metricas)
+        _reg({"fatos": fatos, "correcoes": correcoes}, cartoes, nome_agente="agente_4_comunicacao",
+             usou_llm=r["usou_llm"], prompt=versao_prompt("comunicacao"), **metricas)
         texto = f"{'Reescrevi' if correcoes else 'Escrevi'} {len(cartoes)} cartões: " + \
             "; ".join(f"{c['id']}) {c['titulo']}" for c in cartoes) + "."
         # Na reescrita, os cartões que não foram reprovados continuam com o texto de antes (#71, revisão do #80)
@@ -332,10 +341,10 @@ def construir_grafo(cofre: Cofre, cliente: ClienteLLM, *, busca: str = "lexica",
                      else "Ainda reprovados depois da reescrita: " + ", ".join(reprovados) + "; uso o texto de reserva.")
             para = "Orquestrador"
         metricas = _metricas_chamadas(cliente.chamadas[n0:])
-        _registrar({"cartoes": len(estado["cartoes"])}, {"reprovados": reprovados},
-                   nome_agente="agente_3_validacao_textos", reescrita=estado.get("reescritas", 0),
-                   reprovados_qtd=len(reprovados), convergido=(destino == "no_finalizar"),
-                   juiz=vereditos, juiz_llm=usou_juiz, exposicoes=len(exposicoes), **metricas)
+        _reg({"cartoes": len(estado["cartoes"])}, {"reprovados": reprovados},
+             nome_agente="agente_3_validacao_textos", reescrita=estado.get("reescritas", 0),
+             reprovados_qtd=len(reprovados), convergido=(destino == "no_finalizar"),
+             juiz=vereditos, juiz_llm=usou_juiz, exposicoes=len(exposicoes), **metricas)
         erros = [f"validacao_textos (reescrita {estado.get('reescritas', 0)}): cartão {k} reprovado por "
                  f"{', '.join(v)}" for k, v in reprovados.items()]
         return {"reprovados": reprovados, "reescritas": reescritas, "historico_erros": erros,
@@ -371,6 +380,9 @@ def construir_grafo(cofre: Cofre, cliente: ClienteLLM, *, busca: str = "lexica",
             tempos = [d["minutos"] for d in conhecidos]
             faltam = [NOME_RESTRICAO[x] for x in restr if x in TERMOS_RESTRICAO
                       and not re.search(TERMOS_RESTRICAO[x], _texto_lugar(lugar))]
+            t = textos.get(letra, {})
+            texto_por = ("agente_comunicacao" if estado.get("cartoes_por_llm") and letra not in reprovados
+                         else "reserva_por_regras")
             s = Sugestao(
                 id=letra, posicao=i + 1, lugar_id=lid, nome=lugar.get("nome", ""), tipo=lugar.get("tipo_de_role", ""),
                 ra=integ.ra_do_lugar(lugar), regiao_texto=lugar.get("regiao_administrativa", ""),
@@ -382,28 +394,28 @@ def construir_grafo(cofre: Cofre, cliente: ClienteLLM, *, busca: str = "lexica",
                 pontuacao=r["pontuacao"],
                 explicacao=_explicacao(jc, conhecidos, res["teto_aplicado"], pediram, com_tipo,
                                        lugar.get("tipo_de_role", ""), sit, faltam),
-                tiktok_url=lugar.get("tiktok_url"),
-                fonte=f"Vídeo de {lugar.get('autor_tiktok', 'autor desconhecido')} publicado em "
-                      f"{lugar.get('data_publicacao', 's/d')}",
+                tiktok_url=lugar.get("tiktok_url") or lugar.get("fonte_url"),
+                fonte=integ.formatar_fonte_lugar(lugar),
+                fonte_tipo=str(lugar.get("fonte_tipo") or "tiktok"),
                 vibes=list(lugar.get("vibes") or []),
                 por_participante={m: ({"modo": d["modo"], "minutos": d["minutos"],
                                        "gasto_total_rs": str(consumo + d["custo_ida_volta"])} if d else None)
-                                  for m, d in desl_por.items()})
+                                  for m, d in desl_por.items()},
+                titulo=t.get("titulo", lugar.get("nome", "")),
+                resumo_acesso=t.get("resumo_acesso", ""),
+                por_que_combina=t.get("por_que_combina", ""),
+                texto_por=texto_por)
             cofre.sugestoes.append(s)
-            t = textos.get(letra, {})
-            finais.append({**s.publico(), "titulo": t.get("titulo", s.nome), "resumo_acesso": t.get("resumo_acesso", ""),
-                           "por_que_combina": t.get("por_que_combina", ""),
-                           "texto_por": ("agente_comunicacao" if estado.get("cartoes_por_llm") and letra not in reprovados
-                                         else "reserva_por_regras")})
+            finais.append(s.publico())
         if not finais:
             fecho = "Nenhum lugar da base atende o grupo nesta janela: sem cartões para votar."
         elif len(finais) < validacao.MINIMO_CARTOES:
             fecho = f"Só {len(finais)} cartões prontos para a votação (menos de 3 opções viáveis na base)."
         else:
             fecho = f"{len(finais)} cartões prontos para a votação."
-        _registrar({"aprovados": escolhidos}, [{k: c[k] for k in ("id", "nome", "titulo")} for c in finais],
-                   nome_agente="agente_orquestrador_finalizar", iteracao_pesquisa=estado.get("iteracao_pesquisa", 0),
-                   reescritas=estado.get("reescritas", 0), convergido=True)
+        _reg({"aprovados": escolhidos}, [{k: c[k] for k in ("id", "nome", "titulo")} for c in finais],
+             nome_agente="agente_orquestrador_finalizar", iteracao_pesquisa=estado.get("iteracao_pesquisa", 0),
+             reescritas=estado.get("reescritas", 0), convergido=True)
         return {"resultado_final_cartoes": finais, "mensagens": [_msg("Orquestrador", "Tela 3", fecho)]}
 
     g = StateGraph(MultiAgentState)
@@ -424,27 +436,31 @@ def construir_grafo(cofre: Cofre, cliente: ClienteLLM, *, busca: str = "lexica",
     return g.compile(checkpointer=checkpointer if checkpointer is not None else InMemorySaver())
 
 
-def executar(cofre: Cofre, cliente: ClienteLLM, *, busca: str = "lexica", juiz_parecer: bool = False,
-             ao_atualizar: Callable[[str, dict], None] | None = None, thread_id: str = "sala") -> dict:
+def executar(cofre: Cofre, cliente: ClienteLLM, *, busca: str | None = None, juiz_parecer: bool = False,
+             ao_atualizar: Callable[[str, dict], None] | None = None, thread_id: str = "sala",
+             incluir_base_aberta: bool = False) -> dict:
     """Roda o grafo e devolve o estado final. `ao_atualizar(nó, atualização)` recebe o progresso de cada agente
     (RNF-14: mostrar o progresso), como o `stream_mode="updates"` do LangGraph entrega."""
-    grafo = construir_grafo(cofre, cliente, busca=busca, juiz_parecer=juiz_parecer)
+    busca_efetiva = pesquisa._resolver_busca(busca, cliente)
+    grafo = construir_grafo(cofre, cliente, busca=busca_efetiva, juiz_parecer=juiz_parecer,
+                            incluir_base_aberta=incluir_base_aberta)
     config = {"configurable": {"thread_id": thread_id}, "recursion_limit": 40}
+    nomes_cofre = cofre.nomes()
 
     @_observado("sala_multiagente", "chain")
     def rodar():
-        metricas_iniciais = _metricas_chamadas(cliente.chamadas)
-        _registrar({"membros": len(cofre.membros), "busca": busca}, None,
-                   nome_agente="grafo_sala_multiagente", **metricas_iniciais)
+        n0 = len(cliente.chamadas)
+        _registrar({"membros": len(cofre.membros), "busca": busca_efetiva}, None,
+                   nome_agente="grafo_sala_multiagente", nomes_proibidos=nomes_cofre)
         inicial = {"sala_id": cofre.sala_id, "membros": list(cofre.membros)}
         for parte in grafo.stream(inicial, config, stream_mode="updates"):
             for no, atualizacao in parte.items():
                 if ao_atualizar and atualizacao:
                     ao_atualizar(no, atualizacao)
         final = dict(grafo.get_state(config).values)
-        metricas_finais = _metricas_chamadas(cliente.chamadas)
+        metricas_finais = _metricas_chamadas(cliente.chamadas[n0:])
         _registrar(None, {"cartoes": [c["nome"] for c in final.get("resultado_final_cartoes", [])]},
-                   nome_agente="grafo_sala_multiagente", **metricas_finais)
+                   nome_agente="grafo_sala_multiagente", nomes_proibidos=nomes_cofre, **metricas_finais)
         final["trace_url"] = _url_do_trace()
         return final
 
@@ -489,9 +505,10 @@ def cofre_dos_dados(dados_sala: dict, *, lugares: list[dict] | None = None, stor
                  store=store if store is not None else InMemoryStore())
 
 
-def executar_fluxo_multiagente(dados_sala: dict, *, cliente: ClienteLLM | None = None, busca: str = "lexica",
+def executar_fluxo_multiagente(dados_sala: dict, *, cliente: ClienteLLM | None = None, busca: str | None = None,
                                juiz_parecer: bool = False, lugares: list[dict] | None = None, store=None,
-                               ao_atualizar: Callable[[str, dict], None] | None = None) -> dict:
+                               ao_atualizar: Callable[[str, dict], None] | None = None,
+                               incluir_base_aberta: bool | None = None) -> dict:
     """O fluxo completo dos 5 agentes para uma sala descrita num dicionário (issue #71); ver `cofre_dos_dados`.
 
     Devolve o estado final do grafo (`MultiAgentState`): só dados públicos. Os cartões estão em
@@ -499,8 +516,9 @@ def executar_fluxo_multiagente(dados_sala: dict, *, cliente: ClienteLLM | None =
     `historico_erros`, as voltas da Validação para a Pesquisa em `iteracao_pesquisa` e o link do trace no
     Langfuse em `trace_url`. Sem `cliente`, usa a OpenRouter do .env; sem chave, tudo sai por regras."""
     cofre = cofre_dos_dados(dados_sala, lugares=lugares, store=store)
+    usar_aberta = (lugares is None) if incluir_base_aberta is None else incluir_base_aberta
     return executar(cofre, cliente or ClienteLLM(), busca=busca, juiz_parecer=juiz_parecer, ao_atualizar=ao_atualizar,
-                    thread_id=cofre.sala_id)
+                    thread_id=cofre.sala_id, incluir_base_aberta=usar_aberta)
 
 
 def _url_do_trace(trace_id: str | None = None) -> str | None:

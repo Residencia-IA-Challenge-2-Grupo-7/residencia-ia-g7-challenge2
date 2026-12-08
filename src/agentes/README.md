@@ -42,7 +42,12 @@ Demonstração completa, nos dois cenários da #66: `make demo-agentes` (`OFFLIN
 - O que volta de um agente para outro numa repetição (Validação → Pesquisa, Validação → Comunicação) é contagem ou enumeração, nunca texto livre.
 - Cada nó registra no Langfuse uma entrada e uma saída escolhidas à mão, nunca o estado inteiro.
 
+## Integração com as salas (issue #94)
+
+- A rota `POST /api/salas/{codigo}/gerar-sugestoes` chama `cofre_da_sala` + `executar` em `src/salas/gerenciador_salas.py` sobre a base oficial de 289 locais usando busca RAG vetorial (`src/rag/busca_vetorial.py`) com fallback determinístico em caso de falha/timeout da OpenRouter ou `OFFLINE=1` (controlada por `ROLES_USAR_MULTIAGENTE=1`).
+- As chaves de `por_participante` em `cofre.sugestoes` são remapeadas de `m1..mN` para `Participante.id` apenas no servidor (RNF-02).
+- Os cartões mapeados (`titulo`, `resumo_acesso`, `por_que_combina`, `custo_medio_rs`, `pontuacao`, `endereco`, `tiktok_url`, `texto_por`), o campo `motor` (`"multiagente_langgraph"` | `"regras"`) e o `trace_url` do Langfuse ficam persistidos na sala e disponíveis em `GET /api/salas/{codigo}`.
+
 ## Ainda não feito
 
-- Ligar o grafo à rota `POST /api/salas/{codigo}/gerar-sugestoes` (hoje só a demonstração e os testes o usam).
-- Função `mask` no cliente do Langfuse e o golden de salas com a comparação contra o fluxo atual.
+- Golden de salas com a comparação sistemática contra o motor determinístico sem agentes.

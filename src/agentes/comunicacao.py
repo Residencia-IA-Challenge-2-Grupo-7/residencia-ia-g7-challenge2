@@ -23,8 +23,9 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from src.agentes.contratos import CartaoTexto, SaidaComunicacao, esquema_estrito
 from src.agentes.llm import ClienteLLM, ErroLLM, embrulhar, prompt
+from src.db.supabase_client import filtrar_lugares_abertos_local
 from src.interpretador.numeros import canon
-from src.salas.integracoes import carregar_lugares
+from src.salas.integracoes import carregar_lugares, formatar_fonte_lugar
 from src.salas.modelos import Sugestao
 
 LETRAS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
@@ -56,6 +57,7 @@ class CartaoSugestaoValidado(BaseModel):
     horario_situacao: str = Field(..., description="Situação factual: aberto, provavel ou incerto")
     quantos_podem: str = Field(..., description="Contagem pública de confirmação")
     consumo_estimado_rs: str = Field(..., description="Consumo médio estimado por pessoa em R$")
+    custo_medio_rs: float | None = Field(default=None, description="Consumo médio estimado por pessoa em R$ (numérico)")
     faixa_gasto_rs: FaixaGasto | dict[str, str] = Field(..., description="Faixa estimada incluindo transporte")
     tempo_medio_chegada_min: int | None = Field(default=None, description="Média de trajeto em minutos")
     tempo_maximo_chegada_min: int | None = Field(default=None, description="Pior trajeto em minutos")
@@ -64,13 +66,16 @@ class CartaoSugestaoValidado(BaseModel):
     explicacao: str = Field(..., description="Explicação consolidada para a votação")
     tiktok_url: str | None = Field(default=None, description="Link original do vídeo 2FA")
     fonte: str = Field(..., description="Crédito e data da fonte 2FA")
+    fonte_tipo: str = Field(default="tiktok", description="Tipo da fonte de origem (tiktok, gdf, ibram, secec, setur, osm)")
     vibes: list[str] = Field(default_factory=list, description="Lista de vibes e etiquetas")
     titulo: str = Field(..., description="Título acolhedor gerado pelo Anfitrião")
     resumo_acesso: str = Field(..., description="Resumo de acesso gerado pelo Anfitrião")
     por_que_combina: str = Field(..., description="Motivo de afinidade gerado pelo Anfitrião")
-    texto_por: Literal["agente_comunicacao", "reserva_por_regras"] = Field(
+    texto_por: Literal[
+        "agente_comunicacao", "reserva_por_regras", "fallback_deterministico", "motor_deterministico"
+    ] = Field(
         default="reserva_por_regras",
-        description="Quem escreveu o texto do cartão: o LLM da Comunicação ou a reserva por regras (grafo, #71)")
+        description="Quem escreveu o texto do cartão: o LLM da Comunicação, a reserva por regras ou o fallback determinístico")
 
 
 # ------------------------------------------------------------------ Validação de Texto em Código
@@ -97,7 +102,7 @@ def texto_conforme_regras(texto: str) -> bool:
 
 # ------------------------------------------------------------------ Auxiliares de Base
 def _mapas_base() -> tuple[dict[str, dict], dict[str, dict]]:
-    lugares = carregar_lugares()
+    lugares = list(carregar_lugares()) + filtrar_lugares_abertos_local(limite=500)
     por_id: dict[str, dict] = {}
     por_nome: dict[str, dict] = {}
     for l in lugares:
@@ -249,7 +254,7 @@ def executar_agente_comunicacao(
         c_dict = c if isinstance(c, dict) else (c.model_dump() if hasattr(c, "model_dump") else dict(c))
         lugar = _buscar_lugar(c_dict, por_id, por_nome)
 
-        lugar_id = str(c_dict.get("lugar_id") or lugar.get("id") or c_dict.get("id") or f"cand_{i+1}")
+        lugar_id = str(c_dict.get("lugar_id") or lugar.get("id") or lugar.get("video_id") or c_dict.get("id") or f"cand_{i+1}")
         nome = str(c_dict.get("nome") or lugar.get("nome") or f"Lugar {letra_id}")
         tipo = str(c_dict.get("tipo") or lugar.get("tipo_de_role") or "Rolê")
         ra = c_dict.get("ra") or c_dict.get("ra_do_lugar") or lugar.get("regiao_administrativa")
@@ -286,11 +291,10 @@ def executar_agente_comunicacao(
 
         nota_justica = float(c_dict.get("nota_justica", 0.0))
         pontuacao = float(c_dict.get("pontuacao", 0.0))
-        tiktok_url = c_dict.get("tiktok_url") or lugar.get("tiktok_url")
+        tiktok_url = c_dict.get("tiktok_url") or lugar.get("tiktok_url") or lugar.get("fonte_url")
 
-        autor = lugar.get("autor_tiktok", "autor desconhecido")
-        data_pub = lugar.get("data_publicacao", "s/d")
-        fonte = str(c_dict.get("fonte") or f"Vídeo de {autor} publicado em {data_pub}")
+        fonte = str(c_dict.get("fonte") or formatar_fonte_lugar(lugar))
+        fonte_tipo = str(c_dict.get("fonte_tipo") or lugar.get("fonte_tipo") or "tiktok")
 
         vibes = list(c_dict.get("vibes") or lugar.get("vibes") or [])
         resumo_sensorial = str(lugar.get("resumo_sensorial", ""))
@@ -320,6 +324,7 @@ def executar_agente_comunicacao(
             "explicacao": str(c_dict.get("explicacao") or ""),
             "tiktok_url": tiktok_url,
             "fonte": fonte,
+            "fonte_tipo": fonte_tipo,
             "vibes": vibes,
             "resumo_sensorial": resumo_sensorial,
             "sinais": sinais,
@@ -373,6 +378,7 @@ def executar_agente_comunicacao(
             "horario_situacao": cand["horario_situacao"],
             "quantos_podem": cand["quantos_podem"],
             "consumo_estimado_rs": cand["consumo_estimado_rs"],
+            "custo_medio_rs": float(Decimal(str(cand["consumo_estimado_rs"]))),
             "faixa_gasto_rs": cand["faixa_gasto_rs"],
             "tempo_medio_chegada_min": cand["tempo_medio_chegada_min"],
             "tempo_maximo_chegada_min": cand["tempo_maximo_chegada_min"],

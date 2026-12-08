@@ -13,7 +13,7 @@ export const TRANSPORT_MODES: TransportMode[] = [
   'Carro próprio',
 ];
 
-export type ModalKind = 'auth' | 'profile' | 'invite' | 'tiktok' | null;
+export type ModalKind = 'profile' | 'invite' | 'tiktok' | null;
 
 export interface GroupSummary {
   id: string;
@@ -81,14 +81,6 @@ export interface SecretFormState {
   selectedSlots: string[];
 }
 
-export interface ProfilePreferences {
-  displayName: string;
-  homeNeighborhood: string;
-  defaultTransport: string;
-  whatsappSummary: boolean;
-  hideIndividualBudget: boolean;
-}
-
 export interface TikTokPreviewData {
   title: string;
   subtitle: string;
@@ -127,6 +119,8 @@ export interface SugestaoPublica {
   explicacao: string;
   tiktok_url: string | null;
   fonte: string;
+  fonte_tipo?: string;
+  texto_por?: string;
   vibes: string[];
 }
 
@@ -155,6 +149,8 @@ export interface PainelSala {
   votaram: string;
   resultado: ResultadoSala | null;
   avisos: string[];
+  motor?: 'multiagente_langgraph' | 'regras' | string | null;
+  trace_url?: string | null;
 }
 
 export interface PerfilDono {
@@ -173,9 +169,9 @@ export interface PerfilDono {
 }
 
 export interface MeuCustoTempo {
-  custo_rs?: string | number;
-  tempo_min?: number;
-  meio?: string;
+  modo?: string;
+  minutos?: number;
+  gasto_total_rs?: string | number;
 }
 
 export interface VisaoParticipante {

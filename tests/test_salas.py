@@ -8,6 +8,7 @@ from decimal import Decimal
 import pytest
 from fastapi.testclient import TestClient
 
+from src.agentes.llm import ClienteLLM
 from src.interpretador.campos import interpretar_campos
 from src.interpretador.tempo import JanelaResolvida
 from src.main import app
@@ -143,7 +144,8 @@ def test_base_real_gera_cartoes_so_com_lugares_da_base():
 
 @pytest.fixture
 def g():
-    return GerenciadorSalas(RepositorioMemoria(), relogio=lambda: TER, lugares=LUGARES)
+    return GerenciadorSalas(RepositorioMemoria(), relogio=lambda: TER, lugares=LUGARES,
+                            cliente_llm=ClienteLLM(offline=True))
 
 
 def _sala_com_dois(g):

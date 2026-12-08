@@ -1,19 +1,15 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import {
   ApiError,
   atualizarMeuPerfil,
   buildInviteUrl,
-  cadastrarUsuario,
-  loginUsuario,
   safeHttpUrl,
 } from '../api/salasApi';
 import {
   TRANSPORT_MODES,
-  type AuthResponse,
   type AuthUser,
   type ModalKind,
   type TikTokPreviewData,
-  type TransportMode,
 } from '../types/role';
 
 const TRANSPORTS = TRANSPORT_MODES;
@@ -27,6 +23,7 @@ interface DialogWrapperProps {
 
 function ModalDialog({ open, onClose, title, children }: DialogWrapperProps) {
   const ref = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
 
   useEffect(() => {
     const dlg = ref.current;
@@ -42,6 +39,7 @@ function ModalDialog({ open, onClose, title, children }: DialogWrapperProps) {
     <dialog
       ref={ref}
       className="app-dialog"
+      aria-labelledby={titleId}
       onCancel={(e) => {
         e.preventDefault();
         onClose();
@@ -51,8 +49,8 @@ function ModalDialog({ open, onClose, title, children }: DialogWrapperProps) {
       }}
     >
       <div className="dialog-head">
-        <h3>{title}</h3>
-        <button type="button" className="dialog-close" onClick={onClose}>
+        <h3 id={titleId}>{title}</h3>
+        <button type="button" className="dialog-close" aria-label={`Fechar ${title}`} onClick={onClose}>
           Fechar
         </button>
       </div>
@@ -67,7 +65,6 @@ interface AccountDialogsProps {
   user: AuthUser | null;
   authToken: string | null;
   tiktokData: TikTokPreviewData | null;
-  onAuthSuccess: (res: AuthResponse) => void;
   onUserUpdated: (user: AuthUser) => void;
   onLogout: () => void;
   onClose: () => void;
@@ -80,28 +77,11 @@ export function AccountDialogs({
   user,
   authToken,
   tiktokData,
-  onAuthSuccess,
   onUserUpdated,
   onLogout,
   onClose,
   onToast,
 }: AccountDialogsProps) {
-  const [authTab, setAuthTab] = useState<'login' | 'signup'>('login');
-  const [authError, setAuthError] = useState<string | null>(null);
-  const [authBusy, setAuthBusy] = useState(false);
-
-  // Login fields
-  const [loginEmail, setLoginEmail] = useState('');
-  const [loginPassword, setLoginPassword] = useState('');
-
-  // Signup fields
-  const [signupName, setSignupName] = useState('');
-  const [signupEmail, setSignupEmail] = useState('');
-  const [signupPassword, setSignupPassword] = useState('');
-  const [signupNeighborhood, setSignupNeighborhood] = useState('Asa Norte (SQN 208)');
-  const [signupTransport, setSignupTransport] = useState<TransportMode>('Uber / 99');
-  const [signupAdult, setSignupAdult] = useState(true);
-
   // Profile edit fields
   const [editName, setEditName] = useState(user?.nome ?? '');
   const [editNeighborhood, setEditNeighborhood] = useState(user?.bairro_padrao ?? '');
@@ -118,9 +98,8 @@ export function AccountDialogs({
   }, [user]);
 
   useEffect(() => {
-    setAuthError(null);
     setProfileError(null);
-  }, [activeModal, authTab]);
+  }, [activeModal]);
 
   const inviteUrl = buildInviteUrl(roomCode);
 
@@ -130,51 +109,6 @@ export function AccountDialogs({
     }
     onClose();
     onToast('Link de convite copiado!');
-  };
-
-  const handleLoginSubmit = async (e: FormEvent) => {
-    e.preventDefault();
-    setAuthError(null);
-    setAuthBusy(true);
-    try {
-      const res = await loginUsuario(loginEmail.trim(), loginPassword);
-      onAuthSuccess(res);
-      setLoginPassword('');
-      onClose();
-      onToast(`Bem-vindo(a) de volta, ${res.usuario.nome.split(' ')[0]}!`);
-    } catch (err) {
-      setAuthError(err instanceof ApiError ? err.message : 'Não foi possível entrar agora.');
-    } finally {
-      setAuthBusy(false);
-    }
-  };
-
-  const handleSignupSubmit = async (e: FormEvent) => {
-    e.preventDefault();
-    setAuthError(null);
-    if (!signupAdult) {
-      setAuthError('O Orquestrador de Rolês é exclusivo para maiores de 18 anos.');
-      return;
-    }
-    setAuthBusy(true);
-    try {
-      const res = await cadastrarUsuario({
-        nome: signupName.trim(),
-        email: signupEmail.trim(),
-        senha: signupPassword,
-        maior_de_idade: true,
-        bairro_padrao: signupNeighborhood.trim(),
-        transporte_padrao: signupTransport,
-      });
-      onAuthSuccess(res);
-      setSignupPassword('');
-      onClose();
-      onToast(`Conta criada! Olá, ${res.usuario.nome.split(' ')[0]}!`);
-    } catch (err) {
-      setAuthError(err instanceof ApiError ? err.message : 'Não foi possível criar sua conta.');
-    } finally {
-      setAuthBusy(false);
-    }
   };
 
   const handleProfileSave = async (e: FormEvent) => {
@@ -200,148 +134,6 @@ export function AccountDialogs({
 
   return (
     <>
-      <ModalDialog
-        open={activeModal === 'auth'}
-        onClose={onClose}
-        title={authTab === 'login' ? 'Entrar na sua conta' : 'Criar conta grátis'}
-      >
-        <div className="modal-tabs" role="tablist" aria-label="Autenticação">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={authTab === 'login'}
-            className={`modal-tab-btn ${authTab === 'login' ? 'active' : ''}`}
-            onClick={() => setAuthTab('login')}
-          >
-            Entrar
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={authTab === 'signup'}
-            className={`modal-tab-btn ${authTab === 'signup' ? 'active' : ''}`}
-            onClick={() => setAuthTab('signup')}
-          >
-            Criar conta
-          </button>
-        </div>
-
-        {authError && (
-          <div className="inline-feedback err" role="alert" style={{ marginBottom: '12px' }}>
-            {authError}
-          </div>
-        )}
-
-        {authTab === 'login' ? (
-          <form className="form-stack" onSubmit={handleLoginSubmit}>
-            <div className="field">
-              <label htmlFor="authLoginEmail">E-mail</label>
-              <input
-                id="authLoginEmail"
-                type="email"
-                className="text-input"
-                placeholder="seuemail@exemplo.com"
-                value={loginEmail}
-                onChange={(e) => setLoginEmail(e.target.value)}
-                required
-              />
-            </div>
-            <div className="field">
-              <label htmlFor="authLoginPass">Senha</label>
-              <input
-                id="authLoginPass"
-                type="password"
-                className="text-input"
-                placeholder="••••••"
-                value={loginPassword}
-                onChange={(e) => setLoginPassword(e.target.value)}
-                required
-              />
-            </div>
-            <button type="submit" className="btn-primary" disabled={authBusy}>
-              {authBusy ? 'Entrando…' : 'Entrar →'}
-            </button>
-          </form>
-        ) : (
-          <form className="form-stack" onSubmit={handleSignupSubmit}>
-            <div className="field">
-              <label htmlFor="authSignupName">Seu nome</label>
-              <input
-                id="authSignupName"
-                type="text"
-                className="text-input"
-                placeholder="Ex: Marina Costa"
-                maxLength={60}
-                value={signupName}
-                onChange={(e) => setSignupName(e.target.value)}
-                required
-              />
-            </div>
-            <div className="field">
-              <label htmlFor="authSignupEmail">E-mail</label>
-              <input
-                id="authSignupEmail"
-                type="email"
-                className="text-input"
-                placeholder="marina@exemplo.com"
-                value={signupEmail}
-                onChange={(e) => setSignupEmail(e.target.value)}
-                required
-              />
-            </div>
-            <div className="field">
-              <label htmlFor="authSignupPass">Senha (mín. 6 caracteres)</label>
-              <input
-                id="authSignupPass"
-                type="password"
-                className="text-input"
-                minLength={6}
-                placeholder="Crie uma senha"
-                value={signupPassword}
-                onChange={(e) => setSignupPassword(e.target.value)}
-                required
-              />
-            </div>
-            <div className="field">
-              <label htmlFor="authSignupNeighborhood">Bairro padrão no DF</label>
-              <input
-                id="authSignupNeighborhood"
-                type="text"
-                className="text-input"
-                value={signupNeighborhood}
-                onChange={(e) => setSignupNeighborhood(e.target.value)}
-              />
-            </div>
-            <div className="field">
-              <label>Transporte padrão</label>
-              <div className="chip-toggles">
-                {TRANSPORTS.map((mode) => (
-                  <button
-                    key={mode}
-                    type="button"
-                    className={`chip-toggle ${signupTransport === mode ? 'selected' : ''}`}
-                    onClick={() => setSignupTransport(mode)}
-                  >
-                    {mode}
-                  </button>
-                ))}
-              </div>
-            </div>
-            <label className="checkbox-row">
-              <input
-                type="checkbox"
-                checked={signupAdult}
-                onChange={(e) => setSignupAdult(e.target.checked)}
-              />
-              Confirmo que tenho 18 anos ou mais (RF-01)
-            </label>
-            <button type="submit" className="btn-primary" disabled={authBusy}>
-              {authBusy ? 'Criando conta…' : 'Criar conta e entrar →'}
-            </button>
-          </form>
-        )}
-      </ModalDialog>
-
       <ModalDialog
         open={activeModal === 'profile' && user !== null}
         onClose={onClose}

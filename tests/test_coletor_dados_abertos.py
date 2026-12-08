@@ -68,16 +68,17 @@ def test_descarta_privado_sem_nome_fora_do_df_e_ruido_de_mapeamento():
 
 def test_esporte_e_cultura_publicos_aprovados_e_academias_privadas_em_quarentena():
     elementos = [
-        _el(30, {"leisure": "stadium", "name": "Centro Olímpico do Gama"}, lat=-16.017, lon=-48.064),
-        _el(31, {"amenity": "arts_centre", "name": "Casa do Cantador"}, lat=-15.818, lon=-48.105),
+        _el(30, {"leisure": "stadium", "name": "Centro Olímpico do Gama", "fee": "no"}, lat=-16.017, lon=-48.064),
+        _el(31, {"amenity": "arts_centre", "name": "Casa do Cantador", "fee": "no"}, lat=-15.818, lon=-48.105),
         _el(32, {"leisure": "sports_centre", "name": "Academia Spartacus Fitness"}, lat=-15.819, lon=-48.106),
         _el(33, {"tourism": "museum", "name": "Memorial JK"}, lat=-15.784, lon=-47.913),
+        _el(34, {"leisure": "park", "name": "Parque sem Fee"}, lat=-15.840, lon=-48.025),
     ]
     aprovados, quarentena = col.processar_elementos(elementos, RAS, HOJE)
     assert {a["nome"] for a in aprovados} == {"Centro Olímpico do Gama", "Casa do Cantador"}
     por_nome = {a["nome"]: a for a in aprovados}
     assert por_nome["Centro Olímpico do Gama"]["subcategoria"] == "centro_olimpico"
-    assert {q["nome"] for q in quarentena} == {"Academia Spartacus Fitness", "Memorial JK"}
+    assert {q["nome"] for q in quarentena} == {"Academia Spartacus Fitness", "Memorial JK", "Parque sem Fee"}
 
 
 def test_semente_oficial_gdf_valida_e_deduplica_com_osm():
@@ -101,10 +102,10 @@ def test_opening_hours_simples_e_complexo():
 
 def test_pipeline_separa_aprovados_quarentena_e_deduplica():
     elementos = [
-        _el(10, {"tourism": "viewpoint", "name": "Mirante da Torre de TV"}, lat=-15.7905, lon=-47.8929),
-        _el(11, {"tourism": "viewpoint", "name": "Mirante da Torre de TV"}, lat=-15.7906, lon=-47.8930),
+        _el(10, {"tourism": "viewpoint", "name": "Mirante da Torre de TV", "fee": "no"}, lat=-15.7905, lon=-47.8929),
+        _el(11, {"tourism": "viewpoint", "name": "Mirante da Torre de TV", "fee": "no"}, lat=-15.7906, lon=-47.8930),
         _el(12, {"amenity": "theatre", "name": "Teatro Nacional"}, lat=-15.7922, lon=-47.8800),
-        _el(13, {"leisure": "fitness_station", "name": "PEC Ceilândia"}, lat=-15.817, lon=-48.107),
+        _el(13, {"leisure": "fitness_station", "name": "PEC Ceilândia", "fee": "no"}, lat=-15.817, lon=-48.107),
     ]
     aprovados, quarentena = col.processar_elementos(elementos, RAS, HOJE)
     nomes = sorted(a["nome"] for a in aprovados)
@@ -117,6 +118,48 @@ def test_pipeline_separa_aprovados_quarentena_e_deduplica():
 
 def test_executar_sem_salvar_nao_toca_a_base_oficial(tmp_path, monkeypatch):
     monkeypatch.setattr(col, "DIR_SAIDA", tmp_path)
-    r = col.executar([_el(20, {"leisure": "park", "name": "Parque da Cidade"}, lat=-15.80, lon=-47.905)], salvar=False)
+    r = col.executar([_el(20, {"leisure": "park", "name": "Parque da Cidade", "fee": "no"}, lat=-15.80, lon=-47.905)], salvar=False)
     assert r["aprovados"] == 1 and r["elementos_brutos"] == 1
     assert not list(tmp_path.iterdir())
+
+
+def test_travas_defensivas_bloqueiam_grafica_condominio_nome_generico_e_usam_coletado_em():
+    assert col.mapear_elemento(_el(50, {"amenity": "library", "name": "Gráfica Express DF"}), RAS) is None
+    assert col.mapear_elemento(_el(51, {"leisure": "park", "name": "Condomínio Solar de Brasília"}), RAS) is None
+    assert col.mapear_elemento(_el(52, {"leisure": "park", "name": "Parque"}), RAS) is None
+
+    reg = col.mapear_elemento(_el(53, {"leisure": "park", "name": "Parque Ecológico", "fee": "no"}), RAS, HOJE)
+    assert reg["coletado_em"] == HOJE
+    assert "verificado_em" not in reg
+
+
+def test_semente_gdf_corrigida_e_consistencia_horarios():
+    from datetime import datetime
+    from eval.gate_base_oficial import avaliar_gate_amostral, horario_consistente
+    from src.salas.horario_lugar import funcionamento_do_lugar
+
+    gdf = col.carregar_equipamentos_gdf(HOJE)
+    assert len(gdf) == 15
+    cop_ceilandia = next(x for x in gdf if x["id"] == "gdf_cop_ceilandia_parque")
+    assert "QNP 21" in cop_ceilandia["endereco"]
+
+    for item in gdf:
+        assert horario_consistente(item), f"Horário inconsistente em {item['id']}"
+        if item["subcategoria"] == "centro_olimpico":
+            assert "uso livre para lazer" in item["horario_funcionamento"]
+            assert len(item["horarios_uso_livre"]) == 2
+
+    # COP deve estar aberto no sábado (uso livre) e fechado na quarta (aulas matriculadas)
+    func_cop = funcionamento_do_lugar(cop_ceilandia, 2026)
+    sit_sab, _ = func_cop.situacao(datetime(2026, 12, 12, 9, 0), datetime(2026, 12, 12, 12, 0))
+    sit_qua, _ = func_cop.situacao(datetime(2026, 12, 9, 14, 0), datetime(2026, 12, 9, 17, 0))
+    assert sit_sab == "aberto"
+    assert sit_qua == "fechado"
+
+    gate = avaliar_gate_amostral()
+    assert 60 <= gate["total_base"] <= 100
+    assert gate["ids_unicos"] is True
+    assert gate["aprovado"] is True
+    assert gate["pct_util"] >= 90.0
+    assert gate["pct_falso_gratuito"] <= 3.0
+    assert gate["erros_gdf"] == 0

@@ -2,7 +2,6 @@ import type {
   DfMapPin,
   GroupSummary,
   HistoryEntry,
-  ProfilePreferences,
   SecretFormState,
   VotingRound,
 } from '../types/role';
@@ -236,12 +235,4 @@ export const INITIAL_SECRET_FORM: SecretFormState = {
   origin: 'Asa Norte (SQN 208) — topo Asa Sul ou Centro',
   vibe: 'Mesa boa pra conversar sem som estourando, chopp gelado e opção vegetariana pro pessoal.',
   selectedSlots: INITIAL_SLOTS,
-};
-
-export const INITIAL_PROFILE: ProfilePreferences = {
-  displayName: 'Marina Costa',
-  homeNeighborhood: 'Asa Norte (SQN 208)',
-  defaultTransport: 'Uber / Metrô',
-  whatsappSummary: true,
-  hideIndividualBudget: true,
 };

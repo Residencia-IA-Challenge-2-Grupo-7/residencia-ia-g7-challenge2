@@ -1,0 +1,62 @@
+name: Sync - Supabase (Schema e Base Aberta)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - src/db/schema.sql
+      - data/base_aberta/lugares_oficiais_df.json
+      - scripts/carregar_base_aberta.py
+      - .github/workflows/sync-supabase.yaml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sync-supabase-producao
+  cancel-in-progress: false
+
+jobs:
+  sincronizar-supabase:
+    name: Validar Gate e Sincronizar Supabase
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: 1. Checkout do Repositório
+        uses: actions/checkout@v4
+
+      - name: 2. Validar Secret DATABASE_URL
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          if [ -z "$(printf '%s' "$DATABASE_URL" | tr -d '[:space:]')" ]; then
+            echo "Erro: configure DATABASE_URL em Settings -> Secrets and variables -> Actions -> New repository secret."
+            exit 1
+          fi
+
+      - name: 3. Configurar Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: 4. Instalar Dependências
+        run: |
+          python -m pip install --upgrade pip
+          if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
+
+      - name: 5. Validar Gate de Qualidade da Base Oficial DF
+        env:
+          PYTHONPATH: .
+          ENVIRONMENT: teste
+        run: |
+          python eval/gate_base_oficial.py
+
+      - name: 6. Aplicar schema.sql e Carregar Base Aberta no Supabase
+        env:
+          PYTHONPATH: .
+          ENVIRONMENT: producao
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          python scripts/carregar_base_aberta.py --exigir-postgres --verificar

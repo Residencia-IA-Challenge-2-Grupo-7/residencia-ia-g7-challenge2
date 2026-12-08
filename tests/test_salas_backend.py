@@ -10,6 +10,7 @@ from datetime import datetime
 import pytest
 from fastapi.testclient import TestClient
 
+from src.agentes.llm import ClienteLLM
 from src.db.supabase_client import RepositorioSupabase, SupabaseClient
 from src.main import app
 from src.salas.gerenciador_salas import MENSAGEM_SUCESSO, GerenciadorSalas
@@ -40,7 +41,7 @@ def cliente(request):
     else:
         cli_db = None
         repo = RepositorioMemoria()
-    g = GerenciadorSalas(repo, relogio=lambda: TER)  # base real: data/banco_aprovado_2fa.json
+    g = GerenciadorSalas(repo, relogio=lambda: TER, cliente_llm=ClienteLLM(offline=True))  # base real: data/banco_aprovado_2fa.json
     app.dependency_overrides[obter_gerenciador] = lambda: g
     yield TestClient(app)
     app.dependency_overrides.clear()
@@ -54,7 +55,7 @@ def _sala_com_tres(cliente):
     assert r.status_code == 201
     sala = r.json()
     assert re.fullmatch(r"ROLE-[A-HJ-NP-Z2-9]{4}", sala["codigo"])
-    assert sala["link_convite"] == f"/sala/{sala['codigo']}"
+    assert sala["link_convite"] == f"/?codigo={sala['codigo']}"
     codigo = sala["codigo"]
 
     pessoas = {}

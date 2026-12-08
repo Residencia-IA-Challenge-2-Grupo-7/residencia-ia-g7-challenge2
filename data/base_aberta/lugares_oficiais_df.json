@@ -1,0 +1,5251 @@
+[
+  {
+    "id": "gdf_cop_ceilandia_parque",
+    "nome": "Centro Olímpico e Paralímpico de Ceilândia (Parque da Vaquejada)",
+    "tipo_de_role": "Esporte / Lazer Ativo",
+    "macro_categoria": "esporte",
+    "subcategoria": "centro_olimpico",
+    "regiao_administrativa": "Ceilândia",
+    "ra_metodo": "cadastro_oficial_gdf",
+    "endereco": "QNP 21 Área Especial, Parque da Vaquejada, Ceilândia - DF",
+    "lat": -15.8095,
+    "lng": -48.1376,
+    "coord_precisao": "exata",
+    "gratuito": true,
+    "preco_status": "gratuito_confirmado",
+    "faixa_de_preco": "Gratuito",
+    "custo_medio_rs": 0.0,
+    "horarios": [
+      {
+        "dia": "ter",
+        "abre": "07:00",
+        "fecha": "22:00"
+      },
+      {
+        "dia": "qua",
+        "abre": "07:00",
+        "fecha": "22:00"
+      },
+      {
+        "dia": "qui",
+        "abre": "07:00",
+        "fecha": "22:00"
+      },
+      {
+        "dia": "sex",
+        "abre": "07:00",
+        "fecha": "22:00"
+      },
+      {
+        "dia": "sab",
+        "abre": "08:00",
+        "fecha": "17:00"
+      },
+      {
+        "dia": "dom",
+        "abre": "08:00",
+        "fecha": "17:00"
+      }
+    ],
+    "horario_funcionamento": "Terça a sexta: 7h às 22h (aulas matriculadas); Sábado e domingo: 8h às 17h (uso livre para lazer)",
+    "vibes": [
+      "Animado / Galera",
+      "Baratinho"
+    ],
+    "kid_friendly": true,
+    "resumo_sensorial": "Centro Olímpico e Paralímpico público com quadras, pistas e práticas esportivas em Ceilândia. Equipamento público gratuito do GDF.",
+    "site_oficial": "https://www.esporte.df.gov.br/centros-olimpicos-e-paralimpicos/",
+    "fonte_tipo": "gdf",
+    "fonte_url": "https://www.esporte.df.gov.br/centros-olimpicos-e-paralimpicos/",
+    "licenca": "LAI-Dados-Abertos-GDF",
+    "atribuicao": "Governo do Distrito Federal (SEL-DF / SECEC-DF)",
+    "metodo": "catalogo_oficial_gdf",
+    "verificado_em": "2026-12-04",
+    "horarios_uso_livre": [
+      {
+        "dia": "sab",
+        "abre": "08:00",
+        "fecha": "17:00"
+      },
+      {
+        "dia": "dom",
+        "abre": "08:00",
+        "fecha": "17:00"
+      }
+    ]
+  },
+  {
+    "id": "gdf_cop_samambaia",
+    "nome": "Centro Olímpico e Paralímpico de Samambaia",
+    "tipo_de_role": "Esporte / Lazer Ativo",
+    "macro_categoria": "esporte",
+    "subcategoria": "centro_olimpico",
+    "regiao_administrativa": "Samambaia",
+    "ra_metodo": "cadastro_oficial_gdf",
+    "endereco": "QS 119 Área Especial I, Samambaia Sul - DF",
+    "lat": -15.8758,
+    "lng": -48.0764,
+    "coord_precisao": "exata",
+    "gratuito": true,
+    "preco_status": "gratuito_confirmado",
+    "faixa_de_preco": "Gratuito",
+    "custo_medio_rs": 0.0,
+    "horarios": [
+      {
+        "dia": "ter",
+        "abre": "07:00",
+        "fecha": "22:00"
+      },
+      {
+        "dia": "qua",
+        "abre": "07:00",
+        "fecha": "22:00"
+      },
+      {
+        "dia": "qui",
+        "abre": "07:00",
+        "fecha": "22:00"
+      },
+      {
+        "dia": "sex",
+        "abre": "07:00",
+        "fecha": "22:00"
+      },
+      {
+        "dia": "sab",
+        "abre": "08:00",
+        "fecha": "17:00"
+      },
+      {
+        "dia": "dom",
+        "abre": "08:00",
+        "fecha": "17:00"
+      }
+    ],
+    "horario_funcionamento": "Terça a sexta: 7h às 22h (aulas matriculadas); Sábado e domingo: 8h às 17h (uso livre para lazer)",
+    "vibes": [
+      "Animado / Galera",
+      "Baratinho"
+    ],
+    "kid_friendly": true,
+    "resumo_sensorial": "Centro Olímpico e Paralímpico público com quadras, pistas e práticas esportivas em Samambaia. Equipamento público gratuito do GDF.",
+    "site_oficial": "https://www.esporte.df.gov.br/centros-olimpicos-e-paralimpicos/",
+    "fonte_tipo": "gdf",
+    "fonte_url": "https://www.esporte.df.gov.br/centros-olimpicos-e-paralimpicos/",
+    "licenca": "LAI-Dados-Abertos-GDF",
+    "atribuicao": "Governo do Distrito Federal (SEL-DF / SECEC-DF)",
+    "metodo": "catalogo_oficial_gdf",
+    "verificado_em": "2026-12-04",
+    "horarios_uso_livre": [
+      {
+        "dia": "sab",
+        "abre": "08:00",
+        "fecha": "17:00"
+      },
+      {
+        "dia": "dom",
+        "abre": "08:00",
+        "fecha": "17:00"
+      }
+    ]
+  },
+  {
+    "id": "gdf_cop_gama",
+    "nome": "Centro Olímpico e Paralímpico do Gama",
+    "tipo_de_role": "Esporte / Lazer Ativo",
+    "macro_categoria": "esporte",
+    "subcategoria": "centro_olimpico",
+    "regiao_administrativa": "Gama",
+    "ra_metodo": "cadastro_oficial_gdf",
+    "endereco": "Setor Central Área Especial, Gama - DF",
+    "lat": -16.0176,
+    "lng": -48.0644,
+    "coord_precisao": "exata",
+    "gratuito": true,
+    "preco_status": "gratuito_confirmado",
+    "faixa_de_preco": "Gratuito",
+    "custo_medio_rs": 0.0,
+    "horarios": [
+      {
+        "dia": "ter",
+        "abre": "07:00",
+        "fecha": "22:00"
+      },
+      {
+        "dia": "qua",
+        "abre": "07:00",
+        "fecha": "22:00"
+      },
+      {
+        "dia": "qui",
+        "abre": "07:00",
+        "fecha": "22:00"
+      },
+      {
+        "dia": "sex",
+        "abre": "07:00",
+        "fecha": "22:00"
+      },
+      {
+        "dia": "sab",
+        "abre": "08:00",
+        "fecha": "17:00"
+      },
+      {
+        "dia": "dom",
+        "abre": "08:00",
+        "fecha": "17:00"
+      }
+    ],
+    "horario_funcionamento": "Terça a sexta: 7h às 22h (aulas matriculadas); Sábado e domingo: 8h às 17h (uso livre para lazer)",
+    "vibes": [
+      "Animado / Galera",
+      "Baratinho"
+    ],
+    "kid_friendly": true,
+    "resumo_sensorial": "Centro Olímpico e Paralímpico público com quadras, pistas e práticas esportivas em Gama. Equipamento público gratuito do GDF.",
+    "site_oficial": "https://www.esporte.df.gov.br/centros-olimpicos-e-paralimpicos/",
+    "fonte_tipo": "gdf",
+    "fonte_url": "https://www.esporte.df.gov.br/centros-olimpicos-e-paralimpicos/",
+    "licenca": "LAI-Dados-Abertos-GDF",
+    "atribuicao": "Governo do Distrito Federal (SEL-DF / SECEC-DF)",
+    "metodo": "catalogo_oficial_gdf",
+    "verificado_em": "2026-12-04",
+    "horarios_uso_livre": [
+      {
+        "dia": "sab",
+        "abre": "08:00",
+        "fecha": "17:00"
+      },
+      {
+        "dia": "dom",
+        "abre": "08:00",
+        "fecha": "17:00"
+      }
+    ]
+  },
+  {
+    "id": "gdf_cop_sobradinho",
+    "nome": "Centro Olímpico e Paralímpico de Sobradinho",
+    "tipo_de_role": "Esporte / Lazer Ativo",
+    "macro_categoria": "esporte",
+    "subcategoria": "centro_olimpico",
+    "regiao_administrativa": "Sobradinho",
+    "ra_metodo": "cadastro_oficial_gdf",
+    "endereco": "Quadra 02 Área Especial 01/05, Sobradinho - DF",
+    "lat": -15.6522,
+    "lng": -47.7946,
+    "coord_precisao": "exata",
+    "gratuito": true,
+    "preco_status": "gratuito_confirmado",
+    "faixa_de_preco": "Gratuito",
+    "custo_medio_rs": 0.0,
+    "horarios": [
+      {
+        "dia": "ter",
+        "abre": "07:00",
+        "fecha": "22:00"
+      },
+      {
+        "dia": "qua",
+        "abre": "07:00",
+        "fecha": "22:00"
+      },
+      {
+        "dia": "qui",
+        "abre": "07:00",
+        "fecha": "22:00"
+      },
+      {
+        "dia": "sex",
+        "abre": "07:00",
+        "fecha": "22:00"
+      },
+      {
+        "dia": "sab",
+        "abre": "08:00",
+        "fecha": "17:00"
+      },
+      {
+        "dia": "dom",
+        "abre": "08:00",
+        "fecha": "17:00"
+      }
+    ],
+    "horario_funcionamento": "Terça a sexta: 7h às 22h (aulas matriculadas); Sábado e domingo: 8h às 17h (uso livre para lazer)",
+    "vibes": [
+      "Animado / Galera",
+      "Baratinho"
+    ],
+    "kid_friendly": true,
+    "resumo_sensorial": "Centro Olímpico e Paralímpico público com quadras, pistas e práticas esportivas em Sobradinho. Equipamento público gratuito do GDF.",
+    "site_oficial": "https://www.esporte.df.gov.br/centros-olimpicos-e-paralimpicos/",
+    "fonte_tipo": "gdf",
+    "fonte_url": "https://www.esporte.df.gov.br/centros-olimpicos-e-paralimpicos/",
+    "licenca": "LAI-Dados-Abertos-GDF",
+    "atribuicao": "Governo do Distrito Federal (SEL-DF / SECEC-DF)",
+    "metodo": "catalogo_oficial_gdf",
+    "verificado_em": "2026-12-04",
+    "horarios_uso_livre": [
+      {
+        "dia": "sab",
+        "abre": "08:00",
+        "fecha": "17:00"
+      },
+      {
+        "dia": "dom",
+        "abre": "08:00",
+        "fecha": "17:00"
+      }
+    ]
+  },
+  {
+    "id": "gdf_cop_recanto_emas",
+    "nome": "Centro Olímpico e Paralímpico do Recanto das Emas",
+    "tipo_de_role": "Esporte / Lazer Ativo",
+    "macro_categoria": "esporte",
+    "subcategoria": "centro_olimpico",
+    "regiao_administrativa": "Recanto das Emas",
+    "ra_metodo": "cadastro_oficial_gdf",
+    "endereco": "Quadra 400 Área Especial 01, Recanto das Emas - DF",
+    "lat": -15.9102,
+    "lng": -48.0741,
+    "coord_precisao": "exata",
+    "gratuito": true,
+    "preco_status": "gratuito_confirmado",
+    "faixa_de_preco": "Gratuito",
+    "custo_medio_rs": 0.0,
+    "horarios": [
+      {
+        "dia": "ter",
+        "abre": "07:00",
+        "fecha": "22:00"
+      },
+      {
+        "dia": "qua",
+        "abre": "07:00",
+        "fecha": "22:00"
+      },
+      {
+        "dia": "qui",
+        "abre": "07:00",
+        "fecha": "22:00"
+      },
+      {
+        "dia": "sex",
+        "abre": "07:00",
+        "fecha": "22:00"
+      },
+      {
+        "dia": "sab",
+        "abre": "08:00",
+        "fecha": "17:00"
+      },
+      {
+        "dia": "dom",
+        "abre": "08:00",
+        "fecha": "17:00"
+      }
+    ],
+    "horario_funcionamento": "Terça a sexta: 7h às 22h (aulas matriculadas); Sábado e domingo: 8h às 17h (uso livre para lazer)",
+    "vibes": [
+      "Animado / Galera",
+      "Baratinho"
+    ],
+    "kid_friendly": true,
+    "resumo_sensorial": "Centro Olímpico e Paralímpico público com quadras, pistas e práticas esportivas em Recanto das Emas. Equipamento público gratuito do GDF.",
+    "site_oficial": "https://www.esporte.df.gov.br/centros-olimpicos-e-paralimpicos/",
+    "fonte_tipo": "gdf",
+    "fonte_url": "https://www.esporte.df.gov.br/centros-olimpicos-e-paralimpicos/",
+    "licenca": "LAI-Dados-Abertos-GDF",
+    "atribuicao": "Governo do Distrito Federal (SEL-DF / SECEC-DF)",
+    "metodo": "catalogo_oficial_gdf",
+    "verificado_em": "2026-12-04",
+    "horarios_uso_livre": [
+      {
+        "dia": "sab",
+        "abre": "08:00",
+        "fecha": "17:00"
+      },
+      {
+        "dia": "dom",
+        "abre": "08:00",
+        "fecha": "17:00"
+      }
+    ]
+  },
+  {
+    "id": "gdf_cop_santa_maria",
+    "nome": "Centro Olímpico e Paralímpico de Santa Maria",
+    "tipo_de_role": "Esporte / Lazer Ativo",
+    "macro_categoria": "esporte",
+    "subcategoria": "centro_olimpico",
+    "regiao_administrativa": "Santa Maria",
+    "ra_metodo": "cadastro_oficial_gdf",
+    "endereco": "CL 416 Área Especial, Santa Maria - DF",
+    "lat": -16.0049,
+    "lng": -48.0158,
+    "coord_precisao": "exata",
+    "gratuito": true,
+    "preco_status": "gratuito_confirmado",
+    "faixa_de_preco": "Gratuito",
+    "custo_medio_rs": 0.0,
+    "horarios": [
+      {
+        "dia": "ter",
+        "abre": "07:00",
+        "fecha": "22:00"
+      },
+      {
+        "dia": "qua",
+        "abre": "07:00",
+        "fecha": "22:00"
+      },
+      {
+        "dia": "qui",
+        "abre": "07:00",
+        "fecha": "22:00"
+      },
+      {
+        "dia": "sex",
+        "abre": "07:00",
+        "fecha": "22:00"
+      },
+      {
+        "dia": "sab",
+        "abre": "08:00",
+        "fecha": "17:00"
+      },
+      {
+        "dia": "dom",
+        "abre": "08:00",
+        "fecha": "17:00"
+      }
+    ],
+    "horario_funcionamento": "Terça a sexta: 7h às 22h (aulas matriculadas); Sábado e domingo: 8h às 17h (uso livre para lazer)",
+    "vibes": [
+      "Animado / Galera",
+      "Baratinho"
+    ],
+    "kid_friendly": true,
+    "resumo_sensorial": "Centro Olímpico e Paralímpico público com quadras, pistas e práticas esportivas em Santa Maria. Equipamento público gratuito do GDF.",
+    "site_oficial": "https://www.esporte.df.gov.br/centros-olimpicos-e-paralimpicos/",
+    "fonte_tipo": "gdf",
+    "fonte_url": "https://www.esporte.df.gov.br/centros-olimpicos-e-paralimpicos/",
+    "licenca": "LAI-Dados-Abertos-GDF",
+    "atribuicao": "Governo do Distrito Federal (SEL-DF / SECEC-DF)",
+    "metodo": "catalogo_oficial_gdf",
+    "verificado_em": "2026-12-04",
+    "horarios_uso_livre": [
+      {
+        "dia": "sab",
+        "abre": "08:00",
+        "fecha": "17:00"
+      },
+      {
+        "dia": "dom",
+        "abre": "08:00",
+        "fecha": "17:00"
+      }
+    ]
+  },
+  {
+    "id": "gdf_cop_sao_sebastiao",
+    "nome": "Centro Olímpico e Paralímpico de São Sebastião",
+    "tipo_de_role": "Esporte / Lazer Ativo",
+    "macro_categoria": "esporte",
+    "subcategoria": "centro_olimpico",
+    "regiao_administrativa": "São Sebastião",
+    "ra_metodo": "cadastro_oficial_gdf",
+    "endereco": "Quadra 101 Conjunto 09, Residencial Oeste, São Sebastião - DF",
+    "lat": -15.9032,
+    "lng": -47.7819,
+    "coord_precisao": "exata",
+    "gratuito": true,
+    "preco_status": "gratuito_confirmado",
+    "faixa_de_preco": "Gratuito",
+    "custo_medio_rs": 0.0,
+    "horarios": [
+      {
+        "dia": "ter",
+        "abre": "07:00",
+        "fecha": "22:00"
+      },
+      {
+        "dia": "qua",
+        "abre": "07:00",
+        "fecha": "22:00"
+      },
+      {
+        "dia": "qui",
+        "abre": "07:00",
+        "fecha": "22:00"
+      },
+      {
+        "dia": "sex",
+        "abre": "07:00",
+        "fecha": "22:00"
+      },
+      {
+        "dia": "sab",
+        "abre": "08:00",
+        "fecha": "17:00"
+      },
+      {
+        "dia": "dom",
+        "abre": "08:00",
+        "fecha": "17:00"
+      }
+    ],
+    "horario_funcionamento": "Terça a sexta: 7h às 22h (aulas matriculadas); Sábado e domingo: 8h às 17h (uso livre para lazer)",
+    "vibes": [
+      "Animado / Galera",
+      "Baratinho"
+    ],
+    "kid_friendly": true,
+    "resumo_sensorial": "Centro Olímpico e Paralímpico público com quadras, pistas e práticas esportivas em São Sebastião. Equipamento público gratuito do GDF.",
+    "site_oficial": "https://www.esporte.df.gov.br/centros-olimpicos-e-paralimpicos/",
+    "fonte_tipo": "gdf",
+    "fonte_url": "https://www.esporte.df.gov.br/centros-olimpicos-e-paralimpicos/",
+    "licenca": "LAI-Dados-Abertos-GDF",
+    "atribuicao": "Governo do Distrito Federal (SEL-DF / SECEC-DF)",
+    "metodo": "catalogo_oficial_gdf",
+    "verificado_em": "2026-12-04",
+    "horarios_uso_livre": [
+      {
+        "dia": "sab",
+        "abre": "08:00",
+        "fecha": "17:00"
+      },
+      {
+        "dia": "dom",
+        "abre": "08:00",
+        "fecha": "17:00"
+      }
+    ]
+  },
+  {
+    "id": "gdf_cop_brazlandia",
+    "nome": "Centro Olímpico e Paralímpico de Brazlândia",
+    "tipo_de_role": "Esporte / Lazer Ativo",
+    "macro_categoria": "esporte",
+    "subcategoria": "centro_olimpico",
+    "regiao_administrativa": "Brazlândia",
+    "ra_metodo": "cadastro_oficial_gdf",
+    "endereco": "Setor Norte EQ 02/04 Área Especial, Brazlândia - DF",
+    "lat": -15.6698,
+    "lng": -48.1984,
+    "coord_precisao": "exata",
+    "gratuito": true,
+    "preco_status": "gratuito_confirmado",
+    "faixa_de_preco": "Gratuito",
+    "custo_medio_rs": 0.0,
+    "horarios": [
+      {
+        "dia": "ter",
+        "abre": "07:00",
+        "fecha": "22:00"
+      },
+      {
+        "dia": "qua",
+        "abre": "07:00",
+        "fecha": "22:00"
+      },
+      {
+        "dia": "qui",
+        "abre": "07:00",
+        "fecha": "22:00"
+      },
+      {
+        "dia": "sex",
+        "abre": "07:00",
+        "fecha": "22:00"
+      },
+      {
+        "dia": "sab",
+        "abre": "08:00",
+        "fecha": "17:00"
+      },
+      {
+        "dia": "dom",
+        "abre": "08:00",
+        "fecha": "17:00"
+      }
+    ],
+    "horario_funcionamento": "Terça a sexta: 7h às 22h (aulas matriculadas); Sábado e domingo: 8h às 17h (uso livre para lazer)",
+    "vibes": [
+      "Animado / Galera",
+      "Baratinho"
+    ],
+    "kid_friendly": true,
+    "resumo_sensorial": "Centro Olímpico e Paralímpico público com quadras, pistas e práticas esportivas em Brazlândia. Equipamento público gratuito do GDF.",
+    "site_oficial": "https://www.esporte.df.gov.br/centros-olimpicos-e-paralimpicos/",
+    "fonte_tipo": "gdf",
+    "fonte_url": "https://www.esporte.df.gov.br/centros-olimpicos-e-paralimpicos/",
+    "licenca": "LAI-Dados-Abertos-GDF",
+    "atribuicao": "Governo do Distrito Federal (SEL-DF / SECEC-DF)",
+    "metodo": "catalogo_oficial_gdf",
+    "verificado_em": "2026-12-04",
+    "horarios_uso_livre": [
+      {
+        "dia": "sab",
+        "abre": "08:00",
+        "fecha": "17:00"
+      },
+      {
+        "dia": "dom",
+        "abre": "08:00",
+        "fecha": "17:00"
+      }
+    ]
+  },
+  {
+    "id": "gdf_cop_estrutural",
+    "nome": "Centro Olímpico e Paralímpico da Estrutural",
+    "tipo_de_role": "Esporte / Lazer Ativo",
+    "macro_categoria": "esporte",
+    "subcategoria": "centro_olimpico",
+    "regiao_administrativa": "SCIA/Estrutural",
+    "ra_metodo": "cadastro_oficial_gdf",
+    "endereco": "Setor Norte Quadra 02 Área Especial, Cidade Estrutural - DF",
+    "lat": -15.7812,
+    "lng": -47.9945,
+    "coord_precisao": "exata",
+    "gratuito": true,
+    "preco_status": "gratuito_confirmado",
+    "faixa_de_preco": "Gratuito",
+    "custo_medio_rs": 0.0,
+    "horarios": [
+      {
+        "dia": "ter",
+        "abre": "07:00",
+        "fecha": "22:00"
+      },
+      {
+        "dia": "qua",
+        "abre": "07:00",
+        "fecha": "22:00"
+      },
+      {
+        "dia": "qui",
+        "abre": "07:00",
+        "fecha": "22:00"
+      },
+      {
+        "dia": "sex",
+        "abre": "07:00",
+        "fecha": "22:00"
+      },
+      {
+        "dia": "sab",
+        "abre": "08:00",
+        "fecha": "17:00"
+      },
+      {
+        "dia": "dom",
+        "abre": "08:00",
+        "fecha": "17:00"
+      }
+    ],
+    "horario_funcionamento": "Terça a sexta: 7h às 22h (aulas matriculadas); Sábado e domingo: 8h às 17h (uso livre para lazer)",
+    "vibes": [
+      "Animado / Galera",
+      "Baratinho"
+    ],
+    "kid_friendly": true,
+    "resumo_sensorial": "Centro Olímpico e Paralímpico público com quadras, pistas e práticas esportivas em SCIA/Estrutural. Equipamento público gratuito do GDF.",
+    "site_oficial": "https://www.esporte.df.gov.br/centros-olimpicos-e-paralimpicos/",
+    "fonte_tipo": "gdf",
+    "fonte_url": "https://www.esporte.df.gov.br/centros-olimpicos-e-paralimpicos/",
+    "licenca": "LAI-Dados-Abertos-GDF",
+    "atribuicao": "Governo do Distrito Federal (SEL-DF / SECEC-DF)",
+    "metodo": "catalogo_oficial_gdf",
+    "verificado_em": "2026-12-04",
+    "horarios_uso_livre": [
+      {
+        "dia": "sab",
+        "abre": "08:00",
+        "fecha": "17:00"
+      },
+      {
+        "dia": "dom",
+        "abre": "08:00",
+        "fecha": "17:00"
+      }
+    ]
+  },
+  {
+    "id": "gdf_cop_planaltina",
+    "nome": "Centro Olímpico e Paralímpico de Planaltina",
+    "tipo_de_role": "Esporte / Lazer Ativo",
+    "macro_categoria": "esporte",
+    "subcategoria": "centro_olimpico",
+    "regiao_administrativa": "Planaltina",
+    "ra_metodo": "cadastro_oficial_gdf",
+    "endereco": "Setor Recreativo e Cultural, Módulo Esportivo, Planaltina - DF",
+    "lat": -15.6175,
+    "lng": -47.6561,
+    "coord_precisao": "exata",
+    "gratuito": true,
+    "preco_status": "gratuito_confirmado",
+    "faixa_de_preco": "Gratuito",
+    "custo_medio_rs": 0.0,
+    "horarios": [
+      {
+        "dia": "ter",
+        "abre": "07:00",
+        "fecha": "22:00"
+      },
+      {
+        "dia": "qua",
+        "abre": "07:00",
+        "fecha": "22:00"
+      },
+      {
+        "dia": "qui",
+        "abre": "07:00",
+        "fecha": "22:00"
+      },
+      {
+        "dia": "sex",
+        "abre": "07:00",
+        "fecha": "22:00"
+      },
+      {
+        "dia": "sab",
+        "abre": "08:00",
+        "fecha": "17:00"
+      },
+      {
+        "dia": "dom",
+        "abre": "08:00",
+        "fecha": "17:00"
+      }
+    ],
+    "horario_funcionamento": "Terça a sexta: 7h às 22h (aulas matriculadas); Sábado e domingo: 8h às 17h (uso livre para lazer)",
+    "vibes": [
+      "Animado / Galera",
+      "Baratinho"
+    ],
+    "kid_friendly": true,
+    "resumo_sensorial": "Centro Olímpico e Paralímpico público com quadras, pistas e práticas esportivas em Planaltina. Equipamento público gratuito do GDF.",
+    "site_oficial": "https://www.esporte.df.gov.br/centros-olimpicos-e-paralimpicos/",
+    "fonte_tipo": "gdf",
+    "fonte_url": "https://www.esporte.df.gov.br/centros-olimpicos-e-paralimpicos/",
+    "licenca": "LAI-Dados-Abertos-GDF",
+    "atribuicao": "Governo do Distrito Federal (SEL-DF / SECEC-DF)",
+    "metodo": "catalogo_oficial_gdf",
+    "verificado_em": "2026-12-04",
+    "horarios_uso_livre": [
+      {
+        "dia": "sab",
+        "abre": "08:00",
+        "fecha": "17:00"
+      },
+      {
+        "dia": "dom",
+        "abre": "08:00",
+        "fecha": "17:00"
+      }
+    ]
+  },
+  {
+    "id": "gdf_cop_riacho_fundo",
+    "nome": "Centro Olímpico e Paralímpico do Riacho Fundo I",
+    "tipo_de_role": "Esporte / Lazer Ativo",
+    "macro_categoria": "esporte",
+    "subcategoria": "centro_olimpico",
+    "regiao_administrativa": "Riacho Fundo",
+    "ra_metodo": "cadastro_oficial_gdf",
+    "endereco": "QS 16 Área Especial, Riacho Fundo I - DF",
+    "lat": -15.8845,
+    "lng": -48.0182,
+    "coord_precisao": "exata",
+    "gratuito": true,
+    "preco_status": "gratuito_confirmado",
+    "faixa_de_preco": "Gratuito",
+    "custo_medio_rs": 0.0,
+    "horarios": [
+      {
+        "dia": "ter",
+        "abre": "07:00",
+        "fecha": "22:00"
+      },
+      {
+        "dia": "qua",
+        "abre": "07:00",
+        "fecha": "22:00"
+      },
+      {
+        "dia": "qui",
+        "abre": "07:00",
+        "fecha": "22:00"
+      },
+      {
+        "dia": "sex",
+        "abre": "07:00",
+        "fecha": "22:00"
+      },
+      {
+        "dia": "sab",
+        "abre": "08:00",
+        "fecha": "17:00"
+      },
+      {
+        "dia": "dom",
+        "abre": "08:00",
+        "fecha": "17:00"
+      }
+    ],
+    "horario_funcionamento": "Terça a sexta: 7h às 22h (aulas matriculadas); Sábado e domingo: 8h às 17h (uso livre para lazer)",
+    "vibes": [
+      "Animado / Galera",
+      "Baratinho"
+    ],
+    "kid_friendly": true,
+    "resumo_sensorial": "Centro Olímpico e Paralímpico público com quadras, pistas e práticas esportivas em Riacho Fundo. Equipamento público gratuito do GDF.",
+    "site_oficial": "https://www.esporte.df.gov.br/centros-olimpicos-e-paralimpicos/",
+    "fonte_tipo": "gdf",
+    "fonte_url": "https://www.esporte.df.gov.br/centros-olimpicos-e-paralimpicos/",
+    "licenca": "LAI-Dados-Abertos-GDF",
+    "atribuicao": "Governo do Distrito Federal (SEL-DF / SECEC-DF)",
+    "metodo": "catalogo_oficial_gdf",
+    "verificado_em": "2026-12-04",
+    "horarios_uso_livre": [
+      {
+        "dia": "sab",
+        "abre": "08:00",
+        "fecha": "17:00"
+      },
+      {
+        "dia": "dom",
+        "abre": "08:00",
+        "fecha": "17:00"
+      }
+    ]
+  },
+  {
+    "id": "gdf_secec_museu_nacional",
+    "nome": "Museu Nacional da República",
+    "tipo_de_role": "Arte / Cultura",
+    "macro_categoria": "arte_cultura",
+    "subcategoria": "museu",
+    "regiao_administrativa": "Plano Piloto",
+    "ra_metodo": "cadastro_oficial_gdf",
+    "endereco": "Setor Cultural Sul, Lote 2, Esplanada dos Ministérios, Brasília - DF",
+    "lat": -15.7974,
+    "lng": -47.8781,
+    "coord_precisao": "exata",
+    "gratuito": true,
+    "preco_status": "gratuito_confirmado",
+    "faixa_de_preco": "Gratuito",
+    "custo_medio_rs": 0.0,
+    "horarios": [
+      {
+        "dia": "ter",
+        "abre": "09:00",
+        "fecha": "18:30"
+      },
+      {
+        "dia": "qua",
+        "abre": "09:00",
+        "fecha": "18:30"
+      },
+      {
+        "dia": "qui",
+        "abre": "09:00",
+        "fecha": "18:30"
+      },
+      {
+        "dia": "sex",
+        "abre": "09:00",
+        "fecha": "18:30"
+      },
+      {
+        "dia": "sab",
+        "abre": "09:00",
+        "fecha": "18:30"
+      },
+      {
+        "dia": "dom",
+        "abre": "09:00",
+        "fecha": "18:30"
+      }
+    ],
+    "horario_funcionamento": "Terça a domingo: 9h às 18h30",
+    "vibes": [
+      "Cultural / Alternativo",
+      "Baratinho"
+    ],
+    "kid_friendly": true,
+    "resumo_sensorial": "Museu aberto à visitação em Plano Piloto. Equipamento público gratuito do GDF.",
+    "site_oficial": "https://www.cultura.df.gov.br/museu-nacional-da-republica/",
+    "fonte_tipo": "gdf",
+    "fonte_url": "https://www.cultura.df.gov.br/museu-nacional-da-republica/",
+    "licenca": "LAI-Dados-Abertos-GDF",
+    "atribuicao": "Governo do Distrito Federal (SEL-DF / SECEC-DF)",
+    "metodo": "catalogo_oficial_gdf",
+    "verificado_em": "2026-12-04"
+  },
+  {
+    "id": "gdf_secec_mab",
+    "nome": "Museu de Arte de Brasília (MAB)",
+    "tipo_de_role": "Arte / Cultura",
+    "macro_categoria": "arte_cultura",
+    "subcategoria": "museu",
+    "regiao_administrativa": "Plano Piloto",
+    "ra_metodo": "cadastro_oficial_gdf",
+    "endereco": "SHTN Trecho 1, Projeto Orla Polo 03, Lote 05, Brasília - DF",
+    "lat": -15.7885,
+    "lng": -47.8294,
+    "coord_precisao": "exata",
+    "gratuito": true,
+    "preco_status": "gratuito_confirmado",
+    "faixa_de_preco": "Gratuito",
+    "custo_medio_rs": 0.0,
+    "horarios": [
+      {
+        "dia": "seg",
+        "abre": "10:00",
+        "fecha": "19:00"
+      },
+      {
+        "dia": "qua",
+        "abre": "10:00",
+        "fecha": "19:00"
+      },
+      {
+        "dia": "qui",
+        "abre": "10:00",
+        "fecha": "19:00"
+      },
+      {
+        "dia": "sex",
+        "abre": "10:00",
+        "fecha": "19:00"
+      },
+      {
+        "dia": "sab",
+        "abre": "10:00",
+        "fecha": "19:00"
+      },
+      {
+        "dia": "dom",
+        "abre": "10:00",
+        "fecha": "19:00"
+      }
+    ],
+    "horario_funcionamento": "Quarta a segunda: 10h às 19h",
+    "vibes": [
+      "Cultural / Alternativo",
+      "Baratinho"
+    ],
+    "kid_friendly": true,
+    "resumo_sensorial": "Museu aberto à visitação em Plano Piloto. Equipamento público gratuito do GDF.",
+    "site_oficial": "https://www.cultura.df.gov.br/museu-de-arte-de-brasilia/",
+    "fonte_tipo": "gdf",
+    "fonte_url": "https://www.cultura.df.gov.br/museu-de-arte-de-brasilia/",
+    "licenca": "LAI-Dados-Abertos-GDF",
+    "atribuicao": "Governo do Distrito Federal (SEL-DF / SECEC-DF)",
+    "metodo": "catalogo_oficial_gdf",
+    "verificado_em": "2026-12-04"
+  },
+  {
+    "id": "gdf_secec_complexo_samambaia",
+    "nome": "Complexo Cultural de Samambaia",
+    "tipo_de_role": "Arte / Cultura",
+    "macro_categoria": "arte_cultura",
+    "subcategoria": "centro_cultural",
+    "regiao_administrativa": "Samambaia",
+    "ra_metodo": "cadastro_oficial_gdf",
+    "endereco": "Quadra 301 Conjunto 05 Lote 01, Centro Urbano, Samambaia - DF",
+    "lat": -15.8765,
+    "lng": -48.0912,
+    "coord_precisao": "exata",
+    "gratuito": true,
+    "preco_status": "gratuito_confirmado",
+    "faixa_de_preco": "Gratuito",
+    "custo_medio_rs": 0.0,
+    "horarios": [
+      {
+        "dia": "ter",
+        "abre": "09:00",
+        "fecha": "21:00"
+      },
+      {
+        "dia": "qua",
+        "abre": "09:00",
+        "fecha": "21:00"
+      },
+      {
+        "dia": "qui",
+        "abre": "09:00",
+        "fecha": "21:00"
+      },
+      {
+        "dia": "sex",
+        "abre": "09:00",
+        "fecha": "21:00"
+      },
+      {
+        "dia": "sab",
+        "abre": "09:00",
+        "fecha": "21:00"
+      },
+      {
+        "dia": "dom",
+        "abre": "09:00",
+        "fecha": "21:00"
+      }
+    ],
+    "horario_funcionamento": "Terça a domingo: 9h às 21h",
+    "vibes": [
+      "Cultural / Alternativo",
+      "Baratinho"
+    ],
+    "kid_friendly": true,
+    "resumo_sensorial": "Centro cultural com programação artística e exposições em Samambaia. Equipamento público gratuito do GDF.",
+    "site_oficial": "https://www.cultura.df.gov.br/complexo-cultural-de-samambaia/",
+    "fonte_tipo": "gdf",
+    "fonte_url": "https://www.cultura.df.gov.br/complexo-cultural-de-samambaia/",
+    "licenca": "LAI-Dados-Abertos-GDF",
+    "atribuicao": "Governo do Distrito Federal (SEL-DF / SECEC-DF)",
+    "metodo": "catalogo_oficial_gdf",
+    "verificado_em": "2026-12-04"
+  },
+  {
+    "id": "gdf_secec_complexo_planaltina",
+    "nome": "Complexo Cultural de Planaltina",
+    "tipo_de_role": "Arte / Cultura",
+    "macro_categoria": "arte_cultura",
+    "subcategoria": "centro_cultural",
+    "regiao_administrativa": "Planaltina",
+    "ra_metodo": "cadastro_oficial_gdf",
+    "endereco": "Av. Uberdan Cardoso, Setor Administrativo, Planaltina - DF",
+    "lat": -15.6194,
+    "lng": -47.6532,
+    "coord_precisao": "exata",
+    "gratuito": true,
+    "preco_status": "gratuito_confirmado",
+    "faixa_de_preco": "Gratuito",
+    "custo_medio_rs": 0.0,
+    "horarios": [
+      {
+        "dia": "ter",
+        "abre": "09:00",
+        "fecha": "20:00"
+      },
+      {
+        "dia": "qua",
+        "abre": "09:00",
+        "fecha": "20:00"
+      },
+      {
+        "dia": "qui",
+        "abre": "09:00",
+        "fecha": "20:00"
+      },
+      {
+        "dia": "sex",
+        "abre": "09:00",
+        "fecha": "20:00"
+      },
+      {
+        "dia": "sab",
+        "abre": "09:00",
+        "fecha": "20:00"
+      },
+      {
+        "dia": "dom",
+        "abre": "09:00",
+        "fecha": "20:00"
+      }
+    ],
+    "horario_funcionamento": "Terça a domingo: 9h às 20h",
+    "vibes": [
+      "Cultural / Alternativo",
+      "Baratinho"
+    ],
+    "kid_friendly": true,
+    "resumo_sensorial": "Centro cultural com programação artística e exposições em Planaltina. Equipamento público gratuito do GDF.",
+    "site_oficial": "https://www.cultura.df.gov.br/complexo-cultural-de-planaltina/",
+    "fonte_tipo": "gdf",
+    "fonte_url": "https://www.cultura.df.gov.br/complexo-cultural-de-planaltina/",
+    "licenca": "LAI-Dados-Abertos-GDF",
+    "atribuicao": "Governo do Distrito Federal (SEL-DF / SECEC-DF)",
+    "metodo": "catalogo_oficial_gdf",
+    "verificado_em": "2026-12-04"
+  },
+  {
+    "id": "ibram_parque_da_cidade",
+    "nome": "Parque da Cidade Dona Sarah Kubitschek",
+    "tipo_de_role": "Ao Ar Livre / Parque",
+    "macro_categoria": "natureza",
+    "subcategoria": "parque",
+    "regiao_administrativa": "Plano Piloto",
+    "ra_metodo": "cadastro_oficial_gdf",
+    "endereco": "Srps, Asa Sul, Brasília - DF",
+    "lat": -15.8005,
+    "lng": -47.9056,
+    "coord_precisao": "exata",
+    "gratuito": true,
+    "preco_status": "gratuito_confirmado",
+    "faixa_de_preco": "Gratuito",
+    "custo_medio_rs": 0.0,
+    "horarios": [
+      {
+        "dia": "seg",
+        "abre": "05:00",
+        "fecha": "23:59"
+      },
+      {
+        "dia": "ter",
+        "abre": "05:00",
+        "fecha": "23:59"
+      },
+      {
+        "dia": "qua",
+        "abre": "05:00",
+        "fecha": "23:59"
+      },
+      {
+        "dia": "qui",
+        "abre": "05:00",
+        "fecha": "23:59"
+      },
+      {
+        "dia": "sex",
+        "abre": "05:00",
+        "fecha": "23:59"
+      },
+      {
+        "dia": "sab",
+        "abre": "05:00",
+        "fecha": "23:59"
+      },
+      {
+        "dia": "dom",
+        "abre": "05:00",
+        "fecha": "23:59"
+      }
+    ],
+    "horario_funcionamento": "Todos os dias: 5h às 23h59",
+    "vibes": [
+      "Calmo / Bom para Conversar",
+      "Baratinho"
+    ],
+    "kid_friendly": true,
+    "resumo_sensorial": "Parque da Cidade Dona Sarah Kubitschek: Parque ecológico ou urbano para lazer ao ar livre em Plano Piloto. Acesso público gratuito.",
+    "site_oficial": "https://www.ibram.df.gov.br/parques-do-df/",
+    "fonte_tipo": "ibram",
+    "fonte_url": "https://www.ibram.df.gov.br/parques-do-df/",
+    "licenca": "LAI-Dados-Abertos-GDF",
+    "atribuicao": "Instituto Brasília Ambiental (IBRAM-DF)",
+    "metodo": "catalogo_oficial_gdf",
+    "verificado_em": "2026-12-04"
+  },
+  {
+    "id": "ibram_parque_olhos_dagua",
+    "nome": "Parque Ecológico Olhos D'Água",
+    "tipo_de_role": "Ao Ar Livre / Parque",
+    "macro_categoria": "natureza",
+    "subcategoria": "parque",
+    "regiao_administrativa": "Plano Piloto",
+    "ra_metodo": "cadastro_oficial_gdf",
+    "endereco": "SQN 413/414, Asa Norte, Brasília - DF",
+    "lat": -15.7445,
+    "lng": -47.8856,
+    "coord_precisao": "exata",
+    "gratuito": true,
+    "preco_status": "gratuito_confirmado",
+    "faixa_de_preco": "Gratuito",
+    "custo_medio_rs": 0.0,
+    "horarios": [
+      {
+        "dia": "seg",
+        "abre": "06:00",
+        "fecha": "20:00"
+      },
+      {
+        "dia": "ter",
+        "abre": "06:00",
+        "fecha": "20:00"
+      },
+      {
+        "dia": "qua",
+        "abre": "06:00",
+        "fecha": "20:00"
+      },
+      {
+        "dia": "qui",
+        "abre": "06:00",
+        "fecha": "20:00"
+      },
+      {
+        "dia": "sex",
+        "abre": "06:00",
+        "fecha": "20:00"
+      },
+      {
+        "dia": "sab",
+        "abre": "06:00",
+        "fecha": "20:00"
+      },
+      {
+        "dia": "dom",
+        "abre": "06:00",
+        "fecha": "20:00"
+      }
+    ],
+    "horario_funcionamento": "Todos os dias: 6h às 20h",
+    "vibes": [
+      "Calmo / Bom para Conversar",
+      "Baratinho"
+    ],
+    "kid_friendly": true,
+    "resumo_sensorial": "Parque Ecológico Olhos D'Água: Parque ecológico ou urbano para lazer ao ar livre em Plano Piloto. Acesso público gratuito.",
+    "site_oficial": "https://www.ibram.df.gov.br/parque-olhos-dagua/",
+    "fonte_tipo": "ibram",
+    "fonte_url": "https://www.ibram.df.gov.br/parque-olhos-dagua/",
+    "licenca": "LAI-Dados-Abertos-GDF",
+    "atribuicao": "Instituto Brasília Ambiental (IBRAM-DF)",
+    "metodo": "catalogo_oficial_gdf",
+    "verificado_em": "2026-12-04"
+  },
+  {
+    "id": "ibram_parque_aguas_claras",
+    "nome": "Parque Ecológico de Águas Claras",
+    "tipo_de_role": "Ao Ar Livre / Parque",
+    "macro_categoria": "natureza",
+    "subcategoria": "parque",
+    "regiao_administrativa": "Águas Claras",
+    "ra_metodo": "cadastro_oficial_gdf",
+    "endereco": "Av. Castanheiras, Quadra 301, Águas Claras - DF",
+    "lat": -15.8394,
+    "lng": -48.0268,
+    "coord_precisao": "exata",
+    "gratuito": true,
+    "preco_status": "gratuito_confirmado",
+    "faixa_de_preco": "Gratuito",
+    "custo_medio_rs": 0.0,
+    "horarios": [
+      {
+        "dia": "seg",
+        "abre": "06:00",
+        "fecha": "22:00"
+      },
+      {
+        "dia": "ter",
+        "abre": "06:00",
+        "fecha": "22:00"
+      },
+      {
+        "dia": "qua",
+        "abre": "06:00",
+        "fecha": "22:00"
+      },
+      {
+        "dia": "qui",
+        "abre": "06:00",
+        "fecha": "22:00"
+      },
+      {
+        "dia": "sex",
+        "abre": "06:00",
+        "fecha": "22:00"
+      },
+      {
+        "dia": "sab",
+        "abre": "06:00",
+        "fecha": "22:00"
+      },
+      {
+        "dia": "dom",
+        "abre": "06:00",
+        "fecha": "22:00"
+      }
+    ],
+    "horario_funcionamento": "Todos os dias: 6h às 22h",
+    "vibes": [
+      "Calmo / Bom para Conversar",
+      "Baratinho"
+    ],
+    "kid_friendly": true,
+    "resumo_sensorial": "Parque Ecológico de Águas Claras: Parque ecológico ou urbano para lazer ao ar livre em Águas Claras. Acesso público gratuito.",
+    "site_oficial": "https://www.ibram.df.gov.br/parque-ecologico-de-aguas-claras/",
+    "fonte_tipo": "ibram",
+    "fonte_url": "https://www.ibram.df.gov.br/parque-ecologico-de-aguas-claras/",
+    "licenca": "LAI-Dados-Abertos-GDF",
+    "atribuicao": "Instituto Brasília Ambiental (IBRAM-DF)",
+    "metodo": "catalogo_oficial_gdf",
+    "verificado_em": "2026-12-04"
+  },
+  {
+    "id": "ibram_parque_saburo_onoyama",
+    "nome": "Parque Ecológico Saburo Onoyama",
+    "tipo_de_role": "Ao Ar Livre / Parque",
+    "macro_categoria": "natureza",
+    "subcategoria": "parque",
+    "regiao_administrativa": "Taguatinga",
+    "ra_metodo": "cadastro_oficial_gdf",
+    "endereco": "QSD Área Especial, Taguatinga Sul - DF",
+    "lat": -15.8473,
+    "lng": -48.0558,
+    "coord_precisao": "exata",
+    "gratuito": true,
+    "preco_status": "gratuito_confirmado",
+    "faixa_de_preco": "Gratuito",
+    "custo_medio_rs": 0.0,
+    "horarios": [
+      {
+        "dia": "seg",
+        "abre": "06:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "ter",
+        "abre": "06:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "qua",
+        "abre": "06:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "qui",
+        "abre": "06:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "sex",
+        "abre": "06:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "sab",
+        "abre": "06:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "dom",
+        "abre": "06:00",
+        "fecha": "18:00"
+      }
+    ],
+    "horario_funcionamento": "Todos os dias: 6h às 18h",
+    "vibes": [
+      "Calmo / Bom para Conversar",
+      "Baratinho"
+    ],
+    "kid_friendly": true,
+    "resumo_sensorial": "Parque Ecológico Saburo Onoyama: Parque ecológico ou urbano para lazer ao ar livre em Taguatinga. Acesso público gratuito.",
+    "site_oficial": "https://www.ibram.df.gov.br/parque-ecologico-saburo-onoyama/",
+    "fonte_tipo": "ibram",
+    "fonte_url": "https://www.ibram.df.gov.br/parque-ecologico-saburo-onoyama/",
+    "licenca": "LAI-Dados-Abertos-GDF",
+    "atribuicao": "Instituto Brasília Ambiental (IBRAM-DF)",
+    "metodo": "catalogo_oficial_gdf",
+    "verificado_em": "2026-12-04"
+  },
+  {
+    "id": "ibram_parque_cortado",
+    "nome": "Parque Ecológico do Cortado",
+    "tipo_de_role": "Ao Ar Livre / Parque",
+    "macro_categoria": "natureza",
+    "subcategoria": "parque",
+    "regiao_administrativa": "Taguatinga",
+    "ra_metodo": "cadastro_oficial_gdf",
+    "endereco": "QNF/QNG Área Especial, Taguatinga Norte - DF",
+    "lat": -15.8025,
+    "lng": -48.0612,
+    "coord_precisao": "exata",
+    "gratuito": true,
+    "preco_status": "gratuito_confirmado",
+    "faixa_de_preco": "Gratuito",
+    "custo_medio_rs": 0.0,
+    "horarios": [
+      {
+        "dia": "seg",
+        "abre": "06:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "ter",
+        "abre": "06:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "qua",
+        "abre": "06:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "qui",
+        "abre": "06:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "sex",
+        "abre": "06:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "sab",
+        "abre": "06:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "dom",
+        "abre": "06:00",
+        "fecha": "18:00"
+      }
+    ],
+    "horario_funcionamento": "Todos os dias: 6h às 18h",
+    "vibes": [
+      "Calmo / Bom para Conversar",
+      "Baratinho"
+    ],
+    "kid_friendly": true,
+    "resumo_sensorial": "Parque Ecológico do Cortado: Parque ecológico ou urbano para lazer ao ar livre em Taguatinga. Acesso público gratuito.",
+    "site_oficial": "https://www.ibram.df.gov.br/parques-do-df/",
+    "fonte_tipo": "ibram",
+    "fonte_url": "https://www.ibram.df.gov.br/parques-do-df/",
+    "licenca": "LAI-Dados-Abertos-GDF",
+    "atribuicao": "Instituto Brasília Ambiental (IBRAM-DF)",
+    "metodo": "catalogo_oficial_gdf",
+    "verificado_em": "2026-12-04"
+  },
+  {
+    "id": "ibram_parque_guara",
+    "nome": "Parque Ecológico Ezechias Heringer (Parque do Guará)",
+    "tipo_de_role": "Ao Ar Livre / Parque",
+    "macro_categoria": "natureza",
+    "subcategoria": "parque",
+    "regiao_administrativa": "Guará",
+    "ra_metodo": "cadastro_oficial_gdf",
+    "endereco": "QE 23 Área Especial, Guará II - DF",
+    "lat": -15.8295,
+    "lng": -47.9774,
+    "coord_precisao": "exata",
+    "gratuito": true,
+    "preco_status": "gratuito_confirmado",
+    "faixa_de_preco": "Gratuito",
+    "custo_medio_rs": 0.0,
+    "horarios": [
+      {
+        "dia": "seg",
+        "abre": "06:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "ter",
+        "abre": "06:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "qua",
+        "abre": "06:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "qui",
+        "abre": "06:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "sex",
+        "abre": "06:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "sab",
+        "abre": "06:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "dom",
+        "abre": "06:00",
+        "fecha": "18:00"
+      }
+    ],
+    "horario_funcionamento": "Todos os dias: 6h às 18h",
+    "vibes": [
+      "Calmo / Bom para Conversar",
+      "Baratinho"
+    ],
+    "kid_friendly": true,
+    "resumo_sensorial": "Parque Ecológico Ezechias Heringer (Parque do Guará): Parque ecológico ou urbano para lazer ao ar livre em Guará. Acesso público gratuito.",
+    "site_oficial": "https://www.ibram.df.gov.br/parque-ecologico-ezechias-heringer/",
+    "fonte_tipo": "ibram",
+    "fonte_url": "https://www.ibram.df.gov.br/parque-ecologico-ezechias-heringer/",
+    "licenca": "LAI-Dados-Abertos-GDF",
+    "atribuicao": "Instituto Brasília Ambiental (IBRAM-DF)",
+    "metodo": "catalogo_oficial_gdf",
+    "verificado_em": "2026-12-04"
+  },
+  {
+    "id": "ibram_parque_sucupira",
+    "nome": "Parque Ecológico Sucupira",
+    "tipo_de_role": "Ao Ar Livre / Parque",
+    "macro_categoria": "natureza",
+    "subcategoria": "parque",
+    "regiao_administrativa": "Planaltina",
+    "ra_metodo": "cadastro_oficial_gdf",
+    "endereco": "Setor Educacional, Av. Independência, Planaltina - DF",
+    "lat": -15.6228,
+    "lng": -47.6542,
+    "coord_precisao": "exata",
+    "gratuito": true,
+    "preco_status": "gratuito_confirmado",
+    "faixa_de_preco": "Gratuito",
+    "custo_medio_rs": 0.0,
+    "horarios": [
+      {
+        "dia": "seg",
+        "abre": "06:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "ter",
+        "abre": "06:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "qua",
+        "abre": "06:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "qui",
+        "abre": "06:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "sex",
+        "abre": "06:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "sab",
+        "abre": "06:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "dom",
+        "abre": "06:00",
+        "fecha": "18:00"
+      }
+    ],
+    "horario_funcionamento": "Todos os dias: 6h às 18h",
+    "vibes": [
+      "Calmo / Bom para Conversar",
+      "Baratinho"
+    ],
+    "kid_friendly": true,
+    "resumo_sensorial": "Parque Ecológico Sucupira: Parque ecológico ou urbano para lazer ao ar livre em Planaltina. Acesso público gratuito.",
+    "site_oficial": "https://www.ibram.df.gov.br/parques-do-df/",
+    "fonte_tipo": "ibram",
+    "fonte_url": "https://www.ibram.df.gov.br/parques-do-df/",
+    "licenca": "LAI-Dados-Abertos-GDF",
+    "atribuicao": "Instituto Brasília Ambiental (IBRAM-DF)",
+    "metodo": "catalogo_oficial_gdf",
+    "verificado_em": "2026-12-04"
+  },
+  {
+    "id": "ibram_parque_tres_meninas",
+    "nome": "Parque Ecológico Três Meninas",
+    "tipo_de_role": "Ao Ar Livre / Parque",
+    "macro_categoria": "natureza",
+    "subcategoria": "parque",
+    "regiao_administrativa": "Samambaia",
+    "ra_metodo": "cadastro_oficial_gdf",
+    "endereco": "QR 611 Área Especial, Samambaia Norte - DF",
+    "lat": -15.8642,
+    "lng": -48.0942,
+    "coord_precisao": "exata",
+    "gratuito": true,
+    "preco_status": "gratuito_confirmado",
+    "faixa_de_preco": "Gratuito",
+    "custo_medio_rs": 0.0,
+    "horarios": [
+      {
+        "dia": "seg",
+        "abre": "06:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "ter",
+        "abre": "06:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "qua",
+        "abre": "06:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "qui",
+        "abre": "06:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "sex",
+        "abre": "06:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "sab",
+        "abre": "06:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "dom",
+        "abre": "06:00",
+        "fecha": "18:00"
+      }
+    ],
+    "horario_funcionamento": "Todos os dias: 6h às 18h",
+    "vibes": [
+      "Calmo / Bom para Conversar",
+      "Baratinho"
+    ],
+    "kid_friendly": true,
+    "resumo_sensorial": "Parque Ecológico Três Meninas: Parque ecológico ou urbano para lazer ao ar livre em Samambaia. Acesso público gratuito.",
+    "site_oficial": "https://www.ibram.df.gov.br/parques-do-df/",
+    "fonte_tipo": "ibram",
+    "fonte_url": "https://www.ibram.df.gov.br/parques-do-df/",
+    "licenca": "LAI-Dados-Abertos-GDF",
+    "atribuicao": "Instituto Brasília Ambiental (IBRAM-DF)",
+    "metodo": "catalogo_oficial_gdf",
+    "verificado_em": "2026-12-04"
+  },
+  {
+    "id": "ibram_parque_veredinha",
+    "nome": "Parque Ecológico Veredinha",
+    "tipo_de_role": "Ao Ar Livre / Parque",
+    "macro_categoria": "natureza",
+    "subcategoria": "parque",
+    "regiao_administrativa": "Brazlândia",
+    "ra_metodo": "cadastro_oficial_gdf",
+    "endereco": "Setor Veredas, Brazlândia - DF",
+    "lat": -15.6675,
+    "lng": -48.2035,
+    "coord_precisao": "exata",
+    "gratuito": true,
+    "preco_status": "gratuito_confirmado",
+    "faixa_de_preco": "Gratuito",
+    "custo_medio_rs": 0.0,
+    "horarios": [
+      {
+        "dia": "seg",
+        "abre": "06:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "ter",
+        "abre": "06:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "qua",
+        "abre": "06:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "qui",
+        "abre": "06:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "sex",
+        "abre": "06:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "sab",
+        "abre": "06:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "dom",
+        "abre": "06:00",
+        "fecha": "18:00"
+      }
+    ],
+    "horario_funcionamento": "Todos os dias: 6h às 18h",
+    "vibes": [
+      "Calmo / Bom para Conversar",
+      "Baratinho"
+    ],
+    "kid_friendly": true,
+    "resumo_sensorial": "Parque Ecológico Veredinha: Parque ecológico ou urbano para lazer ao ar livre em Brazlândia. Acesso público gratuito.",
+    "site_oficial": "https://www.ibram.df.gov.br/parques-do-df/",
+    "fonte_tipo": "ibram",
+    "fonte_url": "https://www.ibram.df.gov.br/parques-do-df/",
+    "licenca": "LAI-Dados-Abertos-GDF",
+    "atribuicao": "Instituto Brasília Ambiental (IBRAM-DF)",
+    "metodo": "catalogo_oficial_gdf",
+    "verificado_em": "2026-12-04"
+  },
+  {
+    "id": "ibram_parque_dom_bosco",
+    "nome": "Parque Ecológico Ermida Dom Bosco",
+    "tipo_de_role": "Ao Ar Livre / Parque",
+    "macro_categoria": "natureza",
+    "subcategoria": "parque",
+    "regiao_administrativa": "Lago Sul",
+    "ra_metodo": "cadastro_oficial_gdf",
+    "endereco": "SHIS QI 29, Área Especial, Lago Sul - DF",
+    "lat": -15.7978,
+    "lng": -47.8075,
+    "coord_precisao": "exata",
+    "gratuito": true,
+    "preco_status": "gratuito_confirmado",
+    "faixa_de_preco": "Gratuito",
+    "custo_medio_rs": 0.0,
+    "horarios": [
+      {
+        "dia": "seg",
+        "abre": "06:00",
+        "fecha": "20:00"
+      },
+      {
+        "dia": "ter",
+        "abre": "06:00",
+        "fecha": "20:00"
+      },
+      {
+        "dia": "qua",
+        "abre": "06:00",
+        "fecha": "20:00"
+      },
+      {
+        "dia": "qui",
+        "abre": "06:00",
+        "fecha": "20:00"
+      },
+      {
+        "dia": "sex",
+        "abre": "06:00",
+        "fecha": "20:00"
+      },
+      {
+        "dia": "sab",
+        "abre": "06:00",
+        "fecha": "20:00"
+      },
+      {
+        "dia": "dom",
+        "abre": "06:00",
+        "fecha": "20:00"
+      }
+    ],
+    "horario_funcionamento": "Todos os dias: 6h às 20h",
+    "vibes": [
+      "Calmo / Bom para Conversar",
+      "Baratinho"
+    ],
+    "kid_friendly": true,
+    "resumo_sensorial": "Parque Ecológico Ermida Dom Bosco: Parque ecológico ou urbano para lazer ao ar livre em Lago Sul. Acesso público gratuito.",
+    "site_oficial": "https://www.ibram.df.gov.br/parque-ecologico-ermida-dom-bosco/",
+    "fonte_tipo": "ibram",
+    "fonte_url": "https://www.ibram.df.gov.br/parque-ecologico-ermida-dom-bosco/",
+    "licenca": "LAI-Dados-Abertos-GDF",
+    "atribuicao": "Instituto Brasília Ambiental (IBRAM-DF)",
+    "metodo": "catalogo_oficial_gdf",
+    "verificado_em": "2026-12-04"
+  },
+  {
+    "id": "ibram_parque_copaibas",
+    "nome": "Parque Ecológico das Copaíbas",
+    "tipo_de_role": "Ao Ar Livre / Parque",
+    "macro_categoria": "natureza",
+    "subcategoria": "parque",
+    "regiao_administrativa": "Lago Sul",
+    "ra_metodo": "cadastro_oficial_gdf",
+    "endereco": "SHIS QI 28, Área Especial, Lago Sul - DF",
+    "lat": -15.8172,
+    "lng": -47.8264,
+    "coord_precisao": "exata",
+    "gratuito": true,
+    "preco_status": "gratuito_confirmado",
+    "faixa_de_preco": "Gratuito",
+    "custo_medio_rs": 0.0,
+    "horarios": [
+      {
+        "dia": "seg",
+        "abre": "06:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "ter",
+        "abre": "06:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "qua",
+        "abre": "06:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "qui",
+        "abre": "06:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "sex",
+        "abre": "06:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "sab",
+        "abre": "06:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "dom",
+        "abre": "06:00",
+        "fecha": "18:00"
+      }
+    ],
+    "horario_funcionamento": "Todos os dias: 6h às 18h",
+    "vibes": [
+      "Calmo / Bom para Conversar",
+      "Baratinho"
+    ],
+    "kid_friendly": true,
+    "resumo_sensorial": "Parque Ecológico das Copaíbas: Parque ecológico ou urbano para lazer ao ar livre em Lago Sul. Acesso público gratuito.",
+    "site_oficial": "https://www.ibram.df.gov.br/parques-do-df/",
+    "fonte_tipo": "ibram",
+    "fonte_url": "https://www.ibram.df.gov.br/parques-do-df/",
+    "licenca": "LAI-Dados-Abertos-GDF",
+    "atribuicao": "Instituto Brasília Ambiental (IBRAM-DF)",
+    "metodo": "catalogo_oficial_gdf",
+    "verificado_em": "2026-12-04"
+  },
+  {
+    "id": "ibram_parque_peninsula_sul",
+    "nome": "Parque Ecológico Península Sul",
+    "tipo_de_role": "Ao Ar Livre / Parque",
+    "macro_categoria": "natureza",
+    "subcategoria": "parque",
+    "regiao_administrativa": "Lago Sul",
+    "ra_metodo": "cadastro_oficial_gdf",
+    "endereco": "SHIS QL 12, Península dos Ministros, Lago Sul - DF",
+    "lat": -15.8336,
+    "lng": -47.8685,
+    "coord_precisao": "exata",
+    "gratuito": true,
+    "preco_status": "gratuito_confirmado",
+    "faixa_de_preco": "Gratuito",
+    "custo_medio_rs": 0.0,
+    "horarios": [
+      {
+        "dia": "seg",
+        "abre": "06:00",
+        "fecha": "20:00"
+      },
+      {
+        "dia": "ter",
+        "abre": "06:00",
+        "fecha": "20:00"
+      },
+      {
+        "dia": "qua",
+        "abre": "06:00",
+        "fecha": "20:00"
+      },
+      {
+        "dia": "qui",
+        "abre": "06:00",
+        "fecha": "20:00"
+      },
+      {
+        "dia": "sex",
+        "abre": "06:00",
+        "fecha": "20:00"
+      },
+      {
+        "dia": "sab",
+        "abre": "06:00",
+        "fecha": "20:00"
+      },
+      {
+        "dia": "dom",
+        "abre": "06:00",
+        "fecha": "20:00"
+      }
+    ],
+    "horario_funcionamento": "Todos os dias: 6h às 20h",
+    "vibes": [
+      "Calmo / Bom para Conversar",
+      "Baratinho"
+    ],
+    "kid_friendly": true,
+    "resumo_sensorial": "Parque Ecológico Península Sul: Parque ecológico ou urbano para lazer ao ar livre em Lago Sul. Acesso público gratuito.",
+    "site_oficial": "https://www.ibram.df.gov.br/parques-do-df/",
+    "fonte_tipo": "ibram",
+    "fonte_url": "https://www.ibram.df.gov.br/parques-do-df/",
+    "licenca": "LAI-Dados-Abertos-GDF",
+    "atribuicao": "Instituto Brasília Ambiental (IBRAM-DF)",
+    "metodo": "catalogo_oficial_gdf",
+    "verificado_em": "2026-12-04"
+  },
+  {
+    "id": "ibram_parque_garcas",
+    "nome": "Parque Ecológico das Garças",
+    "tipo_de_role": "Ao Ar Livre / Parque",
+    "macro_categoria": "natureza",
+    "subcategoria": "parque",
+    "regiao_administrativa": "Lago Norte",
+    "ra_metodo": "cadastro_oficial_gdf",
+    "endereco": "SHIN QI 15, Lago Norte - DF",
+    "lat": -15.7412,
+    "lng": -47.8405,
+    "coord_precisao": "exata",
+    "gratuito": true,
+    "preco_status": "gratuito_confirmado",
+    "faixa_de_preco": "Gratuito",
+    "custo_medio_rs": 0.0,
+    "horarios": [
+      {
+        "dia": "seg",
+        "abre": "06:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "ter",
+        "abre": "06:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "qua",
+        "abre": "06:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "qui",
+        "abre": "06:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "sex",
+        "abre": "06:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "sab",
+        "abre": "06:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "dom",
+        "abre": "06:00",
+        "fecha": "18:00"
+      }
+    ],
+    "horario_funcionamento": "Todos os dias: 6h às 18h",
+    "vibes": [
+      "Calmo / Bom para Conversar",
+      "Baratinho"
+    ],
+    "kid_friendly": true,
+    "resumo_sensorial": "Parque Ecológico das Garças: Parque ecológico ou urbano para lazer ao ar livre em Lago Norte. Acesso público gratuito.",
+    "site_oficial": "https://www.ibram.df.gov.br/parques-do-df/",
+    "fonte_tipo": "ibram",
+    "fonte_url": "https://www.ibram.df.gov.br/parques-do-df/",
+    "licenca": "LAI-Dados-Abertos-GDF",
+    "atribuicao": "Instituto Brasília Ambiental (IBRAM-DF)",
+    "metodo": "catalogo_oficial_gdf",
+    "verificado_em": "2026-12-04"
+  },
+  {
+    "id": "ibram_parque_deck_norte",
+    "nome": "Parque Vivencial Deck Norte",
+    "tipo_de_role": "Ao Ar Livre / Parque",
+    "macro_categoria": "natureza",
+    "subcategoria": "parque",
+    "regiao_administrativa": "Lago Norte",
+    "ra_metodo": "cadastro_oficial_gdf",
+    "endereco": "SHIN CA 02, Orla do Lago Paranoá, Lago Norte - DF",
+    "lat": -15.7245,
+    "lng": -47.8788,
+    "coord_precisao": "exata",
+    "gratuito": true,
+    "preco_status": "gratuito_confirmado",
+    "faixa_de_preco": "Gratuito",
+    "custo_medio_rs": 0.0,
+    "horarios": [
+      {
+        "dia": "seg",
+        "abre": "06:00",
+        "fecha": "22:00"
+      },
+      {
+        "dia": "ter",
+        "abre": "06:00",
+        "fecha": "22:00"
+      },
+      {
+        "dia": "qua",
+        "abre": "06:00",
+        "fecha": "22:00"
+      },
+      {
+        "dia": "qui",
+        "abre": "06:00",
+        "fecha": "22:00"
+      },
+      {
+        "dia": "sex",
+        "abre": "06:00",
+        "fecha": "22:00"
+      },
+      {
+        "dia": "sab",
+        "abre": "06:00",
+        "fecha": "22:00"
+      },
+      {
+        "dia": "dom",
+        "abre": "06:00",
+        "fecha": "22:00"
+      }
+    ],
+    "horario_funcionamento": "Todos os dias: 6h às 22h",
+    "vibes": [
+      "Calmo / Bom para Conversar",
+      "Baratinho"
+    ],
+    "kid_friendly": true,
+    "resumo_sensorial": "Parque Vivencial Deck Norte: Parque ecológico ou urbano para lazer ao ar livre em Lago Norte. Acesso público gratuito.",
+    "site_oficial": "https://www.ibram.df.gov.br/parques-do-df/",
+    "fonte_tipo": "ibram",
+    "fonte_url": "https://www.ibram.df.gov.br/parques-do-df/",
+    "licenca": "LAI-Dados-Abertos-GDF",
+    "atribuicao": "Instituto Brasília Ambiental (IBRAM-DF)",
+    "metodo": "catalogo_oficial_gdf",
+    "verificado_em": "2026-12-04"
+  },
+  {
+    "id": "ibram_parque_paranoa",
+    "nome": "Parque Vivencial do Paranoá",
+    "tipo_de_role": "Ao Ar Livre / Parque",
+    "macro_categoria": "natureza",
+    "subcategoria": "parque",
+    "regiao_administrativa": "Paranoá",
+    "ra_metodo": "cadastro_oficial_gdf",
+    "endereco": "Quadra 02 Área Especial, Paranoá - DF",
+    "lat": -15.7745,
+    "lng": -47.7795,
+    "coord_precisao": "exata",
+    "gratuito": true,
+    "preco_status": "gratuito_confirmado",
+    "faixa_de_preco": "Gratuito",
+    "custo_medio_rs": 0.0,
+    "horarios": [
+      {
+        "dia": "seg",
+        "abre": "06:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "ter",
+        "abre": "06:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "qua",
+        "abre": "06:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "qui",
+        "abre": "06:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "sex",
+        "abre": "06:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "sab",
+        "abre": "06:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "dom",
+        "abre": "06:00",
+        "fecha": "18:00"
+      }
+    ],
+    "horario_funcionamento": "Todos os dias: 6h às 18h",
+    "vibes": [
+      "Calmo / Bom para Conversar",
+      "Baratinho"
+    ],
+    "kid_friendly": true,
+    "resumo_sensorial": "Parque Vivencial do Paranoá: Parque ecológico ou urbano para lazer ao ar livre em Paranoá. Acesso público gratuito.",
+    "site_oficial": "https://www.ibram.df.gov.br/parques-do-df/",
+    "fonte_tipo": "ibram",
+    "fonte_url": "https://www.ibram.df.gov.br/parques-do-df/",
+    "licenca": "LAI-Dados-Abertos-GDF",
+    "atribuicao": "Instituto Brasília Ambiental (IBRAM-DF)",
+    "metodo": "catalogo_oficial_gdf",
+    "verificado_em": "2026-12-04"
+  },
+  {
+    "id": "ibram_parque_riacho_fundo",
+    "nome": "Parque Ecológico do Riacho Fundo",
+    "tipo_de_role": "Ao Ar Livre / Parque",
+    "macro_categoria": "natureza",
+    "subcategoria": "parque",
+    "regiao_administrativa": "Riacho Fundo",
+    "ra_metodo": "cadastro_oficial_gdf",
+    "endereco": "QS 08 Área Especial, Riacho Fundo I - DF",
+    "lat": -15.8805,
+    "lng": -48.0155,
+    "coord_precisao": "exata",
+    "gratuito": true,
+    "preco_status": "gratuito_confirmado",
+    "faixa_de_preco": "Gratuito",
+    "custo_medio_rs": 0.0,
+    "horarios": [
+      {
+        "dia": "seg",
+        "abre": "06:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "ter",
+        "abre": "06:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "qua",
+        "abre": "06:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "qui",
+        "abre": "06:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "sex",
+        "abre": "06:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "sab",
+        "abre": "06:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "dom",
+        "abre": "06:00",
+        "fecha": "18:00"
+      }
+    ],
+    "horario_funcionamento": "Todos os dias: 6h às 18h",
+    "vibes": [
+      "Calmo / Bom para Conversar",
+      "Baratinho"
+    ],
+    "kid_friendly": true,
+    "resumo_sensorial": "Parque Ecológico do Riacho Fundo: Parque ecológico ou urbano para lazer ao ar livre em Riacho Fundo. Acesso público gratuito.",
+    "site_oficial": "https://www.ibram.df.gov.br/parques-do-df/",
+    "fonte_tipo": "ibram",
+    "fonte_url": "https://www.ibram.df.gov.br/parques-do-df/",
+    "licenca": "LAI-Dados-Abertos-GDF",
+    "atribuicao": "Instituto Brasília Ambiental (IBRAM-DF)",
+    "metodo": "catalogo_oficial_gdf",
+    "verificado_em": "2026-12-04"
+  },
+  {
+    "id": "ibram_parque_pequizeiros",
+    "nome": "Parque Ecológico dos Pequizeiros",
+    "tipo_de_role": "Ao Ar Livre / Parque",
+    "macro_categoria": "natureza",
+    "subcategoria": "parque",
+    "regiao_administrativa": "Planaltina",
+    "ra_metodo": "cadastro_oficial_gdf",
+    "endereco": "SRL Área Especial, Planaltina - DF",
+    "lat": -15.6145,
+    "lng": -47.6485,
+    "coord_precisao": "exata",
+    "gratuito": true,
+    "preco_status": "gratuito_confirmado",
+    "faixa_de_preco": "Gratuito",
+    "custo_medio_rs": 0.0,
+    "horarios": [
+      {
+        "dia": "seg",
+        "abre": "06:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "ter",
+        "abre": "06:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "qua",
+        "abre": "06:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "qui",
+        "abre": "06:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "sex",
+        "abre": "06:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "sab",
+        "abre": "06:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "dom",
+        "abre": "06:00",
+        "fecha": "18:00"
+      }
+    ],
+    "horario_funcionamento": "Todos os dias: 6h às 18h",
+    "vibes": [
+      "Calmo / Bom para Conversar",
+      "Baratinho"
+    ],
+    "kid_friendly": true,
+    "resumo_sensorial": "Parque Ecológico dos Pequizeiros: Parque ecológico ou urbano para lazer ao ar livre em Planaltina. Acesso público gratuito.",
+    "site_oficial": "https://www.ibram.df.gov.br/parques-do-df/",
+    "fonte_tipo": "ibram",
+    "fonte_url": "https://www.ibram.df.gov.br/parques-do-df/",
+    "licenca": "LAI-Dados-Abertos-GDF",
+    "atribuicao": "Instituto Brasília Ambiental (IBRAM-DF)",
+    "metodo": "catalogo_oficial_gdf",
+    "verificado_em": "2026-12-04"
+  },
+  {
+    "id": "ibram_parque_bosque_sudoeste",
+    "nome": "Parque Urbano do Bosque do Sudoeste",
+    "tipo_de_role": "Ao Ar Livre / Parque",
+    "macro_categoria": "natureza",
+    "subcategoria": "parque",
+    "regiao_administrativa": "Sudoeste/Octogonal",
+    "ra_metodo": "cadastro_oficial_gdf",
+    "endereco": "CLSW 105/305, Setor Sudoeste - DF",
+    "lat": -15.8035,
+    "lng": -47.9265,
+    "coord_precisao": "exata",
+    "gratuito": true,
+    "preco_status": "gratuito_confirmado",
+    "faixa_de_preco": "Gratuito",
+    "custo_medio_rs": 0.0,
+    "horarios": [
+      {
+        "dia": "seg",
+        "abre": "06:00",
+        "fecha": "22:00"
+      },
+      {
+        "dia": "ter",
+        "abre": "06:00",
+        "fecha": "22:00"
+      },
+      {
+        "dia": "qua",
+        "abre": "06:00",
+        "fecha": "22:00"
+      },
+      {
+        "dia": "qui",
+        "abre": "06:00",
+        "fecha": "22:00"
+      },
+      {
+        "dia": "sex",
+        "abre": "06:00",
+        "fecha": "22:00"
+      },
+      {
+        "dia": "sab",
+        "abre": "06:00",
+        "fecha": "22:00"
+      },
+      {
+        "dia": "dom",
+        "abre": "06:00",
+        "fecha": "22:00"
+      }
+    ],
+    "horario_funcionamento": "Todos os dias: 6h às 22h",
+    "vibes": [
+      "Calmo / Bom para Conversar",
+      "Baratinho"
+    ],
+    "kid_friendly": true,
+    "resumo_sensorial": "Parque Urbano do Bosque do Sudoeste: Parque ecológico ou urbano para lazer ao ar livre em Sudoeste/Octogonal. Acesso público gratuito.",
+    "site_oficial": "https://www.ibram.df.gov.br/parques-do-df/",
+    "fonte_tipo": "ibram",
+    "fonte_url": "https://www.ibram.df.gov.br/parques-do-df/",
+    "licenca": "LAI-Dados-Abertos-GDF",
+    "atribuicao": "Instituto Brasília Ambiental (IBRAM-DF)",
+    "metodo": "catalogo_oficial_gdf",
+    "verificado_em": "2026-12-04"
+  },
+  {
+    "id": "ibram_parque_gama",
+    "nome": "Parque Recreativo do Gama (Prainha)",
+    "tipo_de_role": "Ao Ar Livre / Parque",
+    "macro_categoria": "natureza",
+    "subcategoria": "parque",
+    "regiao_administrativa": "Gama",
+    "ra_metodo": "cadastro_oficial_gdf",
+    "endereco": "Setor Leste, Área Especial, Gama - DF",
+    "lat": -16.0125,
+    "lng": -48.0512,
+    "coord_precisao": "exata",
+    "gratuito": true,
+    "preco_status": "gratuito_confirmado",
+    "faixa_de_preco": "Gratuito",
+    "custo_medio_rs": 0.0,
+    "horarios": [
+      {
+        "dia": "seg",
+        "abre": "06:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "ter",
+        "abre": "06:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "qua",
+        "abre": "06:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "qui",
+        "abre": "06:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "sex",
+        "abre": "06:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "sab",
+        "abre": "06:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "dom",
+        "abre": "06:00",
+        "fecha": "18:00"
+      }
+    ],
+    "horario_funcionamento": "Todos os dias: 6h às 18h",
+    "vibes": [
+      "Calmo / Bom para Conversar",
+      "Baratinho"
+    ],
+    "kid_friendly": true,
+    "resumo_sensorial": "Parque Recreativo do Gama (Prainha): Parque ecológico ou urbano para lazer ao ar livre em Gama. Acesso público gratuito.",
+    "site_oficial": "https://www.ibram.df.gov.br/parques-do-df/",
+    "fonte_tipo": "ibram",
+    "fonte_url": "https://www.ibram.df.gov.br/parques-do-df/",
+    "licenca": "LAI-Dados-Abertos-GDF",
+    "atribuicao": "Instituto Brasília Ambiental (IBRAM-DF)",
+    "metodo": "catalogo_oficial_gdf",
+    "verificado_em": "2026-12-04"
+  },
+  {
+    "id": "ibram_parque_recanto_emas",
+    "nome": "Parque Ecológico do Recanto das Emas",
+    "tipo_de_role": "Ao Ar Livre / Parque",
+    "macro_categoria": "natureza",
+    "subcategoria": "parque",
+    "regiao_administrativa": "Recanto das Emas",
+    "ra_metodo": "cadastro_oficial_gdf",
+    "endereco": "Quadra 114 Área Especial, Recanto das Emas - DF",
+    "lat": -15.9045,
+    "lng": -48.0622,
+    "coord_precisao": "exata",
+    "gratuito": true,
+    "preco_status": "gratuito_confirmado",
+    "faixa_de_preco": "Gratuito",
+    "custo_medio_rs": 0.0,
+    "horarios": [
+      {
+        "dia": "seg",
+        "abre": "06:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "ter",
+        "abre": "06:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "qua",
+        "abre": "06:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "qui",
+        "abre": "06:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "sex",
+        "abre": "06:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "sab",
+        "abre": "06:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "dom",
+        "abre": "06:00",
+        "fecha": "18:00"
+      }
+    ],
+    "horario_funcionamento": "Todos os dias: 6h às 18h",
+    "vibes": [
+      "Calmo / Bom para Conversar",
+      "Baratinho"
+    ],
+    "kid_friendly": true,
+    "resumo_sensorial": "Parque Ecológico do Recanto das Emas: Parque ecológico ou urbano para lazer ao ar livre em Recanto das Emas. Acesso público gratuito.",
+    "site_oficial": "https://www.ibram.df.gov.br/parques-do-df/",
+    "fonte_tipo": "ibram",
+    "fonte_url": "https://www.ibram.df.gov.br/parques-do-df/",
+    "licenca": "LAI-Dados-Abertos-GDF",
+    "atribuicao": "Instituto Brasília Ambiental (IBRAM-DF)",
+    "metodo": "catalogo_oficial_gdf",
+    "verificado_em": "2026-12-04"
+  },
+  {
+    "id": "ibram_parque_santa_maria",
+    "nome": "Parque Ecológico de Santa Maria",
+    "tipo_de_role": "Ao Ar Livre / Parque",
+    "macro_categoria": "natureza",
+    "subcategoria": "parque",
+    "regiao_administrativa": "Santa Maria",
+    "ra_metodo": "cadastro_oficial_gdf",
+    "endereco": "QR 212 Área Especial, Santa Maria - DF",
+    "lat": -16.0142,
+    "lng": -48.0085,
+    "coord_precisao": "exata",
+    "gratuito": true,
+    "preco_status": "gratuito_confirmado",
+    "faixa_de_preco": "Gratuito",
+    "custo_medio_rs": 0.0,
+    "horarios": [
+      {
+        "dia": "seg",
+        "abre": "06:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "ter",
+        "abre": "06:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "qua",
+        "abre": "06:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "qui",
+        "abre": "06:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "sex",
+        "abre": "06:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "sab",
+        "abre": "06:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "dom",
+        "abre": "06:00",
+        "fecha": "18:00"
+      }
+    ],
+    "horario_funcionamento": "Todos os dias: 6h às 18h",
+    "vibes": [
+      "Calmo / Bom para Conversar",
+      "Baratinho"
+    ],
+    "kid_friendly": true,
+    "resumo_sensorial": "Parque Ecológico de Santa Maria: Parque ecológico ou urbano para lazer ao ar livre em Santa Maria. Acesso público gratuito.",
+    "site_oficial": "https://www.ibram.df.gov.br/parques-do-df/",
+    "fonte_tipo": "ibram",
+    "fonte_url": "https://www.ibram.df.gov.br/parques-do-df/",
+    "licenca": "LAI-Dados-Abertos-GDF",
+    "atribuicao": "Instituto Brasília Ambiental (IBRAM-DF)",
+    "metodo": "catalogo_oficial_gdf",
+    "verificado_em": "2026-12-04"
+  },
+  {
+    "id": "ibram_parque_sobradinho",
+    "nome": "Parque Ecológico dos Jequitibás (Sobradinho)",
+    "tipo_de_role": "Ao Ar Livre / Parque",
+    "macro_categoria": "natureza",
+    "subcategoria": "parque",
+    "regiao_administrativa": "Sobradinho",
+    "ra_metodo": "cadastro_oficial_gdf",
+    "endereco": "Quadra 08 Área Especial, Sobradinho - DF",
+    "lat": -15.6545,
+    "lng": -47.7885,
+    "coord_precisao": "exata",
+    "gratuito": true,
+    "preco_status": "gratuito_confirmado",
+    "faixa_de_preco": "Gratuito",
+    "custo_medio_rs": 0.0,
+    "horarios": [
+      {
+        "dia": "seg",
+        "abre": "06:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "ter",
+        "abre": "06:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "qua",
+        "abre": "06:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "qui",
+        "abre": "06:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "sex",
+        "abre": "06:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "sab",
+        "abre": "06:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "dom",
+        "abre": "06:00",
+        "fecha": "18:00"
+      }
+    ],
+    "horario_funcionamento": "Todos os dias: 6h às 18h",
+    "vibes": [
+      "Calmo / Bom para Conversar",
+      "Baratinho"
+    ],
+    "kid_friendly": true,
+    "resumo_sensorial": "Parque Ecológico dos Jequitibás (Sobradinho): Parque ecológico ou urbano para lazer ao ar livre em Sobradinho. Acesso público gratuito.",
+    "site_oficial": "https://www.ibram.df.gov.br/parques-do-df/",
+    "fonte_tipo": "ibram",
+    "fonte_url": "https://www.ibram.df.gov.br/parques-do-df/",
+    "licenca": "LAI-Dados-Abertos-GDF",
+    "atribuicao": "Instituto Brasília Ambiental (IBRAM-DF)",
+    "metodo": "catalogo_oficial_gdf",
+    "verificado_em": "2026-12-04"
+  },
+  {
+    "id": "ibram_parque_asa_sul_deck",
+    "nome": "Parque Urbano Bosque dos Pinheiros (Deck Sul)",
+    "tipo_de_role": "Ao Ar Livre / Parque",
+    "macro_categoria": "natureza",
+    "subcategoria": "parque",
+    "regiao_administrativa": "Plano Piloto",
+    "ra_metodo": "cadastro_oficial_gdf",
+    "endereco": "Sces Trecho 04, Orla Sul, Brasília - DF",
+    "lat": -15.8342,
+    "lng": -47.9012,
+    "coord_precisao": "exata",
+    "gratuito": true,
+    "preco_status": "gratuito_confirmado",
+    "faixa_de_preco": "Gratuito",
+    "custo_medio_rs": 0.0,
+    "horarios": [
+      {
+        "dia": "seg",
+        "abre": "06:00",
+        "fecha": "22:00"
+      },
+      {
+        "dia": "ter",
+        "abre": "06:00",
+        "fecha": "22:00"
+      },
+      {
+        "dia": "qua",
+        "abre": "06:00",
+        "fecha": "22:00"
+      },
+      {
+        "dia": "qui",
+        "abre": "06:00",
+        "fecha": "22:00"
+      },
+      {
+        "dia": "sex",
+        "abre": "06:00",
+        "fecha": "22:00"
+      },
+      {
+        "dia": "sab",
+        "abre": "06:00",
+        "fecha": "22:00"
+      },
+      {
+        "dia": "dom",
+        "abre": "06:00",
+        "fecha": "22:00"
+      }
+    ],
+    "horario_funcionamento": "Todos os dias: 6h às 22h",
+    "vibes": [
+      "Calmo / Bom para Conversar",
+      "Baratinho"
+    ],
+    "kid_friendly": true,
+    "resumo_sensorial": "Parque Urbano Bosque dos Pinheiros (Deck Sul): Parque ecológico ou urbano para lazer ao ar livre em Plano Piloto. Acesso público gratuito.",
+    "site_oficial": "https://www.ibram.df.gov.br/parques-do-df/",
+    "fonte_tipo": "ibram",
+    "fonte_url": "https://www.ibram.df.gov.br/parques-do-df/",
+    "licenca": "LAI-Dados-Abertos-GDF",
+    "atribuicao": "Instituto Brasília Ambiental (IBRAM-DF)",
+    "metodo": "catalogo_oficial_gdf",
+    "verificado_em": "2026-12-04"
+  },
+  {
+    "id": "secec_biblioteca_nacional",
+    "nome": "Biblioteca Nacional de Brasília Leonel de Moura Brizola",
+    "tipo_de_role": "Arte / Cultura",
+    "macro_categoria": "arte_cultura",
+    "subcategoria": "biblioteca",
+    "regiao_administrativa": "Plano Piloto",
+    "ra_metodo": "cadastro_oficial_gdf",
+    "endereco": "Setor Cultural Sul, Lote 2, Esplanada dos Ministérios, Brasília - DF",
+    "lat": -15.7972,
+    "lng": -47.8794,
+    "coord_precisao": "exata",
+    "gratuito": true,
+    "preco_status": "gratuito_confirmado",
+    "faixa_de_preco": "Gratuito",
+    "custo_medio_rs": 0.0,
+    "horarios": [
+      {
+        "dia": "seg",
+        "abre": "08:00",
+        "fecha": "20:00"
+      },
+      {
+        "dia": "ter",
+        "abre": "08:00",
+        "fecha": "20:00"
+      },
+      {
+        "dia": "qua",
+        "abre": "08:00",
+        "fecha": "20:00"
+      },
+      {
+        "dia": "qui",
+        "abre": "08:00",
+        "fecha": "20:00"
+      },
+      {
+        "dia": "sex",
+        "abre": "08:00",
+        "fecha": "20:00"
+      },
+      {
+        "dia": "sab",
+        "abre": "08:00",
+        "fecha": "14:00"
+      },
+      {
+        "dia": "dom",
+        "abre": "08:00",
+        "fecha": "14:00"
+      }
+    ],
+    "horario_funcionamento": "Segunda a sexta: 8h às 20h; Sábado e domingo: 8h às 14h",
+    "vibes": [
+      "Cultural / Alternativo",
+      "Baratinho"
+    ],
+    "kid_friendly": true,
+    "resumo_sensorial": "Biblioteca Nacional de Brasília Leonel de Moura Brizola: Biblioteca pública com acervo e espaço de leitura em Plano Piloto. Acesso público gratuito.",
+    "site_oficial": "https://www.cultura.df.gov.br/biblioteca-nacional-de-brasilia/",
+    "fonte_tipo": "secec",
+    "fonte_url": "https://www.cultura.df.gov.br/biblioteca-nacional-de-brasilia/",
+    "licenca": "LAI-Dados-Abertos-GDF",
+    "atribuicao": "Secretaria de Cultura e Economia Criativa (SECEC-DF)",
+    "metodo": "catalogo_oficial_gdf",
+    "verificado_em": "2026-12-04"
+  },
+  {
+    "id": "secec_espaco_renato_russo",
+    "nome": "Espaço Cultural Renato Russo",
+    "tipo_de_role": "Arte / Cultura",
+    "macro_categoria": "arte_cultura",
+    "subcategoria": "centro_cultural",
+    "regiao_administrativa": "Plano Piloto",
+    "ra_metodo": "cadastro_oficial_gdf",
+    "endereco": "CRS 508 Bloco A, Asa Sul, Brasília - DF",
+    "lat": -15.8145,
+    "lng": -47.8992,
+    "coord_precisao": "exata",
+    "gratuito": true,
+    "preco_status": "gratuito_confirmado",
+    "faixa_de_preco": "Gratuito",
+    "custo_medio_rs": 0.0,
+    "horarios": [
+      {
+        "dia": "ter",
+        "abre": "09:00",
+        "fecha": "21:00"
+      },
+      {
+        "dia": "qua",
+        "abre": "09:00",
+        "fecha": "21:00"
+      },
+      {
+        "dia": "qui",
+        "abre": "09:00",
+        "fecha": "21:00"
+      },
+      {
+        "dia": "sex",
+        "abre": "09:00",
+        "fecha": "21:00"
+      },
+      {
+        "dia": "sab",
+        "abre": "09:00",
+        "fecha": "21:00"
+      },
+      {
+        "dia": "dom",
+        "abre": "09:00",
+        "fecha": "21:00"
+      }
+    ],
+    "horario_funcionamento": "Terça a domingo: 9h às 21h",
+    "vibes": [
+      "Cultural / Alternativo",
+      "Baratinho"
+    ],
+    "kid_friendly": true,
+    "resumo_sensorial": "Espaço Cultural Renato Russo: Centro cultural com programação artística e exposições em Plano Piloto. Acesso público gratuito.",
+    "site_oficial": "https://www.cultura.df.gov.br/espaco-cultural-renato-russo/",
+    "fonte_tipo": "secec",
+    "fonte_url": "https://www.cultura.df.gov.br/espaco-cultural-renato-russo/",
+    "licenca": "LAI-Dados-Abertos-GDF",
+    "atribuicao": "Secretaria de Cultura e Economia Criativa (SECEC-DF)",
+    "metodo": "catalogo_oficial_gdf",
+    "verificado_em": "2026-12-04"
+  },
+  {
+    "id": "secec_memorial_povos_indigenas",
+    "nome": "Memorial dos Povos Indígenas",
+    "tipo_de_role": "Arte / Cultura",
+    "macro_categoria": "arte_cultura",
+    "subcategoria": "museu",
+    "regiao_administrativa": "Plano Piloto",
+    "ra_metodo": "cadastro_oficial_gdf",
+    "endereco": "Eixo Monumental Oeste, Zona Cívico-Administrativa, Brasília - DF",
+    "lat": -15.7834,
+    "lng": -47.9126,
+    "coord_precisao": "exata",
+    "gratuito": true,
+    "preco_status": "gratuito_confirmado",
+    "faixa_de_preco": "Gratuito",
+    "custo_medio_rs": 0.0,
+    "horarios": [
+      {
+        "dia": "ter",
+        "abre": "09:00",
+        "fecha": "17:00"
+      },
+      {
+        "dia": "qua",
+        "abre": "09:00",
+        "fecha": "17:00"
+      },
+      {
+        "dia": "qui",
+        "abre": "09:00",
+        "fecha": "17:00"
+      },
+      {
+        "dia": "sex",
+        "abre": "09:00",
+        "fecha": "17:00"
+      },
+      {
+        "dia": "sab",
+        "abre": "09:00",
+        "fecha": "17:00"
+      },
+      {
+        "dia": "dom",
+        "abre": "09:00",
+        "fecha": "17:00"
+      }
+    ],
+    "horario_funcionamento": "Terça a domingo: 9h às 17h",
+    "vibes": [
+      "Cultural / Alternativo",
+      "Baratinho"
+    ],
+    "kid_friendly": true,
+    "resumo_sensorial": "Memorial dos Povos Indígenas: Museu aberto à visitação em Plano Piloto. Acesso público gratuito.",
+    "site_oficial": "https://www.cultura.df.gov.br/memorial-dos-povos-indigenas/",
+    "fonte_tipo": "secec",
+    "fonte_url": "https://www.cultura.df.gov.br/memorial-dos-povos-indigenas/",
+    "licenca": "LAI-Dados-Abertos-GDF",
+    "atribuicao": "Secretaria de Cultura e Economia Criativa (SECEC-DF)",
+    "metodo": "catalogo_oficial_gdf",
+    "verificado_em": "2026-12-04"
+  },
+  {
+    "id": "secec_panteao_patria",
+    "nome": "Panteão da Pátria e da Liberdade Tancredo Neves",
+    "tipo_de_role": "Arte / Cultura",
+    "macro_categoria": "arte_cultura",
+    "subcategoria": "museu",
+    "regiao_administrativa": "Plano Piloto",
+    "ra_metodo": "cadastro_oficial_gdf",
+    "endereco": "Praça dos Três Poderes, Esplanada dos Ministérios, Brasília - DF",
+    "lat": -15.8012,
+    "lng": -47.8602,
+    "coord_precisao": "exata",
+    "gratuito": true,
+    "preco_status": "gratuito_confirmado",
+    "faixa_de_preco": "Gratuito",
+    "custo_medio_rs": 0.0,
+    "horarios": [
+      {
+        "dia": "ter",
+        "abre": "09:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "qua",
+        "abre": "09:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "qui",
+        "abre": "09:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "sex",
+        "abre": "09:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "sab",
+        "abre": "09:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "dom",
+        "abre": "09:00",
+        "fecha": "18:00"
+      }
+    ],
+    "horario_funcionamento": "Terça a domingo: 9h às 18h",
+    "vibes": [
+      "Cultural / Alternativo",
+      "Baratinho"
+    ],
+    "kid_friendly": true,
+    "resumo_sensorial": "Panteão da Pátria e da Liberdade Tancredo Neves: Museu aberto à visitação em Plano Piloto. Acesso público gratuito.",
+    "site_oficial": "https://www.cultura.df.gov.br/panteao-da-patria/",
+    "fonte_tipo": "secec",
+    "fonte_url": "https://www.cultura.df.gov.br/panteao-da-patria/",
+    "licenca": "LAI-Dados-Abertos-GDF",
+    "atribuicao": "Secretaria de Cultura e Economia Criativa (SECEC-DF)",
+    "metodo": "catalogo_oficial_gdf",
+    "verificado_em": "2026-12-04"
+  },
+  {
+    "id": "secec_espaco_lucio_costa",
+    "nome": "Espaço Lúcio Costa",
+    "tipo_de_role": "Arte / Cultura",
+    "macro_categoria": "arte_cultura",
+    "subcategoria": "museu",
+    "regiao_administrativa": "Plano Piloto",
+    "ra_metodo": "cadastro_oficial_gdf",
+    "endereco": "Praça dos Três Poderes (subsolo), Brasília - DF",
+    "lat": -15.8004,
+    "lng": -47.8615,
+    "coord_precisao": "exata",
+    "gratuito": true,
+    "preco_status": "gratuito_confirmado",
+    "faixa_de_preco": "Gratuito",
+    "custo_medio_rs": 0.0,
+    "horarios": [
+      {
+        "dia": "ter",
+        "abre": "09:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "qua",
+        "abre": "09:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "qui",
+        "abre": "09:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "sex",
+        "abre": "09:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "sab",
+        "abre": "09:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "dom",
+        "abre": "09:00",
+        "fecha": "18:00"
+      }
+    ],
+    "horario_funcionamento": "Terça a domingo: 9h às 18h",
+    "vibes": [
+      "Cultural / Alternativo",
+      "Baratinho"
+    ],
+    "kid_friendly": true,
+    "resumo_sensorial": "Espaço Lúcio Costa: Museu aberto à visitação em Plano Piloto. Acesso público gratuito.",
+    "site_oficial": "https://www.cultura.df.gov.br/espaco-lucio-costa/",
+    "fonte_tipo": "secec",
+    "fonte_url": "https://www.cultura.df.gov.br/espaco-lucio-costa/",
+    "licenca": "LAI-Dados-Abertos-GDF",
+    "atribuicao": "Secretaria de Cultura e Economia Criativa (SECEC-DF)",
+    "metodo": "catalogo_oficial_gdf",
+    "verificado_em": "2026-12-04"
+  },
+  {
+    "id": "secec_museu_vivo_memoria_candanga",
+    "nome": "Museu Vivo da Memória Candanga",
+    "tipo_de_role": "Arte / Cultura",
+    "macro_categoria": "arte_cultura",
+    "subcategoria": "museu",
+    "regiao_administrativa": "Núcleo Bandeirante",
+    "ra_metodo": "cadastro_oficial_gdf",
+    "endereco": "Via Epia Sul, Lote D, Núcleo Bandeirante - DF",
+    "lat": -15.8592,
+    "lng": -47.9598,
+    "coord_precisao": "exata",
+    "gratuito": true,
+    "preco_status": "gratuito_confirmado",
+    "faixa_de_preco": "Gratuito",
+    "custo_medio_rs": 0.0,
+    "horarios": [
+      {
+        "dia": "seg",
+        "abre": "09:00",
+        "fecha": "17:00"
+      },
+      {
+        "dia": "ter",
+        "abre": "09:00",
+        "fecha": "17:00"
+      },
+      {
+        "dia": "qua",
+        "abre": "09:00",
+        "fecha": "17:00"
+      },
+      {
+        "dia": "qui",
+        "abre": "09:00",
+        "fecha": "17:00"
+      },
+      {
+        "dia": "sex",
+        "abre": "09:00",
+        "fecha": "17:00"
+      },
+      {
+        "dia": "sab",
+        "abre": "09:00",
+        "fecha": "17:00"
+      }
+    ],
+    "horario_funcionamento": "Segunda a sábado: 9h às 17h",
+    "vibes": [
+      "Cultural / Alternativo",
+      "Baratinho"
+    ],
+    "kid_friendly": true,
+    "resumo_sensorial": "Museu Vivo da Memória Candanga: Museu aberto à visitação em Núcleo Bandeirante. Acesso público gratuito.",
+    "site_oficial": "https://www.cultura.df.gov.br/museu-vivo-da-memoria-candanga/",
+    "fonte_tipo": "secec",
+    "fonte_url": "https://www.cultura.df.gov.br/museu-vivo-da-memoria-candanga/",
+    "licenca": "LAI-Dados-Abertos-GDF",
+    "atribuicao": "Secretaria de Cultura e Economia Criativa (SECEC-DF)",
+    "metodo": "catalogo_oficial_gdf",
+    "verificado_em": "2026-12-04"
+  },
+  {
+    "id": "secec_casa_do_cantador",
+    "nome": "Casa do Cantador",
+    "tipo_de_role": "Arte / Cultura",
+    "macro_categoria": "arte_cultura",
+    "subcategoria": "centro_cultural",
+    "regiao_administrativa": "Ceilândia",
+    "ra_metodo": "cadastro_oficial_gdf",
+    "endereco": "QNN 32 Área Especial G, Ceilândia Sul - DF",
+    "lat": -15.8188,
+    "lng": -48.1055,
+    "coord_precisao": "exata",
+    "gratuito": true,
+    "preco_status": "gratuito_confirmado",
+    "faixa_de_preco": "Gratuito",
+    "custo_medio_rs": 0.0,
+    "horarios": [
+      {
+        "dia": "seg",
+        "abre": "09:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "ter",
+        "abre": "09:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "qua",
+        "abre": "09:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "qui",
+        "abre": "09:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "sex",
+        "abre": "09:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "sab",
+        "abre": "09:00",
+        "fecha": "13:00"
+      }
+    ],
+    "horario_funcionamento": "Segunda a sexta: 9h às 18h; Sábado: 9h às 13h",
+    "vibes": [
+      "Cultural / Alternativo",
+      "Baratinho"
+    ],
+    "kid_friendly": true,
+    "resumo_sensorial": "Casa do Cantador: Centro cultural com programação artística e exposições em Ceilândia. Acesso público gratuito.",
+    "site_oficial": "https://www.cultura.df.gov.br/casa-do-cantador/",
+    "fonte_tipo": "secec",
+    "fonte_url": "https://www.cultura.df.gov.br/casa-do-cantador/",
+    "licenca": "LAI-Dados-Abertos-GDF",
+    "atribuicao": "Secretaria de Cultura e Economia Criativa (SECEC-DF)",
+    "metodo": "catalogo_oficial_gdf",
+    "verificado_em": "2026-12-04"
+  },
+  {
+    "id": "secec_ccbb_brasilia",
+    "nome": "Centro Cultural Banco do Brasil (CCBB Brasília)",
+    "tipo_de_role": "Arte / Cultura",
+    "macro_categoria": "arte_cultura",
+    "subcategoria": "centro_cultural",
+    "regiao_administrativa": "Plano Piloto",
+    "ra_metodo": "cadastro_oficial_gdf",
+    "endereco": "SCES Trecho 2, Lote 22, Brasília - DF",
+    "lat": -15.8194,
+    "lng": -47.8482,
+    "coord_precisao": "exata",
+    "gratuito": true,
+    "preco_status": "gratuito_confirmado",
+    "faixa_de_preco": "Gratuito",
+    "custo_medio_rs": 0.0,
+    "horarios": [
+      {
+        "dia": "ter",
+        "abre": "09:00",
+        "fecha": "21:00"
+      },
+      {
+        "dia": "qua",
+        "abre": "09:00",
+        "fecha": "21:00"
+      },
+      {
+        "dia": "qui",
+        "abre": "09:00",
+        "fecha": "21:00"
+      },
+      {
+        "dia": "sex",
+        "abre": "09:00",
+        "fecha": "21:00"
+      },
+      {
+        "dia": "sab",
+        "abre": "09:00",
+        "fecha": "21:00"
+      },
+      {
+        "dia": "dom",
+        "abre": "09:00",
+        "fecha": "21:00"
+      }
+    ],
+    "horario_funcionamento": "Terça a domingo: 9h às 21h",
+    "vibes": [
+      "Cultural / Alternativo",
+      "Baratinho"
+    ],
+    "kid_friendly": true,
+    "resumo_sensorial": "Centro Cultural Banco do Brasil (CCBB Brasília): Centro cultural com programação artística e exposições em Plano Piloto. Acesso público gratuito.",
+    "site_oficial": "https://ccbb.com.br/brasilia/",
+    "fonte_tipo": "secec",
+    "fonte_url": "https://ccbb.com.br/brasilia/",
+    "licenca": "LAI-Dados-Abertos-GDF",
+    "atribuicao": "CCBB Brasília / Rede Cultural DF",
+    "metodo": "catalogo_oficial_gdf",
+    "verificado_em": "2026-12-04"
+  },
+  {
+    "id": "secec_caixa_cultural",
+    "nome": "Caixa Cultural Brasília",
+    "tipo_de_role": "Arte / Cultura",
+    "macro_categoria": "arte_cultura",
+    "subcategoria": "centro_cultural",
+    "regiao_administrativa": "Plano Piloto",
+    "ra_metodo": "cadastro_oficial_gdf",
+    "endereco": "SBS Quadra 4, Lotes 3/4, Asa Sul, Brasília - DF",
+    "lat": -15.8025,
+    "lng": -47.8825,
+    "coord_precisao": "exata",
+    "gratuito": true,
+    "preco_status": "gratuito_confirmado",
+    "faixa_de_preco": "Gratuito",
+    "custo_medio_rs": 0.0,
+    "horarios": [
+      {
+        "dia": "ter",
+        "abre": "09:00",
+        "fecha": "21:00"
+      },
+      {
+        "dia": "qua",
+        "abre": "09:00",
+        "fecha": "21:00"
+      },
+      {
+        "dia": "qui",
+        "abre": "09:00",
+        "fecha": "21:00"
+      },
+      {
+        "dia": "sex",
+        "abre": "09:00",
+        "fecha": "21:00"
+      },
+      {
+        "dia": "sab",
+        "abre": "09:00",
+        "fecha": "21:00"
+      },
+      {
+        "dia": "dom",
+        "abre": "09:00",
+        "fecha": "21:00"
+      }
+    ],
+    "horario_funcionamento": "Terça a domingo: 9h às 21h",
+    "vibes": [
+      "Cultural / Alternativo",
+      "Baratinho"
+    ],
+    "kid_friendly": true,
+    "resumo_sensorial": "Caixa Cultural Brasília: Centro cultural com programação artística e exposições em Plano Piloto. Acesso público gratuito.",
+    "site_oficial": "https://www.caixacultural.gov.br/",
+    "fonte_tipo": "secec",
+    "fonte_url": "https://www.caixacultural.gov.br/",
+    "licenca": "LAI-Dados-Abertos-GDF",
+    "atribuicao": "Caixa Cultural Brasília",
+    "metodo": "catalogo_oficial_gdf",
+    "verificado_em": "2026-12-04"
+  },
+  {
+    "id": "secec_museu_correios",
+    "nome": "Museu Nacional dos Correios",
+    "tipo_de_role": "Arte / Cultura",
+    "macro_categoria": "arte_cultura",
+    "subcategoria": "museu",
+    "regiao_administrativa": "Plano Piloto",
+    "ra_metodo": "cadastro_oficial_gdf",
+    "endereco": "SCS Quadra 4, Bloco A, Asa Sul, Brasília - DF",
+    "lat": -15.7985,
+    "lng": -47.8915,
+    "coord_precisao": "exata",
+    "gratuito": true,
+    "preco_status": "gratuito_confirmado",
+    "faixa_de_preco": "Gratuito",
+    "custo_medio_rs": 0.0,
+    "horarios": [
+      {
+        "dia": "ter",
+        "abre": "10:00",
+        "fecha": "19:00"
+      },
+      {
+        "dia": "qua",
+        "abre": "10:00",
+        "fecha": "19:00"
+      },
+      {
+        "dia": "qui",
+        "abre": "10:00",
+        "fecha": "19:00"
+      },
+      {
+        "dia": "sex",
+        "abre": "10:00",
+        "fecha": "19:00"
+      },
+      {
+        "dia": "sab",
+        "abre": "12:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "dom",
+        "abre": "12:00",
+        "fecha": "18:00"
+      }
+    ],
+    "horario_funcionamento": "Terça a sexta: 10h às 19h; Sábado e domingo: 12h às 18h",
+    "vibes": [
+      "Cultural / Alternativo",
+      "Baratinho"
+    ],
+    "kid_friendly": true,
+    "resumo_sensorial": "Museu Nacional dos Correios: Museu aberto à visitação em Plano Piloto. Acesso público gratuito.",
+    "site_oficial": "https://www.correios.com.br/educacao-e-cultura/museu-correios",
+    "fonte_tipo": "secec",
+    "fonte_url": "https://www.correios.com.br/educacao-e-cultura/museu-correios",
+    "licenca": "LAI-Dados-Abertos-GDF",
+    "atribuicao": "Museu Nacional dos Correios",
+    "metodo": "catalogo_oficial_gdf",
+    "verificado_em": "2026-12-04"
+  },
+  {
+    "id": "secec_museu_valores",
+    "nome": "Museu de Valores do Banco Central",
+    "tipo_de_role": "Arte / Cultura",
+    "macro_categoria": "arte_cultura",
+    "subcategoria": "museu",
+    "regiao_administrativa": "Plano Piloto",
+    "ra_metodo": "cadastro_oficial_gdf",
+    "endereco": "SBS Quadra 3, Bloco B, Edifício-Sede do Banco Central, Brasília - DF",
+    "lat": -15.8012,
+    "lng": -47.8812,
+    "coord_precisao": "exata",
+    "gratuito": true,
+    "preco_status": "gratuito_confirmado",
+    "faixa_de_preco": "Gratuito",
+    "custo_medio_rs": 0.0,
+    "horarios": [
+      {
+        "dia": "ter",
+        "abre": "10:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "qua",
+        "abre": "10:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "qui",
+        "abre": "10:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "sex",
+        "abre": "10:00",
+        "fecha": "18:00"
+      }
+    ],
+    "horario_funcionamento": "Terça a sexta: 10h às 18h",
+    "vibes": [
+      "Cultural / Alternativo",
+      "Baratinho"
+    ],
+    "kid_friendly": true,
+    "resumo_sensorial": "Museu de Valores do Banco Central: Museu aberto à visitação em Plano Piloto. Acesso público gratuito.",
+    "site_oficial": "https://www.bcb.gov.br/acessoinformacao/museu",
+    "fonte_tipo": "secec",
+    "fonte_url": "https://www.bcb.gov.br/acessoinformacao/museu",
+    "licenca": "LAI-Dados-Abertos-GDF",
+    "atribuicao": "Banco Central do Brasil",
+    "metodo": "catalogo_oficial_gdf",
+    "verificado_em": "2026-12-04"
+  },
+  {
+    "id": "secec_museu_imprensa",
+    "nome": "Museu da Imprensa Nacional",
+    "tipo_de_role": "Arte / Cultura",
+    "macro_categoria": "arte_cultura",
+    "subcategoria": "museu",
+    "regiao_administrativa": "Sudoeste/Octogonal",
+    "ra_metodo": "cadastro_oficial_gdf",
+    "endereco": "SIG Quadra 6, Lote 800, Brasília - DF",
+    "lat": -15.7912,
+    "lng": -47.9212,
+    "coord_precisao": "exata",
+    "gratuito": true,
+    "preco_status": "gratuito_confirmado",
+    "faixa_de_preco": "Gratuito",
+    "custo_medio_rs": 0.0,
+    "horarios": [
+      {
+        "dia": "seg",
+        "abre": "08:00",
+        "fecha": "17:00"
+      },
+      {
+        "dia": "ter",
+        "abre": "08:00",
+        "fecha": "17:00"
+      },
+      {
+        "dia": "qua",
+        "abre": "08:00",
+        "fecha": "17:00"
+      },
+      {
+        "dia": "qui",
+        "abre": "08:00",
+        "fecha": "17:00"
+      },
+      {
+        "dia": "sex",
+        "abre": "08:00",
+        "fecha": "17:00"
+      }
+    ],
+    "horario_funcionamento": "Segunda a sexta: 8h às 17h",
+    "vibes": [
+      "Cultural / Alternativo",
+      "Baratinho"
+    ],
+    "kid_friendly": true,
+    "resumo_sensorial": "Museu da Imprensa Nacional: Museu aberto à visitação em Sudoeste/Octogonal. Acesso público gratuito.",
+    "site_oficial": "https://www.gov.br/imprensanacional/",
+    "fonte_tipo": "secec",
+    "fonte_url": "https://www.gov.br/imprensanacional/",
+    "licenca": "LAI-Dados-Abertos-GDF",
+    "atribuicao": "Imprensa Nacional",
+    "metodo": "catalogo_oficial_gdf",
+    "verificado_em": "2026-12-04"
+  },
+  {
+    "id": "secec_planetario_brasilia",
+    "nome": "Planetário de Brasília Luiz Cruls",
+    "tipo_de_role": "Arte / Cultura",
+    "macro_categoria": "arte_cultura",
+    "subcategoria": "museu",
+    "regiao_administrativa": "Plano Piloto",
+    "ra_metodo": "cadastro_oficial_gdf",
+    "endereco": "SDC Eixo Monumental Oeste, Brasília - DF",
+    "lat": -15.7858,
+    "lng": -47.9052,
+    "coord_precisao": "exata",
+    "gratuito": true,
+    "preco_status": "gratuito_confirmado",
+    "faixa_de_preco": "Gratuito",
+    "custo_medio_rs": 0.0,
+    "horarios": [
+      {
+        "dia": "ter",
+        "abre": "08:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "qua",
+        "abre": "08:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "qui",
+        "abre": "08:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "sex",
+        "abre": "08:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "sab",
+        "abre": "08:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "dom",
+        "abre": "08:00",
+        "fecha": "18:00"
+      }
+    ],
+    "horario_funcionamento": "Terça a domingo: 8h às 18h",
+    "vibes": [
+      "Cultural / Alternativo",
+      "Baratinho"
+    ],
+    "kid_friendly": true,
+    "resumo_sensorial": "Planetário de Brasília Luiz Cruls: Museu aberto à visitação em Plano Piloto. Acesso público gratuito.",
+    "site_oficial": "https://www.secti.df.gov.br/planetario-de-brasilia/",
+    "fonte_tipo": "secec",
+    "fonte_url": "https://www.secti.df.gov.br/planetario-de-brasilia/",
+    "licenca": "LAI-Dados-Abertos-GDF",
+    "atribuicao": "SECTI-DF / GDF",
+    "metodo": "catalogo_oficial_gdf",
+    "verificado_em": "2026-12-04"
+  },
+  {
+    "id": "secec_biblioteca_taguatinga",
+    "nome": "Biblioteca Pública de Taguatinga",
+    "tipo_de_role": "Arte / Cultura",
+    "macro_categoria": "arte_cultura",
+    "subcategoria": "biblioteca",
+    "regiao_administrativa": "Taguatinga",
+    "ra_metodo": "cadastro_oficial_gdf",
+    "endereco": "CNB 01 Área Especial, Taguatinga Norte - DF",
+    "lat": -15.8332,
+    "lng": -48.0556,
+    "coord_precisao": "exata",
+    "gratuito": true,
+    "preco_status": "gratuito_confirmado",
+    "faixa_de_preco": "Gratuito",
+    "custo_medio_rs": 0.0,
+    "horarios": [
+      {
+        "dia": "seg",
+        "abre": "08:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "ter",
+        "abre": "08:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "qua",
+        "abre": "08:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "qui",
+        "abre": "08:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "sex",
+        "abre": "08:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "sab",
+        "abre": "08:00",
+        "fecha": "12:00"
+      }
+    ],
+    "horario_funcionamento": "Segunda a sexta: 8h às 18h; Sábado: 8h às 12h",
+    "vibes": [
+      "Cultural / Alternativo",
+      "Baratinho"
+    ],
+    "kid_friendly": true,
+    "resumo_sensorial": "Biblioteca Pública de Taguatinga: Biblioteca pública com acervo e espaço de leitura em Taguatinga. Acesso público gratuito.",
+    "site_oficial": "https://www.cultura.df.gov.br/bibliotecas-publicas/",
+    "fonte_tipo": "secec",
+    "fonte_url": "https://www.cultura.df.gov.br/bibliotecas-publicas/",
+    "licenca": "LAI-Dados-Abertos-GDF",
+    "atribuicao": "Secretaria de Cultura e Economia Criativa (SECEC-DF)",
+    "metodo": "catalogo_oficial_gdf",
+    "verificado_em": "2026-12-04"
+  },
+  {
+    "id": "secec_biblioteca_ceilandia",
+    "nome": "Biblioteca Pública de Ceilândia",
+    "tipo_de_role": "Arte / Cultura",
+    "macro_categoria": "arte_cultura",
+    "subcategoria": "biblioteca",
+    "regiao_administrativa": "Ceilândia",
+    "ra_metodo": "cadastro_oficial_gdf",
+    "endereco": "QNN 13 Área Especial, Ceilândia Norte - DF",
+    "lat": -15.8165,
+    "lng": -48.1072,
+    "coord_precisao": "exata",
+    "gratuito": true,
+    "preco_status": "gratuito_confirmado",
+    "faixa_de_preco": "Gratuito",
+    "custo_medio_rs": 0.0,
+    "horarios": [
+      {
+        "dia": "seg",
+        "abre": "08:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "ter",
+        "abre": "08:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "qua",
+        "abre": "08:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "qui",
+        "abre": "08:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "sex",
+        "abre": "08:00",
+        "fecha": "18:00"
+      }
+    ],
+    "horario_funcionamento": "Segunda a sexta: 8h às 18h",
+    "vibes": [
+      "Cultural / Alternativo",
+      "Baratinho"
+    ],
+    "kid_friendly": true,
+    "resumo_sensorial": "Biblioteca Pública de Ceilândia: Biblioteca pública com acervo e espaço de leitura em Ceilândia. Acesso público gratuito.",
+    "site_oficial": "https://www.cultura.df.gov.br/bibliotecas-publicas/",
+    "fonte_tipo": "secec",
+    "fonte_url": "https://www.cultura.df.gov.br/bibliotecas-publicas/",
+    "licenca": "LAI-Dados-Abertos-GDF",
+    "atribuicao": "Secretaria de Cultura e Economia Criativa (SECEC-DF)",
+    "metodo": "catalogo_oficial_gdf",
+    "verificado_em": "2026-12-04"
+  },
+  {
+    "id": "secec_biblioteca_gama",
+    "nome": "Biblioteca Pública do Gama",
+    "tipo_de_role": "Arte / Cultura",
+    "macro_categoria": "arte_cultura",
+    "subcategoria": "biblioteca",
+    "regiao_administrativa": "Gama",
+    "ra_metodo": "cadastro_oficial_gdf",
+    "endereco": "Área Especial Central, Gama - DF",
+    "lat": -16.0192,
+    "lng": -48.0652,
+    "coord_precisao": "exata",
+    "gratuito": true,
+    "preco_status": "gratuito_confirmado",
+    "faixa_de_preco": "Gratuito",
+    "custo_medio_rs": 0.0,
+    "horarios": [
+      {
+        "dia": "seg",
+        "abre": "08:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "ter",
+        "abre": "08:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "qua",
+        "abre": "08:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "qui",
+        "abre": "08:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "sex",
+        "abre": "08:00",
+        "fecha": "18:00"
+      }
+    ],
+    "horario_funcionamento": "Segunda a sexta: 8h às 18h",
+    "vibes": [
+      "Cultural / Alternativo",
+      "Baratinho"
+    ],
+    "kid_friendly": true,
+    "resumo_sensorial": "Biblioteca Pública do Gama: Biblioteca pública com acervo e espaço de leitura em Gama. Acesso público gratuito.",
+    "site_oficial": "https://www.cultura.df.gov.br/bibliotecas-publicas/",
+    "fonte_tipo": "secec",
+    "fonte_url": "https://www.cultura.df.gov.br/bibliotecas-publicas/",
+    "licenca": "LAI-Dados-Abertos-GDF",
+    "atribuicao": "Secretaria de Cultura e Economia Criativa (SECEC-DF)",
+    "metodo": "catalogo_oficial_gdf",
+    "verificado_em": "2026-12-04"
+  },
+  {
+    "id": "secec_biblioteca_sobradinho",
+    "nome": "Biblioteca Pública de Sobradinho",
+    "tipo_de_role": "Arte / Cultura",
+    "macro_categoria": "arte_cultura",
+    "subcategoria": "biblioteca",
+    "regiao_administrativa": "Sobradinho",
+    "ra_metodo": "cadastro_oficial_gdf",
+    "endereco": "Quadra Central Área Especial, Sobradinho - DF",
+    "lat": -15.6535,
+    "lng": -47.7895,
+    "coord_precisao": "exata",
+    "gratuito": true,
+    "preco_status": "gratuito_confirmado",
+    "faixa_de_preco": "Gratuito",
+    "custo_medio_rs": 0.0,
+    "horarios": [
+      {
+        "dia": "seg",
+        "abre": "08:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "ter",
+        "abre": "08:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "qua",
+        "abre": "08:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "qui",
+        "abre": "08:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "sex",
+        "abre": "08:00",
+        "fecha": "18:00"
+      }
+    ],
+    "horario_funcionamento": "Segunda a sexta: 8h às 18h",
+    "vibes": [
+      "Cultural / Alternativo",
+      "Baratinho"
+    ],
+    "kid_friendly": true,
+    "resumo_sensorial": "Biblioteca Pública de Sobradinho: Biblioteca pública com acervo e espaço de leitura em Sobradinho. Acesso público gratuito.",
+    "site_oficial": "https://www.cultura.df.gov.br/bibliotecas-publicas/",
+    "fonte_tipo": "secec",
+    "fonte_url": "https://www.cultura.df.gov.br/bibliotecas-publicas/",
+    "licenca": "LAI-Dados-Abertos-GDF",
+    "atribuicao": "Secretaria de Cultura e Economia Criativa (SECEC-DF)",
+    "metodo": "catalogo_oficial_gdf",
+    "verificado_em": "2026-12-04"
+  },
+  {
+    "id": "secec_casa_cultura_guara",
+    "nome": "Casa da Cultura do Guará",
+    "tipo_de_role": "Arte / Cultura",
+    "macro_categoria": "arte_cultura",
+    "subcategoria": "centro_cultural",
+    "regiao_administrativa": "Guará",
+    "ra_metodo": "cadastro_oficial_gdf",
+    "endereco": "QE 25 Área Especial, Cave, Guará II - DF",
+    "lat": -15.8342,
+    "lng": -47.9712,
+    "coord_precisao": "exata",
+    "gratuito": true,
+    "preco_status": "gratuito_confirmado",
+    "faixa_de_preco": "Gratuito",
+    "custo_medio_rs": 0.0,
+    "horarios": [
+      {
+        "dia": "seg",
+        "abre": "09:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "ter",
+        "abre": "09:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "qua",
+        "abre": "09:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "qui",
+        "abre": "09:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "sex",
+        "abre": "09:00",
+        "fecha": "18:00"
+      }
+    ],
+    "horario_funcionamento": "Segunda a sexta: 9h às 18h",
+    "vibes": [
+      "Cultural / Alternativo",
+      "Baratinho"
+    ],
+    "kid_friendly": true,
+    "resumo_sensorial": "Casa da Cultura do Guará: Centro cultural com programação artística e exposições em Guará. Acesso público gratuito.",
+    "site_oficial": "https://www.cultura.df.gov.br/",
+    "fonte_tipo": "secec",
+    "fonte_url": "https://www.cultura.df.gov.br/",
+    "licenca": "LAI-Dados-Abertos-GDF",
+    "atribuicao": "Secretaria de Cultura e Economia Criativa (SECEC-DF)",
+    "metodo": "catalogo_oficial_gdf",
+    "verificado_em": "2026-12-04"
+  },
+  {
+    "id": "secec_teatro_praca_taguatinga",
+    "nome": "Teatro da Praça (Taguatinga)",
+    "tipo_de_role": "Arte / Cultura",
+    "macro_categoria": "arte_cultura",
+    "subcategoria": "teatro",
+    "regiao_administrativa": "Taguatinga",
+    "ra_metodo": "cadastro_oficial_gdf",
+    "endereco": "QNA Área Especial, Taguatinga Norte - DF",
+    "lat": -15.8295,
+    "lng": -48.0545,
+    "coord_precisao": "exata",
+    "gratuito": true,
+    "preco_status": "gratuito_confirmado",
+    "faixa_de_preco": "Gratuito",
+    "custo_medio_rs": 0.0,
+    "horarios": [
+      {
+        "dia": "ter",
+        "abre": "09:00",
+        "fecha": "21:00"
+      },
+      {
+        "dia": "qua",
+        "abre": "09:00",
+        "fecha": "21:00"
+      },
+      {
+        "dia": "qui",
+        "abre": "09:00",
+        "fecha": "21:00"
+      },
+      {
+        "dia": "sex",
+        "abre": "09:00",
+        "fecha": "21:00"
+      },
+      {
+        "dia": "sab",
+        "abre": "09:00",
+        "fecha": "21:00"
+      },
+      {
+        "dia": "dom",
+        "abre": "09:00",
+        "fecha": "21:00"
+      }
+    ],
+    "horario_funcionamento": "Terça a domingo: 9h às 21h",
+    "vibes": [
+      "Cultural / Alternativo",
+      "Baratinho"
+    ],
+    "kid_friendly": true,
+    "resumo_sensorial": "Teatro da Praça (Taguatinga): Teatro e espaço cênico em Taguatinga. Acesso público gratuito.",
+    "site_oficial": "https://www.cultura.df.gov.br/",
+    "fonte_tipo": "secec",
+    "fonte_url": "https://www.cultura.df.gov.br/",
+    "licenca": "LAI-Dados-Abertos-GDF",
+    "atribuicao": "Secretaria de Cultura e Economia Criativa (SECEC-DF)",
+    "metodo": "catalogo_oficial_gdf",
+    "verificado_em": "2026-12-04"
+  },
+  {
+    "id": "secec_concha_acustica",
+    "nome": "Concha Acústica de Brasília",
+    "tipo_de_role": "Arte / Cultura",
+    "macro_categoria": "arte_cultura",
+    "subcategoria": "centro_cultural",
+    "regiao_administrativa": "Plano Piloto",
+    "ra_metodo": "cadastro_oficial_gdf",
+    "endereco": "SHTN Trecho 1, Projeto Orla, Brasília - DF",
+    "lat": -15.7924,
+    "lng": -47.8352,
+    "coord_precisao": "exata",
+    "gratuito": true,
+    "preco_status": "gratuito_confirmado",
+    "faixa_de_preco": "Gratuito",
+    "custo_medio_rs": 0.0,
+    "horarios": [
+      {
+        "dia": "seg",
+        "abre": "08:00",
+        "fecha": "22:00"
+      },
+      {
+        "dia": "ter",
+        "abre": "08:00",
+        "fecha": "22:00"
+      },
+      {
+        "dia": "qua",
+        "abre": "08:00",
+        "fecha": "22:00"
+      },
+      {
+        "dia": "qui",
+        "abre": "08:00",
+        "fecha": "22:00"
+      },
+      {
+        "dia": "sex",
+        "abre": "08:00",
+        "fecha": "22:00"
+      },
+      {
+        "dia": "sab",
+        "abre": "08:00",
+        "fecha": "22:00"
+      },
+      {
+        "dia": "dom",
+        "abre": "08:00",
+        "fecha": "22:00"
+      }
+    ],
+    "horario_funcionamento": "Todos os dias: 8h às 22h",
+    "vibes": [
+      "Cultural / Alternativo",
+      "Baratinho"
+    ],
+    "kid_friendly": true,
+    "resumo_sensorial": "Concha Acústica de Brasília: Centro cultural com programação artística e exposições em Plano Piloto. Acesso público gratuito.",
+    "site_oficial": "https://www.cultura.df.gov.br/",
+    "fonte_tipo": "secec",
+    "fonte_url": "https://www.cultura.df.gov.br/",
+    "licenca": "LAI-Dados-Abertos-GDF",
+    "atribuicao": "Secretaria de Cultura e Economia Criativa (SECEC-DF)",
+    "metodo": "catalogo_oficial_gdf",
+    "verificado_em": "2026-12-04"
+  },
+  {
+    "id": "setur_praca_tres_poderes",
+    "nome": "Praça dos Três Poderes",
+    "tipo_de_role": "Turismo / Patrimônio",
+    "macro_categoria": "turismo",
+    "subcategoria": "patrimonio",
+    "regiao_administrativa": "Plano Piloto",
+    "ra_metodo": "cadastro_oficial_gdf",
+    "endereco": "Praça dos Três Poderes, Zona Cívico-Administrativa, Brasília - DF",
+    "lat": -15.8007,
+    "lng": -47.8613,
+    "coord_precisao": "exata",
+    "gratuito": true,
+    "preco_status": "gratuito_confirmado",
+    "faixa_de_preco": "Gratuito",
+    "custo_medio_rs": 0.0,
+    "horarios": [
+      {
+        "dia": "seg",
+        "abre": "00:00",
+        "fecha": "23:59"
+      },
+      {
+        "dia": "ter",
+        "abre": "00:00",
+        "fecha": "23:59"
+      },
+      {
+        "dia": "qua",
+        "abre": "00:00",
+        "fecha": "23:59"
+      },
+      {
+        "dia": "qui",
+        "abre": "00:00",
+        "fecha": "23:59"
+      },
+      {
+        "dia": "sex",
+        "abre": "00:00",
+        "fecha": "23:59"
+      },
+      {
+        "dia": "sab",
+        "abre": "00:00",
+        "fecha": "23:59"
+      },
+      {
+        "dia": "dom",
+        "abre": "00:00",
+        "fecha": "23:59"
+      }
+    ],
+    "horario_funcionamento": "Aberto 24h (diurno e noturno)",
+    "vibes": [
+      "Cultural / Alternativo",
+      "Baratinho"
+    ],
+    "kid_friendly": true,
+    "resumo_sensorial": "Praça dos Três Poderes: Patrimônio histórico, cívico e praça pública em Plano Piloto. Acesso público gratuito.",
+    "site_oficial": "https://www.turismo.df.gov.br/",
+    "fonte_tipo": "setur",
+    "fonte_url": "https://www.turismo.df.gov.br/",
+    "licenca": "LAI-Dados-Abertos-GDF",
+    "atribuicao": "Secretaria de Turismo do DF (SETUR-DF)",
+    "metodo": "catalogo_oficial_gdf",
+    "verificado_em": "2026-12-04"
+  },
+  {
+    "id": "setur_catedral_brasilia",
+    "nome": "Catedral Metropolitana Nossa Senhora Aparecida",
+    "tipo_de_role": "Turismo / Patrimônio",
+    "macro_categoria": "turismo",
+    "subcategoria": "monumento",
+    "regiao_administrativa": "Plano Piloto",
+    "ra_metodo": "cadastro_oficial_gdf",
+    "endereco": "Esplanada dos Ministérios, Lote 12, Brasília - DF",
+    "lat": -15.7983,
+    "lng": -47.8755,
+    "coord_precisao": "exata",
+    "gratuito": true,
+    "preco_status": "gratuito_confirmado",
+    "faixa_de_preco": "Gratuito",
+    "custo_medio_rs": 0.0,
+    "horarios": [
+      {
+        "dia": "seg",
+        "abre": "08:00",
+        "fecha": "17:00"
+      },
+      {
+        "dia": "ter",
+        "abre": "08:00",
+        "fecha": "17:00"
+      },
+      {
+        "dia": "qua",
+        "abre": "08:00",
+        "fecha": "17:00"
+      },
+      {
+        "dia": "qui",
+        "abre": "08:00",
+        "fecha": "17:00"
+      },
+      {
+        "dia": "sex",
+        "abre": "08:00",
+        "fecha": "17:00"
+      },
+      {
+        "dia": "sab",
+        "abre": "08:00",
+        "fecha": "17:00"
+      },
+      {
+        "dia": "dom",
+        "abre": "08:00",
+        "fecha": "17:00"
+      }
+    ],
+    "horario_funcionamento": "Todos os dias: 8h às 17h",
+    "vibes": [
+      "Cultural / Alternativo",
+      "Baratinho"
+    ],
+    "kid_friendly": true,
+    "resumo_sensorial": "Catedral Metropolitana Nossa Senhora Aparecida: Monumento histórico ou memorial público em Plano Piloto. Acesso público gratuito.",
+    "site_oficial": "https://www.turismo.df.gov.br/",
+    "fonte_tipo": "setur",
+    "fonte_url": "https://www.turismo.df.gov.br/",
+    "licenca": "LAI-Dados-Abertos-GDF",
+    "atribuicao": "Secretaria de Turismo do DF (SETUR-DF)",
+    "metodo": "catalogo_oficial_gdf",
+    "verificado_em": "2026-12-04"
+  },
+  {
+    "id": "setur_santuario_dom_bosco",
+    "nome": "Santuário Dom Bosco",
+    "tipo_de_role": "Turismo / Patrimônio",
+    "macro_categoria": "turismo",
+    "subcategoria": "monumento",
+    "regiao_administrativa": "Plano Piloto",
+    "ra_metodo": "cadastro_oficial_gdf",
+    "endereco": "SEPS 702 Bloco B, Asa Sul, Brasília - DF",
+    "lat": -15.8065,
+    "lng": -47.8925,
+    "coord_precisao": "exata",
+    "gratuito": true,
+    "preco_status": "gratuito_confirmado",
+    "faixa_de_preco": "Gratuito",
+    "custo_medio_rs": 0.0,
+    "horarios": [
+      {
+        "dia": "seg",
+        "abre": "07:00",
+        "fecha": "19:00"
+      },
+      {
+        "dia": "ter",
+        "abre": "07:00",
+        "fecha": "19:00"
+      },
+      {
+        "dia": "qua",
+        "abre": "07:00",
+        "fecha": "19:00"
+      },
+      {
+        "dia": "qui",
+        "abre": "07:00",
+        "fecha": "19:00"
+      },
+      {
+        "dia": "sex",
+        "abre": "07:00",
+        "fecha": "19:00"
+      },
+      {
+        "dia": "sab",
+        "abre": "07:00",
+        "fecha": "19:00"
+      },
+      {
+        "dia": "dom",
+        "abre": "07:00",
+        "fecha": "19:00"
+      }
+    ],
+    "horario_funcionamento": "Todos os dias: 7h às 19h",
+    "vibes": [
+      "Cultural / Alternativo",
+      "Baratinho"
+    ],
+    "kid_friendly": true,
+    "resumo_sensorial": "Santuário Dom Bosco: Monumento histórico ou memorial público em Plano Piloto. Acesso público gratuito.",
+    "site_oficial": "https://www.turismo.df.gov.br/",
+    "fonte_tipo": "setur",
+    "fonte_url": "https://www.turismo.df.gov.br/",
+    "licenca": "LAI-Dados-Abertos-GDF",
+    "atribuicao": "Secretaria de Turismo do DF (SETUR-DF)",
+    "metodo": "catalogo_oficial_gdf",
+    "verificado_em": "2026-12-04"
+  },
+  {
+    "id": "setur_igrejinha_fatima",
+    "nome": "Igrejinha Nossa Senhora de Fátima",
+    "tipo_de_role": "Turismo / Patrimônio",
+    "macro_categoria": "turismo",
+    "subcategoria": "monumento",
+    "regiao_administrativa": "Plano Piloto",
+    "ra_metodo": "cadastro_oficial_gdf",
+    "endereco": "EQS 307/308, Asa Sul, Brasília - DF",
+    "lat": -15.8152,
+    "lng": -47.9045,
+    "coord_precisao": "exata",
+    "gratuito": true,
+    "preco_status": "gratuito_confirmado",
+    "faixa_de_preco": "Gratuito",
+    "custo_medio_rs": 0.0,
+    "horarios": [
+      {
+        "dia": "seg",
+        "abre": "07:00",
+        "fecha": "19:00"
+      },
+      {
+        "dia": "ter",
+        "abre": "07:00",
+        "fecha": "19:00"
+      },
+      {
+        "dia": "qua",
+        "abre": "07:00",
+        "fecha": "19:00"
+      },
+      {
+        "dia": "qui",
+        "abre": "07:00",
+        "fecha": "19:00"
+      },
+      {
+        "dia": "sex",
+        "abre": "07:00",
+        "fecha": "19:00"
+      },
+      {
+        "dia": "sab",
+        "abre": "07:00",
+        "fecha": "19:00"
+      },
+      {
+        "dia": "dom",
+        "abre": "07:00",
+        "fecha": "19:00"
+      }
+    ],
+    "horario_funcionamento": "Todos os dias: 7h às 19h",
+    "vibes": [
+      "Cultural / Alternativo",
+      "Baratinho"
+    ],
+    "kid_friendly": true,
+    "resumo_sensorial": "Igrejinha Nossa Senhora de Fátima: Monumento histórico ou memorial público em Plano Piloto. Acesso público gratuito.",
+    "site_oficial": "https://www.turismo.df.gov.br/",
+    "fonte_tipo": "setur",
+    "fonte_url": "https://www.turismo.df.gov.br/",
+    "licenca": "LAI-Dados-Abertos-GDF",
+    "atribuicao": "Secretaria de Turismo do DF (SETUR-DF)",
+    "metodo": "catalogo_oficial_gdf",
+    "verificado_em": "2026-12-04"
+  },
+  {
+    "id": "setur_torre_tv_brasilia",
+    "nome": "Torre de TV de Brasília (Mirante e Fonte)",
+    "tipo_de_role": "Turismo / Patrimônio",
+    "macro_categoria": "turismo",
+    "subcategoria": "mirante",
+    "regiao_administrativa": "Plano Piloto",
+    "ra_metodo": "cadastro_oficial_gdf",
+    "endereco": "Eixo Monumental, Jardim Burle Marx, Brasília - DF",
+    "lat": -15.7905,
+    "lng": -47.8929,
+    "coord_precisao": "exata",
+    "gratuito": true,
+    "preco_status": "gratuito_confirmado",
+    "faixa_de_preco": "Gratuito",
+    "custo_medio_rs": 0.0,
+    "horarios": [
+      {
+        "dia": "ter",
+        "abre": "09:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "qua",
+        "abre": "09:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "qui",
+        "abre": "09:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "sex",
+        "abre": "09:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "sab",
+        "abre": "09:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "dom",
+        "abre": "09:00",
+        "fecha": "18:00"
+      }
+    ],
+    "horario_funcionamento": "Terça a domingo: 9h às 18h",
+    "vibes": [
+      "Cultural / Alternativo",
+      "Baratinho"
+    ],
+    "kid_friendly": true,
+    "resumo_sensorial": "Torre de TV de Brasília (Mirante e Fonte): Mirante com vista panorâmica em Plano Piloto. Acesso público gratuito.",
+    "site_oficial": "https://www.turismo.df.gov.br/",
+    "fonte_tipo": "setur",
+    "fonte_url": "https://www.turismo.df.gov.br/",
+    "licenca": "LAI-Dados-Abertos-GDF",
+    "atribuicao": "Secretaria de Turismo do DF (SETUR-DF)",
+    "metodo": "catalogo_oficial_gdf",
+    "verificado_em": "2026-12-04"
+  },
+  {
+    "id": "setur_pontao_lago_sul",
+    "nome": "Pontão do Lago Sul",
+    "tipo_de_role": "Turismo / Patrimônio",
+    "macro_categoria": "turismo",
+    "subcategoria": "ponto_turistico",
+    "regiao_administrativa": "Lago Sul",
+    "ra_metodo": "cadastro_oficial_gdf",
+    "endereco": "SHIS QL 10, Lote 1/30, Lago Sul - DF",
+    "lat": -15.8258,
+    "lng": -47.8732,
+    "coord_precisao": "exata",
+    "gratuito": true,
+    "preco_status": "gratuito_confirmado",
+    "faixa_de_preco": "Gratuito",
+    "custo_medio_rs": 0.0,
+    "horarios": [
+      {
+        "dia": "seg",
+        "abre": "07:00",
+        "fecha": "23:59"
+      },
+      {
+        "dia": "ter",
+        "abre": "07:00",
+        "fecha": "23:59"
+      },
+      {
+        "dia": "qua",
+        "abre": "07:00",
+        "fecha": "23:59"
+      },
+      {
+        "dia": "qui",
+        "abre": "07:00",
+        "fecha": "23:59"
+      },
+      {
+        "dia": "sex",
+        "abre": "07:00",
+        "fecha": "23:59"
+      },
+      {
+        "dia": "sab",
+        "abre": "07:00",
+        "fecha": "23:59"
+      },
+      {
+        "dia": "dom",
+        "abre": "07:00",
+        "fecha": "23:59"
+      }
+    ],
+    "horario_funcionamento": "Todos os dias: 7h às 23h59",
+    "vibes": [
+      "Cultural / Alternativo",
+      "Baratinho"
+    ],
+    "kid_friendly": true,
+    "resumo_sensorial": "Pontão do Lago Sul: Ponto turístico e marco arquitetônico/cultural em Lago Sul. Acesso público gratuito.",
+    "site_oficial": "https://www.turismo.df.gov.br/",
+    "fonte_tipo": "setur",
+    "fonte_url": "https://www.turismo.df.gov.br/",
+    "licenca": "LAI-Dados-Abertos-GDF",
+    "atribuicao": "Secretaria de Turismo do DF (SETUR-DF)",
+    "metodo": "catalogo_oficial_gdf",
+    "verificado_em": "2026-12-04"
+  },
+  {
+    "id": "setur_praca_do_cruzeiro",
+    "nome": "Praça do Cruzeiro (Mirante)",
+    "tipo_de_role": "Turismo / Patrimônio",
+    "macro_categoria": "turismo",
+    "subcategoria": "mirante",
+    "regiao_administrativa": "Cruzeiro",
+    "ra_metodo": "cadastro_oficial_gdf",
+    "endereco": "Eixo Monumental Oeste, Cruzeiro Velho - DF",
+    "lat": -15.7862,
+    "lng": -47.9345,
+    "coord_precisao": "exata",
+    "gratuito": true,
+    "preco_status": "gratuito_confirmado",
+    "faixa_de_preco": "Gratuito",
+    "custo_medio_rs": 0.0,
+    "horarios": [
+      {
+        "dia": "seg",
+        "abre": "00:00",
+        "fecha": "23:59"
+      },
+      {
+        "dia": "ter",
+        "abre": "00:00",
+        "fecha": "23:59"
+      },
+      {
+        "dia": "qua",
+        "abre": "00:00",
+        "fecha": "23:59"
+      },
+      {
+        "dia": "qui",
+        "abre": "00:00",
+        "fecha": "23:59"
+      },
+      {
+        "dia": "sex",
+        "abre": "00:00",
+        "fecha": "23:59"
+      },
+      {
+        "dia": "sab",
+        "abre": "00:00",
+        "fecha": "23:59"
+      },
+      {
+        "dia": "dom",
+        "abre": "00:00",
+        "fecha": "23:59"
+      }
+    ],
+    "horario_funcionamento": "Aberto 24h (diurno e noturno)",
+    "vibes": [
+      "Cultural / Alternativo",
+      "Baratinho"
+    ],
+    "kid_friendly": true,
+    "resumo_sensorial": "Praça do Cruzeiro (Mirante): Mirante com vista panorâmica em Cruzeiro. Acesso público gratuito.",
+    "site_oficial": "https://www.turismo.df.gov.br/",
+    "fonte_tipo": "setur",
+    "fonte_url": "https://www.turismo.df.gov.br/",
+    "licenca": "LAI-Dados-Abertos-GDF",
+    "atribuicao": "Secretaria de Turismo do DF (SETUR-DF)",
+    "metodo": "catalogo_oficial_gdf",
+    "verificado_em": "2026-12-04"
+  },
+  {
+    "id": "setur_congresso_nacional",
+    "nome": "Congresso Nacional (Visitação Institucional)",
+    "tipo_de_role": "Turismo / Patrimônio",
+    "macro_categoria": "turismo",
+    "subcategoria": "monumento",
+    "regiao_administrativa": "Plano Piloto",
+    "ra_metodo": "cadastro_oficial_gdf",
+    "endereco": "Praça dos Três Poderes, Esplanada dos Ministérios, Brasília - DF",
+    "lat": -15.7998,
+    "lng": -47.8645,
+    "coord_precisao": "exata",
+    "gratuito": true,
+    "preco_status": "gratuito_confirmado",
+    "faixa_de_preco": "Gratuito",
+    "custo_medio_rs": 0.0,
+    "horarios": [
+      {
+        "dia": "seg",
+        "abre": "08:30",
+        "fecha": "17:00"
+      },
+      {
+        "dia": "ter",
+        "abre": "08:30",
+        "fecha": "17:00"
+      },
+      {
+        "dia": "qua",
+        "abre": "08:30",
+        "fecha": "17:00"
+      },
+      {
+        "dia": "qui",
+        "abre": "08:30",
+        "fecha": "17:00"
+      },
+      {
+        "dia": "sex",
+        "abre": "08:30",
+        "fecha": "17:00"
+      },
+      {
+        "dia": "sab",
+        "abre": "08:30",
+        "fecha": "17:00"
+      },
+      {
+        "dia": "dom",
+        "abre": "08:30",
+        "fecha": "17:00"
+      }
+    ],
+    "horario_funcionamento": "Todos os dias: 8h30 às 17h",
+    "vibes": [
+      "Cultural / Alternativo",
+      "Baratinho"
+    ],
+    "kid_friendly": true,
+    "resumo_sensorial": "Congresso Nacional (Visitação Institucional): Monumento histórico ou memorial público em Plano Piloto. Acesso público gratuito.",
+    "site_oficial": "https://www.congressonacional.leg.br/visite",
+    "fonte_tipo": "setur",
+    "fonte_url": "https://www.congressonacional.leg.br/visite",
+    "licenca": "LAI-Dados-Abertos-GDF",
+    "atribuicao": "Congresso Nacional / Visitação Pública",
+    "metodo": "catalogo_oficial_gdf",
+    "verificado_em": "2026-12-04"
+  },
+  {
+    "id": "setur_palacio_itamaraty",
+    "nome": "Palácio do Itamaraty",
+    "tipo_de_role": "Turismo / Patrimônio",
+    "macro_categoria": "turismo",
+    "subcategoria": "monumento",
+    "regiao_administrativa": "Plano Piloto",
+    "ra_metodo": "cadastro_oficial_gdf",
+    "endereco": "Esplanada dos Ministérios, Bloco H, Brasília - DF",
+    "lat": -15.8009,
+    "lng": -47.8672,
+    "coord_precisao": "exata",
+    "gratuito": true,
+    "preco_status": "gratuito_confirmado",
+    "faixa_de_preco": "Gratuito",
+    "custo_medio_rs": 0.0,
+    "horarios": [
+      {
+        "dia": "seg",
+        "abre": "09:00",
+        "fecha": "17:00"
+      },
+      {
+        "dia": "ter",
+        "abre": "09:00",
+        "fecha": "17:00"
+      },
+      {
+        "dia": "qua",
+        "abre": "09:00",
+        "fecha": "17:00"
+      },
+      {
+        "dia": "qui",
+        "abre": "09:00",
+        "fecha": "17:00"
+      },
+      {
+        "dia": "sex",
+        "abre": "09:00",
+        "fecha": "17:00"
+      },
+      {
+        "dia": "sab",
+        "abre": "09:00",
+        "fecha": "17:00"
+      },
+      {
+        "dia": "dom",
+        "abre": "09:00",
+        "fecha": "17:00"
+      }
+    ],
+    "horario_funcionamento": "Todos os dias: 9h às 17h",
+    "vibes": [
+      "Cultural / Alternativo",
+      "Baratinho"
+    ],
+    "kid_friendly": true,
+    "resumo_sensorial": "Palácio do Itamaraty: Monumento histórico ou memorial público em Plano Piloto. Acesso público gratuito.",
+    "site_oficial": "https://www.gov.br/mre/pt-br/visite-o-itamaraty",
+    "fonte_tipo": "setur",
+    "fonte_url": "https://www.gov.br/mre/pt-br/visite-o-itamaraty",
+    "licenca": "LAI-Dados-Abertos-GDF",
+    "atribuicao": "Ministério das Relações Exteriores",
+    "metodo": "catalogo_oficial_gdf",
+    "verificado_em": "2026-12-04"
+  },
+  {
+    "id": "setur_ponte_jk_orla",
+    "nome": "Orla da Ponte JK",
+    "tipo_de_role": "Turismo / Patrimônio",
+    "macro_categoria": "turismo",
+    "subcategoria": "ponto_turistico",
+    "regiao_administrativa": "Lago Sul",
+    "ra_metodo": "cadastro_oficial_gdf",
+    "endereco": "SCES Trecho 02 / SHIS QL 26, Lago Sul - DF",
+    "lat": -15.8226,
+    "lng": -47.8315,
+    "coord_precisao": "exata",
+    "gratuito": true,
+    "preco_status": "gratuito_confirmado",
+    "faixa_de_preco": "Gratuito",
+    "custo_medio_rs": 0.0,
+    "horarios": [
+      {
+        "dia": "seg",
+        "abre": "00:00",
+        "fecha": "23:59"
+      },
+      {
+        "dia": "ter",
+        "abre": "00:00",
+        "fecha": "23:59"
+      },
+      {
+        "dia": "qua",
+        "abre": "00:00",
+        "fecha": "23:59"
+      },
+      {
+        "dia": "qui",
+        "abre": "00:00",
+        "fecha": "23:59"
+      },
+      {
+        "dia": "sex",
+        "abre": "00:00",
+        "fecha": "23:59"
+      },
+      {
+        "dia": "sab",
+        "abre": "00:00",
+        "fecha": "23:59"
+      },
+      {
+        "dia": "dom",
+        "abre": "00:00",
+        "fecha": "23:59"
+      }
+    ],
+    "horario_funcionamento": "Aberto 24h (diurno e noturno)",
+    "vibes": [
+      "Cultural / Alternativo",
+      "Baratinho"
+    ],
+    "kid_friendly": true,
+    "resumo_sensorial": "Orla da Ponte JK: Ponto turístico e marco arquitetônico/cultural em Lago Sul. Acesso público gratuito.",
+    "site_oficial": "https://www.turismo.df.gov.br/",
+    "fonte_tipo": "setur",
+    "fonte_url": "https://www.turismo.df.gov.br/",
+    "licenca": "LAI-Dados-Abertos-GDF",
+    "atribuicao": "Secretaria de Turismo do DF (SETUR-DF)",
+    "metodo": "catalogo_oficial_gdf",
+    "verificado_em": "2026-12-04"
+  },
+  {
+    "id": "setur_eixao_do_lazer",
+    "nome": "Eixão do Lazer (Eixo Rodoviário)",
+    "tipo_de_role": "Esporte / Lazer Ativo",
+    "macro_categoria": "esporte",
+    "subcategoria": "corrida",
+    "regiao_administrativa": "Plano Piloto",
+    "ra_metodo": "cadastro_oficial_gdf",
+    "endereco": "Eixo Rodoviário Sul e Norte, Brasília - DF",
+    "lat": -15.7938,
+    "lng": -47.8828,
+    "coord_precisao": "exata",
+    "gratuito": true,
+    "preco_status": "gratuito_confirmado",
+    "faixa_de_preco": "Gratuito",
+    "custo_medio_rs": 0.0,
+    "horarios": [
+      {
+        "dia": "dom",
+        "abre": "06:00",
+        "fecha": "18:00"
+      }
+    ],
+    "horario_funcionamento": "Domingo: 6h às 18h",
+    "vibes": [
+      "Animado / Galera",
+      "Baratinho"
+    ],
+    "kid_friendly": true,
+    "resumo_sensorial": "Eixão do Lazer (Eixo Rodoviário): Pista pública de corrida, atletismo ou caminhada em Plano Piloto. Acesso público gratuito.",
+    "site_oficial": "https://www.df.gov.br/",
+    "fonte_tipo": "setur",
+    "fonte_url": "https://www.df.gov.br/",
+    "licenca": "LAI-Dados-Abertos-GDF",
+    "atribuicao": "Governo do Distrito Federal (GDF)",
+    "metodo": "catalogo_oficial_gdf",
+    "verificado_em": "2026-12-04"
+  },
+  {
+    "id": "setur_caixa_d_agua_ceilandia",
+    "nome": "Caixa d'Água de Ceilândia (Patrimônio Histórico)",
+    "tipo_de_role": "Turismo / Patrimônio",
+    "macro_categoria": "turismo",
+    "subcategoria": "monumento",
+    "regiao_administrativa": "Ceilândia",
+    "ra_metodo": "cadastro_oficial_gdf",
+    "endereco": "CNM 01, Praça do Encontro, Ceilândia Centro - DF",
+    "lat": -15.8195,
+    "lng": -48.1088,
+    "coord_precisao": "exata",
+    "gratuito": true,
+    "preco_status": "gratuito_confirmado",
+    "faixa_de_preco": "Gratuito",
+    "custo_medio_rs": 0.0,
+    "horarios": [
+      {
+        "dia": "seg",
+        "abre": "00:00",
+        "fecha": "23:59"
+      },
+      {
+        "dia": "ter",
+        "abre": "00:00",
+        "fecha": "23:59"
+      },
+      {
+        "dia": "qua",
+        "abre": "00:00",
+        "fecha": "23:59"
+      },
+      {
+        "dia": "qui",
+        "abre": "00:00",
+        "fecha": "23:59"
+      },
+      {
+        "dia": "sex",
+        "abre": "00:00",
+        "fecha": "23:59"
+      },
+      {
+        "dia": "sab",
+        "abre": "00:00",
+        "fecha": "23:59"
+      },
+      {
+        "dia": "dom",
+        "abre": "00:00",
+        "fecha": "23:59"
+      }
+    ],
+    "horario_funcionamento": "Aberto 24h (área externa)",
+    "vibes": [
+      "Cultural / Alternativo",
+      "Baratinho"
+    ],
+    "kid_friendly": true,
+    "resumo_sensorial": "Caixa d'Água de Ceilândia (Patrimônio Histórico): Monumento histórico ou memorial público em Ceilândia. Acesso público gratuito.",
+    "site_oficial": "https://www.cultura.df.gov.br/",
+    "fonte_tipo": "setur",
+    "fonte_url": "https://www.cultura.df.gov.br/",
+    "licenca": "LAI-Dados-Abertos-GDF",
+    "atribuicao": "Secretaria de Cultura e Turismo do DF",
+    "metodo": "catalogo_oficial_gdf",
+    "verificado_em": "2026-12-04"
+  },
+  {
+    "id": "setur_praca_do_relogio",
+    "nome": "Praça do Relógio de Taguatinga",
+    "tipo_de_role": "Turismo / Patrimônio",
+    "macro_categoria": "turismo",
+    "subcategoria": "patrimonio",
+    "regiao_administrativa": "Taguatinga",
+    "ra_metodo": "cadastro_oficial_gdf",
+    "endereco": "Área Especial Central, Taguatinga Centro - DF",
+    "lat": -15.8336,
+    "lng": -48.0564,
+    "coord_precisao": "exata",
+    "gratuito": true,
+    "preco_status": "gratuito_confirmado",
+    "faixa_de_preco": "Gratuito",
+    "custo_medio_rs": 0.0,
+    "horarios": [
+      {
+        "dia": "seg",
+        "abre": "00:00",
+        "fecha": "23:59"
+      },
+      {
+        "dia": "ter",
+        "abre": "00:00",
+        "fecha": "23:59"
+      },
+      {
+        "dia": "qua",
+        "abre": "00:00",
+        "fecha": "23:59"
+      },
+      {
+        "dia": "qui",
+        "abre": "00:00",
+        "fecha": "23:59"
+      },
+      {
+        "dia": "sex",
+        "abre": "00:00",
+        "fecha": "23:59"
+      },
+      {
+        "dia": "sab",
+        "abre": "00:00",
+        "fecha": "23:59"
+      },
+      {
+        "dia": "dom",
+        "abre": "00:00",
+        "fecha": "23:59"
+      }
+    ],
+    "horario_funcionamento": "Aberto 24h (área externa)",
+    "vibes": [
+      "Cultural / Alternativo",
+      "Baratinho"
+    ],
+    "kid_friendly": true,
+    "resumo_sensorial": "Praça do Relógio de Taguatinga: Patrimônio histórico, cívico e praça pública em Taguatinga. Acesso público gratuito.",
+    "site_oficial": "https://www.turismo.df.gov.br/",
+    "fonte_tipo": "setur",
+    "fonte_url": "https://www.turismo.df.gov.br/",
+    "licenca": "LAI-Dados-Abertos-GDF",
+    "atribuicao": "Secretaria de Turismo do DF (SETUR-DF)",
+    "metodo": "catalogo_oficial_gdf",
+    "verificado_em": "2026-12-04"
+  },
+  {
+    "id": "ibram_taguaparque",
+    "nome": "Parque Ecológico e Vivencial de Taguatinga (Taguaparque)",
+    "tipo_de_role": "Ao Ar Livre / Parque",
+    "macro_categoria": "natureza",
+    "subcategoria": "parque",
+    "regiao_administrativa": "Vicente Pires",
+    "ra_metodo": "cadastro_oficial_gdf",
+    "endereco": "Estrada Parque Taguatinga (EPTG), Colônia Agrícola Samambaia, Vicente Pires - DF",
+    "lat": -15.8058,
+    "lng": -48.0372,
+    "coord_precisao": "exata",
+    "gratuito": true,
+    "preco_status": "gratuito_confirmado",
+    "faixa_de_preco": "Gratuito",
+    "custo_medio_rs": 0.0,
+    "horarios": [
+      {
+        "dia": "seg",
+        "abre": "06:00",
+        "fecha": "22:00"
+      },
+      {
+        "dia": "ter",
+        "abre": "06:00",
+        "fecha": "22:00"
+      },
+      {
+        "dia": "qua",
+        "abre": "06:00",
+        "fecha": "22:00"
+      },
+      {
+        "dia": "qui",
+        "abre": "06:00",
+        "fecha": "22:00"
+      },
+      {
+        "dia": "sex",
+        "abre": "06:00",
+        "fecha": "22:00"
+      },
+      {
+        "dia": "sab",
+        "abre": "06:00",
+        "fecha": "22:00"
+      },
+      {
+        "dia": "dom",
+        "abre": "06:00",
+        "fecha": "22:00"
+      }
+    ],
+    "horario_funcionamento": "Todos os dias: 6h às 22h",
+    "vibes": [
+      "Calmo / Bom para Conversar",
+      "Baratinho"
+    ],
+    "kid_friendly": true,
+    "resumo_sensorial": "Parque Ecológico e Vivencial de Taguatinga (Taguaparque): Parque ecológico ou urbano para lazer ao ar livre em Vicente Pires. Acesso público gratuito.",
+    "site_oficial": "https://www.ibram.df.gov.br/parques-do-df/",
+    "fonte_tipo": "ibram",
+    "fonte_url": "https://www.ibram.df.gov.br/parques-do-df/",
+    "licenca": "LAI-Dados-Abertos-GDF",
+    "atribuicao": "Instituto Brasília Ambiental (IBRAM-DF)",
+    "metodo": "catalogo_oficial_gdf",
+    "verificado_em": "2026-12-04"
+  },
+  {
+    "id": "ibram_parque_areal",
+    "nome": "Parque Ecológico do Areal",
+    "tipo_de_role": "Ao Ar Livre / Parque",
+    "macro_categoria": "natureza",
+    "subcategoria": "parque",
+    "regiao_administrativa": "Arniqueira",
+    "ra_metodo": "cadastro_oficial_gdf",
+    "endereco": "QS 07/09, Areal, Arniqueira - DF",
+    "lat": -15.8622,
+    "lng": -48.0315,
+    "coord_precisao": "exata",
+    "gratuito": true,
+    "preco_status": "gratuito_confirmado",
+    "faixa_de_preco": "Gratuito",
+    "custo_medio_rs": 0.0,
+    "horarios": [
+      {
+        "dia": "seg",
+        "abre": "06:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "ter",
+        "abre": "06:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "qua",
+        "abre": "06:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "qui",
+        "abre": "06:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "sex",
+        "abre": "06:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "sab",
+        "abre": "06:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "dom",
+        "abre": "06:00",
+        "fecha": "18:00"
+      }
+    ],
+    "horario_funcionamento": "Todos os dias: 6h às 18h",
+    "vibes": [
+      "Calmo / Bom para Conversar",
+      "Baratinho"
+    ],
+    "kid_friendly": true,
+    "resumo_sensorial": "Parque Ecológico do Areal: Parque ecológico ou urbano para lazer ao ar livre em Arniqueira. Acesso público gratuito.",
+    "site_oficial": "https://www.ibram.df.gov.br/parques-do-df/",
+    "fonte_tipo": "ibram",
+    "fonte_url": "https://www.ibram.df.gov.br/parques-do-df/",
+    "licenca": "LAI-Dados-Abertos-GDF",
+    "atribuicao": "Instituto Brasília Ambiental (IBRAM-DF)",
+    "metodo": "catalogo_oficial_gdf",
+    "verificado_em": "2026-12-04"
+  },
+  {
+    "id": "ibram_parque_canela_ema",
+    "nome": "Parque Ecológico Canela de Ema",
+    "tipo_de_role": "Ao Ar Livre / Parque",
+    "macro_categoria": "natureza",
+    "subcategoria": "parque",
+    "regiao_administrativa": "Sobradinho II",
+    "ra_metodo": "cadastro_oficial_gdf",
+    "endereco": "AR 05 Área Especial, Sobradinho II - DF",
+    "lat": -15.6395,
+    "lng": -47.8215,
+    "coord_precisao": "exata",
+    "gratuito": true,
+    "preco_status": "gratuito_confirmado",
+    "faixa_de_preco": "Gratuito",
+    "custo_medio_rs": 0.0,
+    "horarios": [
+      {
+        "dia": "seg",
+        "abre": "06:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "ter",
+        "abre": "06:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "qua",
+        "abre": "06:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "qui",
+        "abre": "06:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "sex",
+        "abre": "06:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "sab",
+        "abre": "06:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "dom",
+        "abre": "06:00",
+        "fecha": "18:00"
+      }
+    ],
+    "horario_funcionamento": "Todos os dias: 6h às 18h",
+    "vibes": [
+      "Calmo / Bom para Conversar",
+      "Baratinho"
+    ],
+    "kid_friendly": true,
+    "resumo_sensorial": "Parque Ecológico Canela de Ema: Parque ecológico ou urbano para lazer ao ar livre em Sobradinho II. Acesso público gratuito.",
+    "site_oficial": "https://www.ibram.df.gov.br/parques-do-df/",
+    "fonte_tipo": "ibram",
+    "fonte_url": "https://www.ibram.df.gov.br/parques-do-df/",
+    "licenca": "LAI-Dados-Abertos-GDF",
+    "atribuicao": "Instituto Brasília Ambiental (IBRAM-DF)",
+    "metodo": "catalogo_oficial_gdf",
+    "verificado_em": "2026-12-04"
+  },
+  {
+    "id": "ibram_parque_sao_sebastiao",
+    "nome": "Parque Ecológico e Vivencial de São Sebastião",
+    "tipo_de_role": "Ao Ar Livre / Parque",
+    "macro_categoria": "natureza",
+    "subcategoria": "parque",
+    "regiao_administrativa": "São Sebastião",
+    "ra_metodo": "cadastro_oficial_gdf",
+    "endereco": "Bairro São Bartolomeu, Área Especial, São Sebastião - DF",
+    "lat": -15.9065,
+    "lng": -47.7685,
+    "coord_precisao": "exata",
+    "gratuito": true,
+    "preco_status": "gratuito_confirmado",
+    "faixa_de_preco": "Gratuito",
+    "custo_medio_rs": 0.0,
+    "horarios": [
+      {
+        "dia": "seg",
+        "abre": "06:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "ter",
+        "abre": "06:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "qua",
+        "abre": "06:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "qui",
+        "abre": "06:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "sex",
+        "abre": "06:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "sab",
+        "abre": "06:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "dom",
+        "abre": "06:00",
+        "fecha": "18:00"
+      }
+    ],
+    "horario_funcionamento": "Todos os dias: 6h às 18h",
+    "vibes": [
+      "Calmo / Bom para Conversar",
+      "Baratinho"
+    ],
+    "kid_friendly": true,
+    "resumo_sensorial": "Parque Ecológico e Vivencial de São Sebastião: Parque ecológico ou urbano para lazer ao ar livre em São Sebastião. Acesso público gratuito.",
+    "site_oficial": "https://www.ibram.df.gov.br/parques-do-df/",
+    "fonte_tipo": "ibram",
+    "fonte_url": "https://www.ibram.df.gov.br/parques-do-df/",
+    "licenca": "LAI-Dados-Abertos-GDF",
+    "atribuicao": "Instituto Brasília Ambiental (IBRAM-DF)",
+    "metodo": "catalogo_oficial_gdf",
+    "verificado_em": "2026-12-04"
+  },
+  {
+    "id": "ibram_parque_riacho_fundo_ii",
+    "nome": "Parque Ecológico do Riacho Fundo II",
+    "tipo_de_role": "Ao Ar Livre / Parque",
+    "macro_categoria": "natureza",
+    "subcategoria": "parque",
+    "regiao_administrativa": "Riacho Fundo II",
+    "ra_metodo": "cadastro_oficial_gdf",
+    "endereco": "QN 15 Área Especial, Riacho Fundo II - DF",
+    "lat": -15.9085,
+    "lng": -48.0482,
+    "coord_precisao": "exata",
+    "gratuito": true,
+    "preco_status": "gratuito_confirmado",
+    "faixa_de_preco": "Gratuito",
+    "custo_medio_rs": 0.0,
+    "horarios": [
+      {
+        "dia": "seg",
+        "abre": "06:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "ter",
+        "abre": "06:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "qua",
+        "abre": "06:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "qui",
+        "abre": "06:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "sex",
+        "abre": "06:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "sab",
+        "abre": "06:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "dom",
+        "abre": "06:00",
+        "fecha": "18:00"
+      }
+    ],
+    "horario_funcionamento": "Todos os dias: 6h às 18h",
+    "vibes": [
+      "Calmo / Bom para Conversar",
+      "Baratinho"
+    ],
+    "kid_friendly": true,
+    "resumo_sensorial": "Parque Ecológico do Riacho Fundo II: Parque ecológico ou urbano para lazer ao ar livre em Riacho Fundo II. Acesso público gratuito.",
+    "site_oficial": "https://www.ibram.df.gov.br/parques-do-df/",
+    "fonte_tipo": "ibram",
+    "fonte_url": "https://www.ibram.df.gov.br/parques-do-df/",
+    "licenca": "LAI-Dados-Abertos-GDF",
+    "atribuicao": "Instituto Brasília Ambiental (IBRAM-DF)",
+    "metodo": "catalogo_oficial_gdf",
+    "verificado_em": "2026-12-04"
+  },
+  {
+    "id": "secec_biblioteca_brazlandia",
+    "nome": "Biblioteca Pública de Brazlândia",
+    "tipo_de_role": "Arte / Cultura",
+    "macro_categoria": "arte_cultura",
+    "subcategoria": "biblioteca",
+    "regiao_administrativa": "Brazlândia",
+    "ra_metodo": "cadastro_oficial_gdf",
+    "endereco": "Área Especial 04, Setor Tradicional, Brazlândia - DF",
+    "lat": -15.6762,
+    "lng": -48.1965,
+    "coord_precisao": "exata",
+    "gratuito": true,
+    "preco_status": "gratuito_confirmado",
+    "faixa_de_preco": "Gratuito",
+    "custo_medio_rs": 0.0,
+    "horarios": [
+      {
+        "dia": "seg",
+        "abre": "08:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "ter",
+        "abre": "08:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "qua",
+        "abre": "08:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "qui",
+        "abre": "08:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "sex",
+        "abre": "08:00",
+        "fecha": "18:00"
+      }
+    ],
+    "horario_funcionamento": "Segunda a sexta: 8h às 18h",
+    "vibes": [
+      "Cultural / Alternativo",
+      "Baratinho"
+    ],
+    "kid_friendly": true,
+    "resumo_sensorial": "Biblioteca Pública de Brazlândia: Biblioteca pública com acervo e espaço de leitura em Brazlândia. Acesso público gratuito.",
+    "site_oficial": "https://www.cultura.df.gov.br/bibliotecas-publicas/",
+    "fonte_tipo": "secec",
+    "fonte_url": "https://www.cultura.df.gov.br/bibliotecas-publicas/",
+    "licenca": "LAI-Dados-Abertos-GDF",
+    "atribuicao": "Secretaria de Cultura e Economia Criativa (SECEC-DF)",
+    "metodo": "catalogo_oficial_gdf",
+    "verificado_em": "2026-12-04"
+  },
+  {
+    "id": "secec_biblioteca_guara",
+    "nome": "Biblioteca Pública do Guará",
+    "tipo_de_role": "Arte / Cultura",
+    "macro_categoria": "arte_cultura",
+    "subcategoria": "biblioteca",
+    "regiao_administrativa": "Guará",
+    "ra_metodo": "cadastro_oficial_gdf",
+    "endereco": "QE 17/19 Área Especial, Guará II - DF",
+    "lat": -15.8268,
+    "lng": -47.9742,
+    "coord_precisao": "exata",
+    "gratuito": true,
+    "preco_status": "gratuito_confirmado",
+    "faixa_de_preco": "Gratuito",
+    "custo_medio_rs": 0.0,
+    "horarios": [
+      {
+        "dia": "seg",
+        "abre": "08:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "ter",
+        "abre": "08:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "qua",
+        "abre": "08:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "qui",
+        "abre": "08:00",
+        "fecha": "18:00"
+      },
+      {
+        "dia": "sex",
+        "abre": "08:00",
+        "fecha": "18:00"
+      }
+    ],
+    "horario_funcionamento": "Segunda a sexta: 8h às 18h",
+    "vibes": [
+      "Cultural / Alternativo",
+      "Baratinho"
+    ],
+    "kid_friendly": true,
+    "resumo_sensorial": "Biblioteca Pública do Guará: Biblioteca pública com acervo e espaço de leitura em Guará. Acesso público gratuito.",
+    "site_oficial": "https://www.cultura.df.gov.br/bibliotecas-publicas/",
+    "fonte_tipo": "secec",
+    "fonte_url": "https://www.cultura.df.gov.br/bibliotecas-publicas/",
+    "licenca": "LAI-Dados-Abertos-GDF",
+    "atribuicao": "Secretaria de Cultura e Economia Criativa (SECEC-DF)",
+    "metodo": "catalogo_oficial_gdf",
+    "verificado_em": "2026-12-04"
+  },
+  {
+    "id": "setur_praca_candangolandia",
+    "nome": "Praça dos Estados e Bosque da Candangolândia",
+    "tipo_de_role": "Turismo / Patrimônio",
+    "macro_categoria": "turismo",
+    "subcategoria": "patrimonio",
+    "regiao_administrativa": "Candangolândia",
+    "ra_metodo": "cadastro_oficial_gdf",
+    "endereco": "EQ 01/03 Área Especial, Candangolândia - DF",
+    "lat": -15.8535,
+    "lng": -47.9495,
+    "coord_precisao": "exata",
+    "gratuito": true,
+    "preco_status": "gratuito_confirmado",
+    "faixa_de_preco": "Gratuito",
+    "custo_medio_rs": 0.0,
+    "horarios": [
+      {
+        "dia": "seg",
+        "abre": "00:00",
+        "fecha": "23:59"
+      },
+      {
+        "dia": "ter",
+        "abre": "00:00",
+        "fecha": "23:59"
+      },
+      {
+        "dia": "qua",
+        "abre": "00:00",
+        "fecha": "23:59"
+      },
+      {
+        "dia": "qui",
+        "abre": "00:00",
+        "fecha": "23:59"
+      },
+      {
+        "dia": "sex",
+        "abre": "00:00",
+        "fecha": "23:59"
+      },
+      {
+        "dia": "sab",
+        "abre": "00:00",
+        "fecha": "23:59"
+      },
+      {
+        "dia": "dom",
+        "abre": "00:00",
+        "fecha": "23:59"
+      }
+    ],
+    "horario_funcionamento": "Aberto 24h (área externa)",
+    "vibes": [
+      "Cultural / Alternativo",
+      "Baratinho"
+    ],
+    "kid_friendly": true,
+    "resumo_sensorial": "Praça dos Estados e Bosque da Candangolândia: Patrimônio histórico, cívico e praça pública em Candangolândia. Acesso público gratuito.",
+    "site_oficial": "https://www.turismo.df.gov.br/",
+    "fonte_tipo": "setur",
+    "fonte_url": "https://www.turismo.df.gov.br/",
+    "licenca": "LAI-Dados-Abertos-GDF",
+    "atribuicao": "Governo do Distrito Federal (RA Candangolândia)",
+    "metodo": "catalogo_oficial_gdf",
+    "verificado_em": "2026-12-04"
+  }
+]

@@ -9,7 +9,7 @@ RF-47, [ADR 0017](../../docs/decisoes/0017-voz-no-campo-de-horarios.md) (propost
 | `limites.py` | Cotas por sala, por dia e de pedidos ao mesmo tempo |
 | `rotas.py` | `GET /api/voz` e `POST /api/salas/{codigo}/voz/horarios` |
 | `medir.py`, `wer.py`, `sintetizar.py`, `__main__.py` | Medição de ponta a ponta ([eval/voz](../../eval/voz/README.md)) |
-| `../telas/static/voz.js` e `voz.css` | O botão de falar, isolado das outras telas |
+| `../../frontend/src/pages/MeusDadosPage.tsx` e `ScheduleGrid.tsx` | Botão de falar integrado no campo de horários (React/Vite) |
 
 ## Contrato
 
@@ -29,7 +29,7 @@ Erros vêm em `detail.mensagem`, prontos para mostrar.
 
 ## Para quem redesenha a Tela 2
 
-Mantenha `<textarea id="horarios">`, o `<link>` de `voz.css` e o `<script>` de `voz.js` depois de `perfil.js`. O componente se monta sozinho depois do campo e usa só as variáveis de `app.css`. Não use o reconhecimento de fala do navegador (`SpeechRecognition`): o áudio vai ao fabricante sem controle de retenção.
+O botão de gravação por voz está integrado em `frontend/src/pages/MeusDadosPage.tsx`, `frontend/src/components/ScheduleGrid.tsx` e `frontend/src/api/salasApi.ts` (`obterStatusVoz` e `transcreverVozHorarios`). Não use o reconhecimento de fala do navegador (`SpeechRecognition`): o áudio vai ao fabricante sem controle de retenção.
 
 ## Regras
 

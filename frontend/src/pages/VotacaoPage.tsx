@@ -6,6 +6,7 @@ import {
   formatPriceRange,
   gerarSugestoes,
   getRoomCredentials,
+  safeHttpUrl,
   votarSala,
 } from '../api/salasApi';
 import { BrasiliaProgress } from '../components/BrasiliaProgress';
@@ -50,6 +51,32 @@ interface VotacaoPageProps {
 }
 
 const AVATAR_CLASSES = ['av-1', 'av-2', 'av-3', 'av-4'] as const;
+
+const MULTIAGENT_STEPS = [
+  {
+    title: 'Agente de Pesquisa',
+    detail: 'Consultando base RAG (289 lugares) e catálogo oficial aberto do DF…',
+  },
+  {
+    title: 'Agente de Logística',
+    detail: 'Calculando tempos de trajeto, custos e regra da Menor Miséria…',
+  },
+  {
+    title: 'Agente de Comunicação',
+    detail: 'Redigindo recomendações sem expor dados secretos do grupo…',
+  },
+] as const;
+
+function formatMotorLabel(motor: string | null | undefined): string {
+  if (!motor) return '';
+  if (motor === 'multiagente_langgraph') return 'Multiagente LangGraph';
+  if (motor === 'regras') return 'Regras determinísticas';
+  return motor;
+}
+
+function isOsmSource(sugestao: SugestaoPublica): boolean {
+  return (sugestao.fonte_tipo ?? '').trim().toLowerCase() === 'osm';
+}
 
 function buildInitials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -119,11 +146,27 @@ export function VotacaoPage({
   const [roundIdx, setRoundIdx] = useState(0);
   const [selectedChoices, setSelectedChoices] = useState<string[]>([]);
   const [actionBusy, setActionBusy] = useState<null | 'generate' | 'vote' | 'close'>(null);
+  const [agentStepIdx, setAgentStepIdx] = useState(0);
   const [actionError, setActionError] = useState<string | null>(null);
 
   useEffect(() => {
     setSelectedChoices(myView?.meus_votos ?? []);
   }, [myView?.meus_votos, roomCode]);
+
+  // Avança visualmente os estágios do grafo multiagente enquanto gera sugestões
+  useEffect(() => {
+    if (actionBusy !== 'generate') {
+      setAgentStepIdx(0);
+      return;
+    }
+    setAgentStepIdx(0);
+    const t1 = window.setTimeout(() => setAgentStepIdx(1), 1800);
+    const t2 = window.setTimeout(() => setAgentStepIdx(2), 4200);
+    return () => {
+      window.clearTimeout(t1);
+      window.clearTimeout(t2);
+    };
+  }, [actionBusy]);
 
   // Periodic polling while room is active
   useEffect(() => {
@@ -222,6 +265,7 @@ export function VotacaoPage({
   };
 
   const handleGenerateSuggestions = async () => {
+    if (actionBusy === 'generate') return;
     const creds = getRoomCredentials(roomCode);
     if (!creds.token_organizador) return;
     setActionError(null);
@@ -569,6 +613,41 @@ export function VotacaoPage({
                     Convidar amigos
                   </button>
                 </div>
+
+                {actionBusy === 'generate' && (
+                  <div
+                    className="multiagent-progress"
+                    role="status"
+                    aria-live="polite"
+                    aria-busy="true"
+                  >
+                    <div className="multiagent-progress-head">
+                      <span className="multiagent-spinner" aria-hidden="true" />
+                      <strong>Orquestrando sugestões com o grafo multiagente…</strong>
+                    </div>
+                    <ol className="multiagent-steps">
+                      {MULTIAGENT_STEPS.map((step, idx) => {
+                        const stateClass =
+                          idx < agentStepIdx
+                            ? 'is-done'
+                            : idx === agentStepIdx
+                              ? 'is-active'
+                              : '';
+                        return (
+                          <li key={step.title} className={`multiagent-step ${stateClass}`}>
+                            <span className="multiagent-step-dot" aria-hidden="true">
+                              {idx < agentStepIdx ? '✓' : idx + 1}
+                            </span>
+                            <div>
+                              <strong>{step.title}</strong>
+                              <span>{step.detail}</span>
+                            </div>
+                          </li>
+                        );
+                      })}
+                    </ol>
+                  </div>
+                )}
               </section>
             ) : (
               <>
@@ -610,11 +689,8 @@ export function VotacaoPage({
                 </div>
 
                 <section
-                  className="roles-grid"
-                  style={
-                    realSuggestions.length === 4
-                      ? { gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' }
-                      : undefined
+                  className={
+                    realSuggestions.length === 4 ? 'roles-grid roles-grid--four' : 'roles-grid'
                   }
                   aria-label="Cartões de votação"
                 >
@@ -624,8 +700,8 @@ export function VotacaoPage({
                     const votes = panel?.placar[s.id] ?? 0;
                     const myCost = myView?.meu_custo_e_tempo[s.id];
                     const meuInfoTexto =
-                      myCost && myCost.tempo_min != null
-                        ? `Seu trajeto: ~${myCost.tempo_min} min · ${formatBrl(myCost.custo_rs)}`
+                      myCost && myCost.minutos != null
+                        ? `Seu trajeto: ~${myCost.minutos} min${myCost.modo ? ` (${myCost.modo})` : ''} · ${formatBrl(myCost.gasto_total_rs)}`
                         : s.tempo_medio_chegada_min != null
                           ? `Média: ~${s.tempo_medio_chegada_min} min`
                           : s.quantos_podem;
@@ -677,6 +753,19 @@ export function VotacaoPage({
                           <div className="rationale-light">{s.explicacao}</div>
                         )}
 
+                        {isOsmSource(s) && (
+                          <div className={`osm-attribution ${featured ? 'on-dark' : ''}`}>
+                            <span>Dados geográficos: </span>
+                            <a
+                              href="https://www.openstreetmap.org/copyright"
+                              target="_blank"
+                              rel="noopener noreferrer"
+                            >
+                              © OpenStreetMap contributors
+                            </a>
+                          </div>
+                        )}
+
                         <div>
                           <div className="vote-count-line" style={{ marginBottom: '8px' }}>
                             <span>
@@ -719,6 +808,26 @@ export function VotacaoPage({
                     );
                   })}
                 </section>
+
+                {(panel?.motor || safeHttpUrl(panel?.trace_url)) && (
+                  <div className="engine-meta-bar" aria-label="Metadados da orquestração">
+                    {panel?.motor && (
+                      <span className="engine-meta-pill">
+                        Motor: <strong>{formatMotorLabel(panel.motor)}</strong>
+                      </span>
+                    )}
+                    {safeHttpUrl(panel?.trace_url) && (
+                      <a
+                        href={safeHttpUrl(panel?.trace_url) ?? undefined}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="engine-trace-link"
+                      >
+                        Trace Langfuse ↗
+                      </a>
+                    )}
+                  </div>
+                )}
               </>
             )}
           </>
@@ -735,15 +844,15 @@ export function VotacaoPage({
         <BrasiliaProgress title={progressTitle} label={progressLabel} percentage={progressPct} />
 
         <MapAndHistoryAccordions
-          showMap
+          showMap={isDemo || realSuggestions.length > 0}
           pins={
             isDemo
               ? VOTING_MAP_PINS
               : realSuggestions.length > 0
                 ? suggestionsToPins(realSuggestions)
-                : VOTING_MAP_PINS
+                : []
           }
-          historyItems={HISTORY_ITEMS.slice(0, 2)}
+          historyItems={isDemo ? HISTORY_ITEMS.slice(0, 2) : []}
           onNavigate={onNavigate}
         />
       </aside>

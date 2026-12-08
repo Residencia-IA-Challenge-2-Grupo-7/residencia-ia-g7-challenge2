@@ -343,27 +343,29 @@ def test_situacao_diz_se_ha_voz_sem_expor_a_chave(cliente, monkeypatch):
     assert cliente.get("/api/voz").json()["disponivel"] is False
 
 
-# ---------- tela
+# ---------- tela (frontend React/Vite, ADR 0018)
 
-ESTATICOS = Path(__file__).resolve().parents[1] / "src" / "telas" / "static"
+FRONTEND_SRC = Path(__file__).resolve().parents[1] / "frontend" / "src"
 
 
-def test_componente_da_voz_entra_na_tela_2_em_arquivos_proprios():
-    c = TestClient(app)
-    html = c.get("/sala/ROLE-7KQ2/perfil").text
-    assert 'id="horarios"' in html and "/static/telas/voz.css" in html
-    assert html.index("perfil.js") < html.index("voz.js")  # o contrato com o redesenho: o campo e estas duas linhas
-    sw = c.get("/sw.js").text
-    for arq in ("voz.js", "voz.css"):
-        assert c.get(f"/static/telas/{arq}").status_code == 200 and f"/static/telas/{arq}" in sw
+def test_componente_da_voz_integrado_na_tela_2_react():
+    pagina = (FRONTEND_SRC / "pages" / "MeusDadosPage.tsx").read_text(encoding="utf-8")
+    grade = (FRONTEND_SRC / "components" / "ScheduleGrid.tsx").read_text(encoding="utf-8")
+    api = (FRONTEND_SRC / "api" / "salasApi.ts").read_text(encoding="utf-8")
+    assert "obterStatusVoz" in pagina and "transcreverVozHorarios" in pagina
+    assert "MediaRecorder" in pagina and "voiceConsent" in pagina
+    assert "Falar" in grade
+    assert "/api/voz" in api and "/voz/horarios" in api
 
 
 def test_componente_nao_usa_reconhecimento_do_navegador_nem_guarda_audio():
-    js = (ESTATICOS / "voz.js").read_text(encoding="utf-8")
+    pagina = (FRONTEND_SRC / "pages" / "MeusDadosPage.tsx").read_text(encoding="utf-8")
+    api = (FRONTEND_SRC / "api" / "salasApi.ts").read_text(encoding="utf-8")
+    bloco_voz_api = api[api.index("export async function transcreverVozHorarios"):]
     for proibido in ("SpeechRecognition", "innerHTML", "indexedDB", "sessionStorage", "createObjectURL", "FileReader"):
-        assert proibido not in js
-    assert js.count("localStorage.setItem") == 1  # só o consentimento
-    assert "X-Consentimento-Voz" in js and "getTracks" in js and "isSecureContext" in js
+        assert proibido not in pagina
+        assert proibido not in bloco_voz_api
+    assert "X-Consentimento-Voz" in bloco_voz_api and "getTracks" in pagina
 
 
 # ---------- vocabulário e medição
