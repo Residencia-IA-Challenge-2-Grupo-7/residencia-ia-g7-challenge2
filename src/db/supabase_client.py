@@ -36,7 +36,16 @@ import uuid
 from src.interpretador.campos import PerfilInterpretado, Preferencias
 from src.interpretador.tempo import JanelaResolvida
 from src.salas.janelas import JanelaComum
-from src.salas.modelos import COLETANDO, Participante, Resultado, Sala, Sugestao
+from src.salas.modelos import (
+    COLETANDO,
+    DespesaPosRole,
+    ItemDespesa,
+    Participante,
+    RateioDespesa,
+    Resultado,
+    Sala,
+    Sugestao,
+)
 from src.state import Repositorio
 
 # Tenta importar psycopg para PostgreSQL real
@@ -976,33 +985,60 @@ class SupabaseClient:
         }
 
     def dar_baixa_rateio(self, despesa_id: str, devedor_participante_id: str) -> bool:
-        """Marca o rateio de um amigo como quitado ao pagar via Pix."""
+        """Marca o rateio de um amigo como quitado ao pagar via Pix e atualiza `despesas_pos_role.quitado`."""
         conn = self._get_connection()
         agora = datetime.now(timezone.utc).isoformat()
 
         if self.is_postgres:
-            with conn.cursor() as cur:
-                cur.execute(
-                    """
-                    UPDATE despesa_rateios
-                    SET pago_em = %s
-                    WHERE despesa_id = %s AND devedor_participante_id = %s;
-                    """,
-                    (agora, despesa_id, devedor_participante_id),
-                )
-                return cur.rowcount > 0
+            with conn.transaction():
+                with conn.cursor() as cur:
+                    cur.execute(
+                        """
+                        UPDATE despesa_rateios
+                        SET pago_em = COALESCE(pago_em, %s)
+                        WHERE despesa_id = %s AND devedor_participante_id = %s;
+                        """,
+                        (agora, despesa_id, devedor_participante_id),
+                    )
+                    atualizado = cur.rowcount > 0
+                    if atualizado:
+                        cur.execute(
+                            """
+                            UPDATE despesas_pos_role
+                            SET quitado = NOT EXISTS (
+                                SELECT 1 FROM despesa_rateios
+                                WHERE despesa_id = %s AND pago_em IS NULL
+                            )
+                            WHERE id = %s;
+                            """,
+                            (despesa_id, despesa_id),
+                        )
+                    return atualizado
         else:
             cur = conn.cursor()
             cur.execute(
                 """
                 UPDATE despesa_rateios
-                SET pago_em = ?
+                SET pago_em = COALESCE(pago_em, ?)
                 WHERE despesa_id = ? AND devedor_participante_id = ?;
                 """,
                 (agora, despesa_id, devedor_participante_id),
             )
+            atualizado = cur.rowcount > 0
+            if atualizado:
+                cur.execute(
+                    """
+                    UPDATE despesas_pos_role
+                    SET quitado = CASE WHEN EXISTS (
+                        SELECT 1 FROM despesa_rateios
+                        WHERE despesa_id = ? AND pago_em IS NULL
+                    ) THEN 0 ELSE 1 END
+                    WHERE id = ?;
+                    """,
+                    (despesa_id, despesa_id),
+                )
             conn.commit()
-            return cur.rowcount > 0
+            return atualizado
 
     def obter_despesas_sala(self, codigo_sala: str) -> List[Dict[str, Any]]:
         """Recupera despesas e rateios da sala."""
@@ -1013,12 +1049,52 @@ class SupabaseClient:
         conn = self._get_connection()
         if self.is_postgres:
             with conn.cursor() as cur:
-                cur.execute("SELECT * FROM despesas_pos_role WHERE sala_id = %s;", (sala["id"],))
-                return [dict(r) for r in cur.fetchall()]
+                cur.execute(
+                    "SELECT * FROM despesas_pos_role WHERE sala_id = %s ORDER BY criado_em ASC;",
+                    (sala["id"],),
+                )
+                despesas = [dict(r) for r in cur.fetchall()]
+                rateios_por_desp: Dict[str, List[Dict[str, Any]]] = {}
+                if despesas:
+                    cur.execute(
+                        """
+                        SELECT r.*
+                        FROM despesa_rateios r
+                        JOIN despesas_pos_role d ON d.id = r.despesa_id
+                        WHERE d.sala_id = %s
+                        ORDER BY r.criado_em ASC;
+                        """,
+                        (sala["id"],),
+                    )
+                    for rr in cur.fetchall():
+                        rateios_por_desp.setdefault(str(rr["despesa_id"]), []).append(dict(rr))
+                for d in despesas:
+                    d["rateios"] = rateios_por_desp.get(str(d["id"]), [])
+                return despesas
         else:
             cur = conn.cursor()
-            cur.execute("SELECT * FROM despesas_pos_role WHERE sala_id = ?;", (sala["id"],))
-            return [dict(r) for r in cur.fetchall()]
+            cur.execute(
+                "SELECT * FROM despesas_pos_role WHERE sala_id = ? ORDER BY criado_em ASC;",
+                (sala["id"],),
+            )
+            despesas = [dict(r) for r in cur.fetchall()]
+            rateios_por_desp = {}
+            if despesas:
+                cur.execute(
+                    """
+                    SELECT r.*
+                    FROM despesa_rateios r
+                    JOIN despesas_pos_role d ON d.id = r.despesa_id
+                    WHERE d.sala_id = ?
+                    ORDER BY r.criado_em ASC;
+                    """,
+                    (sala["id"],),
+                )
+                for rr in cur.fetchall():
+                    rateios_por_desp.setdefault(str(rr["despesa_id"]), []).append(dict(rr))
+            for d in despesas:
+                d["rateios"] = rateios_por_desp.get(str(d["id"]), [])
+            return despesas
 
     # ==========================================================================
     # USUÁRIOS E ENDEREÇOS SALVOS
@@ -1662,6 +1738,75 @@ class RepositorioSupabase(Repositorio):
                             "UPDATE salas SET sugestao_vencedora_id = %s WHERE id = %s;",
                             (vencedora_uuid, sala_id),
                         )
+
+                    # 7. Sincroniza despesas pós-rolê e rateios individuais (issue #133)
+                    mapa_desp_uuid = {
+                        d.id: _uuid_deterministico("desp", sala_id, d.id) for d in sala.despesas
+                    }
+                    uuids_atuais_desp = list(mapa_desp_uuid.values())
+                    if uuids_atuais_desp:
+                        cur.execute(
+                            "DELETE FROM despesas_pos_role WHERE sala_id = %s AND NOT (id = ANY(%s::uuid[]));",
+                            (sala_id, uuids_atuais_desp),
+                        )
+                    else:
+                        cur.execute("DELETE FROM despesas_pos_role WHERE sala_id = %s;", (sala_id,))
+
+                    for d in sala.despesas:
+                        d_uuid = mapa_desp_uuid[d.id]
+                        pagador_uuid = mapa_part_uuid.get(d.pagador_participante_id)
+                        itens_str = self._serializar_itens_despesa(d)
+                        cur.execute(
+                            """
+                            INSERT INTO despesas_pos_role (
+                                id, sala_id, pagador_participante_id, pagador_nome,
+                                valor_total_rs, chave_pix, tipo_chave_pix, itens_json, quitado, criado_em
+                            )
+                            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                            ON CONFLICT (id) DO UPDATE SET
+                                pagador_participante_id = EXCLUDED.pagador_participante_id,
+                                pagador_nome = EXCLUDED.pagador_nome,
+                                valor_total_rs = EXCLUDED.valor_total_rs,
+                                chave_pix = EXCLUDED.chave_pix,
+                                tipo_chave_pix = EXCLUDED.tipo_chave_pix,
+                                itens_json = EXCLUDED.itens_json,
+                                quitado = EXCLUDED.quitado;
+                            """,
+                            (
+                                d_uuid, sala_id, pagador_uuid, d.pagador_nome,
+                                quantizar_decimal(d.valor_total_rs), d.chave_pix, d.tipo_chave_pix,
+                                itens_str, bool(d.quitado), _iso_com_fuso(d.criado_em),
+                            ),
+                        )
+                        devedores_uuids = [
+                            mapa_part_uuid[r.devedor_participante_id]
+                            for r in d.rateios
+                            if r.devedor_participante_id in mapa_part_uuid
+                        ]
+                        if devedores_uuids:
+                            cur.execute(
+                                "DELETE FROM despesa_rateios WHERE despesa_id = %s AND NOT (devedor_participante_id = ANY(%s::uuid[]));",
+                                (d_uuid, devedores_uuids),
+                            )
+                        else:
+                            cur.execute("DELETE FROM despesa_rateios WHERE despesa_id = %s;", (d_uuid,))
+                        for r in d.rateios:
+                            dev_uuid = mapa_part_uuid.get(r.devedor_participante_id)
+                            if not dev_uuid:
+                                continue
+                            cur.execute(
+                                """
+                                INSERT INTO despesa_rateios (id, despesa_id, devedor_participante_id, valor, pago_em)
+                                VALUES (%s, %s, %s, %s, %s)
+                                ON CONFLICT (despesa_id, devedor_participante_id) DO UPDATE SET
+                                    valor = EXCLUDED.valor,
+                                    pago_em = EXCLUDED.pago_em;
+                                """,
+                                (
+                                    _uuid_deterministico("rat", d_uuid, r.devedor_participante_id),
+                                    d_uuid, dev_uuid, quantizar_decimal(r.valor), _iso_com_fuso(r.pago_em),
+                                ),
+                            )
         else:
             cur = conn.cursor()
             try:
@@ -1820,6 +1965,78 @@ class RepositorioSupabase(Repositorio):
                         "UPDATE salas SET sugestao_vencedora_id = ? WHERE id = ?;",
                         (vencedora_uuid, sala_id),
                     )
+
+                # 7. Sincroniza despesas pós-rolê e rateios individuais (issue #133)
+                mapa_desp_uuid = {
+                    d.id: _uuid_deterministico("desp", sala_id, d.id) for d in sala.despesas
+                }
+                uuids_atuais_desp = list(mapa_desp_uuid.values())
+                if uuids_atuais_desp:
+                    placeholders_d = ",".join("?" for _ in uuids_atuais_desp)
+                    cur.execute(
+                        f"DELETE FROM despesas_pos_role WHERE sala_id = ? AND id NOT IN ({placeholders_d});",
+                        [sala_id, *uuids_atuais_desp],
+                    )
+                else:
+                    cur.execute("DELETE FROM despesas_pos_role WHERE sala_id = ?;", (sala_id,))
+
+                for d in sala.despesas:
+                    d_uuid = mapa_desp_uuid[d.id]
+                    pagador_uuid = mapa_part_uuid.get(d.pagador_participante_id)
+                    itens_str = self._serializar_itens_despesa(d)
+                    cur.execute(
+                        """
+                        INSERT INTO despesas_pos_role (
+                            id, sala_id, pagador_participante_id, pagador_nome,
+                            valor_total_rs, chave_pix, tipo_chave_pix, itens_json, quitado, criado_em
+                        )
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        ON CONFLICT (id) DO UPDATE SET
+                            pagador_participante_id = excluded.pagador_participante_id,
+                            pagador_nome = excluded.pagador_nome,
+                            valor_total_rs = excluded.valor_total_rs,
+                            chave_pix = excluded.chave_pix,
+                            tipo_chave_pix = excluded.tipo_chave_pix,
+                            itens_json = excluded.itens_json,
+                            quitado = excluded.quitado;
+                        """,
+                        (
+                            d_uuid, sala_id, pagador_uuid, d.pagador_nome,
+                            str(quantizar_decimal(d.valor_total_rs)), d.chave_pix, d.tipo_chave_pix,
+                            itens_str, 1 if d.quitado else 0, _iso_com_fuso(d.criado_em),
+                        ),
+                    )
+                    devedores_uuids = [
+                        mapa_part_uuid[r.devedor_participante_id]
+                        for r in d.rateios
+                        if r.devedor_participante_id in mapa_part_uuid
+                    ]
+                    if devedores_uuids:
+                        placeholders_r = ",".join("?" for _ in devedores_uuids)
+                        cur.execute(
+                            f"DELETE FROM despesa_rateios WHERE despesa_id = ? AND devedor_participante_id NOT IN ({placeholders_r});",
+                            [d_uuid, *devedores_uuids],
+                        )
+                    else:
+                        cur.execute("DELETE FROM despesa_rateios WHERE despesa_id = ?;", (d_uuid,))
+                    for r in d.rateios:
+                        dev_uuid = mapa_part_uuid.get(r.devedor_participante_id)
+                        if not dev_uuid:
+                            continue
+                        cur.execute(
+                            """
+                            INSERT INTO despesa_rateios (id, despesa_id, devedor_participante_id, valor, pago_em)
+                            VALUES (?, ?, ?, ?, ?)
+                            ON CONFLICT (despesa_id, devedor_participante_id) DO UPDATE SET
+                                valor = excluded.valor,
+                                pago_em = excluded.pago_em;
+                            """,
+                            (
+                                _uuid_deterministico("rat", d_uuid, r.devedor_participante_id),
+                                d_uuid, dev_uuid, str(quantizar_decimal(r.valor)), _iso_com_fuso(r.pago_em),
+                            ),
+                        )
+
                 conn.commit()
             except Exception:
                 conn.rollback()
@@ -1871,6 +2088,26 @@ class RepositorioSupabase(Repositorio):
                     (sala_id,),
                 )
                 rows_votos = [dict(r) for r in cur.fetchall()]
+
+                cur.execute(
+                    "SELECT * FROM despesas_pos_role WHERE sala_id = %s ORDER BY criado_em ASC;",
+                    (sala_id,),
+                )
+                rows_despesas = [dict(r) for r in cur.fetchall()]
+                rateios_por_desp: Dict[str, List[Dict[str, Any]]] = {}
+                if rows_despesas:
+                    cur.execute(
+                        """
+                        SELECT r.*
+                        FROM despesa_rateios r
+                        JOIN despesas_pos_role d ON d.id = r.despesa_id
+                        WHERE d.sala_id = %s
+                        ORDER BY r.criado_em ASC;
+                        """,
+                        (sala_id,),
+                    )
+                    for rr in cur.fetchall():
+                        rateios_por_desp.setdefault(str(rr["despesa_id"]), []).append(dict(rr))
         else:
             cur = conn.cursor()
             cur.execute(
@@ -1897,6 +2134,26 @@ class RepositorioSupabase(Repositorio):
                 (sala_id,),
             )
             rows_votos = [dict(r) for r in cur.fetchall()]
+
+            cur.execute(
+                "SELECT * FROM despesas_pos_role WHERE sala_id = ? ORDER BY criado_em ASC;",
+                (sala_id,),
+            )
+            rows_despesas = [dict(r) for r in cur.fetchall()]
+            rateios_por_desp = {}
+            if rows_despesas:
+                cur.execute(
+                    """
+                    SELECT r.*
+                    FROM despesa_rateios r
+                    JOIN despesas_pos_role d ON d.id = r.despesa_id
+                    WHERE d.sala_id = ?
+                    ORDER BY r.criado_em ASC;
+                    """,
+                    (sala_id,),
+                )
+                for rr in cur.fetchall():
+                    rateios_por_desp.setdefault(str(rr["despesa_id"]), []).append(dict(rr))
 
         # 1. Reconstrói participantes e mapa UUID -> pid
         participantes: Dict[str, Participante] = {}
@@ -2001,6 +2258,46 @@ class RepositorioSupabase(Repositorio):
 
         avisos = list(_decodificar_json(dados_sala.get("avisos_json"), []))
 
+        # 5. Reconstrói despesas pós-rolê e rateios individuais (issue #133)
+        despesas: List[DespesaPosRole] = []
+        for rd in rows_despesas:
+            d_id = str(rd["id"])
+            pagador_raw = rd.get("pagador_participante_id")
+            pagador_pid = uuid_para_pid.get(str(pagador_raw), str(pagador_raw or "")) if pagador_raw else ""
+            itens, meta_desp = self._deserializar_itens_despesa(rd.get("itens_json"))
+            rateios_reconstruidos: List[RateioDespesa] = []
+            for rr in rateios_por_desp.get(d_id, []):
+                dev_uuid = str(rr["devedor_participante_id"])
+                dev_pid = uuid_para_pid.get(dev_uuid, dev_uuid)
+                dev_part = participantes.get(dev_pid)
+                rateios_reconstruidos.append(
+                    RateioDespesa(
+                        devedor_participante_id=dev_pid,
+                        devedor_nome=dev_part.nome if dev_part else dev_pid,
+                        valor=quantizar_decimal(rr["valor"]),
+                        pago_em=_para_datetime_local(rr["pago_em"]) if rr.get("pago_em") else None,
+                    )
+                )
+            quitado_db = bool(rd.get("quitado")) or all(r.pago_em is not None for r in rateios_reconstruidos)
+            despesas.append(
+                DespesaPosRole(
+                    id=d_id,
+                    pagador_participante_id=pagador_pid,
+                    pagador_nome=str(rd["pagador_nome"]),
+                    valor_total_rs=quantizar_decimal(rd["valor_total_rs"]),
+                    chave_pix=str(rd["chave_pix"]),
+                    tipo_chave_pix=str(rd.get("tipo_chave_pix") or "aleatoria"),
+                    criado_em=_para_datetime_local(rd.get("criado_em")),
+                    descricao=str(meta_desp.get("descricao") or ""),
+                    cidade_pix=str(meta_desp.get("cidade_pix") or "Brasilia"),
+                    centavos_do_pagador=quantizar_decimal(meta_desp.get("centavos_do_pagador", "0.00")),
+                    participantes_presentes=list(meta_desp.get("participantes_presentes") or []),
+                    itens=itens,
+                    rateios=rateios_reconstruidos,
+                    quitado=quitado_db,
+                )
+            )
+
         return Sala(
             codigo=str(dados_sala["codigo_sala"]),
             nome_role=str(dados_sala["nome_role"]),
@@ -2013,10 +2310,59 @@ class RepositorioSupabase(Repositorio):
             sugestoes=sugestoes,
             votos=votos,
             resultado=resultado,
+            despesas=despesas,
             avisos=avisos,
             motor=dados_sala.get("motor"),
             trace_url=dados_sala.get("trace_url"),
         )
+
+    @staticmethod
+    def _serializar_itens_despesa(d: DespesaPosRole) -> str:
+        return json.dumps(
+            {
+                "descricao": d.descricao,
+                "cidade_pix": d.cidade_pix,
+                "centavos_do_pagador": str(quantizar_decimal(d.centavos_do_pagador)),
+                "participantes_presentes": list(d.participantes_presentes),
+                "itens": [
+                    {
+                        "descricao": i.descricao,
+                        "valor": str(quantizar_decimal(i.valor)),
+                        "excluidos": list(i.excluidos),
+                    }
+                    for i in d.itens
+                ],
+            },
+            ensure_ascii=False,
+        )
+
+    @staticmethod
+    def _deserializar_itens_despesa(raw: Any) -> tuple[List[ItemDespesa], Dict[str, Any]]:
+        dados = _decodificar_json(raw, None)
+        if isinstance(dados, dict):
+            itens_raw = dados.get("itens") or []
+            meta = {
+                "descricao": dados.get("descricao", ""),
+                "cidade_pix": dados.get("cidade_pix", "Brasilia"),
+                "centavos_do_pagador": dados.get("centavos_do_pagador", "0.00"),
+                "participantes_presentes": dados.get("participantes_presentes") or [],
+            }
+        elif isinstance(dados, list):
+            itens_raw = dados
+            meta = {}
+        else:
+            itens_raw = []
+            meta = {}
+        itens = [
+            ItemDespesa(
+                descricao=str(i.get("descricao") or ""),
+                valor=quantizar_decimal(i.get("valor", "0.00")),
+                excluidos=list(i.get("excluidos") or []),
+            )
+            for i in itens_raw
+            if isinstance(i, dict)
+        ]
+        return itens, meta
 
     @staticmethod
     def _serializar_perfil(pf: PerfilInterpretado) -> str:
