@@ -232,3 +232,90 @@ export interface AuthResponse {
   usuario: AuthUser;
   salas_vinculadas: LinkedSala[];
 }
+
+export type TipoChavePix = 'cpf' | 'cnpj' | 'email' | 'telefone' | 'aleatoria' | 'evp';
+
+export interface PixCampos {
+  recebedor: string;
+  cidade: string;
+  valor_rs: string;
+  tipo_chave_pix: TipoChavePix | string;
+}
+
+export interface ItemDespesaVisao {
+  descricao: string;
+  valor_rs: string;
+  excluidos: string[];
+}
+
+export interface RateioDespesaVisao {
+  devedor_participante_id: string;
+  devedor_nome: string;
+  valor_rs: string;
+  pago: boolean;
+  pago_em: string | null;
+}
+
+export interface MeuRateioVisao extends RateioDespesaVisao {
+  codigo_pix: string;
+  pix_campos: PixCampos;
+  aviso_conferencia: string;
+}
+
+export interface DespesaPosRole {
+  id: string;
+  descricao: string;
+  pagador_participante_id: string;
+  pagador_nome: string;
+  valor_total_rs?: string;
+  centavos_do_pagador_rs?: string;
+  tipo_chave_pix?: TipoChavePix | string;
+  chave_pix_mascarada?: string;
+  participantes_presentes?: string[];
+  itens?: ItemDespesaVisao[];
+  quitado: boolean;
+  criado_em: string;
+  papel_na_despesa: 'pagador' | 'organizador' | 'devedor' | 'isento';
+  total_pago_rs?: string;
+  total_pendente_rs?: string;
+  rateios?: RateioDespesaVisao[];
+  meu_rateio: MeuRateioVisao | null;
+}
+
+export interface ListaDespesasResposta {
+  codigo: string;
+  papel: 'organizador' | 'participante';
+  participante_id: string | null;
+  total_despesas: number;
+  total_a_pagar_rs: string;
+  total_a_receber_rs: string;
+  total_pendente_sala_rs?: string;
+  despesas: DespesaPosRole[];
+}
+
+export interface PixDespesaResposta {
+  despesa_id: string;
+  descricao: string;
+  pagador_participante_id: string;
+  pagador_nome: string;
+  devedor_participante_id: string;
+  devedor_nome: string;
+  valor_rs: string;
+  pago: boolean;
+  pago_em: string | null;
+  codigo_pix: string;
+  pix_campos: PixCampos;
+  aviso_conferencia: string;
+}
+
+export interface DarBaixaRateioResposta {
+  despesa_id: string;
+  devedor_participante_id: string;
+  devedor_nome: string;
+  valor_rs: string;
+  pago: boolean;
+  pago_em: string | null;
+  ja_estava_pago: boolean;
+  despesa_quitada: boolean;
+  despesa: DespesaPosRole;
+}

@@ -5,6 +5,8 @@ import {
 } from '../api/salasApi';
 import { BrasiliaProgress } from '../components/BrasiliaProgress';
 import { MapAndHistoryAccordions } from '../components/MapAndHistoryAccordions';
+import { ParticipantSwitcher } from '../components/ParticipantSwitcher';
+import { PosRoleSection } from '../components/PosRoleSection';
 import { Stepper } from '../components/Stepper';
 import { TurmaPanel } from '../components/TurmaPanel';
 import { HISTORY_ITEMS, RESULT_MAP_PINS } from '../data/mockRoom';
@@ -12,6 +14,7 @@ import type {
   AppRoute,
   FriendMember,
   PainelSala,
+  SavedParticipantSession,
   SugestaoPublica,
   VisaoParticipante,
 } from '../types/role';
@@ -78,8 +81,14 @@ interface ResultadoPageProps {
   isDemo: boolean;
   panel: PainelSala | null;
   myView: VisaoParticipante | null;
+  participantToken?: string;
+  organizerToken?: string;
+  savedParticipants?: SavedParticipantSession[];
+  showParticipantSwitcher?: boolean;
   roomLoading: boolean;
   roomError: { status: number; message: string } | null;
+  onSwitchParticipant?: (participantId: string) => void;
+  onNewParticipant?: () => void;
   onRefreshRoom: () => Promise<PainelSala | null>;
   onOpenDemo: () => void;
   onNavigate: (route: AppRoute) => void;
@@ -91,8 +100,14 @@ export function ResultadoPage({
   isDemo,
   panel,
   myView,
+  participantToken,
+  organizerToken,
+  savedParticipants = [],
+  showParticipantSwitcher = false,
   roomLoading,
   roomError,
+  onSwitchParticipant,
+  onNewParticipant,
   onRefreshRoom,
   onOpenDemo,
   onNavigate,
@@ -260,6 +275,16 @@ export function ResultadoPage({
           <Stepper activeStep={4} inline onNavigate={onNavigate} />
         </header>
 
+        {!isDemo && showParticipantSwitcher && onSwitchParticipant && onNewParticipant && (
+          <ParticipantSwitcher
+            savedParticipants={savedParticipants}
+            activeParticipantId={myView?.participante_id}
+            activeParticipantName={myView?.nome}
+            onSwitch={onSwitchParticipant}
+            onAddNew={onNewParticipant}
+          />
+        )}
+
         <section className="winner-card" aria-label="Destino vencedor">
           <div className="winner-head">
             <div>
@@ -355,6 +380,16 @@ export function ResultadoPage({
             </div>
           )}
         </section>
+
+        <PosRoleSection
+          roomCode={isDemo ? roomCode : (panel?.codigo ?? roomCode)}
+          isDemo={isDemo}
+          participants={panel?.participantes ?? []}
+          myParticipantId={myView?.participante_id}
+          participantToken={participantToken}
+          organizerToken={organizerToken}
+          onToast={onToast}
+        />
 
         <section className="panel-card runnerups-card">
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px' }}>
