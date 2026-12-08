@@ -323,10 +323,15 @@ def construir_grafo(cofre: Cofre, cliente: ClienteLLM, *, busca: str | None = No
         # Varredura em código (nomes e RAs do cofre, que o juiz não vê) + 2ª passagem do juiz (#72)
         reprovados = {k: list(v) for k, v in validacao.verificar_cartoes(estado["cartoes"], estado["fatos"],
                                                                           cofre)["reprovados"].items()}
+        llm_juiz: ClienteLLM | None = cliente
         timeout_juiz = 25.0
         if deadline is not None:
-            timeout_juiz = max(12.0, min(26.0, deadline - time.perf_counter()))
-        julgamento, usou_juiz = juiz.julgar_cartoes_comunicacao(estado["cartoes"], estado["fatos"], llm=cliente,
+            restante = deadline - time.perf_counter()
+            if restante < 5.0:
+                llm_juiz = None
+            else:
+                timeout_juiz = min(26.0, restante)
+        julgamento, usou_juiz = juiz.julgar_cartoes_comunicacao(estado["cartoes"], estado["fatos"], llm=llm_juiz,
                                                                  base_completa=cofre.lugares, devolver_status=True,
                                                                  timeout_s=timeout_juiz, tentativas=1)
         for letra, motivos in juiz.avaliar_reprovacoes_cartoes(julgamento).items():

@@ -34,12 +34,12 @@ from src.agentes.llm import MODELO_AGENTES, MODELO_JUIZ, ClienteLLM  # noqa: E40
 from src.interpretador.lugares import ras_validas  # noqa: E402
 from src.interpretador.numeros import canon  # noqa: E402
 from src.rag import busca_vetorial  # noqa: E402
+from src.rag.llm_pura import COTACAO_USD_BRL  # noqa: E402
 from src.salas import gerenciador_salas as gs_mod  # noqa: E402
 from src.salas.gerenciador_salas import GerenciadorSalas  # noqa: E402
 from src.state import RepositorioMemoria  # noqa: E402
 from src.telemetria.telemetria import flush_telemetria  # noqa: E402
 
-DOLAR_BRL = 5.80
 SLA_MAX_SEGUNDOS = 60.0
 AGORA_REFERENCIA = datetime(2026, 12, 10, 10, 0)
 PADRAO_SAIDA_JSON = RAIZ / "eval" / "resultados" / "sla-multiagente-2026-12-08.json"
@@ -252,7 +252,7 @@ def executar_rodada_sla(
         "chamadas_falhas": falhas,
         "tokens": tokens,
         "custo_usd": custo_usd,
-        "custo_brl": round(custo_usd * DOLAR_BRL, 4),
+        "custo_brl": round(custo_usd * COTACAO_USD_BRL, 4),
         "modelos_chamados": sorted({c.modelo for c in chamadas}),
         "voltas_pesquisa": dados_execucao.get("voltas_pesquisa", 0),
         "reescritas": dados_execucao.get("reescritas", 0),
@@ -443,7 +443,7 @@ def main(argv: list[str] | None = None) -> int:
         f"RNF-02: {resumo['zero_vazamento_rnf02']} | "
         f"LLM calls: {resumo['total_chamadas_llm']} (falhas: {resumo['total_falhas_llm']})"
     )
-    return 0 if resumo["zero_vazamento_rnf02"] else 1
+    return 0 if (resumo["zero_vazamento_rnf02"] and resumo["dentro_sla_p90"]) else 1
 
 
 if __name__ == "__main__":

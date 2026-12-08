@@ -895,3 +895,104 @@ def test_medir_sla_multiagente_calculo_percentis_e_execucao_offline(monkeypatch,
         ],
     }
     assert sla_mod.auditar_painel_rnf02(painel_vazado, membros_guara) == ["origem_vazada:Clara:Guará"]
+
+
+def test_no_validacao_textos_respeita_orcamento_sla_no_juiz(monkeypatch):
+    """Garante que `prazo_sla_s` evita chamar o juiz LLM quando restam < 5 s e não aplica piso de 12 s."""
+    monkeypatch.delenv("OFFLINE", raising=False)
+    busca_vetorial.limpar_cache()
+
+    class _SessaoSLASpy(_SessaoLLMEspia):
+        def __init__(self):
+            super().__init__()
+            self.chamadas: list[tuple[str, float | None]] = []
+
+        def post(self, url, json=None, timeout=None, headers=None):  # noqa: A002
+            agente = (json or {}).get("response_format", {}).get("json_schema", {}).get("name", "")
+            self.chamadas.append((agente, timeout))
+            return super().post(url, json=json, timeout=timeout, headers=headers)
+
+    dados_sala = {
+        "codigo": "SLA-JUIZ",
+        "agora": AGORA_E2E,
+        "membros": [
+            {
+                "nome": "Marina",
+                "origem": "Ceilândia QNM 18",
+                "horarios": "sábado das 13h às 19h",
+                "teto": "83",
+                "preferencias": "café calmo, sou vegetariana, vou de metrô",
+            },
+            {
+                "nome": "Otávio",
+                "origem": "Águas Claras perto da estação",
+                "horarios": "sábado das 13h às 19h",
+                "teto": "97",
+                "preferencias": "restaurante, sou celíaco sem glúten, vou de metrô",
+            },
+            {
+                "nome": "Lídia",
+                "origem": "Asa Sul SQS 308",
+                "horarios": "sábado das 14h às 19h",
+                "teto": "129",
+                "preferencias": "parque tranquilo, intolerância a lactose e cadeirante acessibilidade, vou de carro",
+            },
+        ],
+    }
+    lugares = _lugares_auditoria_rnf02()
+
+    # Caso A: orçamento esgotado (0.0 s) -> cai direto no juiz determinístico sem chamar LLM
+    sessao_esgotado = _SessaoSLASpy()
+    cli_esgotado = ClienteLLM(sessao=sessao_esgotado, chave="sk-or-teste", offline=False)
+    cofre_esgotado = grafo_mod.cofre_dos_dados(dados_sala, lugares=lugares)
+    final_esgotado = grafo_mod.executar(
+        cofre_esgotado, cli_esgotado, busca="lexica", incluir_base_aberta=False, prazo_sla_s=0.0
+    )
+    assert final_esgotado["resultado_final_cartoes"]
+    assert all(nome != "juiz_comunicacao" for nome, _ in sessao_esgotado.chamadas)
+    msgs_validacao = [m["texto"] for m in final_esgotado["mensagens"] if m.get("de") == "Validação"]
+    assert any("(regras)" in txt for txt in msgs_validacao)
+
+    # Caso B: orçamento restante entre 5 s e 10 s -> chama juiz LLM com timeout <= restante (sem piso de 12 s)
+    sessao_curto = _SessaoSLASpy()
+    cli_curto = ClienteLLM(sessao=sessao_curto, chave="sk-or-teste", offline=False)
+    cofre_curto = grafo_mod.cofre_dos_dados({**dados_sala, "codigo": "SLA-JUIZ-CURTO"}, lugares=lugares)
+    final_curto = grafo_mod.executar(
+        cofre_curto, cli_curto, busca="lexica", incluir_base_aberta=False, prazo_sla_s=10.0
+    )
+    assert final_curto["resultado_final_cartoes"]
+    chamadas_juiz = [t for nome, t in sessao_curto.chamadas if nome == "juiz_comunicacao"]
+    assert len(chamadas_juiz) == 1
+    assert chamadas_juiz[0] is not None
+    assert 5.0 <= chamadas_juiz[0] <= 10.0
+
+
+def test_medir_sla_multiagente_main_codigo_saida_e_cotacao(monkeypatch, tmp_path: Path):
+    """Garante reutilização de COTACAO_USD_BRL e falha no código de saída quando p90 estoura 60 s."""
+    from src.rag.llm_pura import COTACAO_USD_BRL
+
+    assert sla_mod.COTACAO_USD_BRL == COTACAO_USD_BRL
+
+    def _rodar_main(zero_rnf02: bool, dentro_sla: bool) -> int:
+        monkeypatch.setattr(
+            sla_mod,
+            "executar_benchmark",
+            lambda **kwargs: {
+                "modo": "offline_regras",
+                "resumo": {
+                    "rodadas": 5,
+                    "p50_s": 39.0 if dentro_sla else 58.0,
+                    "p90_s": 45.0 if dentro_sla else 72.0,
+                    "max_s": 46.0 if dentro_sla else 80.0,
+                    "dentro_sla_p90": dentro_sla,
+                    "zero_vazamento_rnf02": zero_rnf02,
+                    "total_chamadas_llm": 10,
+                    "total_falhas_llm": 0,
+                },
+            },
+        )
+        return sla_mod.main(["--sem-md", "--saida-json", str(tmp_path / "sla.json")])
+
+    assert _rodar_main(True, True) == 0
+    assert _rodar_main(True, False) == 1
+    assert _rodar_main(False, True) == 1
