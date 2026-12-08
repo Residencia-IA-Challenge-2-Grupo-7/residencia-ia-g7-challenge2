@@ -3,10 +3,16 @@
 > Arquivo vivo. Toda sessão (humana ou de agente) lê no início e atualiza no fim.
 > Mantenha curto: o histórico fica em `docs/semanas/` e no `git log`.
 
-**Atualizado em:** 2026-12-04
+**Atualizado em:** 2026-12-08
 **Semana do roadmap:** 6 — Aplicação Funcional End-to-End (Integração Completa)
 
 ## Agora
+
+- **Separação da busca léxica e consolidação da Comunicação (Cauan Soares, 08/12), issue #130, branch `refactor/130-separar-busca-lexica`:**
+  - `src/rag/busca_lexica.py`: extraídos `carregar_base_oficial_leticia`, `calcular_similaridade_leticia`, `fundir_rankings`, `recuperar_com_guardrails` e `simular_recuperacao_rag` de `src/telemetria/telemetria.py` (mantendo re-exports limpos para compatibilidade e carregador compartilhado `src/telemetria/_env.py`);
+  - remoção de registros falsos de geração/tokens/custo (`texto-fixo-sem-llm`) no Langfuse em `_etapa_generation`, `simular_recuperacao_rag` e `llm_rag._registrar_langfuse` (usando apenas `span` com `usa_llm=False`);
+  - `src/agentes/comunicacao.py`: removida a implementação duplicada fora do grafo (`executar_agente_comunicacao` / `no_comunicacao` legado), mantendo `montar_fatos`, `escrever`, `texto_reserva`, `texto_conforme_regras` e `CartaoSugestaoValidado` (preservando `custo_medio_rs`, `fonte_tipo` e `texto_por` dos PRs #140 e #145); removidas menções hardcoded a `"93 lugares"`/`"93 locais"`/`"93 rolês"` em prompts ativos e guardrails;
+  - `tests/test_busca_lexica_separacao.py`, `tests/test_agente_comunicacao.py` e `tests/test_integracao_base_aberta.py`: suíte completa verde após rebase sobre `origin/main` (**1.175 testes passando**).
 
 - **Integração do Grafo Multiagente + RAG Vetorial na rota de sugestões (Cauan Soares, 04/12), issue #94, branch `feat/94-integracao-multiagente`:**
   - `src/salas/gerenciador_salas.py`: `gerar_sugestoes` ligado diretamente a `cofre_da_sala` + `executar` (`src/agentes/grafo.py`) sobre a base de 289 locais (sem reinterpretar texto bruto, ADR 0008), remapeando `s.por_participante` (`m1..mN` → `Participante.id`) para preservar `meu_custo_e_tempo`; controlada por `ROLES_USAR_MULTIAGENTE` (padrão ativo; `0` força motor de regras) e fallback determinístico resiliente (`motor.gerar`) em erro/timeout externo ou 0 lugares nas travas estritas;

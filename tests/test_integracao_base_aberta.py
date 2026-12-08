@@ -403,14 +403,36 @@ def test_atribuicao_condicional_odbl_osm_em_sugestoes_e_comunicacao():
     assert len(resultado.sugestoes) == 1
     assert "© OpenStreetMap contributors" in resultado.sugestoes[0].fonte
 
-    # 2) Em src/agentes/comunicacao.py
-    cartoes = comunicacao.executar_agente_comunicacao(
-        [{"id": "osm_parque_verificado", "nome": osm_lugar["nome"], "nota_justica": 90.0}],
-        llm=ClienteLLM(chave=""),
-        lugares_base=(osm_lugar,),
+    # 2) Em src/agentes/comunicacao.py (fluxo consolidado do grafo + esquema CartaoSugestaoValidado)
+    ranking = [{
+        "id": osm_lugar["id"],
+        "nome": osm_lugar["nome"],
+        "ra_do_lugar": osm_lugar["regiao_administrativa"],
+        "horario_situacao": "aberto",
+        "quantos_podem": "2 de 2 podem",
+        "pior_trajeto_min": 20,
+        "diferenca_min": 10,
+        "nota_justica": 90.0,
+    }]
+    fatos = comunicacao.montar_fatos(
+        [osm_lugar["id"]],
+        ranking,
+        [{"id": osm_lugar["id"], "motivo": "Parque arborizado na região."}],
+        {osm_lugar["id"]: {"tipo": osm_lugar["tipo_de_role"], "vibes": osm_lugar["vibes"],
+                           "descricao": osm_lugar["resumo_sensorial"]}},
+        teto_aplicado=True,
     )
-    assert len(cartoes) == 1
-    assert "© OpenStreetMap contributors" in cartoes[0]["fonte"]
+    escrito = comunicacao.escrever(fatos, {"tipos": ["Ao Ar Livre / Parque"]}, ClienteLLM(chave="", offline=True))
+    assert len(escrito["cartoes"]) == 1
+    cartao_validado = comunicacao.CartaoSugestaoValidado.model_validate({
+        **resultado.sugestoes[0].publico(),
+        "titulo": escrito["cartoes"][0]["titulo"],
+        "resumo_acesso": escrito["cartoes"][0]["resumo_acesso"],
+        "por_que_combina": escrito["cartoes"][0]["por_que_combina"],
+        "texto_por": "reserva_por_regras",
+    })
+    assert cartao_validado.fonte_tipo == "osm"
+    assert "© OpenStreetMap contributors" in cartao_validado.fonte
 
 
 def test_roundtrip_db_preserva_horarios_uso_livre_cop():
@@ -500,14 +522,33 @@ def test_telemetria_classifica_macro_categoria_de_registros_tiktok_legados():
 
 
 def test_comunicacao_resolve_lugar_oficial_sem_lugares_base_explicito():
-    cartoes = comunicacao.executar_agente_comunicacao(
-        [{"id": "ibram_parque_saburo_onoyama", "nota_justica": 88.0}],
-        llm=ClienteLLM(chave=""),
+    from src.agentes.grafo import executar_fluxo_multiagente
+
+    dados_sala = {
+        "codigo": "SALA-IBRAM",
+        "agora": datetime(2026, 12, 10, 10, 0),
+        "membros": [
+            {"nome": "Ana", "origem": "Taguatinga", "horarios": "sábado de 9h às 16h", "teto": "R$ 40",
+             "preferencias": "parque ecologico saburo onoyama em taguatinga"},
+            {"nome": "Beto", "origem": "Taguatinga", "horarios": "sábado de 9h às 16h", "teto": "R$ 40",
+             "preferencias": "parque ecologico gratuito em taguatinga"},
+        ],
+    }
+    final = executar_fluxo_multiagente(
+        dados_sala,
+        cliente=ClienteLLM(chave="", offline=True),
+        lugares=[],
+        incluir_base_aberta=True,
     )
-    assert len(cartoes) == 1
-    assert cartoes[0]["nome"] == "Parque Ecológico Saburo Onoyama"
-    assert "Taguatinga" in cartoes[0]["endereco"]
-    assert "IBRAM" in cartoes[0]["fonte"]
+    cartoes = final["resultado_final_cartoes"]
+    assert cartoes
+    saburo = next((c for c in cartoes if c["lugar_id"] == "ibram_parque_saburo_onoyama"), None)
+    assert saburo is not None
+    validado = comunicacao.CartaoSugestaoValidado.model_validate(saburo)
+    assert validado.nome == "Parque Ecológico Saburo Onoyama"
+    assert "Taguatinga" in validado.endereco
+    assert "IBRAM" in validado.fonte
+    assert validado.fonte_tipo == "ibram"
 
 
 def test_busca_aberta_nao_quebra_em_producao_sem_database_url(monkeypatch):
