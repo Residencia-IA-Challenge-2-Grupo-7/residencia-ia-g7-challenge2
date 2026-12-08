@@ -42,7 +42,6 @@ from typing import Any, Callable
 
 import requests
 
-logging.getLogger("langfuse").setLevel(logging.CRITICAL)
 if not os.environ.get("LANGFUSE_PUBLIC_KEY"):
     os.environ.setdefault("LANGFUSE_TRACING_ENABLED", "false")
 
@@ -63,6 +62,10 @@ from src.telemetria.evals_semana3 import (  # noqa: E402
     julgar_com_llm_judge,
     verificar_deterministico_rnf04,
 )
+
+# `langfuse.logger` redefine o nível para WARNING ao ser importado; silencia apenas sem chave configurada.
+if not os.environ.get("LANGFUSE_PUBLIC_KEY"):
+    logging.getLogger("langfuse").setLevel(logging.CRITICAL)
 
 CAMINHO_BASELINE = RAIZ / "eval" / "baseline_drift.json"
 CAMINHO_2FA = RAIZ / "data" / "banco_aprovado_2fa.json"
