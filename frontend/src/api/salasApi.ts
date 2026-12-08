@@ -588,16 +588,21 @@ export function listarMinhasSalas(
   );
 }
 
+/**
+ * Vincula a sala à conta logada. Como 'organizador', o backend exige o token de organizador
+ * devolvido por `criarSala` (vai no cabeçalho X-Token); sem ele responde 403.
+ */
 export function vincularSalaConta(
   authToken: string,
   codigo: string,
   papel: 'organizador' | 'participante',
+  tokenOrganizador?: string,
 ): Promise<{ salas_vinculadas: LinkedSala[] }> {
   return apiFetch<{ salas_vinculadas: LinkedSala[] }>(
     'POST',
     '/api/auth/salas',
     { codigo, papel },
-    undefined,
+    papel === 'organizador' ? tokenOrganizador : undefined,
     { 'X-Auth-Token': authToken },
   );
 }

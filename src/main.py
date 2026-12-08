@@ -18,6 +18,7 @@ from src.rag.comparador_ab import ErroComparativo, executar_comparacao_ab, lista
 from src.rate_limit import limitador_comparativo, verificar_rate_limit
 from src.salas.rotas import router as salas_router
 from src.telemetria.logger_metricas import sanitizar_texto_pii
+from src.telemetria.logs_seguros import instalar_logs_sem_dados_pessoais
 from src.telemetria.telemetria import (
     carregar_base_oficial_leticia,
     checar_conexao_langfuse,
@@ -28,6 +29,7 @@ from src.telemetria.telemetria import (
 from src.voz.rotas import router as voz_router
 
 logging.basicConfig(level=logging.INFO)
+instalar_logs_sem_dados_pessoais()  # tracebacks no log sem a mensagem da exceção, que pode ter dados pessoais
 logger = logging.getLogger(__name__)
 logger.setLevel(logging.INFO)
 
@@ -194,7 +196,7 @@ async def tratador_timeout_externo(request: Request, exc: TimeoutError):
                 "evento": "timeout_externo",
                 "request_id": request_id,
                 "path": sanitizar_texto_pii(request.url.path),
-                "detalhe": sanitizar_texto_pii(str(exc)),
+                "detalhe": type(exc).__name__,  # só o tipo: o texto pode trazer dados da requisição
             },
             ensure_ascii=False,
         )
@@ -220,7 +222,7 @@ async def tratador_indisponibilidade_externa(request: Request, exc: ConnectionEr
                 "evento": "servico_indisponivel",
                 "request_id": request_id,
                 "path": sanitizar_texto_pii(request.url.path),
-                "detalhe": sanitizar_texto_pii(str(exc)),
+                "detalhe": type(exc).__name__,  # só o tipo: o texto pode trazer a URL do banco com senha
             },
             ensure_ascii=False,
         )

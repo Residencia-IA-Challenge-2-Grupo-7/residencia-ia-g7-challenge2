@@ -358,7 +358,7 @@ export function App() {
     setSavedRooms(upsertSavedRoom(res.sala));
 
     if (authToken) {
-      vincularSalaConta(authToken, res.codigo, 'organizador')
+      vincularSalaConta(authToken, res.codigo, 'organizador', res.token_organizador)
         .then((r) => setLinkedSalas(r.salas_vinculadas))
         .catch(() => {});
     }

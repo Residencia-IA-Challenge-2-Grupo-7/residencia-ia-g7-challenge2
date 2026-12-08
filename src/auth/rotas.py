@@ -5,6 +5,7 @@ Sessões usam `secrets.token_urlsafe(24)` enviado no cabeçalho `X-Auth-Token` (
 `AUTH_SESSAO_DIAS` dias (padrão 30) e o logout as revoga.
 Onde tudo fica guardado segue o mesmo interruptor das salas: `ROLES_REPOSITORIO=memoria` (padrão) ou `supabase`.
 Convidados continuam podendo entrar em qualquer sala por código sem criar conta.
+Vincular uma sala como `organizador` exige também o `X-Token` de organizador daquela sala (issue #131).
 O armazenamento fica em `src/auth/repositorio.py` (issue #117).
 """
 from __future__ import annotations
@@ -190,11 +191,30 @@ class GerenciadorAuth:
     def salas_do_usuario(self, usuario_id: str, limite: int = LIMITE_SALAS_VINCULADAS) -> list[dict[str, str]]:
         return self._repo.listar_salas(usuario_id, limite)
 
-    def vincular_sala(self, token: str | None, codigo: str, papel: str) -> list[dict[str, str]]:
+    def vincular_sala(
+        self,
+        token: str | None,
+        codigo: str,
+        papel: str,
+        *,
+        prova_organizador: Callable[[str], bool] | None = None,
+    ) -> list[dict[str, str]]:
+        """Liga a sala `codigo` à conta dona de `token`.
+
+        `papel="organizador"` só passa se `prova_organizador(codigo)` devolver True (na API, o `X-Token` da sala
+        confere). Sem prova, nega: o padrão é fechado, para um chamador novo não abrir a brecha por esquecimento.
+        A ordem importa: primeiro a sessão (401), depois o papel (403).
+        """
         usuario = self.autenticar(token)
         cod = (codigo or "").strip().upper()
         if not cod:
             raise HTTPException(status_code=422, detail={"mensagem": "Código da sala inválido."})
+        if papel == "organizador" and not (prova_organizador is not None and prova_organizador(cod)):
+            # Mesma resposta para token ausente, errado ou sala inexistente: não contamos qual foi o caso.
+            raise HTTPException(
+                status_code=403,
+                detail={"mensagem": "Só quem criou a sala pode vinculá-la como organizador."},
+            )
         self._repo.vincular_sala(usuario.id, cod, papel, self._relogio())
         return self.salas_do_usuario(usuario.id)
 
@@ -342,8 +362,15 @@ def listar_minhas_salas(
 def vincular_sala(
     req: VincularSalaReq,
     x_auth_token: str | None = Header(None),
+    x_token: str | None = Header(None),
     auth: GerenciadorAuth = Depends(obter_auth),
     g: GerenciadorSalas = Depends(obter_gerenciador),
 ):
-    salas = auth.vincular_sala(x_auth_token, req.codigo, req.papel)
+    """Vincula a sala à conta. Como `organizador`, exige o `X-Token` devolvido na criação da sala (403 sem ele)."""
+    salas = auth.vincular_sala(
+        x_auth_token,
+        req.codigo,
+        req.papel,
+        prova_organizador=lambda cod: g.confere_organizador(cod, x_token),
+    )
     return {"salas_vinculadas": _hidratar_salas(salas, g)}

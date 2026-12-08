@@ -3,10 +3,17 @@
 > Arquivo vivo. Toda sessão (humana ou de agente) lê no início e atualiza no fim.
 > Mantenha curto: o histórico fica em `docs/semanas/` e no `git log`.
 
-**Atualizado em:** 2026-12-04
+**Atualizado em:** 2026-12-08
 **Semana do roadmap:** 6 — Aplicação Funcional End-to-End (Integração Completa)
 
 ## Agora
+
+- **Segurança e LGPD em auth/salas (Samara Letícia, 08/12), issue #131, branch `fix/131-seguranca-auth-salas`:**
+  - `POST /api/auth/salas` como `organizador` exige o `X-Token` da sala (`403` sem ele); o front manda o token ao criar a sala. Fecha a pendência do [ADR 0019](docs/decisoes/0019-persistencia-de-contas-e-sessoes.md);
+  - o expurgo LGPD de 30 dias ([ADR 0008](docs/decisoes/0008-base-2fa-de-93-lugares-e-lgpd.md)) passa a rodar: em segundo plano ao criar sala, no máximo uma vez por hora, pelo método novo `Repositorio.apagar_expiradas` (memória e Supabase). Os testes acharam e corrigiram um bug no SQLite, que apagava a sala até 3h antes por comparar datas como texto;
+  - logs de erro sem dados pessoais: tracebacks sem a mensagem da exceção, no nosso logger e no do uvicorn (`src/telemetria/logs_seguros.py`); 503/504 logam só o tipo do erro;
+  - 1210 testes passam (`python -m pytest tests`);
+  - **pendências:** o grupo confirmar se os 30 dias contam da criação da sala (como está) ou do rolê; os códigos de salas apagadas ficam órfãos em `usuario_salas`; auditar o que o fluxo multiagente manda ao Langfuse e ao LLM; o expurgo depende de alguém criar sala (um `pg_cron` daria garantia por relógio).
 
 - **Integração do Grafo Multiagente + RAG Vetorial na rota de sugestões (Cauan Soares, 04/12), issue #94, branch `feat/94-integracao-multiagente`:**
   - `src/salas/gerenciador_salas.py`: `gerar_sugestoes` ligado diretamente a `cofre_da_sala` + `executar` (`src/agentes/grafo.py`) sobre a base de 289 locais (sem reinterpretar texto bruto, ADR 0008), remapeando `s.por_participante` (`m1..mN` → `Participante.id`) para preservar `meu_custo_e_tempo`; controlada por `ROLES_USAR_MULTIAGENTE` (padrão ativo; `0` força motor de regras) e fallback determinístico resiliente (`motor.gerar`) em erro/timeout externo ou 0 lugares nas travas estritas;

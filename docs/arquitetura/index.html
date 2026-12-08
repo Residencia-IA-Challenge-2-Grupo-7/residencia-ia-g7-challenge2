@@ -350,7 +350,7 @@ button{cursor:pointer}
    (estilo acima, motor do mapa abaixo) não precisa ser lido para editar.
    Guia de edição: docs/arquitetura/AGENTS.md, no repositório do grupo. */
 
-const ATUALIZADO = '04/12/2026';
+const ATUALIZADO = '08/12/2026';
 const SUBTITULO = 'guia oficial de 10/11; Telas 1 a 3 prontas e grafo multiagentes ligado à rota de sugestões';
 
 // Tamanho do canvas. Se uma zona crescer além dele, aumente aqui.
@@ -471,9 +471,9 @@ const CARDS = [
  rq:['RNF-11, RNF-12','src/salas/rotas.py']},
 {id:'b-auth',k:'seg',z:'servidor',x:1280,y:445,w:245,eb:'Segurança',t:'Quem vê o quê',st:'plan',
  tbl:[['Membro','chat da sala <i>só das próprias salas</i>'],['Participante','a própria conversa privada'],['Organizador','configurações e status <i>sem as respostas</i>'],['Ninguém','orçamento ou conversa de outra pessoa']],
- faz:'Quem cria a sala recebe um token de organizador e cada participante um token próprio; só o hash fica guardado. Quem quer histórico cria conta com e-mail e senha: a senha vira hash com salt e a sessão vale 30 dias, com logout que revoga. O convidado entra só pelo código. Cada pedido só alcança as salas de quem pediu. Orçamentos e conversas privadas não chegam a outro membro, nem pela tela, nem pelas explicações da IA.',
+ faz:'Quem cria a sala recebe um token de organizador e cada participante um token próprio; só o hash fica guardado. Quem quer histórico cria conta com e-mail e senha: a senha vira hash com salt e a sessão vale 30 dias, com logout que revoga. O convidado entra só pelo código. Cada pedido só alcança as salas de quem pediu. Para a sala aparecer como sua no histórico da conta como organizador, o vínculo exige o token de organizador. Logs de erro guardam o tipo e a linha, nunca a mensagem da exceção. Orçamentos e conversas privadas não chegam a outro membro, nem pela tela, nem pelas explicações da IA.',
  pq:['Sem sigilo, ninguém conta quanto pode gastar, e o produto perde a razão de ser (RNF-02).'],
- fora:['Login sem senha (código por e-mail ou conta Google): para depois.','Vincular-se a uma sala como organizador ainda não exige o token da sala.','Sem limite de tentativas de login.'],
+ fora:['Login sem senha (código por e-mail ou conta Google): para depois.','Sem limite de tentativas de login.'],
  rq:['RF-42','RNF-02, RNF-11','ADR 0019 · proposta','src/auth/']},
 {id:'b-prazos',k:'regra',z:'servidor',x:1280,y:750,w:245,eb:'Regra',t:'Prazos e lembretes',st:'plan',
  tx:'Toda pergunta que trava o rolê tem prazo e ação padrão. Um lembrete só.',ch:['ação padrão'],
@@ -494,9 +494,9 @@ const CARDS = [
  rq:['RF-03, RF-25, RF-26','RNF-15','src/salas/gerenciador_salas.py']},
 {id:'b-db',k:'banco',z:'servidor',x:1635,y:615,w:245,eb:'Armazenamento',t:'Banco do app',st:'prop',
  tx:'Supabase (PostgreSQL): salas, participantes, sugestões, votos, despesas do pós-rolê, contas e sessões.',ch:['Supabase'],
- faz:'O gerenciador só fala com um repositório de três operações (existe, obter, salvar). Hoje ele guarda em memória; o do Supabase entra por configuração. Do texto dos 4 campos só fica a interpretação (RA, janelas, teto, tags).',
+ faz:'O gerenciador só fala com um repositório de quatro operações (existe, obter, salvar e apagar as vencidas). Hoje ele guarda em memória; o do Supabase entra por configuração. Do texto dos 4 campos só fica a interpretação (RA, janelas, teto, tags). Cada sala sai do banco 30 dias depois de criada, com tudo o que é dela; o expurgo roda ao criar sala, no máximo uma vez por hora.',
  pq:['Retenção limitada: guardar só pelo tempo necessário (RNF-01).'],
- fora:['Salas e contas vão para o banco com ROLES_REPOSITORIO=supabase e são testadas no SQLite; falta rodar num Postgres de verdade, e o padrão continua a memória.','Região São Paulo e salas apagadas 30 dias depois do rolê: proposta do ADR 0008.'],
+ fora:['Salas e contas vão para o banco com ROLES_REPOSITORIO=supabase e são testadas no SQLite; falta rodar num Postgres de verdade, e o padrão continua a memória.','Região São Paulo: proposta do ADR 0008. O prazo de 30 dias conta da criação da sala, não do rolê: falta o grupo confirmar.'],
  rq:['RNF-01, RNF-11','ADRs 0008 e 0019','src/state.py, src/db/']},
 {id:'b-log',k:'dados',z:'servidor',x:1635,y:905,w:245,eb:'Registro',t:'Eventos para métricas',far:'Registro',st:'plan',
  tx:'Cada etapa do rolê vira um evento pseudonimizado, com tempos e número de interações.',ch:['sem conversas','sem orçamentos'],
