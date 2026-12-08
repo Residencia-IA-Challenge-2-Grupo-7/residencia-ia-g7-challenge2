@@ -185,6 +185,20 @@ def registrar_span_agente(
             kw["name"] = nome_canonico
 
         c.update_current_span(**kw)
+
+        if isinstance(meta_limpa, Mapping) and (
+            "experimento_ativo" in meta_limpa or "experimento_variante" in meta_limpa
+        ):
+            meta_trace = {
+                k: v
+                for k, v in meta_limpa.items()
+                if k in {"experimento_ativo", "experimento_variante", "experimento_busca"}
+            }
+            if meta_trace and hasattr(c, "update_current_trace"):
+                try:
+                    c.update_current_trace(metadata=meta_trace)
+                except Exception:
+                    pass
     except Exception as e:
         logger.debug("Não foi possível atualizar o span no Langfuse (%s: %s)", type(e).__name__, e)
 

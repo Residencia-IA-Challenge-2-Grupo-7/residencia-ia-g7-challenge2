@@ -21,6 +21,7 @@ import logging
 import os
 import secrets
 import threading
+import time
 import uuid
 from collections import Counter
 from datetime import datetime, timedelta, timezone
@@ -36,6 +37,7 @@ from src.financas.pix import ErroPix, gerar_pix, ler_campos, normalizar_chave
 from src.interpretador.campos import PerfilInterpretado, interpretar_campos, interpretar_preferencias
 from src.salas import integracoes as integ
 from src.salas import sugestoes as motor
+from src.salas.experimentos import metricas_experimentos, resolver_experimento_sala
 from src.salas.janelas import JanelaComum, cruzar
 from src.salas.modelos import (COLETANDO, LIMITE_PARTICIPANTES, MINIMO_PARTICIPANTES, ORQUESTRADO, VOTACAO,
                                DespesaPosRole, ItemDespesa, Participante, RateioDespesa, Resultado, Sala, Sugestao)
@@ -574,9 +576,13 @@ class GerenciadorSalas:
 
         usar_grafo = self._deve_usar_multiagente()
         motor_usado = MOTOR_MULTIAGENTE if usar_grafo else MOTOR_REGRAS
+        atribuicao_exp = resolver_experimento_sala(sala.codigo)
+        t0 = time.perf_counter()
         trace_url: str | None = None
         avisos: list[str] = []
         sugestoes: list[Sugestao] = []
+        houve_fallback = False
+        custo_usd = 0.0
 
         if not sala.janelas_comuns:
             avisos.append("Não há horário em que pelo menos 2 pessoas possam. Que tal ampliar os dias?")
@@ -589,18 +595,31 @@ class GerenciadorSalas:
             mapa_membro_para_pid = {f"m{i}": p.id for i, p in enumerate(confirmados, 1)}
             cliente_criado = self.cliente_llm is None
             cliente = ClienteLLM(offline=modo_offline()) if cliente_criado else self.cliente_llm
-            busca = self.busca or (os.environ.get("AGENTES_BUSCA") or "").strip().lower() or None
+            busca = (
+                self.busca
+                or atribuicao_exp.busca
+                or (os.environ.get("AGENTES_BUSCA") or "").strip().lower()
+                or None
+            )
+            metadados_exp = {
+                "experimento_ativo": atribuicao_exp.experimento_ativo,
+                "experimento_variante": atribuicao_exp.variante,
+            }
             final = None
             erro_grafo: Exception | None = None
+            n_chamadas_antes = len(getattr(cliente, "chamadas", ()))
             usar_aberta = (self._lugares is None) if self.incluir_base_aberta is None else self.incluir_base_aberta
             try:
                 final = executar(cofre, cliente, busca=busca, thread_id=sala.codigo,
-                                 incluir_base_aberta=usar_aberta)
+                                 incluir_base_aberta=usar_aberta,
+                                 metadados_experimento=metadados_exp)
             except Exception as exc:
                 erro_grafo = exc
                 logger.warning("Falha no fluxo multiagente da sala %s (%s); acionando fallback determinístico.",
                                sala.codigo, type(exc).__name__)
             finally:
+                novas_chamadas = list(getattr(cliente, "chamadas", ()))[n_chamadas_antes:]
+                custo_usd = sum(float(getattr(c, "custo_usd", 0.0) or 0.0) for c in novas_chamadas)
                 if cliente_criado and hasattr(cliente.sessao, "close"):
                     try:
                         cliente.sessao.close()
@@ -609,6 +628,8 @@ class GerenciadorSalas:
 
             if isinstance(final, dict):
                 trace_url = final.get("trace_url")
+                if not custo_usd and isinstance(final.get("metricas_llm"), dict):
+                    custo_usd = float(final["metricas_llm"].get("custo_usd") or 0.0)
                 if cofre.sugestoes:
                     sugestoes = _remapear_por_participante(list(cofre.sugestoes), mapa_membro_para_pid)
                 else:
@@ -630,6 +651,7 @@ class GerenciadorSalas:
                         avisos.append("Encontramos menos de 3 opções que atendem a todos os critérios do grupo.")
 
             if not sugestoes:
+                houve_fallback = True
                 motor_usado = MOTOR_REGRAS
                 res = motor.gerar(perfis, sala.janelas_comuns, lugares, agora)
                 sugestoes = _enriquecer_fallback(res.sugestoes)
@@ -645,14 +667,25 @@ class GerenciadorSalas:
                         "exibindo opções filtradas por orçamento e horário para confirmação no local."
                     )
 
+        duracao_ms = (time.perf_counter() - t0) * 1000.0
         sala.sugestoes = sugestoes
         sala.avisos = avisos
         sala.motor = motor_usado
         sala.trace_url = trace_url
+        sala.experimento_ativo = atribuicao_exp.experimento_ativo
+        sala.experimento_variante = atribuicao_exp.variante
         sala.votos = {}
         sala.resultado = None
         sala.status = VOTACAO if sala.sugestoes else COLETANDO
         self.repo.salvar(sala)
+        metricas_experimentos.registrar_execucao(
+            sala.codigo,
+            atribuicao_exp.variante,
+            latencia_ms=duracao_ms,
+            fallback=houve_fallback,
+            qtd_sugestoes=len(sugestoes),
+            custo_usd=custo_usd,
+        )
         return self._painel(sala)
 
     def votar(self, codigo: str, pid: str, token: str | None, opcoes: list[str]) -> dict:
@@ -670,6 +703,7 @@ class GerenciadorSalas:
         if all(c.id in sala.votos for c in sala.confirmados()):
             self._fechar(sala)
         self.repo.salvar(sala)
+        metricas_experimentos.registrar_voto(sala.codigo, variante=sala.experimento_variante)
         return self._painel(sala)
 
     def fechar_votacao(self, codigo: str, token_organizador: str | None) -> dict:
