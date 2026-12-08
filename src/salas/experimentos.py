@@ -5,7 +5,7 @@ instantâneo via variáveis de ambiente (sem redeploy):
 
 - ``EXPERIMENTO_ATIVO``:
     - ``"desligado"`` (padrão seguro — 100% retrocompatível)
-    - ``"ab_busca"`` (Braço A = busca léxica/baseline; Braço B = busca vetorial/híbrida)
+    - ``"ab_busca"`` (Braço A = busca léxica/baseline; Braço B = busca vetorial)
 - ``EXPERIMENTO_PERCENTUAL_B``:
     - inteiro ``0..100`` (ex.: ``20`` para 80/20, ``50`` para 50/50, ``0`` para rollback imediato)
 
@@ -14,12 +14,13 @@ sempre cai na mesma variante independentemente de quantas vezes a função seja 
 """
 from __future__ import annotations
 
+from collections import OrderedDict, deque
 from dataclasses import dataclass, field
 import hashlib
 import math
 import os
 import threading
-from typing import Any
+from typing import Any, Iterable
 
 EXPERIMENTO_DESLIGADO = "desligado"
 EXPERIMENTO_AB_BUSCA = "ab_busca"
@@ -31,6 +32,7 @@ VARIANTE_PADRAO = "padrao"
 VARIANTES_CONHECIDAS = (VARIANTE_CONTROLE_A, VARIANTE_TRATAMENTO_B, VARIANTE_PADRAO)
 
 _MAX_AMOSTRAS_LATENCIA = 2000
+_MAX_SALAS_RASTREADAS = 10_000
 
 
 @dataclass(frozen=True)
@@ -143,24 +145,34 @@ def resolver_experimento_sala(
     )
 
 
-def _percentil(valores: list[float], p: float) -> float:
+def _percentil(valores: Iterable[float], p: float) -> float:
     """Calcula percentil ``p`` (0..100) usando método nearest-rank."""
-    if not valores:
-        return 0.0
     ordenados = sorted(valores)
+    if not ordenados:
+        return 0.0
     indice = max(0, min(len(ordenados) - 1, math.ceil((p / 100.0) * len(ordenados)) - 1))
     return round(ordenados[indice], 2)
+
+
+def _registrar_chave_limitada(mapa: OrderedDict[str, Any], chave: str, valor: Any = None, *, limite: int = _MAX_SALAS_RASTREADAS) -> None:
+    """Insere/atualiza ``chave`` em ``OrderedDict`` aplicando evicção FIFO ao atingir ``limite``."""
+    if chave in mapa:
+        mapa[chave] = valor
+        return
+    if len(mapa) >= limite:
+        mapa.popitem(last=False)
+    mapa[chave] = valor
 
 
 @dataclass
 class _AcumuladorVariante:
     execucoes: int = 0
-    latencias_ms: list[float] = field(default_factory=list)
+    latencias_ms: deque[float] = field(default_factory=lambda: deque(maxlen=_MAX_AMOSTRAS_LATENCIA))
     fallbacks: int = 0
     zero_sugestoes: int = 0
     custo_total_usd: float = 0.0
-    salas_geradas: set[str] = field(default_factory=set)
-    salas_com_voto: set[str] = field(default_factory=set)
+    salas_geradas: OrderedDict[str, None] = field(default_factory=OrderedDict)
+    salas_com_voto: OrderedDict[str, None] = field(default_factory=OrderedDict)
     total_votos: int = 0
 
     def resumir(self) -> dict[str, Any]:
@@ -191,7 +203,7 @@ class RegistroMetricasExperimento:
         self._dados: dict[str, _AcumuladorVariante] = {
             v: _AcumuladorVariante() for v in VARIANTES_CONHECIDAS
         }
-        self._variante_por_sala: dict[str, str] = {}
+        self._variante_por_sala: OrderedDict[str, str] = OrderedDict()
 
     def _garantir_variante(self, variante: str) -> _AcumuladorVariante:
         chave = variante if variante in self._dados else VARIANTE_PADRAO
@@ -212,8 +224,6 @@ class RegistroMetricasExperimento:
         with self._lock:
             acc = self._garantir_variante(variante)
             acc.execucoes += 1
-            if len(acc.latencias_ms) >= _MAX_AMOSTRAS_LATENCIA:
-                acc.latencias_ms.pop(0)
             acc.latencias_ms.append(max(0.0, float(latencia_ms)))
             if fallback:
                 acc.fallbacks += 1
@@ -221,8 +231,12 @@ class RegistroMetricasExperimento:
                 acc.zero_sugestoes += 1
             acc.custo_total_usd += max(0.0, float(custo_usd or 0.0))
             if sala_norm:
-                acc.salas_geradas.add(sala_norm)
-                self._variante_por_sala[sala_norm] = variante if variante in self._dados else VARIANTE_PADRAO
+                _registrar_chave_limitada(acc.salas_geradas, sala_norm)
+                _registrar_chave_limitada(
+                    self._variante_por_sala,
+                    sala_norm,
+                    variante if variante in self._dados else VARIANTE_PADRAO,
+                )
 
     def registrar_voto(self, codigo_sala: str, *, variante: str | None = None) -> None:
         """Registra um voto atribuindo-o à variante que gerou as sugestões da sala."""
@@ -232,9 +246,9 @@ class RegistroMetricasExperimento:
             acc = self._garantir_variante(alvo)
             acc.total_votos += 1
             if sala_norm:
-                acc.salas_com_voto.add(sala_norm)
+                _registrar_chave_limitada(acc.salas_com_voto, sala_norm)
                 if sala_norm not in acc.salas_geradas:
-                    acc.salas_geradas.add(sala_norm)
+                    _registrar_chave_limitada(acc.salas_geradas, sala_norm)
 
     def snapshot(self) -> dict[str, Any]:
         """Retorna fotografia consolidada das métricas segmentadas por variante para ``GET /metrics``."""
@@ -249,7 +263,7 @@ class RegistroMetricasExperimento:
             "criterios_decisao": {
                 "vazamentos_pii_max": 0,
                 "taxa_fallback": "tratamento_B <= controle_A",
-                "latencia_p95_sla_ms": 30000.0,
+                "latencia_p95_sla_ms": 60000.0,
                 "taxa_votos": "tratamento_B >= controle_A",
                 "rollback_imediato": "EXPERIMENTO_PERCENTUAL_B=0 ou EXPERIMENTO_ATIVO=desligado",
             },

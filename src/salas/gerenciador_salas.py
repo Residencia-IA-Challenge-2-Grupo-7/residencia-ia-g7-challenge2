@@ -576,7 +576,8 @@ class GerenciadorSalas:
 
         usar_grafo = self._deve_usar_multiagente()
         motor_usado = MOTOR_MULTIAGENTE if usar_grafo else MOTOR_REGRAS
-        atribuicao_exp = resolver_experimento_sala(sala.codigo)
+        executou_experimento = usar_grafo and bool(sala.janelas_comuns)
+        atribuicao_exp = resolver_experimento_sala(sala.codigo) if executou_experimento else None
         t0 = time.perf_counter()
         trace_url: str | None = None
         avisos: list[str] = []
@@ -672,20 +673,21 @@ class GerenciadorSalas:
         sala.avisos = avisos
         sala.motor = motor_usado
         sala.trace_url = trace_url
-        sala.experimento_ativo = atribuicao_exp.experimento_ativo
-        sala.experimento_variante = atribuicao_exp.variante
+        sala.experimento_ativo = atribuicao_exp.experimento_ativo if atribuicao_exp else None
+        sala.experimento_variante = atribuicao_exp.variante if atribuicao_exp else None
         sala.votos = {}
         sala.resultado = None
         sala.status = VOTACAO if sala.sugestoes else COLETANDO
         self.repo.salvar(sala)
-        metricas_experimentos.registrar_execucao(
-            sala.codigo,
-            atribuicao_exp.variante,
-            latencia_ms=duracao_ms,
-            fallback=houve_fallback,
-            qtd_sugestoes=len(sugestoes),
-            custo_usd=custo_usd,
-        )
+        if atribuicao_exp is not None:
+            metricas_experimentos.registrar_execucao(
+                sala.codigo,
+                atribuicao_exp.variante,
+                latencia_ms=duracao_ms,
+                fallback=houve_fallback,
+                qtd_sugestoes=len(sugestoes),
+                custo_usd=custo_usd,
+            )
         return self._painel(sala)
 
     def votar(self, codigo: str, pid: str, token: str | None, opcoes: list[str]) -> dict:
@@ -703,7 +705,8 @@ class GerenciadorSalas:
         if all(c.id in sala.votos for c in sala.confirmados()):
             self._fechar(sala)
         self.repo.salvar(sala)
-        metricas_experimentos.registrar_voto(sala.codigo, variante=sala.experimento_variante)
+        if sala.experimento_variante is not None or sala.motor == MOTOR_MULTIAGENTE:
+            metricas_experimentos.registrar_voto(sala.codigo, variante=sala.experimento_variante)
         return self._painel(sala)
 
     def fechar_votacao(self, codigo: str, token_organizador: str | None) -> dict:

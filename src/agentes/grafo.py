@@ -25,6 +25,7 @@ from __future__ import annotations
 import re
 import time
 from collections import Counter
+from contextlib import nullcontext
 from datetime import datetime
 from decimal import Decimal
 from typing import Any, Callable
@@ -453,21 +454,40 @@ def executar(cofre: Cofre, cliente: ClienteLLM, *, busca: str | None = None, jui
 
     @_observado("sala_multiagente", "chain")
     def rodar():
-        n0 = len(cliente.chamadas)
-        _registrar({"membros": len(cofre.membros), "busca": busca_efetiva}, None,
-                   nome_agente="grafo_sala_multiagente", nomes_proibidos=nomes_cofre, **meta_exp)
-        inicial = {"sala_id": cofre.sala_id, "membros": list(cofre.membros)}
-        for parte in grafo.stream(inicial, config, stream_mode="updates"):
-            for no, atualizacao in parte.items():
-                if ao_atualizar and atualizacao:
-                    ao_atualizar(no, atualizacao)
-        final = dict(grafo.get_state(config).values)
-        metricas_finais = _metricas_chamadas(cliente.chamadas[n0:])
-        _registrar(None, {"cartoes": [c["nome"] for c in final.get("resultado_final_cartoes", [])]},
-                   nome_agente="grafo_sala_multiagente", nomes_proibidos=nomes_cofre,
-                   **meta_exp, **metricas_finais)
-        final["trace_url"] = _url_do_trace()
-        return final
+        cm = nullcontext()
+        if meta_exp:
+            meta_propagado = {k: str(v) for k, v in meta_exp.items() if v is not None}
+            tags_exp = (
+                [
+                    f"exp:{meta_propagado['experimento_ativo']}",
+                    f"variante:{meta_propagado['experimento_variante']}",
+                ]
+                if "experimento_ativo" in meta_propagado and "experimento_variante" in meta_propagado
+                else None
+            )
+            try:
+                from langfuse import propagate_attributes
+
+                cm = propagate_attributes(metadata=meta_propagado, tags=tags_exp)
+            except Exception:
+                cm = nullcontext()
+
+        with cm:
+            n0 = len(cliente.chamadas)
+            _registrar({"membros": len(cofre.membros), "busca": busca_efetiva}, None,
+                       nome_agente="grafo_sala_multiagente", nomes_proibidos=nomes_cofre, **meta_exp)
+            inicial = {"sala_id": cofre.sala_id, "membros": list(cofre.membros)}
+            for parte in grafo.stream(inicial, config, stream_mode="updates"):
+                for no, atualizacao in parte.items():
+                    if ao_atualizar and atualizacao:
+                        ao_atualizar(no, atualizacao)
+            final = dict(grafo.get_state(config).values)
+            metricas_finais = _metricas_chamadas(cliente.chamadas[n0:])
+            _registrar(None, {"cartoes": [c["nome"] for c in final.get("resultado_final_cartoes", [])]},
+                       nome_agente="grafo_sala_multiagente", nomes_proibidos=nomes_cofre,
+                       **meta_exp, **metricas_finais)
+            final["trace_url"] = _url_do_trace()
+            return final
 
     return rodar()
 

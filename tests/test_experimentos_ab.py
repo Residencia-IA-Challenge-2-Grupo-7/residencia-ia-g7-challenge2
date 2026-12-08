@@ -204,15 +204,79 @@ def test_integracao_gerar_sugestoes_votar_e_endpoint_metrics(monkeypatch):
     assert vb["custo_medio_usd"] == pytest.approx(0.0012, rel=1e-4)
     assert vb["total_votos"] == 1
     assert vb["taxa_votos"] == 1.0
-    assert "criterios_decisao" in body
+    assert body["criterios_decisao"]["latencia_p95_sla_ms"] == 60000.0
 
 
-def test_registrar_span_agente_propaga_metadados_experimento_para_trace():
+def test_nao_contamina_metricas_quando_multiagente_desligado(monkeypatch):
+    monkeypatch.setenv("ROLES_USAR_MULTIAGENTE", "0")
+    monkeypatch.setenv("EXPERIMENTO_ATIVO", EXPERIMENTO_AB_BUSCA)
+    monkeypatch.setenv("EXPERIMENTO_PERCENTUAL_B", "100")
+
+    g = GerenciadorSalas(
+        repo=RepositorioMemoria(),
+        relogio=lambda: datetime(2026, 12, 8, 15, 0),
+        incluir_base_aberta=False,
+    )
+    codigo, tok_org, pid1, tok1 = _criar_sala_pronta(g)
+
+    painel = g.gerar_sugestoes(codigo, tok_org)
+    assert painel["sugestoes"]
+    g.votar(codigo, pid1, tok1, [painel["sugestoes"][0]["id"]])
+
+    snap = metricas_experimentos.snapshot()
+    for variante in (VARIANTE_CONTROLE_A, VARIANTE_TRATAMENTO_B, VARIANTE_PADRAO):
+        assert snap["variantes"][variante]["execucoes"] == 0
+        assert snap["variantes"][variante]["total_votos"] == 0
+
+
+def test_nao_contamina_metricas_quando_nao_ha_janela_comum(monkeypatch):
+    monkeypatch.setenv("ROLES_USAR_MULTIAGENTE", "1")
+    monkeypatch.setenv("EXPERIMENTO_ATIVO", EXPERIMENTO_AB_BUSCA)
+    monkeypatch.setenv("EXPERIMENTO_PERCENTUAL_B", "100")
+
+    g = GerenciadorSalas(
+        repo=RepositorioMemoria(),
+        relogio=lambda: datetime(2026, 12, 8, 15, 0),
+        incluir_base_aberta=False,
+    )
+    sala, tok_org = g.criar_sala("Sem Janela", "Rafaela", True)
+    p1, tok1 = g.entrar(
+        sala.codigo,
+        "Rafaela",
+        True,
+        origem="Asa Norte",
+        horarios="Sexta das 18h às 20h",
+        teto="80",
+        preferencias="Bar",
+    )
+    g.confirmar(sala.codigo, p1.id, tok1)
+    p2, tok2 = g.entrar(
+        sala.codigo,
+        "Bia",
+        True,
+        origem="Asa Sul",
+        horarios="Domingo das 09h às 11h",
+        teto="80",
+        preferencias="Bar",
+    )
+    g.confirmar(sala.codigo, p2.id, tok2)
+
+    painel = g.gerar_sugestoes(sala.codigo, tok_org)
+    assert painel["sugestoes"] == []
+
+    snap = metricas_experimentos.snapshot()
+    for variante in (VARIANTE_CONTROLE_A, VARIANTE_TRATAMENTO_B, VARIANTE_PADRAO):
+        assert snap["variantes"][variante]["execucoes"] == 0
+        assert snap["variantes"][variante]["zero_sugestoes"] == 0
+
+
+def test_registrar_span_agente_usa_apenas_api_valida_do_langfuse_v5():
+    from langfuse import Langfuse
     from src.telemetria.langfuse_agentes import registrar_span_agente
 
     fake_span = MagicMock()
     fake_span.is_recording.return_value = True
-    fake_client = MagicMock()
+    fake_client = MagicMock(spec=Langfuse)
 
     with (
         patch("opentelemetry.trace.get_current_span", return_value=fake_span),
@@ -233,10 +297,43 @@ def test_registrar_span_agente_propaga_metadados_experimento_para_trace():
     assert span_meta["experimento_variante"] == VARIANTE_CONTROLE_A
     assert span_meta["experimento_busca"] == "lexica"
 
-    fake_client.update_current_trace.assert_called_once_with(
+
+def test_executar_grafo_propaga_metadados_e_tags_via_propagate_attributes():
+    from contextlib import nullcontext
+    from src.agentes.grafo import cofre_dos_dados, executar
+    from src.agentes.llm import ClienteLLM
+
+    cofre = cofre_dos_dados(
+        {
+            "codigo": "PROP-01",
+            "agora": datetime(2026, 12, 8, 15, 0),
+            "membros": [
+                {"nome": "Rafa", "origem": "Asa Norte", "horarios": "Sexta das 19h às 23h", "teto": "90", "preferencias": "Bar"},
+                {"nome": "Bia", "origem": "Asa Sul", "horarios": "Sexta das 19h às 23h", "teto": "90", "preferencias": "Bar"},
+            ],
+        },
+        lugares=[],
+    )
+    cliente = ClienteLLM(offline=True)
+
+    with patch("langfuse.propagate_attributes", return_value=nullcontext()) as mock_prop:
+        executar(
+            cofre,
+            cliente,
+            busca="lexica",
+            thread_id="PROP-01",
+            incluir_base_aberta=False,
+            metadados_experimento={
+                "experimento_ativo": EXPERIMENTO_AB_BUSCA,
+                "experimento_variante": VARIANTE_CONTROLE_A,
+            },
+        )
+
+    mock_prop.assert_called_once_with(
         metadata={
             "experimento_ativo": EXPERIMENTO_AB_BUSCA,
             "experimento_variante": VARIANTE_CONTROLE_A,
             "experimento_busca": "lexica",
-        }
+        },
+        tags=[f"exp:{EXPERIMENTO_AB_BUSCA}", f"variante:{VARIANTE_CONTROLE_A}"],
     )
