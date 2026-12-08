@@ -47,13 +47,13 @@ O `schema.sql` (PR #50) já tinha a tabela `usuarios`, mas sem senha nem bairro,
 ## Riscos e limitações
 
 - **Postgres não executado:** o `schema.sql` e os 10 comandos do repositório passaram pelo analisador do Postgres 17 (`pglast`), mas não rodaram num Postgres de verdade, porque o Docker da máquina do laboratório não estava disponível. Conferir num banco de teste: o nome do `CHECK` antigo (`SELECT conname FROM pg_constraint WHERE conrelid = 'usuarios'::regclass;`, esperado `usuarios_transporte_padrao_check`) e a conversão de `str` para `uuid` e `timestamptz` pelo `psycopg`.
-- **Vínculo de organizador sem prova:** qualquer conta logada pode se vincular como `organizador` de qualquer código. Não dá poderes de organizador (esses dependem do `X-Token` da sala), mas o rótulo fica errado no histórico. Corrigir em issue separada, exigindo o token de organizador quando `papel=organizador` (muda o `vincularSalaConta` do front).
+- ~~**Vínculo de organizador sem prova**~~ **(resolvido na issue #131, 08/12):** `POST /api/auth/salas` com `papel=organizador` agora exige o `X-Token` de organizador da sala e responde `403` sem ele, com a mesma mensagem para token ausente, errado ou sala inexistente; o `vincularSalaConta` do front manda o token recebido ao criar a sala. Testes em `tests/test_auth.py`.
 - **Token no corpo do cadastro e do login:** é como o React recebe o token hoje. Uma leitura mais estrita da regra "tokens só no cabeçalho" pediria cookie `HttpOnly`, o que muda o front.
 - **PBKDF2 com 120.000 iterações:** abaixo das 600.000 recomendadas pela OWASP (2023) para PBKDF2-HMAC-SHA256. Subir exige guardar o número de iterações no hash e refazer o hash no login; fica para outra issue.
 - **Sem limite de tentativas de login** nem bloqueio por força bruta.
 - **Limpeza só no login:** sessões vencidas ficam no banco até alguém entrar. Um job agendado (`pg_cron` no Supabase) resolveria sem depender de tráfego.
 - **Uma conexão por repositório, com trava:** uma operação por vez; suficiente para o volume do MVP, um pool de conexões seria o próximo passo.
-- **Códigos órfãos:** salas apagadas pela LGPD deixam o código em `usuario_salas`; a leitura os ignora, e o limite de 12 é aplicado antes, então a pessoa pode ver menos de 12 salas.
+- **Códigos órfãos:** salas apagadas pela LGPD deixam o código em `usuario_salas`; a leitura os ignora, e o limite de 12 é aplicado antes, então a pessoa pode ver menos de 12 salas. Desde a issue #131 o expurgo das salas roda de verdade (ADR 0008), então esses órfãos passam a aparecer na prática.
 
 ## Como vamos validar
 
