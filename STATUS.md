@@ -8,6 +8,15 @@
 
 ## Agora
 
+- **Detector de drift em 3 camadas + baseline versionado + workflow agendado (Cauan Soares, 08/12), issue #160, branch `feat/160-detector-drift`:**
+  - `eval/baseline_drift.json`: baseline versionado sobre a base consolidada (289 locais 2FA + 79 oficiais DF = 368 locais, 27 RAs canônicas unificadas) com métricas offline/online da revalidação #163 e limiares objetivos para cada camada;
+  - `eval/checar_drift.py`: detector em 3 camadas gerando JSON + resumo Markdown e código de saída `2` em alerta (`--nao-falhar-em-drift` opcional):
+    - **Knowledge Drift (offline, custo zero):** valida 100% dos vetores (3.072 dims, norma unitária, paridade de IDs com `banco_aprovado_2fa.json`), integridade geográfica (`resolver_ra` + `dentro_do_df`), cobertura de RAs, idade dos registros, gate amostral da base oficial DF e eventos/promoções expirados via `src.salas.horario_lugar.funcionamento_do_lugar` (na base real em `08/12/2026`, já detecta **20/289 = 6,92%** eventos vencidos acima do limite de 5%, fornecendo sinal concreto para o pipeline de reindexação da issue #162);
+    - **Retrieval & Quality Drift:** compara `Recall@3`, `MRR`, recusa fora do DF e scores no Golden Dataset (offline léxico por padrão; `--online` roda busca vetorial `gemini-embedding-001` + Juiz híbrido RNF-03/RNF-04/RNF-14, validado ponta a ponta com `Recall@3 = 16/18`, `MRR = 0,8333`, fidelidade `100%`, `0%` alucinação, `p90 = 5,12 s`, `US$ 0,00135`);
+    - **Input & Feedback Drift (opcional via `--metrics-url`):** consome `GET /metrics` (issue #159) e alerta em picos de fallback multiagente/léxico/Tela 2, salas com 0 sugestões, vetos do Agente 3 ou erros `5xx`;
+  - `.github/workflows/checar-drift.yaml`: execução semanal (`cron: "0 9 * * 1"`) e manual (`workflow_dispatch`), publicação de artefatos e resumo no Job Summary, abertura/atualização automática de GitHub Issue com label `alerta:drift` (sem duplicar e fechando automaticamente ao normalizar) e notificação opcional via `DISCORD_ALERT_WEBHOOK_URL`;
+  - `tests/test_checar_drift.py`: 9 testes unitários cobrindo cenário estável, knowledge/retrieval/quality/input-feedback drift, CLI e smoke test real; `1.257` testes passam no total.
+
 - **Integridade da base 2FA, embeddings e TLS (Maria Carolina, 08/12), issue #128, branch `fix/128-dados-embeddings-tls` (PR #157):**
   - regeneração do embedding vazio de `tiktok_7676106621365259538` (*Boutique Cara Preta*) e dos registros atualizados via `models/gemini-embedding-001` (289/289 vetores de 3.072 dimensões e norma > 0 em `data/banco_vetorial_embeddings.json` e `.csv`), preservando o `documento_indexado` original dos registros inalterados e confirmando 0 ocorrências de `text-embedding-3-large`;
   - saneamento de 23 inconsistências em `data/banco_aprovado_2fa.json` (20 do lote inicial + 3 residuais da revisão: *Cabiburger* e *Faro Restaurante* padronizados para `"Sudoeste/Octogonal"`, e *Tradicional Restaurante* com centróide oficial de Planaltina `(-15.619, -47.6515)` até geocodificação exata), atingindo 289/289 registros com coordenadas válidas e RAs resolvidas via `resolver_ra`, mantendo o Golden Dataset da Semana 3 intacto;
