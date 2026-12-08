@@ -20,6 +20,8 @@ import hmac
 import logging
 import os
 import secrets
+import threading
+import uuid
 from collections import Counter
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
@@ -29,12 +31,14 @@ from src.agentes import pessoal as agente_pessoal
 from src.agentes.contratos import Membro
 from src.agentes.grafo import cofre_da_sala, executar, executar_fluxo_multiagente
 from src.agentes.llm import ClienteLLM, modo_offline
+from src.financas.divisao_conta import ItemConta, dividir_despesa
+from src.financas.pix import ErroPix, gerar_pix, ler_campos, normalizar_chave
 from src.interpretador.campos import PerfilInterpretado, interpretar_campos, interpretar_preferencias
 from src.salas import integracoes as integ
 from src.salas import sugestoes as motor
 from src.salas.janelas import JanelaComum, cruzar
 from src.salas.modelos import (COLETANDO, LIMITE_PARTICIPANTES, MINIMO_PARTICIPANTES, ORQUESTRADO, VOTACAO,
-                               Participante, Resultado, Sala, Sugestao)
+                               DespesaPosRole, ItemDespesa, Participante, RateioDespesa, Resultado, Sala, Sugestao)
 from src.state import Repositorio, obter_repositorio
 
 logger = logging.getLogger("orquestrador.salas")
@@ -43,8 +47,27 @@ FUSO = timezone(timedelta(hours=-3))  # America/Sao_Paulo, sem horário de verã
 ALFABETO_CODIGO = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"  # sem 0/O e 1/I, para ditar o código sem erro
 PREFIXO_CODIGO = "ROLE-"  # formato da issue #43 e do guia: ROLE-7KQ2 (32^4 ≈ 1 milhão de códigos)
 MENSAGEM_SUCESSO = "🎉 Rolê orquestrado com sucesso!"
+AVISO_CONFERENCIA_PIX = "Confira o nome de quem recebe e o valor no app do seu banco antes de confirmar o Pix."
+MAX_VALOR_DESPESA_RS = Decimal("99999999.99")  # compatível com NUMERIC(10, 2) em schema.sql
 MOTOR_MULTIAGENTE = "multiagente_langgraph"
 MOTOR_REGRAS = "regras"
+
+
+def _mascarar_chave_pix(chave: str, tipo: str) -> str:
+    """Mascara a chave Pix para exibição segura em listagens sem expor PII bruta (RNF-01/RNF-02)."""
+    if tipo == "email" and "@" in chave:
+        local, dominio = chave.split("@", 1)
+        visivel = local[:2] if len(local) > 2 else local[:1]
+        return f"{visivel}***@{dominio}"
+    if tipo == "cpf" and len(chave) == 11:
+        return f"***.{chave[3:6]}.{chave[6:9]}-**"
+    if tipo == "cnpj" and len(chave) == 14:
+        return f"**.{chave[2:5]}.{chave[5:8]}/****-{chave[-2:]}"
+    if tipo == "telefone" and len(chave) >= 8:
+        return f"{chave[:5]}*****{chave[-4:]}"
+    if len(chave) >= 12:
+        return f"{chave[:8]}...{chave[-4:]}"
+    return "***"
 
 
 class ErroSala(Exception):
@@ -346,6 +369,7 @@ class GerenciadorSalas:
         self._store = store
         self.usar_multiagente = usar_multiagente
         self.incluir_base_aberta = incluir_base_aberta
+        self._trava_despesas = threading.RLock()
 
     def _deve_usar_multiagente(self) -> bool:
         return self.usar_multiagente if self.usar_multiagente is not None else _flag_multiagente_ativa()
@@ -371,6 +395,17 @@ class GerenciadorSalas:
     def _organizador(self, sala: Sala, token: str | None) -> None:
         if not _confere(token, sala.token_organizador_hash):
             raise ErroSala(403, "Só quem criou a sala pode fazer isso.")
+
+    def _autenticar_ator(self, sala: Sala, token: str | None) -> tuple[str, Participante | None]:
+        """Identifica o chamador pelo `X-Token`: participante da sala ou organizador."""
+        if not token:
+            raise ErroSala(403, "Envie o cabeçalho X-Token de participante ou organizador.")
+        for p in sala.participantes.values():
+            if _confere(token, p.token_hash):
+                return "participante", p
+        if _confere(token, sala.token_organizador_hash):
+            return "organizador", None
+        raise ErroSala(403, "Token inválido para esta sala.")
 
     def _novo_codigo(self) -> str:
         for _ in range(50):
@@ -632,3 +667,378 @@ class GerenciadorSalas:
                        "ctz": "America/Sao_Paulo", "location": s.endereco,
                        "details": f"Orquestrado pelo Orquestrador de Rolês. {s.tiktok_url or ''}".strip()})
         return f"https://calendar.google.com/calendar/render?{q}"
+
+    # ------------------------------------------------------------ Tela 4: pós-rolê, divisão de conta e Pix
+
+    @staticmethod
+    def _gerar_pix_para_rateio(despesa: DespesaPosRole, valor: Decimal) -> tuple[str, dict]:
+        descricao_pix = despesa.descricao or None
+        payload = gerar_pix(
+            despesa.chave_pix,
+            despesa.pagador_nome,
+            valor,
+            cidade=despesa.cidade_pix or "Brasilia",
+            descricao=descricao_pix,
+            tipo_chave=despesa.tipo_chave_pix,
+        )
+        campos = ler_campos(payload)
+        return payload, {
+            "recebedor": campos.get("59", despesa.pagador_nome),
+            "cidade": campos.get("60", despesa.cidade_pix),
+            "valor_rs": campos.get("54", f"{valor:.2f}"),
+            "tipo_chave_pix": despesa.tipo_chave_pix,
+        }
+
+    def _visao_despesa(
+        self,
+        despesa: DespesaPosRole,
+        ator_tipo: str,
+        ator_participante: Participante | None,
+    ) -> dict:
+        eh_pagador = ator_participante is not None and ator_participante.id == despesa.pagador_participante_id
+        eh_gestor = ator_tipo == "organizador" or eh_pagador
+
+        if eh_gestor:
+            total_pago = sum((r.valor for r in despesa.rateios if r.pago_em is not None), Decimal("0.00"))
+            total_pendente = sum((r.valor for r in despesa.rateios if r.pago_em is None), Decimal("0.00"))
+            return {
+                "id": despesa.id,
+                "descricao": despesa.descricao,
+                "pagador_participante_id": despesa.pagador_participante_id,
+                "pagador_nome": despesa.pagador_nome,
+                "valor_total_rs": f"{despesa.valor_total_rs:.2f}",
+                "centavos_do_pagador_rs": f"{despesa.centavos_do_pagador:.2f}",
+                "tipo_chave_pix": despesa.tipo_chave_pix,
+                "chave_pix_mascarada": _mascarar_chave_pix(despesa.chave_pix, despesa.tipo_chave_pix),
+                "participantes_presentes": list(despesa.participantes_presentes),
+                "itens": [
+                    {"descricao": i.descricao, "valor_rs": f"{i.valor:.2f}", "excluidos": list(i.excluidos)}
+                    for i in despesa.itens
+                ],
+                "quitado": bool(despesa.quitado),
+                "criado_em": despesa.criado_em.isoformat(),
+                "papel_na_despesa": "pagador" if eh_pagador else "organizador",
+                "total_pago_rs": f"{total_pago:.2f}",
+                "total_pendente_rs": f"{total_pendente:.2f}",
+                "rateios": [
+                    {
+                        "devedor_participante_id": r.devedor_participante_id,
+                        "devedor_nome": r.devedor_nome,
+                        "valor_rs": f"{r.valor:.2f}",
+                        "pago": r.pago_em is not None,
+                        "pago_em": r.pago_em.isoformat() if r.pago_em else None,
+                    }
+                    for r in despesa.rateios
+                ],
+                "meu_rateio": None,
+            }
+
+        # Participante que não pagou: sigilo estrito (RF-33 / RNF-02)
+        meu = next(
+            (r for r in despesa.rateios if ator_participante and r.devedor_participante_id == ator_participante.id),
+            None,
+        )
+        if meu is None:
+            # Participante isento não recebe detalhes financeiros nem lista de itens/presentes
+            return {
+                "id": despesa.id,
+                "descricao": despesa.descricao,
+                "pagador_participante_id": despesa.pagador_participante_id,
+                "pagador_nome": despesa.pagador_nome,
+                "quitado": bool(despesa.quitado),
+                "criado_em": despesa.criado_em.isoformat(),
+                "papel_na_despesa": "isento",
+                "meu_rateio": None,
+            }
+
+        codigo_pix, pix_campos = self._gerar_pix_para_rateio(despesa, meu.valor)
+        # Devedor vê o resumo da conta + próprio rateio e Pix, sem lista de presentes/excluídos de terceiros
+        return {
+            "id": despesa.id,
+            "descricao": despesa.descricao,
+            "pagador_participante_id": despesa.pagador_participante_id,
+            "pagador_nome": despesa.pagador_nome,
+            "valor_total_rs": f"{despesa.valor_total_rs:.2f}",
+            "tipo_chave_pix": despesa.tipo_chave_pix,
+            "chave_pix_mascarada": _mascarar_chave_pix(despesa.chave_pix, despesa.tipo_chave_pix),
+            "quitado": bool(despesa.quitado),
+            "criado_em": despesa.criado_em.isoformat(),
+            "papel_na_despesa": "devedor",
+            "meu_rateio": {
+                "devedor_participante_id": meu.devedor_participante_id,
+                "devedor_nome": meu.devedor_nome,
+                "valor_rs": f"{meu.valor:.2f}",
+                "pago": meu.pago_em is not None,
+                "pago_em": meu.pago_em.isoformat() if meu.pago_em else None,
+                "codigo_pix": codigo_pix,
+                "pix_campos": pix_campos,
+                "aviso_conferencia": AVISO_CONFERENCIA_PIX,
+            },
+        }
+
+    def lancar_despesa(
+        self,
+        codigo: str,
+        token: str | None,
+        *,
+        valor_total_rs: Decimal | str | int | float,
+        chave_pix: str,
+        tipo_chave_pix: str | None = None,
+        pagador_participante_id: str | None = None,
+        participantes_presentes: list[str] | None = None,
+        itens: list[dict] | tuple[dict, ...] = (),
+        descricao: str = "",
+        cidade_pix: str = "Brasilia",
+    ) -> dict:
+        """RF-30 / RF-32 / RF-33: lança uma despesa do pós-rolê, divide em Decimal/Fraction e valida o Pix."""
+        with self._trava_despesas:
+            return self._lancar_despesa_bloqueado(
+                codigo,
+                token,
+                valor_total_rs=valor_total_rs,
+                chave_pix=chave_pix,
+                tipo_chave_pix=tipo_chave_pix,
+                pagador_participante_id=pagador_participante_id,
+                participantes_presentes=participantes_presentes,
+                itens=itens,
+                descricao=descricao,
+                cidade_pix=cidade_pix,
+            )
+
+    def _lancar_despesa_bloqueado(
+        self,
+        codigo: str,
+        token: str | None,
+        *,
+        valor_total_rs: Decimal | str | int | float,
+        chave_pix: str,
+        tipo_chave_pix: str | None = None,
+        pagador_participante_id: str | None = None,
+        participantes_presentes: list[str] | None = None,
+        itens: list[dict] | tuple[dict, ...] = (),
+        descricao: str = "",
+        cidade_pix: str = "Brasilia",
+    ) -> dict:
+        sala = self._sala(codigo)
+        ator_tipo, ator_part = self._autenticar_ator(sala, token)
+
+        if not sala.participantes:
+            raise ErroSala(409, "A sala ainda não tem participantes para dividir despesas.")
+
+        # Resolve pagador com verificação de permissão (RF-30)
+        if ator_tipo == "participante":
+            assert ator_part is not None
+            if pagador_participante_id and pagador_participante_id != ator_part.id:
+                raise ErroSala(403, "Um participante só pode lançar despesas em que ele mesmo é o pagador.")
+            pagador = ator_part
+        else:
+            if not pagador_participante_id:
+                raise ErroSala(422, "O organizador precisa informar `pagador_participante_id` ao lançar a despesa.")
+            pagador = sala.participantes.get(pagador_participante_id)
+            if pagador is None:
+                raise ErroSala(422, "O pagador informado não faz parte desta sala.")
+
+        # Resolve presentes (padrão: confirmados, ou todos os participantes se nenhum confirmou ainda)
+        if participantes_presentes is None:
+            confirmados = sala.confirmados()
+            presentes = [p.id for p in confirmados] if confirmados else list(sala.participantes.keys())
+            if pagador.id not in presentes:
+                presentes.insert(0, pagador.id)
+        else:
+            presentes = list(participantes_presentes)
+            desconhecidos = [pid for pid in presentes if pid not in sala.participantes]
+            if desconhecidos:
+                raise ErroSala(422, f"Participantes fora da sala: {', '.join(desconhecidos)}.")
+
+        # Normaliza e valida itens com exclusões/consumidores
+        itens_conta: list[ItemConta] = []
+        itens_modelo: list[ItemDespesa] = []
+        presentes_set = set(presentes)
+        for item in itens:
+            desc_item = " ".join(str(item.get("descricao") or "").split())[:80]
+            excluidos_raw = list(item.get("excluidos") or [])
+            consumidores_raw = list(item.get("consumidores") or [])
+            if excluidos_raw and consumidores_raw:
+                raise ErroSala(422, "Informe `excluidos` ou `consumidores` no item, não ambos ao mesmo tempo.")
+            if consumidores_raw:
+                desconhecidos_c = [pid for pid in consumidores_raw if pid not in presentes_set]
+                if desconhecidos_c:
+                    raise ErroSala(422, f"Consumidor não está entre os presentes: {', '.join(desconhecidos_c)}.")
+                excluidos = [pid for pid in presentes if pid not in set(consumidores_raw)]
+            else:
+                excluidos = excluidos_raw
+            try:
+                ic = ItemConta(item["valor"], frozenset(excluidos), desc_item)
+            except (KeyError, ValueError) as e:
+                raise ErroSala(422, str(e)) from None
+            if ic.valor <= 0:
+                raise ErroSala(422, "O valor de cada item precisa ser maior que zero.")
+            itens_conta.append(ic)
+            itens_modelo.append(ItemDespesa(descricao=desc_item, valor=ic.valor, excluidos=sorted(ic.excluidos)))
+
+        # Valida e normaliza a chave Pix antes de salvar (RF-33)
+        try:
+            chave_norm, tipo_norm = normalizar_chave(chave_pix, tipo_chave_pix)
+        except ErroPix as e:
+            raise ErroSala(422, str(e)) from None
+
+        # Divisão exata em frações/centavos (RF-32, RNF-04)
+        try:
+            divisao = dividir_despesa(valor_total_rs, presentes, itens_conta, pagador=pagador.id)
+        except ValueError as e:
+            raise ErroSala(422, str(e)) from None
+
+        if divisao.total > MAX_VALOR_DESPESA_RS:
+            raise ErroSala(422, f"O valor total não pode ultrapassar R$ {MAX_VALOR_DESPESA_RS:.2f}.")
+
+        descricao_limpa = " ".join((descricao or "").split())[:80]
+        cidade_limpa = " ".join((cidade_pix or "Brasilia").split())[:40] or "Brasilia"
+
+        # Garante que o BR Code é gerável com sucesso para o pagador (nome/cidade/chave válidos)
+        try:
+            amostra_valor = next(iter(divisao.devidos.values()), divisao.total)
+            gerar_pix(
+                chave_norm,
+                pagador.nome,
+                amostra_valor,
+                cidade=cidade_limpa,
+                descricao=descricao_limpa or None,
+                tipo_chave=tipo_norm,
+            )
+        except ErroPix as e:
+            raise ErroSala(422, str(e)) from None
+
+        rateios = [
+            RateioDespesa(
+                devedor_participante_id=devedor_id,
+                devedor_nome=sala.participantes[devedor_id].nome,
+                valor=valor,
+                pago_em=None,
+            )
+            for devedor_id, valor in divisao.devidos.items()
+        ]
+        despesa = DespesaPosRole(
+            id=str(uuid.uuid4()),
+            pagador_participante_id=pagador.id,
+            pagador_nome=pagador.nome,
+            valor_total_rs=divisao.total,
+            chave_pix=chave_norm,
+            tipo_chave_pix=tipo_norm,
+            criado_em=self.relogio(),
+            descricao=descricao_limpa,
+            cidade_pix=cidade_limpa,
+            centavos_do_pagador=divisao.centavos_do_pagador,
+            participantes_presentes=list(presentes),
+            itens=itens_modelo,
+            rateios=rateios,
+            quitado=(len(rateios) == 0),
+        )
+        sala.despesas.append(despesa)
+        self.repo.salvar(sala)
+        return self._visao_despesa(despesa, ator_tipo, ator_part)
+
+    def listar_despesas(self, codigo: str, token: str | None) -> dict:
+        """Lista despesas da sala aplicando sigilo por ator (pagador/organizador vs devedor)."""
+        sala = self._sala(codigo)
+        ator_tipo, ator_part = self._autenticar_ator(sala, token)
+        despesas_visao = [self._visao_despesa(d, ator_tipo, ator_part) for d in sala.despesas]
+
+        total_a_pagar = Decimal("0.00")
+        total_a_receber = Decimal("0.00")
+        total_pendente_sala = Decimal("0.00")
+        for d in sala.despesas:
+            pendente_d = sum((r.valor for r in d.rateios if r.pago_em is None), Decimal("0.00"))
+            total_pendente_sala += pendente_d
+            if ator_part is not None:
+                if d.pagador_participante_id == ator_part.id:
+                    total_a_receber += pendente_d
+                else:
+                    for r in d.rateios:
+                        if r.devedor_participante_id == ator_part.id and r.pago_em is None:
+                            total_a_pagar += r.valor
+
+        resumo = {
+            "codigo": sala.codigo,
+            "papel": ator_tipo,
+            "participante_id": ator_part.id if ator_part else None,
+            "total_despesas": len(despesas_visao),
+            "total_a_pagar_rs": f"{total_a_pagar:.2f}",
+            "total_a_receber_rs": f"{total_a_receber:.2f}",
+            "despesas": despesas_visao,
+        }
+        if ator_tipo == "organizador":
+            resumo["total_pendente_sala_rs"] = f"{total_pendente_sala:.2f}"
+        return resumo
+
+    def obter_despesa(self, codigo: str, despesa_id: str, token: str | None) -> dict:
+        sala = self._sala(codigo)
+        ator_tipo, ator_part = self._autenticar_ator(sala, token)
+        despesa = next((d for d in sala.despesas if d.id == despesa_id), None)
+        if despesa is None:
+            raise ErroSala(404, "Despesa não encontrada nesta sala.")
+        return self._visao_despesa(despesa, ator_tipo, ator_part)
+
+    def obter_pix_despesa(self, codigo: str, despesa_id: str, token: str | None) -> dict:
+        """RF-33: devolve o código Pix BR Code estático exclusivamente para o devedor autenticado."""
+        sala = self._sala(codigo)
+        ator_tipo, ator_part = self._autenticar_ator(sala, token)
+        if ator_tipo != "participante" or ator_part is None:
+            raise ErroSala(403, "Use o X-Token de um participante devedor para consultar o Pix individual.")
+        despesa = next((d for d in sala.despesas if d.id == despesa_id), None)
+        if despesa is None:
+            raise ErroSala(404, "Despesa não encontrada nesta sala.")
+        rateio = next((r for r in despesa.rateios if r.devedor_participante_id == ator_part.id), None)
+        if rateio is None:
+            raise ErroSala(404, "Você não possui valor a pagar nesta despesa.")
+        codigo_pix, pix_campos = self._gerar_pix_para_rateio(despesa, rateio.valor)
+        return {
+            "despesa_id": despesa.id,
+            "descricao": despesa.descricao,
+            "pagador_participante_id": despesa.pagador_participante_id,
+            "pagador_nome": despesa.pagador_nome,
+            "devedor_participante_id": rateio.devedor_participante_id,
+            "devedor_nome": rateio.devedor_nome,
+            "valor_rs": f"{rateio.valor:.2f}",
+            "pago": rateio.pago_em is not None,
+            "pago_em": rateio.pago_em.isoformat() if rateio.pago_em else None,
+            "codigo_pix": codigo_pix,
+            "pix_campos": pix_campos,
+            "aviso_conferencia": AVISO_CONFERENCIA_PIX,
+        }
+
+    def dar_baixa_rateio(
+        self,
+        codigo: str,
+        despesa_id: str,
+        devedor_id: str,
+        token: str | None,
+    ) -> dict:
+        """RF-34: apenas quem recebeu (pagador) ou o organizador pode dar baixa no pagamento de um devedor."""
+        with self._trava_despesas:
+            sala = self._sala(codigo)
+            ator_tipo, ator_part = self._autenticar_ator(sala, token)
+            despesa = next((d for d in sala.despesas if d.id == despesa_id), None)
+            if despesa is None:
+                raise ErroSala(404, "Despesa não encontrada nesta sala.")
+            eh_pagador = ator_part is not None and ator_part.id == despesa.pagador_participante_id
+            if ator_tipo != "organizador" and not eh_pagador:
+                raise ErroSala(403, "Só quem pagou a despesa ou o organizador da sala pode confirmar o pagamento.")
+            rateio = next((r for r in despesa.rateios if r.devedor_participante_id == devedor_id), None)
+            if rateio is None:
+                raise ErroSala(404, "Rateio não encontrado para este participante nesta despesa.")
+            ja_estava_pago = rateio.pago_em is not None
+            if not ja_estava_pago:
+                rateio.pago_em = self.relogio()
+            despesa.quitado = all(r.pago_em is not None for r in despesa.rateios)
+            self.repo.salvar(sala)
+            return {
+                "despesa_id": despesa.id,
+                "devedor_participante_id": rateio.devedor_participante_id,
+                "devedor_nome": rateio.devedor_nome,
+                "valor_rs": f"{rateio.valor:.2f}",
+                "pago": True,
+                "pago_em": rateio.pago_em.isoformat() if rateio.pago_em else None,
+                "ja_estava_pago": ja_estava_pago,
+                "despesa_quitada": despesa.quitado,
+                "despesa": self._visao_despesa(despesa, ator_tipo, ator_part),
+            }

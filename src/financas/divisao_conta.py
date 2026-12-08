@@ -27,15 +27,20 @@ CENTAVO = Decimal("0.01")
 
 
 def _reais(valor, nome: str = "valor") -> Decimal:
+    if isinstance(valor, bool):
+        raise ValueError(f"{nome} inválido: {valor!r}")
     if isinstance(valor, float):
         valor = str(valor)
     try:
         v = Decimal(valor)
+        if not v.is_finite():
+            raise ValueError(f"{nome} inválido: {valor!r}")
+        q = v.quantize(CENTAVO)
     except (InvalidOperation, TypeError, ValueError):
         raise ValueError(f"{nome} inválido: {valor!r}") from None
-    if v != v.quantize(CENTAVO):
+    if v != q:
         raise ValueError(f"{nome} com mais de 2 casas decimais: {valor!r}")
-    return v.quantize(CENTAVO)
+    return q
 
 
 def _centavos_para_baixo(fracao: Fraction) -> Decimal:

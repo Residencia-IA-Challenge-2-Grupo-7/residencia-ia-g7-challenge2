@@ -3,10 +3,16 @@
 > Arquivo vivo. Toda sessão (humana ou de agente) lê no início e atualiza no fim.
 > Mantenha curto: o histórico fica em `docs/semanas/` e no `git log`.
 
-**Atualizado em:** 2026-12-04
+**Atualizado em:** 2026-12-08
 **Semana do roadmap:** 6 — Aplicação Funcional End-to-End (Integração Completa)
 
 ## Agora
+
+- **Rotas REST de Pós-Rolê: divisão de conta + Pix BR Code (Cauan Soares, 08/12), issue #133, branch `feat/133-pos-role-despesas-pix`:**
+  - `src/salas/modelos.py`, `src/salas/gerenciador_salas.py`, `src/salas/rotas.py`: modelos `ItemDespesa`, `RateioDespesa` e `DespesaPosRole` integrados à `Sala`, expondo 5 rotas autenticadas via `X-Token` sob `/api/salas/{codigo}/despesas` (`POST /`, `GET /`, `GET /{despesa_id}`, `GET /{despesa_id}/pix`, `POST /{despesa_id}/rateios/{devedor_id}/pagar`), reutilizando `dividir_despesa` (`Decimal`/`Fraction`) e `gerar_pix` (BR Code com CRC16) de `src/financas/` (sem OCR de nota, fora do escopo);
+  - privacidade por ator (`RF-33`, `RF-34`, `RNF-02`): painel público nunca expõe chaves Pix nem dívidas individuais; pagador e organizador veem os rateios completos; cada devedor vê apenas o próprio rateio e o próprio código Pix com aviso de conferência; participante isento vê somente metadados mínimos; baixa do rateio restrita ao pagador ou organizador e idempotente;
+  - `src/db/supabase_client.py`: persistência e leitura de `despesas_pos_role` e `despesa_rateios` nos caminhos PostgreSQL (com transação atômica na baixa) e SQLite, sem N+1; `src/financas/divisao_conta.py`: endurecimento contra `bool`, `Infinity`/`NaN` e estouro de `NUMERIC(10, 2)`;
+  - `tests/test_pos_role_despesas.py` + `tests/test_smoke.py`: suíte completa passando (**1.177 testes**, cobrindo memória e SQLite com reabertura em disco).
 
 - **Integração do Grafo Multiagente + RAG Vetorial na rota de sugestões (Cauan Soares, 04/12), issue #94, branch `feat/94-integracao-multiagente`:**
   - `src/salas/gerenciador_salas.py`: `gerar_sugestoes` ligado diretamente a `cofre_da_sala` + `executar` (`src/agentes/grafo.py`) sobre a base de 289 locais (sem reinterpretar texto bruto, ADR 0008), remapeando `s.por_participante` (`m1..mN` → `Participante.id`) para preservar `meu_custo_e_tempo`; controlada por `ROLES_USAR_MULTIAGENTE` (padrão ativo; `0` força motor de regras) e fallback determinístico resiliente (`motor.gerar`) em erro/timeout externo ou 0 lugares nas travas estritas;
