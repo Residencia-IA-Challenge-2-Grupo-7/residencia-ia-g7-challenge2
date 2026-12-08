@@ -21,6 +21,7 @@ from src.salas.experimentos import metricas_experimentos
 from src.salas.rotas import router as salas_router
 from src.telemetria.logger_metricas import sanitizar_texto_pii
 from src.telemetria.logs_seguros import instalar_logs_sem_dados_pessoais
+from src.telemetria.metricas_operacionais import metricas_operacionais
 from src.telemetria.telemetria import (
     checar_conexao_langfuse,
     disparar_primeiro_trace,
@@ -111,6 +112,7 @@ async def middleware_observabilidade_http(request: Request, call_next):
         response = await call_next(request)
     except Exception as exc:
         duracao_ms = (time.perf_counter() - inicio) * 1000.0
+        metricas_operacionais.registrar_requisicao_http(500, duracao_ms)
         _registrar_log_http(
             request_id=request_id,
             method=request.method,
@@ -122,6 +124,7 @@ async def middleware_observabilidade_http(request: Request, call_next):
         raise
 
     duracao_ms = (time.perf_counter() - inicio) * 1000.0
+    metricas_operacionais.registrar_requisicao_http(response.status_code, duracao_ms)
     response.headers["X-Request-ID"] = request_id
     for nome_header, valor_header in _SECURITY_HEADERS.items():
         response.headers.setdefault(nome_header, valor_header)
@@ -425,8 +428,14 @@ def health():
 
 @app.get("/metrics")
 def metrics():
-    """Métricas operacionais do teste A/B segmentadas por variante (Issue #161)."""
-    return metricas_experimentos.snapshot()
+    """Métricas operacionais agregadas (SLIs/SLOs sem PII, Issue #159) + teste A/B (Issue #161)."""
+    experimento_ab = metricas_experimentos.snapshot()
+    operacional = metricas_operacionais.snapshot()
+    return {
+        **operacional,
+        **experimento_ab,
+        "experimento_ab": experimento_ab,
+    }
 
 
 @app.get("/telemetria/status")

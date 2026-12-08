@@ -44,6 +44,7 @@ from src.salas import integracoes as integ
 from src.salas.horario_lugar import ano_do_lugar, ler_funcionamento
 from src.salas.janelas import cruzar, texto_intervalo
 from src.salas.modelos import Sala, Sugestao
+from src.telemetria.metricas_operacionais import metricas_operacionais
 from src.salas.sugestoes import (CERTEZA_HORARIO, NOME_RESTRICAO, TERMOS_RESTRICAO, _aderencia, _explicacao,
                                  _horario_sugerido, _texto_lugar)
 
@@ -282,6 +283,11 @@ def construir_grafo(cofre: Cofre, cliente: ClienteLLM, *, busca: str | None = No
                      + " Comunicação, pode escrever.")
             para = "Comunicação"
         metricas = _metricas_chamadas(cliente.chamadas[n0:])
+        metricas_operacionais.registrar_validacao_agente3(
+            candidatos_avaliados=len(estado["candidatos_avaliados"]),
+            vetos_por_motivo=res["contagem"],
+            derrubados_juiz=len(derrubados),
+        )
         _reg({"ranking": [r["id"] for r in ranking]}, {k: res[k] for k in ("aprovados", "contagem")},
              nome_agente="agente_3_validacao", volta=voltas, iteracao_pesquisa=voltas,
              quantidade_vetos=len(res["vetos"]), motivos_vetos=res["contagem"],
@@ -352,6 +358,8 @@ def construir_grafo(cofre: Cofre, cliente: ClienteLLM, *, busca: str | None = No
                      else "Ainda reprovados depois da reescrita: " + ", ".join(reprovados) + "; uso o texto de reserva.")
             para = "Orquestrador"
         metricas = _metricas_chamadas(cliente.chamadas[n0:])
+        if reprovados:
+            metricas_operacionais.registrar_reprovacao_texto(len(reprovados))
         _reg({"cartoes": len(estado["cartoes"])}, {"reprovados": reprovados},
              nome_agente="agente_3_validacao_textos", reescrita=estado.get("reescritas", 0),
              reprovados_qtd=len(reprovados), convergido=(destino == "no_finalizar"),

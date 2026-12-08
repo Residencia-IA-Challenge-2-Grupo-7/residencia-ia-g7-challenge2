@@ -17,6 +17,7 @@ from src.rag.taxonomia import TIPOS_DA_BASE, deduplicar_lugares
 from src.salas import integracoes as integ
 from src.salas.sugestoes import TERMOS_RESTRICAO
 from src.rag.busca_lexica import calcular_similaridade_leticia
+from src.telemetria.metricas_operacionais import metricas_operacionais
 
 CAMPOS_LEGIVEIS = ("nome", "tipo_de_role", "regiao_administrativa", "vibes", "resumo_sensorial")
 
@@ -88,6 +89,12 @@ def buscar(consulta: Consulta, lugares: list[dict], *, busca: str = "lexica", k:
                 meta["busca"] = "vetorial"
         except Exception as exc:
             meta["erro"] = f"falha vetorial: {type(exc).__name__}"
+
+    metricas_operacionais.registrar_busca_rag(
+        busca_solicitada=busca,
+        busca_executada=meta["busca"],
+        custo_usd=float(meta.get("custo_usd") or 0.0),
+    )
 
     def nota(l: dict) -> float:
         lid = id_lugar(l)
