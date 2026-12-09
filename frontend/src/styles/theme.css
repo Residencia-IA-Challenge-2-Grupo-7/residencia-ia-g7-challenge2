@@ -4455,6 +4455,17 @@ dialog.confirm-dialog {
   --aqua-border: rgba(45, 212, 191, 0.4);
   --aqua-ink: #99F6E4;
 
+  --sky: rgba(56, 189, 248, 0.16);
+  --sky-border: rgba(56, 189, 248, 0.36);
+  --sky-ink: #BAE6FD;
+
+  --blush: rgba(236, 72, 153, 0.18);
+  --blush-border: rgba(244, 114, 182, 0.38);
+  --blush-ink: #FBCFE8;
+
+  --mauve: rgba(168, 85, 247, 0.18);
+  --mauve-ink: #E9D5FF;
+
   --shadow-xs: 0 1px 2px rgba(2, 6, 23, 0.35);
   --shadow-card: 0 4px 20px rgba(2, 6, 23, 0.45);
   --shadow-elevated: 0 12px 36px rgba(2, 6, 23, 0.65);
@@ -4476,7 +4487,72 @@ dialog.confirm-dialog {
 
 :root[data-theme='dark'] .brand-wordmark,
 :root[data-theme='dark'] .auth-logo {
-  filter: brightness(0) invert(1);
+  filter: drop-shadow(0 1px 8px rgba(255, 255, 255, 0.32));
+}
+
+:root[data-theme='dark'] .groups-hero-head {
+  background: linear-gradient(135deg, rgba(99, 102, 241, 0.16) 0%, rgba(20, 184, 166, 0.12) 100%);
+  border-bottom-color: rgba(148, 163, 184, 0.18);
+}
+
+:root[data-theme='dark'] .winner-sub,
+:root[data-theme='dark'] .card-featured .place-address,
+:root[data-theme='dark'] .card-featured .place-desc {
+  color: rgba(241, 245, 249, 0.88);
+}
+
+:root[data-theme='dark'] .metric-box span {
+  color: rgba(226, 232, 240, 0.82);
+}
+
+:root[data-theme='dark'] .metric-box strong {
+  color: #FFFFFF;
+}
+
+:root[data-theme='dark'] .winner-card .btn-primary,
+:root[data-theme='dark'] .card-featured .btn-primary {
+  background: #FFFFFF;
+  color: #1E1B4B;
+}
+
+:root[data-theme='dark'] .df-map-canvas {
+  background: linear-gradient(135deg, #0F172A 0%, #172540 100%);
+  border-color: rgba(148, 163, 184, 0.24);
+}
+
+:root[data-theme='dark'] .df-road {
+  background: rgba(148, 163, 184, 0.22);
+}
+
+:root[data-theme='dark'] .info-tag.warn {
+  background: rgba(245, 158, 11, 0.22);
+  border-color: rgba(251, 191, 36, 0.45);
+  color: #FDE68A;
+}
+
+:root[data-theme='dark'] .cal-slot {
+  background: #0F172A;
+  border-color: rgba(148, 163, 184, 0.16);
+}
+
+:root[data-theme='dark'] .cal-slot.active {
+  background: rgba(16, 185, 129, 0.35);
+  border-color: #34D399;
+}
+
+:root[data-theme='dark'] .chip-toggle,
+:root[data-theme='dark'] .quick-preset-chip,
+:root[data-theme='dark'] .period-btn {
+  background: #182238;
+  color: #E2E8F0;
+  border-color: rgba(148, 163, 184, 0.24);
+}
+
+:root[data-theme='dark'] .chip-toggle.selected,
+:root[data-theme='dark'] .period-btn.active {
+  background: #6366F1;
+  color: #FFFFFF;
+  border-color: #818CF8;
 }
 
 :root[data-theme='dark'] .btn-secondary,
