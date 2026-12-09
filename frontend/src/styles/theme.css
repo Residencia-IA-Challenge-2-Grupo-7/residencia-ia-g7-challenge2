@@ -931,7 +931,16 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 }
 
 .friends-list { display: flex; flex-direction: column; gap: 7px; }
-.friend-row { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.friend-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 8px 10px;
+  border-radius: 14px;
+  background: var(--surface-alt);
+  border: 1.5px solid var(--border-soft);
+}
 
 .friend-avatar {
   width: 34px;
@@ -4593,15 +4602,15 @@ dialog.confirm-dialog {
 :root[data-theme='dark'] .btn-secondary,
 :root[data-theme='dark'] .btn-compact,
 :root[data-theme='dark'] .dialog-close {
-  background: #1E2942;
-  color: #F8FAFC;
-  border-color: rgba(148, 163, 184, 0.28);
+  background: #2D2246;
+  color: #F9F5FF;
+  border-color: #54427A;
 }
 
 :root[data-theme='dark'] .btn-secondary:hover,
 :root[data-theme='dark'] .btn-compact:hover {
-  background: #273554;
-  border-color: #818CF8;
+  background: #3A2C59;
+  border-color: #C084FC;
 }
 
 :root[data-theme='dark'] .text-input,
@@ -5218,8 +5227,9 @@ h1, h2, h3, h4,
 :root[data-theme='dark'] .empty-state-box,
 :root[data-theme='dark'] .how-step-card,
 :root[data-theme='dark'] .friend-row {
-  background: #2F2446;
-  border-color: #4B3A6E;
+  background: #2B2042;
+  border: 1.5px solid #453668;
+  border-radius: 14px;
 }
 
 :root[data-theme='dark'] .btn-secondary {
