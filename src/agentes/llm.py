@@ -17,6 +17,7 @@ from pathlib import Path
 import requests
 
 from src.interpretador.config import CFG, segredo
+from src.telemetria.langfuse_agentes import observar_geracao_llm, obter_prompt_langfuse
 
 
 def modo_offline() -> bool:
@@ -44,6 +45,8 @@ class Chamada:
     tokens: int
     custo_usd: float
     falhou: str = ""   # tentativa que não deu resposta (HTTP, tempo esgotado, JSON inválido): conta o tempo gasto
+    tokens_entrada: int = 0
+    tokens_saida: int = 0
 
 
 @dataclass
@@ -66,9 +69,11 @@ class ClienteLLM:
         return bool(self.chave)
 
     def json(self, agente: str, sistema: str, usuario: str, esquema: dict, *, modelo: str = MODELO_AGENTES,
-             max_tokens: int = 2000, timeout_s: float | None = None, tentativas: int = 2) -> dict:
+             max_tokens: int = 2000, timeout_s: float | None = None, tentativas: int = 2,
+             prompt_obj: object | None = None) -> dict:
         if not self.chave:
             raise ErroLLM(f"sem {L['chave_env']}")
+        raciocinio_ativo = modelo in RACIOCINIO_OBRIGATORIO
         corpo = {
             "model": modelo,
             "messages": [{"role": "system", "content": sistema}, {"role": "user", "content": usuario}],
@@ -79,42 +84,83 @@ class ClienteLLM:
             "provider": dict(L["roteamento"]),
             "usage": {"include": True},
         }
-        if modelo not in RACIOCINIO_OBRIGATORIO:  # DeepSeek: sem raciocínio (ADR 0007, medido em 05/11)
+        if not raciocinio_ativo:  # DeepSeek: sem raciocínio (ADR 0007, medido em 05/11)
             corpo["reasoning"] = {"enabled": False}
         timeout = self.timeout_s if timeout_s is None else float(timeout_s)
         erros = []
-        for _ in range(max(1, int(tentativas))):  # a nova tentativa fica aqui, não no prompt
+        parametros_modelo = {
+            "temperature": 0,
+            "max_tokens": max_tokens,
+            "reasoning_enabled": raciocinio_ativo,
+        }
+        for idx in range(max(1, int(tentativas))):  # a nova tentativa fica aqui, não no prompt
             t0 = time.perf_counter()
-            try:
-                r = self.sessao.post(L["url"], json=corpo, timeout=timeout,
-                                     headers={"Authorization": f"Bearer {self.chave}",
-                                              "X-Title": "Orquestrador de Roles - agentes (Residencia IA UnB)"})
-                dt = time.perf_counter() - t0
-                if r.status_code >= 400:
-                    erros.append(f"HTTP {r.status_code}")
+            with observar_geracao_llm(
+                f"llm:{agente}",
+                modelo=modelo,
+                entrada={"sistema": sistema, "usuario": usuario},
+                model_parameters=parametros_modelo,
+                prompt=prompt_obj,
+                metadata={"agente": agente, "tentativa": idx + 1},
+            ) as geracao:
+                try:
+                    r = self.sessao.post(L["url"], json=corpo, timeout=timeout,
+                                         headers={"Authorization": f"Bearer {self.chave}",
+                                                  "X-Title": "Orquestrador de Roles - agentes (Residencia IA UnB)"})
+                    dt = time.perf_counter() - t0
+                    if r.status_code >= 400:
+                        erros.append(f"HTTP {r.status_code}")
+                        self.chamadas.append(Chamada(agente, modelo, round(dt, 2), 0, 0.0, falhou=erros[-1]))
+                        geracao.registrar_erro(erros[-1], metadata={"status_code": r.status_code, "latencia_s": round(dt, 3)})
+                        if r.status_code in (400, 401, 402, 403, 404):
+                            break
+                        continue
+                    d = r.json()
+                    texto = (d["choices"][0]["message"].get("content") or "").strip()
+                    texto = re.sub(r"^```(?:json)?\s*|\s*```$", "", texto)
+                    saida = json.loads(texto)
+                    u = d.get("usage") or {}
+                    tok_in = int(u.get("prompt_tokens") or 0)
+                    tok_out = int(u.get("completion_tokens") or 0)
+                    tok_tot = int(u.get("total_tokens") or (tok_in + tok_out))
+                    custo = float(u.get("cost") or 0.0)
+                    modelo_real = d.get("model") or modelo
+                    self.chamadas.append(Chamada(agente, modelo_real, round(dt, 2), tok_tot, custo,
+                                                 tokens_entrada=tok_in, tokens_saida=tok_out))
+                    geracao.registrar_sucesso(
+                        modelo_real=modelo_real,
+                        saida=saida,
+                        tokens_entrada=tok_in,
+                        tokens_saida=tok_out,
+                        tokens_total=tok_tot,
+                        custo_usd=custo,
+                        metadata={"provider": d.get("provider"), "latencia_s": round(dt, 3)},
+                    )
+                    return saida
+                except (requests.RequestException, ValueError, KeyError, IndexError, TypeError) as e:
+                    dt = time.perf_counter() - t0
+                    erros.append(type(e).__name__)
                     self.chamadas.append(Chamada(agente, modelo, round(dt, 2), 0, 0.0, falhou=erros[-1]))
-                    if r.status_code in (400, 401, 402, 403, 404):
-                        break
-                    continue
-                d = r.json()
-                texto = (d["choices"][0]["message"].get("content") or "").strip()
-                texto = re.sub(r"^```(?:json)?\s*|\s*```$", "", texto)
-                saida = json.loads(texto)
-                u = d.get("usage") or {}
-                self.chamadas.append(Chamada(agente, d.get("model") or modelo, round(dt, 2),
-                                             int(u.get("total_tokens") or 0), float(u.get("cost") or 0.0)))
-                return saida
-            except (requests.RequestException, ValueError, KeyError, IndexError, TypeError) as e:
-                erros.append(type(e).__name__)
-                self.chamadas.append(Chamada(agente, modelo, round(time.perf_counter() - t0, 2), 0, 0.0,
-                                             falhou=erros[-1]))
+                    geracao.registrar_erro(erros[-1], metadata={"latencia_s": round(dt, 3)})
         raise ErroLLM("; ".join(erros[-2:]))
 
 
-def prompt(nome: str) -> str:
-    """Prompt de sistema de `src/agentes/prompts/<nome>.md`, sem a linha de versão do topo."""
+def _prompt_local(nome: str) -> str:
+    """Prompt de sistema local de `src/agentes/prompts/<nome>.md`, sem a linha de versão do topo."""
     texto = (PROMPTS / f"{nome}.md").read_text(encoding="utf-8")
     return re.sub(r"^<!--.*?-->\s*", "", texto, flags=re.DOTALL).strip()
+
+
+def prompt_com_cliente(nome: str, *, label: str = "production") -> tuple[str, object | None]:
+    """Retorna `(texto_prompt, prompt_client_langfuse)` usando Langfuse Prompt Management com fallback local."""
+    local = _prompt_local(nome)
+    return obter_prompt_langfuse(f"orquestrador-{nome}", local, label=label)
+
+
+def prompt(nome: str) -> str:
+    """Prompt de sistema de `src/agentes/prompts/<nome>.md`, com override opcional pelo Langfuse Prompt Management."""
+    texto, _ = prompt_com_cliente(nome)
+    return texto
 
 
 def versao_prompt(nome: str) -> str:

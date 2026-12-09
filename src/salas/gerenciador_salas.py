@@ -38,6 +38,7 @@ from src.interpretador.campos import PerfilInterpretado, interpretar_campos, int
 from src.salas import integracoes as integ
 from src.salas import sugestoes as motor
 from src.salas.experimentos import metricas_experimentos, resolver_experimento_sala
+from src.telemetria.langfuse_agentes import registrar_score_trace
 from src.salas.janelas import JanelaComum, cruzar
 from src.salas.modelos import (COLETANDO, LIMITE_PARTICIPANTES, MINIMO_PARTICIPANTES, ORQUESTRADO, VOTACAO,
                                DespesaPosRole, ItemDespesa, Participante, RateioDespesa, Resultado, Sala, Sugestao)
@@ -580,6 +581,7 @@ class GerenciadorSalas:
         atribuicao_exp = resolver_experimento_sala(sala.codigo) if executou_experimento else None
         t0 = time.perf_counter()
         trace_url: str | None = None
+        trace_id: str | None = None
         avisos: list[str] = []
         sugestoes: list[Sugestao] = []
         houve_fallback = False
@@ -629,6 +631,7 @@ class GerenciadorSalas:
 
             if isinstance(final, dict):
                 trace_url = final.get("trace_url")
+                trace_id = final.get("trace_id")
                 if not custo_usd and isinstance(final.get("metricas_llm"), dict):
                     custo_usd = float(final["metricas_llm"].get("custo_usd") or 0.0)
                 if cofre.sugestoes:
@@ -673,6 +676,7 @@ class GerenciadorSalas:
         sala.avisos = avisos
         sala.motor = motor_usado
         sala.trace_url = trace_url
+        sala.trace_id = trace_id
         sala.experimento_ativo = atribuicao_exp.experimento_ativo if atribuicao_exp else None
         sala.experimento_variante = atribuicao_exp.variante if atribuicao_exp else None
         sala.votos = {}
@@ -735,6 +739,36 @@ class GerenciadorSalas:
         sala.resultado = Resultado(sugestao_id=s.id, votos=maior, desempate_por_justica=len(empatados) > 1,
                                    mensagem=MENSAGEM_SUCESSO, resumo_whatsapp=resumo, fechado_em=self.relogio())
         sala.status = ORQUESTRADO
+        if sala.trace_id:
+            registrar_score_trace(
+                "votacao_concluida",
+                1.0,
+                trace_id=sala.trace_id,
+                data_type="BOOLEAN",
+                comment=f"votos={maior}; desempate={len(empatados) > 1}",
+                score_id=f"votacao-{sala.codigo}",
+            )
+            registrar_score_trace(
+                "vencedor_nota_justica",
+                float(s.nota_justica),
+                trace_id=sala.trace_id,
+                data_type="NUMERIC",
+                score_id=f"justica-{sala.codigo}",
+            )
+            registrar_score_trace(
+                "vencedor_posicao_ranking",
+                float(s.posicao),
+                trace_id=sala.trace_id,
+                data_type="NUMERIC",
+                score_id=f"posicao-{sala.codigo}",
+            )
+            registrar_score_trace(
+                "houve_desempate",
+                1.0 if len(empatados) > 1 else 0.0,
+                trace_id=sala.trace_id,
+                data_type="BOOLEAN",
+                score_id=f"desempate-{sala.codigo}",
+            )
 
     @staticmethod
     def _link_agenda(sala: Sala, sugestao_id: str) -> str | None:
