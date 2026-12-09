@@ -556,6 +556,10 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
   margin-bottom: 14px;
 }
 
+.modal-tabs--three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
 .modal-tab-btn {
   font-family: inherit;
   font-size: 13.5px;

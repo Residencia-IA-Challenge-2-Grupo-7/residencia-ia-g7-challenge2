@@ -23,7 +23,7 @@ interface AuthPageProps {
 }
 
 export function AuthPage({ onAuthSuccess, onGuestJoinRoom, onToast }: AuthPageProps) {
-  const [tab, setTab] = useState<'login' | 'signup'>('login');
+  const [tab, setTab] = useState<'login' | 'signup' | 'guest'>('login');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -35,6 +35,7 @@ export function AuthPage({ onAuthSuccess, onGuestJoinRoom, onToast }: AuthPagePr
   const [signupName, setSignupName] = useState('');
   const [signupEmail, setSignupEmail] = useState('');
   const [signupPassword, setSignupPassword] = useState('');
+  const [signupPasswordConfirm, setSignupPasswordConfirm] = useState('');
   const [signupNeighborhood, setSignupNeighborhood] = useState('');
   const [signupTransport, setSignupTransport] = useState<TransportMode>('Uber / 99');
   const [signupAdult, setSignupAdult] = useState(true);
@@ -43,6 +44,9 @@ export function AuthPage({ onAuthSuccess, onGuestJoinRoom, onToast }: AuthPagePr
   const [guestCode, setGuestCode] = useState('');
   const [guestBusy, setGuestBusy] = useState(false);
   const [guestError, setGuestError] = useState<string | null>(null);
+
+  const passwordsMismatch =
+    signupPasswordConfirm.length > 0 && signupPassword !== signupPasswordConfirm;
 
   const handleLogin = async (e: FormEvent) => {
     e.preventDefault();
@@ -62,6 +66,14 @@ export function AuthPage({ onAuthSuccess, onGuestJoinRoom, onToast }: AuthPagePr
   const handleSignup = async (e: FormEvent) => {
     e.preventDefault();
     setError(null);
+    if (signupPassword.length < 6) {
+      setError('A senha precisa ter pelo menos 6 caracteres.');
+      return;
+    }
+    if (signupPassword !== signupPasswordConfirm) {
+      setError('As senhas não conferem. Digite a mesma senha nos dois campos.');
+      return;
+    }
     if (!signupAdult) {
       setError('O Orquestrador de Rolês é exclusivo para maiores de 18 anos.');
       return;
@@ -120,7 +132,7 @@ export function AuthPage({ onAuthSuccess, onGuestJoinRoom, onToast }: AuthPagePr
           </p>
         </div>
 
-        <div className="modal-tabs" role="tablist" aria-label="Entrar ou criar conta">
+        <div className="modal-tabs modal-tabs--three" role="tablist" aria-label="Como você quer entrar">
           <button
             type="button"
             role="tab"
@@ -129,6 +141,7 @@ export function AuthPage({ onAuthSuccess, onGuestJoinRoom, onToast }: AuthPagePr
             onClick={() => {
               setTab('login');
               setError(null);
+              setGuestError(null);
             }}
           >
             Entrar
@@ -141,19 +154,33 @@ export function AuthPage({ onAuthSuccess, onGuestJoinRoom, onToast }: AuthPagePr
             onClick={() => {
               setTab('signup');
               setError(null);
+              setGuestError(null);
             }}
           >
             Criar conta
           </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === 'guest'}
+            className={`modal-tab-btn ${tab === 'guest' ? 'active' : ''}`}
+            onClick={() => {
+              setTab('guest');
+              setError(null);
+              setGuestError(null);
+            }}
+          >
+            Tenho código
+          </button>
         </div>
 
-        {error && (
+        {tab !== 'guest' && error && (
           <div className="inline-feedback err" role="alert">
             {error}
           </div>
         )}
 
-        {tab === 'login' ? (
+        {tab === 'login' && (
           <form className="form-stack" onSubmit={handleLogin}>
             <div className="field">
               <label htmlFor="pageLoginEmail">E-mail</label>
@@ -185,7 +212,9 @@ export function AuthPage({ onAuthSuccess, onGuestJoinRoom, onToast }: AuthPagePr
               {busy ? 'Entrando…' : 'Entrar no Qual o Plano? →'}
             </button>
           </form>
-        ) : (
+        )}
+
+        {tab === 'signup' && (
           <form className="form-stack" onSubmit={handleSignup}>
             <div className="auth-two-cols">
               <div className="field">
@@ -233,18 +262,40 @@ export function AuthPage({ onAuthSuccess, onGuestJoinRoom, onToast }: AuthPagePr
                 />
               </div>
               <div className="field">
-                <label htmlFor="pageSignupNeighborhood">Bairro padrão no DF</label>
+                <label htmlFor="pageSignupPassConfirm">Confirmar senha</label>
                 <input
-                  id="pageSignupNeighborhood"
-                  type="text"
+                  id="pageSignupPassConfirm"
+                  type="password"
+                  autoComplete="new-password"
                   className="text-input compact-input"
-                  list={REGIOES_DATALIST_ID}
-                  autoComplete="off"
-                  placeholder="Ex.: Taguatinga"
-                  value={signupNeighborhood}
-                  onChange={(e) => setSignupNeighborhood(e.target.value)}
+                  minLength={6}
+                  placeholder="Repita a senha"
+                  aria-invalid={passwordsMismatch || undefined}
+                  value={signupPasswordConfirm}
+                  onChange={(e) => setSignupPasswordConfirm(e.target.value)}
+                  required
                 />
               </div>
+            </div>
+
+            {passwordsMismatch && (
+              <div className="inline-feedback err" role="alert">
+                As senhas ainda não conferem.
+              </div>
+            )}
+
+            <div className="field">
+              <label htmlFor="pageSignupNeighborhood">Bairro padrão no DF</label>
+              <input
+                id="pageSignupNeighborhood"
+                type="text"
+                className="text-input compact-input"
+                list={REGIOES_DATALIST_ID}
+                autoComplete="off"
+                placeholder="Ex.: Taguatinga, Asa Norte, Guará…"
+                value={signupNeighborhood}
+                onChange={(e) => setSignupNeighborhood(e.target.value)}
+              />
             </div>
 
             <div className="field">
@@ -273,43 +324,44 @@ export function AuthPage({ onAuthSuccess, onGuestJoinRoom, onToast }: AuthPagePr
               Confirmo que tenho 18 anos ou mais
             </label>
 
-            <button type="submit" className="btn-primary" disabled={busy}>
+            <button type="submit" className="btn-primary" disabled={busy || passwordsMismatch}>
               {busy ? 'Criando conta…' : 'Criar conta e começar →'}
             </button>
           </form>
         )}
 
-        <div className="auth-divider" role="presentation">
-          <span>ou entre com um convite</span>
-        </div>
-
-        <form className="auth-guest-card" onSubmit={handleGuestEnter}>
-          <label htmlFor="guestRoomCodeInput" className="auth-guest-title">
-            Recebeu um código de sala? Entre sem conta
-          </label>
-          <div className="auth-guest-row">
-            <input
-              id="guestRoomCodeInput"
-              type="text"
-              className="text-input"
-              placeholder="Ex.: ROLE-7KQ2"
-              autoComplete="off"
-              autoCapitalize="characters"
-              spellCheck={false}
-              maxLength={12}
-              value={guestCode}
-              onChange={(e) => setGuestCode(e.target.value)}
-            />
-            <button type="submit" className="btn-secondary" disabled={guestBusy}>
-              {guestBusy ? 'Abrindo…' : 'Entrar →'}
-            </button>
-          </div>
-          {guestError && (
-            <div className="inline-feedback err" role="alert">
-              {guestError}
+        {tab === 'guest' && (
+          <form className="form-stack" onSubmit={handleGuestEnter}>
+            <p className="card-sub">
+              Cole o código enviado pela turma no WhatsApp para preencher seus dados secretos sem
+              precisar criar conta.
+            </p>
+            {guestError && (
+              <div className="inline-feedback err" role="alert">
+                {guestError}
+              </div>
+            )}
+            <div className="field">
+              <label htmlFor="guestRoomCodeInput">Código da sala</label>
+              <input
+                id="guestRoomCodeInput"
+                type="text"
+                className="text-input"
+                placeholder="Ex.: ROLE-7KQ2 ou 7KQ2"
+                autoComplete="off"
+                autoCapitalize="characters"
+                spellCheck={false}
+                maxLength={12}
+                value={guestCode}
+                onChange={(e) => setGuestCode(e.target.value)}
+                required
+              />
             </div>
-          )}
-        </form>
+            <button type="submit" className="btn-primary" disabled={guestBusy}>
+              {guestBusy ? 'Abrindo sala…' : 'Entrar na sala sem conta →'}
+            </button>
+          </form>
+        )}
       </div>
     </main>
   );

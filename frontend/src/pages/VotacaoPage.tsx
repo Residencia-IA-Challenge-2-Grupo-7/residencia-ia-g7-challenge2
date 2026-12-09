@@ -181,6 +181,8 @@ export function VotacaoPage({
 
   const currentRound = VOTING_ROUNDS[roundIdx];
   const hasDemoVoted = demoVotedPlaceId !== null;
+  const demoSelectedOption =
+    currentRound.options.find((opt) => opt.id === demoVotedPlaceId) ?? null;
 
   const demoMembers: FriendMember[] = [
     {
@@ -566,6 +568,23 @@ export function VotacaoPage({
                 );
               })}
             </section>
+
+            <section className="organizer-zone" aria-labelledby="demo-organizer-zone-title">
+              <div>
+                <h3 id="demo-organizer-zone-title">Área de quem criou a sala (DEMO)</h3>
+                <p className="card-sub">
+                  {hasDemoVoted ? '4 de 4' : '3 de 4'} votaram. Ao encerrar, o lugar mais votado
+                  vira o rolê e ninguém mais pode votar.
+                </p>
+              </div>
+              <button
+                type="button"
+                className="btn-danger-outline"
+                onClick={() => setCloseDialogOpen(true)}
+              >
+                Encerrar votação…
+              </button>
+            </section>
           </>
         ) : (
           <>
@@ -867,6 +886,25 @@ export function VotacaoPage({
           </>
         )}
 
+        {isDemo && demoSelectedOption && (
+          <div className="sticky-action-bar" role="region" aria-label="Confirmar voto DEMO">
+            <div className="sticky-action-info">
+              <strong>1 opção marcada</strong>
+              <span>{demoSelectedOption.title} · {demoSelectedOption.address}</span>
+            </div>
+            <button
+              type="button"
+              className="btn-primary"
+              onClick={() => {
+                onToast(`Voto confirmado em ${demoSelectedOption.title}! Abrindo resultado...`);
+                onNavigate('/resultado');
+              }}
+            >
+              Confirmar voto e ver resultado →
+            </button>
+          </div>
+        )}
+
         {showVoteBar && (
           <div className="sticky-action-bar" role="region" aria-label="Confirmar voto">
             <div className="sticky-action-info">
@@ -907,11 +945,19 @@ export function VotacaoPage({
           cancelLabel="Continuar votando"
           tone="danger"
           busy={actionBusy === 'close'}
-          onConfirm={() => void handleCloseVoting()}
+          onConfirm={() => {
+            if (isDemo) {
+              setCloseDialogOpen(false);
+              onToast('Votação encerrada (DEMO)! Confira o vencedor.');
+              onNavigate('/resultado');
+              return;
+            }
+            void handleCloseVoting();
+          }}
           onCancel={() => setCloseDialogOpen(false)}
         >
           <p>
-            Até agora <strong>{panel?.votaram ?? '0'}</strong> votaram. Quem ainda não votou não
+            Até agora <strong>{isDemo ? (hasDemoVoted ? '4 de 4' : '3 de 4') : (panel?.votaram ?? '0')}</strong> votaram. Quem ainda não votou não
             poderá mais escolher, e o lugar mais votado vira o rolê da turma.
           </p>
           <p>Essa ação não pode ser desfeita.</p>

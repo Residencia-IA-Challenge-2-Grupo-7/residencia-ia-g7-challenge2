@@ -353,9 +353,13 @@ export function MeusDadosPage({
   const hasPendencias = Object.keys(pendencias).length > 0;
   const currentFormKey = JSON.stringify(formState);
   const formDirty = lastSentKey === null || lastSentKey !== currentFormKey;
-  const readyToConfirm = !isDemo && Boolean(interpretedPerfil) && !hasPendencias && !formDirty;
+  const readyToConfirm = Boolean(interpretedPerfil) && !hasPendencias && !formDirty;
   const formPhase: 1 | 2 | 3 = isDemo
-    ? 1
+    ? savedDemo
+      ? 3
+      : readyToConfirm
+        ? 2
+        : 1
     : myView?.confirmado && !formDirty
       ? 3
       : readyToConfirm
@@ -395,9 +399,22 @@ export function MeusDadosPage({
     }
 
     if (isDemo) {
-      setSavedDemo(true);
-      onToast('Dados secretos salvos! Abrindo votação...');
-      window.setTimeout(() => onNavigate('/votacao'), 450);
+      setInterpretedPerfil({
+        ra: formState.origin.trim(),
+        regiao: formState.origin.trim(),
+        teto: formState.budget.trim(),
+        transporte: [formState.transport],
+        tipos: [],
+        vibes: formState.vibe ? [formState.vibe.trim()] : [],
+        restricoes: [],
+        janelas: [],
+        pet: false,
+        completo: true,
+        pendencias: {},
+        resumo: `Teto: ${formState.budget.trim()} · Saída: ${formState.origin.trim()} (${formState.transport}) · Horários: ${horariosTexto}`,
+      });
+      setLastSentKey(JSON.stringify(formState));
+      onToast('Resumo pronto! Confira abaixo e confirme em segredo.');
       return;
     }
 
@@ -466,6 +483,8 @@ export function MeusDadosPage({
 
   const handleConfirm = async () => {
     if (isDemo) {
+      setSavedDemo(true);
+      onToast('Dados confirmados em segredo! Indo para a votação...');
       onNavigate('/votacao');
       return;
     }
@@ -580,28 +599,26 @@ export function MeusDadosPage({
               </div>
             )}
 
-            {!isDemo && (
-              <ol className="form-phase-track" aria-label="Progresso do seu preenchimento">
-                {[
-                  { n: 1, label: 'Preencher os 4 campos' },
-                  { n: 2, label: 'Conferir o resumo' },
-                  { n: 3, label: 'Confirmado em segredo' },
-                ].map((p) => (
-                  <li
-                    key={p.n}
-                    className={`form-phase ${formPhase > p.n ? 'is-done' : formPhase === p.n ? 'is-active' : ''}`}
-                    aria-current={formPhase === p.n ? 'step' : undefined}
-                  >
-                    <span className="form-phase-dot" aria-hidden="true">
-                      {formPhase > p.n ? '✓' : p.n}
-                    </span>
-                    {p.label}
-                  </li>
-                ))}
-              </ol>
-            )}
+            <ol className="form-phase-track" aria-label="Progresso do seu preenchimento">
+              {[
+                { n: 1, label: 'Preencher os 4 campos' },
+                { n: 2, label: 'Conferir o resumo' },
+                { n: 3, label: 'Confirmado em segredo' },
+              ].map((p) => (
+                <li
+                  key={p.n}
+                  className={`form-phase ${formPhase > p.n ? 'is-done' : formPhase === p.n ? 'is-active' : ''}`}
+                  aria-current={formPhase === p.n ? 'step' : undefined}
+                >
+                  <span className="form-phase-dot" aria-hidden="true">
+                    {formPhase > p.n ? '✓' : p.n}
+                  </span>
+                  {p.label}
+                </li>
+              ))}
+            </ol>
 
-            {!isDemo && interpretedPerfil && !hasPendencias && (
+            {interpretedPerfil && !hasPendencias && (
               <div
                 ref={summaryRef}
                 tabIndex={-1}
