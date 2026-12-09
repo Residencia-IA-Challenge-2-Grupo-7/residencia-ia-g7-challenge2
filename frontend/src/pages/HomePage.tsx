@@ -136,6 +136,7 @@ export function HomePage({
 
   const activeRooms = savedRooms.filter((r) => r.status !== 'orquestrado');
   const concludedRooms = savedRooms.filter((r) => r.status === 'orquestrado');
+  const hasConcluded = concludedRooms.length > 0;
 
   return (
     <main id="conteudo-principal" className="home-workspace">
@@ -153,7 +154,7 @@ export function HomePage({
         )}
       </div>
 
-      <div className="home-columns">
+      <div className={`home-columns ${hasConcluded ? '' : 'home-columns--two'}`}>
         {/* Esquerda: Criar sala ou Entrar em existente (abre popup) */}
         <div className="home-col-stack">
           <section className="panel-card stretch">
@@ -179,7 +180,7 @@ export function HomePage({
                 className="btn-secondary"
                 onClick={() => openRoomPopup('join')}
               >
-                Entrar em sala existente
+                Entrar com código de sala
               </button>
             </div>
 
@@ -208,14 +209,14 @@ export function HomePage({
           </section>
         </div>
 
-        {/* Meio: Meus grupos ativos em destaque */}
+        {/* Meio / Direita: Meus grupos ativos em destaque */}
         <div className="home-col-stack">
           <section className="panel-card stretch groups-hero-card">
             <div className="groups-hero-head">
               <div>
                 <h2>Meus grupos ativos</h2>
                 <p className="card-sub">
-                  Entre em uma sala para votar, preencher horários ou conferir o destino fechado.
+                  Entre em uma sala para preencher seus dados secretos ou votar nos lugares.
                 </p>
               </div>
               <span className="info-tag">
@@ -225,11 +226,27 @@ export function HomePage({
 
             {activeRooms.length === 0 ? (
               <div className="empty-state-box">
-                <strong>Nenhuma sala ativa ainda</strong>
+                <strong>Você ainda não está em nenhuma sala ativa</strong>
                 <p>
-                  Clique em <strong>+ Criar nova sala</strong> ao lado ou cole o código de um
-                  convite para começar seu próximo rolê.
+                  Crie uma sala para sua turma ou cole o código de um convite para combinar o
+                  próximo encontro no DF.
                 </p>
+                <div className="btn-row" style={{ marginTop: '6px' }}>
+                  <button
+                    type="button"
+                    className="btn-primary"
+                    onClick={() => openRoomPopup('create')}
+                  >
+                    + Criar minha primeira sala
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-secondary"
+                    onClick={() => openRoomPopup('join')}
+                  >
+                    Tenho um código
+                  </button>
+                </div>
               </div>
             ) : (
               <div className="groups-list">
@@ -258,20 +275,15 @@ export function HomePage({
           </section>
         </div>
 
-        {/* Direita: Histórico de rolês */}
-        <div className="home-col-stack">
-          <section className="panel-card stretch">
-            <div className="card-header">
-              <h2>Histórico de rolês</h2>
-              <span className="info-tag ok">Concluídos</span>
-            </div>
-            <p className="card-sub">Últimos encontros fechados pelo grupo no DF.</p>
-            {concludedRooms.length === 0 ? (
-              <div className="empty-state-box">
-                <strong>Nenhum rolê fechado ainda</strong>
-                <p>Quando uma votação terminar, o resumo do encontro fica salvo aqui.</p>
+        {/* Direita: Histórico de rolês só ocupa coluna inteira quando há rolês fechados */}
+        {hasConcluded && (
+          <div className="home-col-stack">
+            <section className="panel-card stretch">
+              <div className="card-header">
+                <h2>Histórico de rolês</h2>
+                <span className="info-tag ok">Concluídos</span>
               </div>
-            ) : (
+              <p className="card-sub">Últimos encontros fechados pelo grupo no DF.</p>
               <div className="history-list">
                 {concludedRooms.map((room) => (
                   <button
@@ -285,15 +297,22 @@ export function HomePage({
                   </button>
                 ))}
               </div>
-            )}
-          </section>
-        </div>
+            </section>
+          </div>
+        )}
       </div>
+
+      {!hasConcluded && (
+        <p className="home-history-footnote">
+          Quando um rolê terminar a votação, o resumo e a divisão no Pix ficam salvos automaticamente no seu histórico.
+        </p>
+      )}
 
       {/* Popup com abas: Criar sala | Recebeu um código? */}
       <dialog
         ref={dialogRef}
         className="app-dialog"
+        aria-labelledby="home-room-dialog-title"
         onCancel={(e) => {
           e.preventDefault();
           setModalOpen(false);
@@ -303,7 +322,9 @@ export function HomePage({
         }}
       >
         <div className="dialog-head">
-          <h3>{modalTab === 'create' ? 'Criar novo rolê' : 'Recebeu um código?'}</h3>
+          <h3 id="home-room-dialog-title">
+            {modalTab === 'create' ? 'Criar novo rolê' : 'Recebeu um código?'}
+          </h3>
           <button
             type="button"
             className="dialog-close"
@@ -380,7 +401,7 @@ export function HomePage({
                 checked={isAdult}
                 onChange={(e) => setIsAdult(e.target.checked)}
               />
-              Confirmo que tenho 18 anos ou mais (RF-01)
+              Confirmo que tenho 18 anos ou mais
             </label>
             <div className="btn-row">
               <button type="submit" className="btn-primary" disabled={submitting}>

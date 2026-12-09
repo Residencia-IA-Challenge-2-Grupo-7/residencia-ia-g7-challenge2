@@ -12,6 +12,7 @@ import {
   type PainelSala,
   type TransportMode,
 } from '../types/role';
+import { REGIOES_DATALIST_ID } from '../data/regioesDf';
 
 const TRANSPORTS = TRANSPORT_MODES;
 
@@ -34,13 +35,14 @@ export function AuthPage({ onAuthSuccess, onGuestJoinRoom, onToast }: AuthPagePr
   const [signupName, setSignupName] = useState('');
   const [signupEmail, setSignupEmail] = useState('');
   const [signupPassword, setSignupPassword] = useState('');
-  const [signupNeighborhood, setSignupNeighborhood] = useState('Asa Norte (SQN 208)');
+  const [signupNeighborhood, setSignupNeighborhood] = useState('');
   const [signupTransport, setSignupTransport] = useState<TransportMode>('Uber / 99');
   const [signupAdult, setSignupAdult] = useState(true);
 
   // Entrada rápida como convidado por código
   const [guestCode, setGuestCode] = useState('');
   const [guestBusy, setGuestBusy] = useState(false);
+  const [guestError, setGuestError] = useState<string | null>(null);
 
   const handleLogin = async (e: FormEvent) => {
     e.preventDefault();
@@ -86,9 +88,9 @@ export function AuthPage({ onAuthSuccess, onGuestJoinRoom, onToast }: AuthPagePr
   const handleGuestEnter = async (e: FormEvent) => {
     e.preventDefault();
     const code = normalizeRoomCode(guestCode);
-    setError(null);
+    setGuestError(null);
     if (!code || !/^[A-Z0-9-]{4,12}$/.test(code)) {
-      setError('Digite o código da sala (ex: ROLE-7KQ2 ou 7KQ2).');
+      setGuestError('Digite o código da sala (ex: ROLE-7KQ2 ou 7KQ2).');
       return;
     }
     setGuestBusy(true);
@@ -97,7 +99,7 @@ export function AuthPage({ onAuthSuccess, onGuestJoinRoom, onToast }: AuthPagePr
       onGuestJoinRoom(sala);
       onToast(`Entrando como convidado na sala ${sala.codigo}...`);
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : `Sala ${code} não encontrada.`);
+      setGuestError(err instanceof ApiError ? err.message : `Sala ${code} não encontrada.`);
     } finally {
       setGuestBusy(false);
     }
@@ -116,6 +118,59 @@ export function AuthPage({ onAuthSuccess, onGuestJoinRoom, onToast }: AuthPagePr
           <p className="card-sub">
             Combine o rolê com a turma no DF sem climão no orçamento e com justiça no trajeto.
           </p>
+        </div>
+
+        <ol className="auth-how-steps" aria-label="Como funciona em 3 passos">
+          <li>
+            <span className="auth-how-num" aria-hidden="true">1</span>
+            <span>
+              <strong>Cada um conta em segredo</strong> quanto pode gastar, de onde sai e quando pode.
+            </span>
+          </li>
+          <li>
+            <span className="auth-how-num" aria-hidden="true">2</span>
+            <span>
+              <strong>A IA sugere lugares</strong> que cabem no bolso e no trajeto de todo mundo.
+            </span>
+          </li>
+          <li>
+            <span className="auth-how-num" aria-hidden="true">3</span>
+            <span>
+              <strong>A turma vota</strong> e, depois do rolê, divide a conta no Pix.
+            </span>
+          </li>
+        </ol>
+
+        <form className="auth-guest-card" onSubmit={handleGuestEnter}>
+          <label htmlFor="guestRoomCodeInput" className="auth-guest-title">
+            Recebeu um código de sala? Entre sem criar conta
+          </label>
+          <div className="auth-guest-row">
+            <input
+              id="guestRoomCodeInput"
+              type="text"
+              className="text-input"
+              placeholder="Ex.: ROLE-7KQ2"
+              autoComplete="off"
+              autoCapitalize="characters"
+              spellCheck={false}
+              maxLength={12}
+              value={guestCode}
+              onChange={(e) => setGuestCode(e.target.value)}
+            />
+            <button type="submit" className="btn-primary" disabled={guestBusy}>
+              {guestBusy ? 'Abrindo…' : 'Entrar na sala →'}
+            </button>
+          </div>
+          {guestError && (
+            <div className="inline-feedback err" role="alert">
+              {guestError}
+            </div>
+          )}
+        </form>
+
+        <div className="auth-divider" role="presentation">
+          <span>ou use sua conta para salvar seus rolês</span>
         </div>
 
         <div className="modal-tabs" role="tablist" aria-label="Entrar ou criar conta">
@@ -236,6 +291,9 @@ export function AuthPage({ onAuthSuccess, onGuestJoinRoom, onToast }: AuthPagePr
                   id="pageSignupNeighborhood"
                   type="text"
                   className="text-input compact-input"
+                  list={REGIOES_DATALIST_ID}
+                  autoComplete="off"
+                  placeholder="Ex.: Taguatinga"
                   value={signupNeighborhood}
                   onChange={(e) => setSignupNeighborhood(e.target.value)}
                 />
@@ -265,7 +323,7 @@ export function AuthPage({ onAuthSuccess, onGuestJoinRoom, onToast }: AuthPagePr
                 checked={signupAdult}
                 onChange={(e) => setSignupAdult(e.target.checked)}
               />
-              Confirmo que tenho 18 anos ou mais (RF-01)
+              Confirmo que tenho 18 anos ou mais
             </label>
 
             <button type="submit" className="btn-primary" disabled={busy}>
@@ -273,26 +331,6 @@ export function AuthPage({ onAuthSuccess, onGuestJoinRoom, onToast }: AuthPagePr
             </button>
           </form>
         )}
-
-        <form className="auth-guest-strip" onSubmit={handleGuestEnter}>
-          <label htmlFor="guestRoomCodeInput" className="switcher-label">
-            Recebeu um código? Entre sem conta:
-          </label>
-          <div className="auth-guest-row">
-            <input
-              id="guestRoomCodeInput"
-              type="text"
-              className="text-input compact-input"
-              placeholder="ROLE-7KQ2"
-              maxLength={12}
-              value={guestCode}
-              onChange={(e) => setGuestCode(e.target.value)}
-            />
-            <button type="submit" className="btn-secondary" disabled={guestBusy}>
-              {guestBusy ? 'Abrindo…' : 'Entrar →'}
-            </button>
-          </div>
-        </form>
       </div>
     </main>
   );

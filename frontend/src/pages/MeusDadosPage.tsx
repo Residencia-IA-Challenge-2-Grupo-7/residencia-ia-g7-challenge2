@@ -10,10 +10,12 @@ import {
   transcreverVozHorarios,
 } from '../api/salasApi';
 import { BrasiliaProgress } from '../components/BrasiliaProgress';
+import { ConfirmDialog } from '../components/ConfirmDialog';
 import { ParticipantSwitcher } from '../components/ParticipantSwitcher';
 import { ScheduleGrid, parseVoiceHorariosToSlots, slotsToApiHorarios } from '../components/ScheduleGrid';
 import { Stepper } from '../components/Stepper';
 import { TurmaPanel } from '../components/TurmaPanel';
+import { REGIOES_DATALIST_ID } from '../data/regioesDf';
 import {
   TRANSPORT_MODES,
   type AppRoute,
@@ -144,6 +146,9 @@ export function MeusDadosPage({
   const [voiceRecording, setVoiceRecording] = useState(false);
   const [voiceBusy, setVoiceBusy] = useState(false);
   const [voiceText, setVoiceText] = useState('');
+  const [voiceConsentOpen, setVoiceConsentOpen] = useState(false);
+  const [lastSentKey, setLastSentKey] = useState<string | null>(null);
+  const summaryRef = useRef<HTMLDivElement | null>(null);
   const recorderRef = useRef<MediaRecorder | null>(null);
   const voiceTimerRef = useRef<number | null>(null);
   const hydratedKeyRef = useRef<string | null>(null);
@@ -166,7 +171,9 @@ export function MeusDadosPage({
     }
     if (hydratedKeyRef.current === key) return;
     hydratedKeyRef.current = key;
-    onChangeForm(perfilToSecretForm(myView.perfil, formState));
+    const hydrated = perfilToSecretForm(myView.perfil, formState);
+    setLastSentKey(JSON.stringify(hydrated));
+    onChangeForm(hydrated);
   }, [isDemo, roomCode, myView?.participante_id, myView?.perfil, formState, onChangeForm]);
 
   useEffect(() => {
@@ -215,12 +222,13 @@ export function MeusDadosPage({
       return;
     }
     if (!voiceConsent) {
-      const ok = window.confirm(
-        'Consentimento de privacidade (RF-02): seu áudio será enviado apenas para transcrever o que você falar e não fica salvo. Deseja gravar?',
-      );
-      if (!ok) return;
-      setVoiceConsent(true);
+      setVoiceConsentOpen(true);
+      return;
     }
+    await startRecording();
+  };
+
+  const startRecording = async () => {
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
       onToast('Seu navegador não suporta gravação de áudio.');
       return;
@@ -343,6 +351,25 @@ export function MeusDadosPage({
   const alreadyJoined = !isDemo && Boolean(myView?.participante_id);
   const pendencias = interpretedPerfil?.pendencias ?? {};
   const hasPendencias = Object.keys(pendencias).length > 0;
+  const currentFormKey = JSON.stringify(formState);
+  const formDirty = lastSentKey === null || lastSentKey !== currentFormKey;
+  const readyToConfirm = !isDemo && Boolean(interpretedPerfil) && !hasPendencias && !formDirty;
+  const formPhase: 1 | 2 | 3 = isDemo
+    ? 1
+    : myView?.confirmado && !formDirty
+      ? 3
+      : readyToConfirm
+        ? 2
+        : 1;
+
+  useEffect(() => {
+    if (!readyToConfirm || myView?.confirmado) return;
+    const el = summaryRef.current;
+    if (!el) return;
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' });
+    el.focus({ preventScroll: true });
+  }, [readyToConfirm, interpretedPerfil, myView?.confirmado]);
 
   const handleSave = async () => {
     setFormError(null);
@@ -418,12 +445,13 @@ export function MeusDadosPage({
       }
 
       setInterpretedPerfil(perfilRecebido);
+      setLastSentKey(JSON.stringify(formState));
       await onRefreshRoom();
 
       if (Object.keys(perfilRecebido.pendencias || {}).length > 0) {
-        onToast('Confira as perguntas destacadas antes de confirmar.');
+        onToast('Falta só esclarecer os pontos destacados em vermelho.');
       } else {
-        onToast('Resumo pronto! Clique em "Confirmar em segredo" para liberar seu status.');
+        onToast('Confira o resumo e confirme em segredo para liberar seu voto.');
       }
     } catch (err) {
       const msg =
@@ -478,7 +506,7 @@ export function MeusDadosPage({
             <div className="stage-header-title">
               <h1>Sala {roomCode}</h1>
             </div>
-            <Stepper activeStep={2} inline onNavigate={onNavigate} />
+            <Stepper activeStep={2} inline roomStatus={panel?.status} isDemo={isDemo} onNavigate={onNavigate} />
           </header>
           <section className="panel-card status-state-card">
             <h2>{roomError.status === 404 ? 'Sala não encontrada' : 'Erro ao carregar sala'}</h2>
@@ -511,7 +539,7 @@ export function MeusDadosPage({
             </span>
             {!isDemo && panel && <span className="info-tag">Sala {panel.codigo}</span>}
           </div>
-          <Stepper activeStep={2} inline onNavigate={onNavigate} />
+          <Stepper activeStep={2} inline roomStatus={panel?.status} isDemo={isDemo} onNavigate={onNavigate} />
         </header>
 
         {!isDemo && showParticipantSwitcher && (
@@ -552,13 +580,51 @@ export function MeusDadosPage({
               </div>
             )}
 
+            {!isDemo && (
+              <ol className="form-phase-track" aria-label="Progresso do seu preenchimento">
+                {[
+                  { n: 1, label: 'Preencher os 4 campos' },
+                  { n: 2, label: 'Conferir o resumo' },
+                  { n: 3, label: 'Confirmado em segredo' },
+                ].map((p) => (
+                  <li
+                    key={p.n}
+                    className={`form-phase ${formPhase > p.n ? 'is-done' : formPhase === p.n ? 'is-active' : ''}`}
+                    aria-current={formPhase === p.n ? 'step' : undefined}
+                  >
+                    <span className="form-phase-dot" aria-hidden="true">
+                      {formPhase > p.n ? '✓' : p.n}
+                    </span>
+                    {p.label}
+                  </li>
+                ))}
+              </ol>
+            )}
+
             {!isDemo && interpretedPerfil && !hasPendencias && (
-              <div className="summary-preview-bar" role="status">
-                <div className="summary-preview-text" title={interpretedPerfil.resumo}>
-                  <strong>Resumo secreto entendido:</strong>{' '}
-                  <span>{interpretedPerfil.resumo}</span>
+              <div
+                ref={summaryRef}
+                tabIndex={-1}
+                className={`summary-confirm-card ${formDirty ? 'is-stale' : ''} ${
+                  myView?.confirmado && !formDirty ? 'is-confirmed' : ''
+                }`}
+                role="region"
+                aria-label="Resumo do que o agente entendeu"
+              >
+                <div className="summary-confirm-text">
+                  <strong>
+                    {myView?.confirmado && !formDirty
+                      ? '✓ Dados confirmados em segredo'
+                      : 'Foi isso que entendemos. Está certo?'}
+                  </strong>
+                  <p>{interpretedPerfil.resumo}</p>
+                  {formDirty && (
+                    <span className="summary-stale-note">
+                      Você alterou algo depois do resumo. Envie de novo para atualizar.
+                    </span>
+                  )}
                 </div>
-                <div className="btn-row">
+                {!formDirty && (
                   <button
                     type="button"
                     className="btn-primary"
@@ -568,10 +634,10 @@ export function MeusDadosPage({
                     {confirming
                       ? 'Confirmando…'
                       : myView?.confirmado
-                        ? 'Reconfirmar e ir pra votação →'
-                        : 'Confirmar em segredo ✓'}
+                        ? 'Ir para a votação →'
+                        : 'Sim, confirmar em segredo ✓'}
                   </button>
-                </div>
+                )}
               </div>
             )}
 
@@ -641,7 +707,9 @@ export function MeusDadosPage({
                     id="originInput"
                     type="text"
                     className="text-input"
-                    placeholder="Ex: Asa Norte (SQN 210)"
+                    list={REGIOES_DATALIST_ID}
+                    autoComplete="off"
+                    placeholder="Comece a digitar: Asa Norte, Taguatinga, Guará…"
                     value={formState.origin}
                     onChange={(e) => onChangeForm({ ...formState, origin: e.target.value })}
                   />
@@ -681,29 +749,46 @@ export function MeusDadosPage({
             </div>
 
             <div className="form-footer">
-              <span style={{ fontSize: '12.5px', fontWeight: 600, color: 'var(--muted)' }}>
-                {alreadyJoined
-                  ? 'Alterou algo? Salve e confirme novamente antes da votação.'
-                  : 'Você ainda pode ajustar até a galera fechar a rodada.'}
+              <span className="form-footer-hint">
+                {readyToConfirm && !myView?.confirmado
+                  ? 'Tudo certo? Falta só confirmar em segredo.'
+                  : alreadyJoined
+                    ? 'Alterou algo? Envie de novo e confirme antes da votação.'
+                    : 'Ninguém da turma vê seus valores — só o resumo final do grupo.'}
               </span>
               <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
                 <button type="button" className="btn-secondary" onClick={() => onNavigate('/')}>
                   ← Voltar
                 </button>
-                <button
-                  type="button"
-                  className="btn-primary"
-                  disabled={submitting}
-                  onClick={() => void handleSave()}
-                >
-                  {submitting
-                    ? 'Interpretando…'
-                    : isDemo
-                      ? 'Salvar e ir pra votação →'
-                      : alreadyJoined
-                        ? 'Atualizar dados secretos →'
-                        : 'Enviar e conferir resumo →'}
-                </button>
+                {readyToConfirm ? (
+                  <button
+                    type="button"
+                    className="btn-primary"
+                    disabled={confirming}
+                    onClick={() => void handleConfirm()}
+                  >
+                    {confirming
+                      ? 'Confirmando…'
+                      : myView?.confirmado
+                        ? 'Ir para a votação →'
+                        : 'Confirmar em segredo ✓'}
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    className="btn-primary"
+                    disabled={submitting}
+                    onClick={() => void handleSave()}
+                  >
+                    {submitting
+                      ? 'Entendendo seus dados…'
+                      : isDemo
+                        ? 'Salvar e ir pra votação →'
+                        : alreadyJoined
+                          ? 'Enviar alterações →'
+                          : 'Enviar e ver resumo →'}
+                  </button>
+                )}
               </div>
             </div>
           </section>
@@ -725,6 +810,24 @@ export function MeusDadosPage({
           stickToBottom
         />
       </aside>
+
+      <ConfirmDialog
+        open={voiceConsentOpen}
+        title="Usar o microfone?"
+        confirmLabel="Permitir e gravar"
+        cancelLabel="Agora não"
+        onConfirm={() => {
+          setVoiceConsentOpen(false);
+          setVoiceConsent(true);
+          void startRecording();
+        }}
+        onCancel={() => setVoiceConsentOpen(false)}
+      >
+        <p>
+          Seu áudio é usado só para transformar sua fala em horários e <strong>não fica salvo</strong>.
+          Fale algo como “sexta depois das 19h ou sábado à tarde” (até {voiceMaxSec} segundos).
+        </p>
+      </ConfirmDialog>
     </div>
   );
 }

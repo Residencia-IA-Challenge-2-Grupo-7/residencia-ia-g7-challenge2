@@ -28,6 +28,7 @@ import {
   vincularSalaConta,
 } from './api/salasApi';
 import { AccountDialogs } from './components/AccountDialogs';
+import { RegioesDatalist } from './components/RegioesDatalist';
 import { Topbar } from './components/Topbar';
 import { EMPTY_SECRET_FORM, INITIAL_SECRET_FORM } from './data/mockRoom';
 import { AuthPage } from './pages/AuthPage';
@@ -72,15 +73,6 @@ function normalizePath(pathname: string): AppRoute {
       return '/';
   }
 }
-
-const ROUTE_TITLES: Record<AppRoute, string> = {
-  '/': 'Qual o Plano? — Meus Rolês',
-  '/como-funciona': 'Qual o Plano? — Como Funciona',
-  '/teste': 'Qual o Plano? — Teste & DEMO',
-  '/meus-dados': 'Qual o Plano? — Meus Dados Secretos',
-  '/votacao': 'Qual o Plano? — Votação da Turma',
-  '/resultado': 'Qual o Plano? — Resultado do Rolê',
-};
 
 const VALID_TRANSPORTS = new Set<TransportMode>(TRANSPORT_MODES);
 
@@ -146,10 +138,6 @@ export function App() {
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
-
-  useEffect(() => {
-    document.title = ROUTE_TITLES[route];
-  }, [route]);
 
   const applyUserDefaults = useCallback((u: AuthUser) => {
     setFormState((prev) => ({
@@ -467,6 +455,7 @@ export function App() {
   if (!authToken && !guestRoomMode) {
     return (
       <div className="app-shell">
+        <RegioesDatalist />
         <AuthPage
           onAuthSuccess={handleAuthSuccess}
           onGuestJoinRoom={handleGuestJoinRoom}
@@ -481,6 +470,7 @@ export function App() {
 
   return (
     <div className="app-shell">
+      <RegioesDatalist />
       <a href="#conteudo-principal" className="skip-link">
         Pular para o conteúdo principal
       </a>

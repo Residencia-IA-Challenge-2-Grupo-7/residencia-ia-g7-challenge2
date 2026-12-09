@@ -230,7 +230,7 @@ export function ResultadoPage({
             <div className="stage-header-title">
               <h1>Sala {roomCode}</h1>
             </div>
-            <Stepper activeStep={4} inline onNavigate={onNavigate} />
+            <Stepper activeStep={4} inline roomStatus={panel?.status} isDemo={isDemo} onNavigate={onNavigate} />
           </header>
           <section className="panel-card status-state-card">
             <h2>{roomError.status === 404 ? 'Sala não encontrada' : 'Erro ao carregar resultado'}</h2>
@@ -261,7 +261,7 @@ export function ResultadoPage({
               <h1>Resultado do rolê</h1>
               <span className="info-tag">Sala {roomCode}</span>
             </div>
-            <Stepper activeStep={4} inline onNavigate={onNavigate} />
+            <Stepper activeStep={4} inline roomStatus={panel?.status} isDemo={isDemo} onNavigate={onNavigate} />
           </header>
           <section className="panel-card status-state-card">
             <h2>{roomLoading ? 'Carregando resultado…' : 'A votação ainda não foi encerrada'}</h2>
@@ -314,7 +314,7 @@ export function ResultadoPage({
               {isDemo ? 'Reabrir votação' : 'Ver votos da rodada'}
             </button>
           </div>
-          <Stepper activeStep={4} inline onNavigate={onNavigate} />
+          <Stepper activeStep={4} inline roomStatus={panel?.status} isDemo={isDemo} onNavigate={onNavigate} />
         </header>
 
         {!isDemo && showParticipantSwitcher && onSwitchParticipant && onNewParticipant && (
@@ -374,7 +374,7 @@ export function ResultadoPage({
                       {isDemo
                         ? 'Vencedor · 3 de 4 votos'
                         : `Opção ${winner?.id} · ${resultado?.votos ?? 0} voto(s)${
-                            resultado?.desempate_por_justica ? ' (Menor Miséria)' : ''
+                            resultado?.desempate_por_justica ? ' · desempate pelo trajeto mais justo' : ''
                           }`}
                     </span>
                     <span className="info-tag on-dark">
@@ -452,7 +452,9 @@ export function ResultadoPage({
                   className="btn-secondary on-dark pos-role-finish-btn"
                   onClick={handleFinalizarRole}
                 >
-                  {roleFinalizado ? 'Abrir Pós-Rolê (dividir conta) →' : '✓ Rolê finalizado'}
+                  {roleFinalizado
+                    ? 'Abrir Pós-Rolê (dividir conta & Pix) →'
+                    : '💸 Finalizar rolê e dividir conta (Pix)'}
                 </button>
               </div>
 

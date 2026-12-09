@@ -78,6 +78,7 @@ html {
   touch-action: manipulation;
   -webkit-text-size-adjust: 100%;
   overflow-x: clip;
+  scroll-padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
 }
 
 body {
@@ -99,6 +100,10 @@ body {
 
 h1, h2, h3, .btn-primary, .btn-secondary {
   font-family: 'Space Grotesk', 'Poppins', sans-serif;
+}
+
+h1, h2, h3 {
+  text-wrap: balance;
 }
 
 button, input, textarea, a {
@@ -1976,7 +1981,15 @@ dialog.app-dialog {
   box-shadow: 0 6px 0 var(--lilac-ink);
 }
 
-dialog.app-dialog::backdrop { background: rgba(37, 27, 58, 0.45); }
+dialog.app-dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog.app-dialog::backdrop {
+  background: rgba(37, 27, 58, 0.45);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
 
 .dialog-head {
   display: flex;
@@ -3047,5 +3060,549 @@ dialog.app-dialog::backdrop { background: rgba(37, 27, 58, 0.45); }
 
   .cal-slot {
     min-height: 28px;
+  }
+}
+
+/* =====================================================================
+   MELHORIAS IHC & UX (Heurísticas de Nielsen, Leis de Fitts/Hick/Miller)
+   ===================================================================== */
+
+/* Botões destrutivos separados visualmente do CTA primário (H5 / Fitts) */
+.btn-danger {
+  min-height: 44px;
+  padding: 9px 18px;
+  border-radius: var(--radius-md);
+  border: 1.5px solid var(--coral-ink);
+  background: var(--coral-deep);
+  color: #FFFFFF;
+  font-family: 'Space Grotesk', 'Poppins', sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  box-shadow: 0 3px 0 var(--coral-ink);
+  transition: transform 0.1s, background 0.14s;
+}
+
+.btn-danger:hover {
+  background: #A93429;
+}
+
+.btn-danger:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--coral-ink);
+}
+
+.btn-danger:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.btn-danger-outline {
+  min-height: 40px;
+  padding: 8px 15px;
+  border-radius: var(--radius-md);
+  border: 1.5px solid var(--coral-border);
+  background: var(--surface);
+  color: var(--coral-ink);
+  font-family: 'Space Grotesk', 'Poppins', sans-serif;
+  font-size: 13.5px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: background 0.14s, color 0.14s, border-color 0.14s;
+}
+
+.btn-danger-outline:hover {
+  background: var(--coral);
+  border-color: var(--coral-deep);
+}
+
+.btn-danger-outline:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* Modal de confirmação acessível (ConfirmDialog) */
+dialog.confirm-dialog {
+  max-width: 440px;
+}
+
+.confirm-dialog-title {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--ink);
+  line-height: 1.25;
+  margin-bottom: 10px;
+}
+
+.confirm-dialog-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--muted);
+  margin-bottom: 18px;
+}
+
+.confirm-dialog-body strong {
+  color: var(--ink);
+}
+
+.confirm-dialog-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+/* Barra fixa de confirmação de voto (H1 / Lei de Fitts / Controles na rolagem) */
+.sticky-action-bar {
+  position: sticky;
+  bottom: max(12px, env(safe-area-inset-bottom, 0px));
+  z-index: 45;
+  margin-top: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 12px 16px;
+  background: var(--lilac-ink);
+  color: #FFFFFF;
+  border: 2px solid var(--aqua-bright);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 10px 28px rgba(37, 27, 58, 0.28);
+}
+
+.sticky-action-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1 1 200px;
+}
+
+.sticky-action-info strong {
+  font-family: 'Space Grotesk', 'Poppins', sans-serif;
+  font-size: 14px;
+  color: #FFFFFF;
+}
+
+.sticky-action-info span {
+  font-size: 12.5px;
+  color: var(--aqua);
+  line-height: 1.35;
+}
+
+.sticky-action-bar .btn-primary {
+  background: var(--aqua-bright);
+  border-color: var(--aqua-ink);
+  color: var(--aqua-ink);
+  box-shadow: 0 3px 0 #093532;
+}
+
+.sticky-action-bar .btn-primary:hover:not(:disabled) {
+  background: var(--aqua);
+}
+
+.sticky-action-bar .btn-primary:disabled {
+  background: var(--sage);
+  color: var(--sage-ink);
+  border-color: var(--sage-border);
+  box-shadow: none;
+  opacity: 0.92;
+  cursor: default;
+}
+
+/* Dica e bloqueio de voto na VotacaoPage */
+.vote-hint {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--muted);
+  margin: 0;
+}
+
+.vote-locked-note {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+/* Área separada do organizador para encerrar votação (H5 / Fitts) */
+.organizer-zone {
+  margin-top: 6px;
+  padding: 14px 16px;
+  background: var(--surface-alt);
+  border: 1.5px dashed var(--coral-border);
+  border-radius: var(--radius-lg);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.organizer-zone h3 {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+  margin-bottom: 2px;
+}
+
+.organizer-zone .card-sub {
+  margin: 0;
+}
+
+/* Progresso de sub-etapas e card de confirmação em MeusDadosPage */
+.form-phase-track {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 8px 12px;
+  background: var(--surface-alt);
+  border: 1.5px solid var(--border-soft);
+  border-radius: var(--radius-md);
+}
+
+.form-phase {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.form-phase + .form-phase::before {
+  content: '→';
+  color: var(--border-crisp);
+  margin-right: 2px;
+}
+
+.form-phase-dot {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 11px;
+  font-weight: 700;
+  background: var(--surface);
+  border: 1.5px solid var(--border-crisp);
+  color: var(--muted);
+  flex-shrink: 0;
+}
+
+.form-phase.is-active {
+  color: var(--lilac-ink);
+  font-weight: 700;
+}
+
+.form-phase.is-active .form-phase-dot {
+  background: var(--lilac-vivid);
+  border-color: var(--lilac-ink);
+  color: #FFFFFF;
+}
+
+.form-phase.is-done {
+  color: var(--sage-ink);
+  font-weight: 700;
+}
+
+.form-phase.is-done .form-phase-dot {
+  background: var(--sage);
+  border-color: var(--sage-border);
+  color: var(--sage-ink);
+}
+
+.summary-confirm-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  background: var(--lemon);
+  border: 2px solid var(--lemon-border);
+  color: var(--lemon-ink);
+  border-radius: var(--radius-lg);
+  padding: 12px 16px;
+  box-shadow: 0 4px 14px rgba(91, 69, 5, 0.1);
+}
+
+.summary-confirm-card:focus {
+  outline: 3px solid var(--lilac-vivid);
+  outline-offset: 2px;
+}
+
+.summary-confirm-card.is-confirmed {
+  background: var(--sage);
+  border-color: var(--sage-border);
+  color: var(--sage-ink);
+  box-shadow: none;
+}
+
+.summary-confirm-card.is-stale {
+  background: var(--peach);
+  border-color: var(--peach-border);
+  color: var(--peach-ink);
+  box-shadow: none;
+}
+
+.summary-confirm-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1 1 240px;
+  min-width: 0;
+}
+
+.summary-confirm-text strong {
+  font-family: 'Space Grotesk', 'Poppins', sans-serif;
+  font-size: 14px;
+}
+
+.summary-confirm-text p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--ink);
+}
+
+.summary-stale-note {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--peach-ink);
+}
+
+.form-footer-hint {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+/* AuthPage: proposta de valor em 3 passos + entrada rápida por código */
+.auth-card {
+  width: min(540px, 100%);
+}
+
+.auth-how-steps {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+}
+
+.auth-how-steps li {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 11px;
+  background: var(--surface-alt);
+  border: 1.5px solid var(--border-soft);
+  border-radius: var(--radius-md);
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--muted);
+}
+
+.auth-how-steps strong {
+  color: var(--ink);
+  display: block;
+}
+
+.auth-how-num {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--lilac);
+  color: var(--lilac-ink);
+  border: 1px solid var(--lilac-border);
+  font-family: 'Space Grotesk', 'Poppins', sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.auth-guest-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  background: var(--aqua);
+  border: 1.5px solid var(--aqua-border);
+  border-radius: var(--radius-lg);
+}
+
+.auth-guest-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--aqua-ink);
+}
+
+.auth-divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.auth-divider::before,
+.auth-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border-soft);
+}
+
+/* HomePage: 2 colunas equilibradas quando ainda não há histórico */
+.home-columns--two {
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.35fr);
+}
+
+.home-history-footnote {
+  margin-top: 4px;
+  text-align: center;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+/* ScheduleGrid: atalhos rápidos + badge de contagem nas abas de período */
+.quick-slot-presets {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding-bottom: 8px;
+  margin-bottom: 8px;
+  border-bottom: 1px dashed var(--border-soft);
+}
+
+.quick-presets-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+  margin-right: 2px;
+}
+
+.quick-preset-chip {
+  min-height: 30px;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  border: 1.5px solid var(--border-crisp);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.14s, border-color 0.14s, color 0.14s;
+}
+
+.quick-preset-chip:hover {
+  background: var(--lilac);
+  border-color: var(--lilac-vivid);
+  color: var(--lilac-ink);
+}
+
+.quick-preset-chip.selected {
+  background: var(--sage);
+  border-color: var(--sage-border);
+  color: var(--sage-ink);
+  font-weight: 700;
+}
+
+.period-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  margin-left: 4px;
+  border-radius: var(--radius-pill);
+  background: var(--sage);
+  color: var(--sage-ink);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.period-btn.active .period-count {
+  background: rgba(255, 255, 255, 0.25);
+  color: #FFFFFF;
+}
+
+/* Stepper: etapa futura bloqueada sem falsa affordance */
+.step-item.locked {
+  opacity: 0.65;
+  border-style: dashed;
+  background: var(--surface-alt);
+  color: var(--muted);
+  cursor: not-allowed;
+}
+
+.step-item.locked .step-num {
+  font-size: 10.5px;
+}
+
+@media (max-width: 900px) {
+  .home-columns--two {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .auth-how-steps {
+    grid-template-columns: 1fr;
+  }
+
+  .auth-guest-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .sticky-action-bar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .sticky-action-bar .btn-primary {
+    width: 100%;
+  }
+
+  .organizer-zone {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .organizer-zone .btn-danger-outline {
+    width: 100%;
+  }
+}
+
+@media (pointer: coarse) {
+  .quick-preset-chip {
+    min-height: 38px;
+    padding: 6px 12px;
   }
 }

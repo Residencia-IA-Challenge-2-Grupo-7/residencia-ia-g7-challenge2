@@ -11,6 +11,7 @@ import {
   type ModalKind,
   type TikTokPreviewData,
 } from '../types/role';
+import { REGIOES_DATALIST_ID } from '../data/regioesDf';
 
 const TRANSPORTS = TRANSPORT_MODES;
 
@@ -167,6 +168,9 @@ export function AccountDialogs({
                 id="profileEditNeighborhood"
                 type="text"
                 className="text-input"
+                list={REGIOES_DATALIST_ID}
+                autoComplete="off"
+                placeholder="Ex.: Asa Norte, Taguatinga, Guará…"
                 value={editNeighborhood}
                 onChange={(e) => setEditNeighborhood(e.target.value)}
               />
