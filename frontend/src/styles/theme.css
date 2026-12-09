@@ -160,7 +160,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 
 .app-shell {
   width: 100%;
-  max-width: 1760px;
+  max-width: 1320px;
   margin: 0 auto;
   min-height: calc(100vh - 52px);
   display: flex;
