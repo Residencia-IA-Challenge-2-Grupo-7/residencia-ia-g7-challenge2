@@ -32,7 +32,7 @@ from src.agentes.contratos import (
     SaidaJuizParecer,
     esquema_estrito,
 )
-from src.agentes.llm import MODELO_JUIZ, ClienteLLM, ErroLLM, embrulhar, prompt
+from src.agentes.llm import MODELO_JUIZ, ClienteLLM, ErroLLM, embrulhar, prompt, prompt_com_cliente
 from src.interpretador.numeros import canon
 from src.salas.integracoes import carregar_lugares
 
@@ -71,9 +71,31 @@ RE_FORA_DO_DF = re.compile(
 )
 
 
+MAX_TOKENS_JUIZ_PESQUISA = 2000
+MAX_TOKENS_JUIZ_COMUNICACAO = 1800
+
+
 def obter_modelo_juiz() -> str:
     """Retorna o modelo do juiz configurado via env ou o padrão da ADR 0014."""
     return os.environ.get("JUIZ_LLM_MODELO") or MODELO_JUIZ
+
+
+def obter_max_tokens_juiz(agente: str) -> int:
+    """Retorna o limite de tokens do juiz (P0: evita loops longos de raciocínio e protege o SLA de 60s)."""
+    if agente == "juiz_comunicacao":
+        env_nome = "JUIZ_COMUNICACAO_MAX_TOKENS"
+        padrao = MAX_TOKENS_JUIZ_COMUNICACAO
+    else:
+        env_nome = "JUIZ_PESQUISA_MAX_TOKENS"
+        padrao = MAX_TOKENS_JUIZ_PESQUISA
+    bruto = (os.environ.get(env_nome) or "").strip()
+    if not bruto:
+        return padrao
+    try:
+        valor = int(bruto)
+    except ValueError:
+        return padrao
+    return max(512, min(4000, valor))
 
 
 def _truncar_campo_texto(valor: Any, limite: int = 400) -> Any:
@@ -239,13 +261,19 @@ def julgar_parecer_pesquisa(
 
         try:
             modelo = obter_modelo_juiz()
+            sistema_juiz, prompt_juiz = prompt_com_cliente("juiz_pesquisa")
+            kwargs_llm: dict[str, Any] = {
+                "modelo": modelo,
+                "max_tokens": obter_max_tokens_juiz("juiz_pesquisa"),
+            }
+            if isinstance(llm, ClienteLLM):
+                kwargs_llm["prompt_obj"] = prompt_juiz
             saida_bruta = llm.json(
                 agente="juiz_pesquisa",
-                sistema=prompt("juiz_pesquisa"),
+                sistema=sistema_juiz,
                 usuario=usuario,
                 esquema=esquema_estrito(SaidaJuizParecer),
-                modelo=modelo,
-                max_tokens=4000,
+                **kwargs_llm,
             )
             resultado = SaidaJuizParecer.model_validate(saida_bruta)
             usou_llm = True
@@ -436,13 +464,18 @@ def julgar_cartoes_comunicacao(
 
         try:
             modelo = obter_modelo_juiz()
-            kwargs_llm: dict[str, Any] = {"modelo": modelo, "max_tokens": 4000}
+            sistema_juiz, prompt_juiz = prompt_com_cliente("juiz_comunicacao")
+            kwargs_llm: dict[str, Any] = {
+                "modelo": modelo,
+                "max_tokens": obter_max_tokens_juiz("juiz_comunicacao"),
+            }
             if isinstance(llm, ClienteLLM):
                 kwargs_llm["timeout_s"] = timeout_s
                 kwargs_llm["tentativas"] = tentativas
+                kwargs_llm["prompt_obj"] = prompt_juiz
             saida_bruta = llm.json(
                 agente="juiz_comunicacao",
-                sistema=prompt("juiz_comunicacao"),
+                sistema=sistema_juiz,
                 usuario=usuario,
                 esquema=esquema_estrito(SaidaJuizCartoes),
                 **kwargs_llm,

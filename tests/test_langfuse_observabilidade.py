@@ -290,6 +290,57 @@ def test_grafo_executar_propaga_session_id_tags_e_emite_scores(monkeypatch):
     } <= nomes_scores
 
 
+def test_grafo_root_span_inclui_cartoes_publicos_sem_pii(monkeypatch):
+    """P1: Output do span raiz inclui campos públicos dos cartões para avaliador fidelidade_rag sem PII."""
+    monkeypatch.setenv("LANGFUSE_TRACING_ENABLED", "true")
+    saidas_raiz: list[dict] = []
+
+    def _capturar_registrar(entrada, saida, *, nome_agente="", **meta):
+        if nome_agente == "grafo_sala_multiagente" and isinstance(saida, dict):
+            saidas_raiz.append(saida)
+
+    dados_sala = {
+        "codigo": "SALA_PUB",
+        "agora": datetime(2026, 12, 11, 14, 0),
+        "membros": [
+            {
+                "nome": "FernandaSecreta",
+                "origem": "Águas Claras Quadra 204",
+                "horarios": "sexta à noite 19h às 23h",
+                "teto": "120 reais",
+                "preferencias": "bar ou hamburgueria",
+            },
+            {
+                "nome": "GustavoSecreto",
+                "origem": "Asa Sul SQS 308",
+                "horarios": "sexta à noite 19h às 23h",
+                "teto": "120 reais",
+                "preferencias": "bar animado",
+            },
+        ],
+    }
+
+    with patch.object(grafo, "_registrar", side_effect=_capturar_registrar):
+        grafo.executar_fluxo_multiagente(
+            dados_sala,
+            cliente=ClienteLLM(offline=True),
+            busca="lexica",
+            incluir_base_aberta=False,
+        )
+
+    assert len(saidas_raiz) == 1
+    out = saidas_raiz[0]
+    assert "cartoes" in out and "cartoes_publicos" in out
+    assert len(out["cartoes_publicos"]) == len(out["cartoes"])
+    if out["cartoes_publicos"]:
+        primeiro = out["cartoes_publicos"][0]
+        assert "nome" in primeiro and "regiao_administrativa" in primeiro
+    texto = str(out)
+    assert "FernandaSecreta" not in texto
+    assert "GustavoSecreto" not in texto
+    assert "Quadra 204" not in texto
+
+
 def test_fechar_votacao_envia_scores_para_trace_id_da_sala(monkeypatch):
     monkeypatch.setenv("LANGFUSE_TRACING_ENABLED", "true")
     monkeypatch.setenv("ROLES_USAR_MULTIAGENTE", "1")

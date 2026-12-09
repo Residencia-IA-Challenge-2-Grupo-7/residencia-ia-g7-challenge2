@@ -24,10 +24,13 @@ from src.agentes.contratos import (
     SaidaJuizParecer,
 )
 from src.agentes.juiz import (
+    MAX_TOKENS_JUIZ_COMUNICACAO,
+    MAX_TOKENS_JUIZ_PESQUISA,
     avaliar_reprovacoes_cartoes,
     filtrar_candidatos_aprovados_pelo_juiz,
     julgar_cartoes_comunicacao,
     julgar_parecer_pesquisa,
+    obter_max_tokens_juiz,
     obter_modelo_juiz,
 )
 from src.agentes.llm import ClienteLLM, ErroLLM
@@ -444,9 +447,11 @@ class MockLLMSpyCartoes:
 
     def __init__(self):
         self.ultimo_usuario = ""
+        self.ultimos_kwargs: dict[str, Any] = {}
 
     def json(self, agente: str, sistema: str, usuario: str, esquema: dict, **kwargs) -> dict:
         self.ultimo_usuario = usuario
+        self.ultimos_kwargs = dict(kwargs)
         return {"afirmacoes": [], "exposicoes": []}
 
 
@@ -487,4 +492,24 @@ def test_passagem2_frases_comuns_sem_vazamento_nao_reprovam(base_docs_mock):
     ]
     resultado = julgar_cartoes_comunicacao(cartoes, fatos=fatos, documentos=base_docs_mock, llm=None)
     assert len(resultado.exposicoes) == 0
+
+
+def test_obter_max_tokens_juiz_e_envio_padrao(monkeypatch, base_docs_mock):
+    """Cenário 19 (P0 SLA): juiz_comunicacao usa limite enxuto (1800) configurável via env."""
+    monkeypatch.delenv("JUIZ_COMUNICACAO_MAX_TOKENS", raising=False)
+    monkeypatch.delenv("JUIZ_PESQUISA_MAX_TOKENS", raising=False)
+    assert obter_max_tokens_juiz("juiz_comunicacao") == MAX_TOKENS_JUIZ_COMUNICACAO == 1800
+    assert obter_max_tokens_juiz("juiz_pesquisa") == MAX_TOKENS_JUIZ_PESQUISA == 2000
+
+    spy = MockLLMSpyCartoes()
+    cartoes = [CartaoTexto(id="A", titulo="Café", resumo_acesso="Acesso bom", por_que_combina="Combina")]
+    julgar_cartoes_comunicacao(cartoes, fatos=[{"id": "A", "lugar_id": "lugar_01"}], documentos=base_docs_mock, llm=spy)
+    assert spy.ultimos_kwargs["max_tokens"] == 1800
+
+    monkeypatch.setenv("JUIZ_COMUNICACAO_MAX_TOKENS", "1400")
+    assert obter_max_tokens_juiz("juiz_comunicacao") == 1400
+
+    monkeypatch.setenv("JUIZ_COMUNICACAO_MAX_TOKENS", "99999")
+    assert obter_max_tokens_juiz("juiz_comunicacao") == 4000
+
 
