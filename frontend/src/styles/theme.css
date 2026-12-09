@@ -1,6 +1,8 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;600;700;800&display=swap');
 
 :root {
+  --font-display: 'Fredoka', 'Nunito', system-ui, sans-serif;
+  --font-body: 'Nunito', system-ui, -apple-system, sans-serif;
   /* Design System Moderno — Regra 60-30-10 (neutros limpos + roxo de marca + menta de apoio) */
   --blush: #FCE7F3;
   --blush-border: #F5B8D8;
@@ -4633,4 +4635,544 @@ dialog.confirm-dialog {
 :root[data-theme='dark'] .sort-pill-btn.active {
   background: #131B2E;
   color: #A5B4FC;
+}
+
+
+/* ============================================================================
+ * Identidade Fofa & Divertida — "Cozy Cute-alism / Brasília Pastel Pop"
+ * Referências Pinterest: Duolingo (botões 3D táteis) + FigJam (stickers & dots)
+ * + Headspace (creme quente & pastéis acolhedores)
+ * ============================================================================ */
+
+@keyframes cuteWiggle {
+  0%, 100% { transform: rotate(0deg) scale(1); }
+  25% { transform: rotate(-7deg) scale(1.06); }
+  75% { transform: rotate(7deg) scale(1.06); }
+}
+
+:root {
+  --bg-page: #FFFBF2;
+  --surface: #FFFFFF;
+  --surface-alt: #FFF8EC;
+  --surface-soft: #F7F0FF;
+  --ink: #2E1D47;
+  --muted: #6C5A85;
+  --border-crisp: #E5D9F7;
+  --border-soft: #F1E8FC;
+  --border-strong: #352154;
+  --lilac-vivid: #7C3AED;
+  --lilac-hover: #6D28D9;
+  --shadow-card: 0 5px 0 rgba(53, 33, 84, 0.08), 0 10px 24px rgba(124, 58, 237, 0.06);
+}
+
+body {
+  font-family: var(--font-body);
+  background-color: var(--bg-page);
+  background-image:
+    radial-gradient(rgba(124, 58, 237, 0.1) 1.5px, transparent 1.5px),
+    radial-gradient(circle at 12% 8%, rgba(254, 215, 170, 0.42), transparent 36%),
+    radial-gradient(circle at 88% 12%, rgba(251, 207, 232, 0.4), transparent 38%),
+    radial-gradient(circle at 50% 95%, rgba(196, 181, 253, 0.25), transparent 42%);
+  background-size: 24px 24px, 100% 100%, 100% 100%, 100% 100%;
+  background-repeat: repeat, no-repeat, no-repeat, no-repeat;
+  color: var(--ink);
+}
+
+h1, h2, h3, h4,
+.stage-header h1,
+.home-hero-bento h1,
+.showcase-headline,
+.place-title,
+.btn-primary,
+.btn-secondary,
+.btn-hero-primary,
+.btn-hero-glass,
+.nav-pill,
+.info-tag {
+  font-family: var(--font-display);
+}
+
+/* Topbar cremosa estilo sticker */
+.topbar {
+  background: rgba(255, 255, 255, 0.92);
+  border: 2px solid #352154;
+  border-radius: 22px;
+  box-shadow: 0 4px 0 #352154;
+}
+
+.brand-link:hover .brand-icon,
+.place-icon-box:hover,
+.winner-badge-icon:hover {
+  animation: cuteWiggle 0.42s ease-in-out;
+}
+
+/* Cards fofos com borda suave e profundidade amigável */
+.panel-card,
+.stage-header,
+.accordion-card {
+  border: 2px solid #E7DCF8;
+  border-radius: 22px;
+  box-shadow: 0 5px 0 rgba(53, 33, 84, 0.08);
+}
+
+.stage-header {
+  background: #FFFFFF;
+}
+
+/* Botões 3D táteis estilo Duolingo (afundam ao clicar!) */
+.btn-primary {
+  background: linear-gradient(180deg, #8B5CF6 0%, #7C3AED 100%);
+  color: #FFFFFF;
+  border: 2px solid #2E1D47;
+  border-radius: 16px;
+  box-shadow: 0 4px 0 #2E1D47;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  transition: transform 0.1s ease, box-shadow 0.1s ease, filter 0.15s ease;
+}
+
+.btn-primary:hover:not(:disabled) {
+  filter: brightness(1.05);
+  transform: translateY(-1px);
+  box-shadow: 0 5px 0 #2E1D47;
+}
+
+.btn-primary:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #2E1D47;
+}
+
+.btn-secondary {
+  background: #FFFFFF;
+  color: #2E1D47;
+  border: 2px solid #352154;
+  border-radius: 16px;
+  box-shadow: 0 3px 0 #D8C7F7;
+  font-weight: 600;
+  transition: transform 0.1s ease, box-shadow 0.1s ease, background 0.15s ease;
+}
+
+.btn-secondary:hover:not(:disabled) {
+  background: #FFF8EC;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 0 #C4B5FD;
+}
+
+.btn-secondary:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #C4B5FD;
+}
+
+/* Hero Bento Pastel Ensolarado (zero cara de IA escura!) */
+.home-hero-bento {
+  background: linear-gradient(135deg, #FFF3BF 0%, #FFE3EC 52%, #E8DEFF 100%);
+  color: #2E1D47;
+  border: 2.5px solid #352154;
+  border-radius: 26px;
+  box-shadow: 0 6px 0 #352154;
+}
+
+.home-hero-glow {
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.65) 0%, transparent 70%);
+}
+
+.home-hero-cathedral {
+  color: rgba(124, 58, 237, 0.18);
+}
+
+.home-hero-bento h1 {
+  color: #2E1D47;
+  font-weight: 700;
+}
+
+.home-hero-sub {
+  color: #533E73;
+  font-weight: 600;
+}
+
+.hero-stat-pill {
+  background: #FFFFFF;
+  border: 2px solid #352154;
+  color: #2E1D47;
+  box-shadow: 0 2px 0 rgba(53, 33, 84, 0.18);
+  font-family: var(--font-display);
+  font-weight: 600;
+}
+
+.hero-stat-pill--accent {
+  background: #DCFCE7;
+  border-color: #166534;
+  color: #14532D;
+}
+
+.btn-hero-primary {
+  background: linear-gradient(180deg, #FF7E5F 0%, #F95738 100%);
+  color: #FFFFFF;
+  border: 2px solid #2E1D47;
+  border-radius: 16px;
+  box-shadow: 0 4px 0 #2E1D47;
+  font-weight: 600;
+}
+
+.btn-hero-primary:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 5px 0 #2E1D47;
+  filter: brightness(1.04);
+}
+
+.btn-hero-primary:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #2E1D47;
+}
+
+.btn-hero-glass {
+  background: #FFFFFF;
+  color: #2E1D47;
+  border: 2px solid #2E1D47;
+  border-radius: 16px;
+  box-shadow: 0 4px 0 #2E1D47;
+  font-weight: 600;
+}
+
+.btn-hero-glass:hover {
+  background: #FFFBEB;
+  border-color: #2E1D47;
+  transform: translateY(-1px);
+  box-shadow: 0 5px 0 #2E1D47;
+}
+
+.btn-hero-glass:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #2E1D47;
+}
+
+/* Auth Showcase fofo estilo Polaroid / FigJam */
+.auth-showcase {
+  background: linear-gradient(145deg, #FFF3BF 0%, #FFE2EC 50%, #E7DCFF 100%);
+  color: #2E1D47;
+  border: 2.5px solid #352154;
+  border-radius: 26px;
+  box-shadow: 0 7px 0 #352154;
+}
+
+.auth-showcase-glow {
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.7) 0%, transparent 70%);
+}
+
+.showcase-pill {
+  background: #FFFFFF;
+  border: 2px solid #352154;
+  color: #2E1D47;
+  box-shadow: 0 2px 0 rgba(53, 33, 84, 0.2);
+}
+
+.showcase-headline {
+  color: #2E1D47;
+  font-weight: 700;
+}
+
+.showcase-copy {
+  color: #533E73;
+  font-weight: 600;
+}
+
+.showcase-preview-card {
+  background: #FFFFFF;
+  color: #2E1D47;
+  border: 2.5px solid #352154;
+  border-radius: 22px;
+  box-shadow: 0 6px 0 #352154;
+  transform: rotate(-1.2deg);
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.showcase-preview-card:hover {
+  transform: rotate(0deg) translateY(-2px);
+}
+
+.showcase-match-pill {
+  background: #DCFCE7;
+  border: 1.5px solid #15803D;
+  color: #14532D;
+}
+
+.showcase-room-tag {
+  color: #6C5A85;
+  font-weight: 700;
+}
+
+.showcase-place-emoji {
+  background: #FFF3BF;
+  border: 2px solid #352154;
+}
+
+.showcase-place-row strong {
+  color: #2E1D47;
+}
+
+.showcase-place-row span {
+  color: #6C5A85;
+}
+
+.showcase-metrics-row > div {
+  background: #FFF8EC;
+  border: 1.5px solid #E7DCF8;
+}
+
+.showcase-metrics-row span {
+  color: #6C5A85;
+}
+
+.showcase-metrics-row strong {
+  color: #2E1D47;
+}
+
+.avatar-stack-dot {
+  border-color: #FFFFFF;
+}
+
+.showcase-votes-note {
+  color: #6C5A85;
+  font-weight: 700;
+}
+
+/* Cartão Destaque e Vencedor em Uva-Pop Alegre (nada frio/corporativo!) */
+.card-featured,
+.winner-card {
+  background: linear-gradient(145deg, #7C3AED 0%, #9333EA 56%, #DB2777 100%);
+  border: 2.5px solid #2E1D47;
+  border-radius: 24px;
+  box-shadow: 0 6px 0 #2E1D47;
+}
+
+.card-place {
+  border: 2px solid #E5D9F7;
+  border-radius: 22px;
+  box-shadow: 0 5px 0 rgba(53, 33, 84, 0.08);
+}
+
+.card-place.is-voted {
+  border-color: #7C3AED;
+  box-shadow: 0 5px 0 #7C3AED;
+}
+
+.card-featured .btn-primary,
+.winner-card .btn-primary {
+  background: #FFE066;
+  color: #2E1D47;
+  border: 2px solid #2E1D47;
+  box-shadow: 0 4px 0 #2E1D47;
+}
+
+.card-featured .btn-primary:hover,
+.winner-card .btn-primary:hover {
+  background: #FFD43B;
+}
+
+.card-featured .btn-secondary.on-dark,
+.winner-card .btn-secondary.on-dark {
+  background: rgba(255, 255, 255, 0.18);
+  color: #FFFFFF;
+  border: 2px solid rgba(255, 255, 255, 0.55);
+  box-shadow: none;
+}
+
+.card-featured .btn-secondary.on-dark:hover,
+.winner-card .btn-secondary.on-dark:hover {
+  background: rgba(255, 255, 255, 0.28);
+}
+
+.winner-sub,
+.card-featured .place-address,
+.card-featured .place-desc,
+.metric-box span {
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.groups-hero-head {
+  background: linear-gradient(135deg, #FFF6D6 0%, #F3EAFF 100%);
+}
+
+.group-item,
+.history-item {
+  border-radius: 16px;
+  border: 2px solid #EFE7FA;
+}
+
+.group-item:hover,
+.history-item:hover {
+  border-color: #7C3AED;
+  box-shadow: 0 4px 0 #D8C7F7;
+}
+
+/* Barra de ordenação fofa na Votação */
+.sort-pills-bar {
+  background: #FFF8EC;
+  border: 2px solid #E5D9F7;
+}
+
+.sort-pill-btn.active {
+  background: #7C3AED;
+  color: #FFFFFF;
+  box-shadow: 0 2px 0 #2E1D47;
+}
+
+/* Modo Noturno Aconchegante (Ameixa / Cacau Fofo — nada de azul-tech frio!) */
+:root[data-theme='dark'] {
+  --bg-page: #1A1328;
+  --surface: #251C38;
+  --surface-alt: #2F2446;
+  --surface-soft: #382B54;
+  --ink: #FFF8F0;
+  --muted: #CBBCE2;
+  --border-crisp: #4B3A6E;
+  --border-soft: #3B2D59;
+  --border-strong: #F9A8D4;
+  --lilac-vivid: #C084FC;
+  --shadow-card: 0 5px 0 rgba(10, 6, 20, 0.55);
+}
+
+:root[data-theme='dark'] body {
+  background-color: #1A1328;
+  background-image:
+    radial-gradient(rgba(249, 168, 212, 0.14) 1.5px, transparent 1.5px),
+    radial-gradient(circle at 12% 10%, rgba(168, 85, 247, 0.22), transparent 40%),
+    radial-gradient(circle at 88% 12%, rgba(244, 114, 182, 0.18), transparent 40%);
+  background-size: 24px 24px, 100% 100%, 100% 100%;
+  background-repeat: repeat, no-repeat, no-repeat;
+  color: #FFF8F0;
+}
+
+:root[data-theme='dark'] .topbar {
+  background: rgba(37, 28, 56, 0.92);
+  border: 2px solid #594482;
+  box-shadow: 0 4px 0 #0F0A1A;
+}
+
+:root[data-theme='dark'] .panel-card,
+:root[data-theme='dark'] .stage-header,
+:root[data-theme='dark'] .accordion-card,
+:root[data-theme='dark'] .card-place {
+  background: #251C38;
+  border-color: #4B3A6E;
+  box-shadow: 0 5px 0 #0F0A1A;
+}
+
+:root[data-theme='dark'] .home-hero-bento,
+:root[data-theme='dark'] .auth-showcase {
+  background: linear-gradient(135deg, #3B2259 0%, #58286E 54%, #7A2E6C 100%);
+  color: #FFF8F0;
+  border: 2.5px solid #F9A8D4;
+  box-shadow: 0 6px 0 #0F0A1A;
+}
+
+:root[data-theme='dark'] .home-hero-bento h1,
+:root[data-theme='dark'] .showcase-headline {
+  color: #FFF8F0;
+}
+
+:root[data-theme='dark'] .home-hero-sub,
+:root[data-theme='dark'] .showcase-copy {
+  color: #F3E8FF;
+}
+
+:root[data-theme='dark'] .hero-stat-pill,
+:root[data-theme='dark'] .showcase-pill {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.35);
+  color: #FFF8F0;
+  box-shadow: none;
+}
+
+:root[data-theme='dark'] .hero-stat-pill--accent {
+  background: rgba(52, 211, 153, 0.24);
+  border-color: #6EE7B7;
+  color: #D1FAE5;
+}
+
+:root[data-theme='dark'] .btn-hero-glass {
+  background: #2F2446;
+  color: #FFF8F0;
+  border-color: #F9A8D4;
+  box-shadow: 0 4px 0 #0F0A1A;
+}
+
+:root[data-theme='dark'] .btn-hero-glass:hover {
+  background: #3D2F5C;
+}
+
+:root[data-theme='dark'] .showcase-preview-card {
+  background: #251C38;
+  border-color: #F9A8D4;
+  color: #FFF8F0;
+  box-shadow: 0 6px 0 #0F0A1A;
+}
+
+:root[data-theme='dark'] .showcase-place-row strong,
+:root[data-theme='dark'] .showcase-metrics-row strong {
+  color: #FFF8F0;
+}
+
+:root[data-theme='dark'] .showcase-place-row span,
+:root[data-theme='dark'] .showcase-metrics-row span,
+:root[data-theme='dark'] .showcase-room-tag,
+:root[data-theme='dark'] .showcase-votes-note {
+  color: #CBBCE2;
+}
+
+:root[data-theme='dark'] .showcase-metrics-row > div {
+  background: #32264B;
+  border-color: #4B3A6E;
+}
+
+:root[data-theme='dark'] .groups-hero-head {
+  background: linear-gradient(135deg, rgba(192, 132, 252, 0.2) 0%, rgba(244, 114, 182, 0.16) 100%);
+  border-bottom-color: #4B3A6E;
+}
+
+:root[data-theme='dark'] .group-item,
+:root[data-theme='dark'] .history-item,
+:root[data-theme='dark'] .runnerup-item,
+:root[data-theme='dark'] .rationale-light,
+:root[data-theme='dark'] .empty-state-box,
+:root[data-theme='dark'] .how-step-card,
+:root[data-theme='dark'] .friend-row {
+  background: #2F2446;
+  border-color: #4B3A6E;
+}
+
+:root[data-theme='dark'] .btn-secondary {
+  background: #2F2446;
+  color: #FFF8F0;
+  border-color: #6B5599;
+  box-shadow: 0 3px 0 #0F0A1A;
+}
+
+:root[data-theme='dark'] .sort-pills-bar {
+  background: #2F2446;
+  border-color: #4B3A6E;
+}
+
+:root[data-theme='dark'] .sort-pill-btn.active {
+  background: #F472B6;
+  color: #1A1328;
+}
+
+:root[data-theme='dark'] .df-map-canvas {
+  background: linear-gradient(135deg, #251C38 0%, #342652 100%);
+  border-color: #594482;
+}
+
+:root[data-theme='dark'] .app-dialog {
+  background: #251C38;
+  border: 2px solid #594482;
+  color: #FFF8F0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .brand-link:hover .brand-icon,
+  .place-icon-box:hover,
+  .winner-badge-icon:hover {
+    animation: none;
+  }
 }
