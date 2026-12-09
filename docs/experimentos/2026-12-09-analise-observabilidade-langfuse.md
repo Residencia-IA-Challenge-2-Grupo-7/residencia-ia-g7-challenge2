@@ -96,16 +96,3 @@ flowchart LR
 | **P1** | **Enriquecer `output` do span raiz (sem PII):** incluir `{id, nome, regiao, horario, por_que_combina}` no output de `grafo_sala_multiagente` | Crítico 3 (`fidelidade_rag = 0,71`) | Avaliação LLM-as-a-Judge passa a refletir a fidelidade real dos cartões | Baixo (~10 min) |
 | **P2** | **Compactar contexto RAG no `selecionar`:** enviar apenas campos relevantes (nome, RA, categoria, horário, preço público, trecho curto) | Crítico 4 (tokens de entrada) | Reduz ~30–40% dos tokens de input | Baixo (~30 min) |
 | **P2** | **Alertas de Qualidade & Drift no Langfuse:** configurar alerta para `privacidade_rnf02 < 1.0` ou latência p95 > 45 s + rodar experimentos no dataset `golden-dataset-brasilia-2fa` a cada mudança de prompt | Governança contínua | Previne regressão silenciosa em produção | Baixo (~20 min) |
-
----
-
-## 6. Roteiro Rápido para a Apresentação Final (Sexta 11/12)
-
-1. **Arquitetura Híbrida & Privacidade (`Sessions → sala:ROLE-7G66`):**
-   `agente_0_pessoal` e `agente_2_logistica` levam menos de 10 ms e custam zero — privacidade (RNF-02) e matemática de orçamento são 100% determinísticas no Cofre Privado (`privacidade_rnf02 = 1,0`).
-2. **Por que Multiagente com LangGraph (Árvore de Spans):**
-   O sistema vetou 17 candidatos nas duas primeiras voltas e se autocorrigiu automaticamente em 3 iterações até convergir com opções válidas aprovadas de primeira pelo Juiz.
-3. **FinOps Real (`Generations` + Dashboard):**
-   Uma sala completa com 8 chamadas de LLM, busca vetorial e auditoria de juiz custa **US$ 0,0058 (~3 centavos de real)** — escalável para 1.000 rolês/mês por menos de US$ 6.
-4. **Observabilidade que gera decisão:**
-   As `generations` nativas revelaram que **58% da latência total (`35,6s` de `61s`)** veio do raciocínio interno do juiz GLM, dando evidência objetiva para derrubar o SLA de 61s para ~26s.
