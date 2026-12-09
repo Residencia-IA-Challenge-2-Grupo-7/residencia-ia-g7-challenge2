@@ -5238,3 +5238,18 @@ h1, h2, h3, h4,
     animation: none;
   }
 }
+
+/* Guia pós-pagamento Pix */
+.pos-role-steps-hint {
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--muted);
+  margin: 2px 0 8px;
+}
+
+.pos-role-pix-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}

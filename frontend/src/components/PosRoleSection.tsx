@@ -1,6 +1,7 @@
 import { type FormEvent, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
   ApiError,
+  buildWhatsappUrl,
   darBaixaRateio,
   formatBrl,
   lancarDespesa,
@@ -959,8 +960,19 @@ export function PosRoleSection({
                       </span>
                     </div>
 
-                    {!despesa.meu_rateio.pago && (
+                    {despesa.meu_rateio.pago ? (
+                      <div className="inline-feedback ok" role="status">
+                        ✓ Tudo certo! Seu pagamento já foi confirmado por{' '}
+                        <strong>{despesa.pagador_nome}</strong>.
+                      </div>
+                    ) : (
                       <>
+                        <p className="pos-role-steps-hint">
+                          <strong>Como finalizar:</strong> 1. Copie o Pix → 2. Pague no app do seu
+                          banco → 3. Avise <strong>{despesa.pagador_nome}</strong> para dar baixa
+                          aqui.
+                        </p>
+
                         <div className="pos-role-pix-actions">
                           <button
                             type="button"
@@ -977,6 +989,19 @@ export function PosRoleSection({
                               ? 'Pix copiado! ✓'
                               : `Copiar Pix (${formatBrl(despesa.meu_rateio.valor_rs)})`}
                           </button>
+
+                          <a
+                            href={buildWhatsappUrl(
+                              `Oi ${despesa.pagador_nome}! Acabei de fazer o Pix de ${formatBrl(
+                                despesa.meu_rateio.valor_rs,
+                              )} referente a "${despesa.descricao || 'Despesa do rolê'}" no Qual o Plano? Pode dar baixa lá!`,
+                            )}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="btn-secondary"
+                          >
+                            💬 Avisar no WhatsApp que paguei
+                          </a>
                         </div>
 
                         <p className="pos-role-pix-warning">

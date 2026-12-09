@@ -11,14 +11,12 @@ import {
 } from '../api/salasApi';
 import { BrasiliaProgress } from '../components/BrasiliaProgress';
 import { ConfirmDialog } from '../components/ConfirmDialog';
-import { MapAndHistoryAccordions } from '../components/MapAndHistoryAccordions';
 import { ParticipantSwitcher } from '../components/ParticipantSwitcher';
 import { Stepper } from '../components/Stepper';
 import { TurmaPanel } from '../components/TurmaPanel';
-import { HISTORY_ITEMS, VOTING_MAP_PINS, VOTING_ROUNDS } from '../data/mockRoom';
+import { VOTING_ROUNDS } from '../data/mockRoom';
 import type {
   AppRoute,
-  DfMapPin,
   FriendMember,
   PainelSala,
   SavedParticipantSession,
@@ -99,27 +97,6 @@ function iconForTipo(tipo: string): string {
   if (t.includes('parque') || t.includes('ar livre') || t.includes('lazer')) return '🌳';
   if (t.includes('restaurante') || t.includes('jantar') || t.includes('pizza')) return '🍽️';
   return '🍻';
-}
-
-function suggestionsToPins(sugestoes: SugestaoPublica[]): DfMapPin[] {
-  const spots: Array<{ top: string; left: string }> = [
-    { top: '44%', left: '54%' },
-    { top: '28%', left: '46%' },
-    { top: '62%', left: '48%' },
-    { top: '48%', left: '34%' },
-  ];
-  return sugestoes.map((s, idx) => {
-    const pos = spots[idx % spots.length];
-    const tempo =
-      s.tempo_medio_chegada_min != null ? `~${s.tempo_medio_chegada_min} min` : 'DF';
-    return {
-      id: s.id,
-      label: `${s.id} · ${s.nome.split(' ')[0]}`,
-      infoText: `${s.nome} · ${s.regiao_administrativa || s.ra || 'DF'} · ${tempo}`,
-      top: pos.top,
-      left: pos.left,
-    };
-  });
 }
 
 function parsePriceNumber(label: string): number {
@@ -1059,7 +1036,7 @@ export function VotacaoPage({
         </ConfirmDialog>
       </main>
 
-      <aside className="right-panel" aria-label="Turma, progresso e mapa">
+      <aside className="right-panel" aria-label="Turma e progresso">
         <TurmaPanel
           title="Sua turma"
           members={isDemo ? demoMembers : realMembers}
@@ -1067,19 +1044,6 @@ export function VotacaoPage({
         />
 
         <BrasiliaProgress title={progressTitle} label={progressLabel} percentage={progressPct} />
-
-        <MapAndHistoryAccordions
-          showMap={isDemo || realSuggestions.length > 0}
-          pins={
-            isDemo
-              ? VOTING_MAP_PINS
-              : realSuggestions.length > 0
-                ? suggestionsToPins(realSuggestions)
-                : []
-          }
-          historyItems={isDemo ? HISTORY_ITEMS.slice(0, 2) : []}
-          onNavigate={onNavigate}
-        />
       </aside>
     </div>
   );

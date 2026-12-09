@@ -6,12 +6,10 @@ import {
 } from '../api/salasApi';
 import { BrasiliaProgress } from '../components/BrasiliaProgress';
 import { ConfettiBurst } from '../components/ConfettiBurst';
-import { MapAndHistoryAccordions } from '../components/MapAndHistoryAccordions';
 import { ParticipantSwitcher } from '../components/ParticipantSwitcher';
 import { PosRoleSection } from '../components/PosRoleSection';
 import { Stepper } from '../components/Stepper';
 import { TurmaPanel } from '../components/TurmaPanel';
-import { HISTORY_ITEMS, RESULT_MAP_PINS } from '../data/mockRoom';
 import type {
   AppRoute,
   FriendMember,
@@ -620,7 +618,7 @@ export function ResultadoPage({
         )}
       </main>
 
-      <aside className="right-panel" aria-label="Turma confirmada e mapa">
+      <aside className="right-panel" aria-label="Turma confirmada e progresso">
         <TurmaPanel
           title="Turma confirmada"
           members={isDemo ? CONFIRMED_MEMBERS : realMembers}
@@ -631,30 +629,6 @@ export function ResultadoPage({
           title="Votos da turma"
           label={isDemo ? '4 de 4 votaram' : `${panel?.votaram ?? ''} votaram`}
           percentage={100}
-        />
-
-        <MapAndHistoryAccordions
-          showMap
-          pins={
-            isDemo
-              ? RESULT_MAP_PINS
-              : [
-                  {
-                    id: winner?.id ?? 'A',
-                    label: winner?.nome.split(' ')[0] ?? 'Destino',
-                    infoText: `${winner?.nome} · ${winner?.regiao_administrativa || 'DF'}`,
-                    top: '50%',
-                    left: '50%',
-                  },
-                ]
-          }
-          defaultMapFooter={
-            isDemo
-              ? 'Ponto de encontro: CLS 109 Bloco A · Calçada lateral'
-              : `Ponto de encontro: ${winner?.endereco || winner?.regiao_administrativa || 'Brasília'}`
-          }
-          historyItems={isDemo ? HISTORY_ITEMS.slice(0, 2) : []}
-          onPinClick={(pin) => onToast(pin.infoText)}
         />
       </aside>
     </div>
