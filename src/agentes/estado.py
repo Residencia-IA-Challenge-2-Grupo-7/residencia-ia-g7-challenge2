@@ -147,6 +147,7 @@ class EstadoSerializado(_Fechado):
     """Espelho validado de `MultiAgentState`, para gravar e ler o estado em JSON."""
     sala_id: str | None = None
     trace_url: str | None = None
+    trace_id: str | None = None
     membros: list[str] | None = None
     membros_anonimos: list[PerfilAnonimoMembro] | None = None
     preferencias_grupo: PreferenciasGrupo | None = None

@@ -329,11 +329,11 @@ def test_executar_grafo_propaga_metadados_e_tags_via_propagate_attributes():
             },
         )
 
-    mock_prop.assert_called_once_with(
-        metadata={
-            "experimento_ativo": EXPERIMENTO_AB_BUSCA,
-            "experimento_variante": VARIANTE_CONTROLE_A,
-            "experimento_busca": "lexica",
-        },
-        tags=[f"exp:{EXPERIMENTO_AB_BUSCA}", f"variante:{VARIANTE_CONTROLE_A}"],
-    )
+    mock_prop.assert_called_once()
+    kwargs = mock_prop.call_args.kwargs
+    assert kwargs["session_id"] == "sala:PROP-01"
+    assert kwargs["metadata"]["experimento_ativo"] == EXPERIMENTO_AB_BUSCA
+    assert kwargs["metadata"]["experimento_variante"] == VARIANTE_CONTROLE_A
+    assert kwargs["metadata"]["experimento_busca"] == "lexica"
+    assert f"exp:{EXPERIMENTO_AB_BUSCA}" in kwargs["tags"]
+    assert f"variante:{VARIANTE_CONTROLE_A}" in kwargs["tags"]

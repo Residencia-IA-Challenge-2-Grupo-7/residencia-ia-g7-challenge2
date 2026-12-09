@@ -10,6 +10,7 @@ import requests
 
 from .config import CFG, segredo
 from .esquema import schema_llm
+from src.telemetria.langfuse_agentes import observar_geracao_llm
 
 L = CFG["llm"]
 
@@ -51,31 +52,61 @@ class OpenRouter:
 
     def interpretar(self, sistema: str, usuario: str) -> tuple[dict, Meta]:
         erros = []
+        parametros_modelo = {
+            "temperature": L["temperatura"],
+            "max_tokens": L["max_tokens"],
+            "reasoning_enabled": bool(L.get("raciocinio", False)),
+        }
         for modelo in self.modelos:
-            for _ in range(L["tentativas"]):
+            for idx in range(L["tentativas"]):
                 t0 = time.perf_counter()
-                try:
-                    r = self.sessao.post(L["url"], json=self._corpo(modelo, sistema, usuario), timeout=L["timeout_s"],
-                                         headers={"Authorization": f"Bearer {self.chave}",
-                                                  "X-Title": "Orquestrador de Roles (Residencia IA UnB)"})
-                    dt = time.perf_counter() - t0
-                    if r.status_code >= 400:
-                        erros.append(f"{modelo}: HTTP {r.status_code} {r.text[:300]}")
-                        if r.status_code in (400, 401, 402, 403, 404):
-                            break  # não adianta repetir com o mesmo modelo
-                        continue
-                    d = r.json()
-                    if "error" in d:
-                        erros.append(f"{modelo}: {d['error']}")
-                        continue
-                    escolha = d["choices"][0]
-                    texto = escolha["message"].get("content")
-                    if not texto:  # ex.: tokens esgotados antes do JSON (finish_reason = length)
-                        erros.append(f"{modelo}: resposta vazia (finish_reason={escolha.get('finish_reason')})")
-                        continue
-                    u = d.get("usage") or {}
-                    return json.loads(texto), Meta(d.get("model", modelo), d.get("provider"), dt,
-                                                  u.get("prompt_tokens"), u.get("completion_tokens"), u.get("cost"))
-                except (requests.RequestException, ValueError, KeyError, IndexError, TypeError) as e:
-                    erros.append(f"{modelo}: {type(e).__name__}: {e}")
+                with observar_geracao_llm(
+                    "llm:interpretador",
+                    modelo=modelo,
+                    entrada={"sistema": sistema, "usuario": usuario},
+                    model_parameters=parametros_modelo,
+                    metadata={"modulo": "interpretador", "tentativa": idx + 1},
+                ) as geracao:
+                    try:
+                        r = self.sessao.post(L["url"], json=self._corpo(modelo, sistema, usuario), timeout=L["timeout_s"],
+                                             headers={"Authorization": f"Bearer {self.chave}",
+                                                      "X-Title": "Orquestrador de Roles (Residencia IA UnB)"})
+                        dt = time.perf_counter() - t0
+                        if r.status_code >= 400:
+                            erro_msg = f"{modelo}: HTTP {r.status_code} {r.text[:300]}"
+                            erros.append(erro_msg)
+                            geracao.registrar_erro(f"HTTP {r.status_code}", metadata={"status_code": r.status_code, "latencia_s": round(dt, 3)})
+                            if r.status_code in (400, 401, 402, 403, 404):
+                                break  # não adianta repetir com o mesmo modelo
+                            continue
+                        d = r.json()
+                        if "error" in d:
+                            erros.append(f"{modelo}: {d['error']}")
+                            geracao.registrar_erro(str(d["error"]), metadata={"latencia_s": round(dt, 3)})
+                            continue
+                        escolha = d["choices"][0]
+                        texto = escolha["message"].get("content")
+                        if not texto:  # ex.: tokens esgotados antes do JSON (finish_reason = length)
+                            erro_vazio = f"resposta vazia (finish_reason={escolha.get('finish_reason')})"
+                            erros.append(f"{modelo}: {erro_vazio}")
+                            geracao.registrar_erro(erro_vazio, metadata={"latencia_s": round(dt, 3)})
+                            continue
+                        u = d.get("usage") or {}
+                        saida = json.loads(texto)
+                        modelo_real = d.get("model", modelo)
+                        geracao.registrar_sucesso(
+                            modelo_real=modelo_real,
+                            saida=saida,
+                            tokens_entrada=u.get("prompt_tokens"),
+                            tokens_saida=u.get("completion_tokens"),
+                            tokens_total=u.get("total_tokens"),
+                            custo_usd=u.get("cost"),
+                            metadata={"provider": d.get("provider"), "latencia_s": round(dt, 3)},
+                        )
+                        return saida, Meta(modelo_real, d.get("provider"), dt,
+                                           u.get("prompt_tokens"), u.get("completion_tokens"), u.get("cost"))
+                    except (requests.RequestException, ValueError, KeyError, IndexError, TypeError) as e:
+                        dt = time.perf_counter() - t0
+                        erros.append(f"{modelo}: {type(e).__name__}: {e}")
+                        geracao.registrar_erro(type(e).__name__, metadata={"latencia_s": round(dt, 3)})
         raise ErroLLM("; ".join(erros[-4:]))

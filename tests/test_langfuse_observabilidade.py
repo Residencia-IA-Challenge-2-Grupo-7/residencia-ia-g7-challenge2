@@ -1,0 +1,393 @@
+"""Testes da observabilidade avançada no Langfuse Cloud v5 (Issue #172).
+
+Valida:
+1. Generations nativas (`as_type="generation"`) em `ClienteLLM.json` e `OpenRouter.interpretar`
+   com `usage_details` (`input`/`output`/`total`), `cost_details` (`total`), `model_parameters` e erros (`level="ERROR"`).
+2. Mascaramento estrito de PII (RNF-02) nas entradas/saídas enviadas ao Langfuse.
+3. Propagação de `session_id="sala:<id>"`, `environment`, `tags` e emissão de scores automáticos no grafo.
+4. Persistência de `trace_id` na `Sala` e envio de scores de resultado ao encerrar votação.
+5. Prompt Management com fallback local imediato em modo offline/sem chaves.
+6. Script `scripts/sincronizar_langfuse.py` (5 prompts + 20 itens do Golden Dataset).
+7. Resiliência offline quando `LANGFUSE_TRACING_ENABLED=false` ou Langfuse indisponível.
+"""
+from __future__ import annotations
+
+import json
+from contextlib import contextmanager
+from datetime import datetime
+from types import SimpleNamespace
+from unittest.mock import MagicMock, patch
+
+import pytest
+
+from scripts.sincronizar_langfuse import (
+    NOME_DATASET_GOLDEN,
+    carregar_golden_dataset,
+    carregar_prompts_locais,
+    main as sync_main,
+    sincronizar_golden_dataset,
+    sincronizar_prompts,
+)
+from src.agentes import grafo
+from src.agentes.llm import ClienteLLM
+from src.interpretador.llm import OpenRouter
+from src.salas.gerenciador_salas import GerenciadorSalas
+from src.state import RepositorioMemoria
+from src.telemetria.langfuse_agentes import (
+    observar_geracao_llm,
+    obter_prompt_langfuse,
+    registrar_score_trace,
+)
+
+
+class _FakeObs:
+    def __init__(self, kwargs: dict):
+        self.init_kwargs = kwargs
+        self.updates: list[dict] = []
+
+    def update(self, **kwargs):
+        self.updates.append(kwargs)
+
+
+class _FakeLangfuseClient:
+    def __init__(self, trace_id: str = "trace-abc-123"):
+        self.trace_id = trace_id
+        self.observations: list[_FakeObs] = []
+        self.scores: list[dict] = []
+        self.prompts_created: list[dict] = []
+        self.datasets_created: list[dict] = []
+        self.dataset_items: list[dict] = []
+
+    def get_current_trace_id(self):
+        return self.trace_id
+
+    def get_trace_url(self, trace_id: str | None = None):
+        tid = trace_id or self.trace_id
+        return f"https://cloud.langfuse.com/project/test/traces/{tid}"
+
+    @contextmanager
+    def start_as_current_observation(self, **kwargs):
+        obs = _FakeObs(kwargs)
+        self.observations.append(obs)
+        yield obs
+
+    def score_current_trace(self, **kwargs):
+        self.scores.append({"mode": "current", **kwargs})
+
+    def create_score(self, **kwargs):
+        self.scores.append({"mode": "explicit", **kwargs})
+
+    def create_prompt(self, **kwargs):
+        self.prompts_created.append(kwargs)
+        return SimpleNamespace(name=kwargs["name"])
+
+    def create_dataset(self, **kwargs):
+        self.datasets_created.append(kwargs)
+        return SimpleNamespace(name=kwargs["name"])
+
+    def create_dataset_item(self, **kwargs):
+        self.dataset_items.append(kwargs)
+        return SimpleNamespace(id=kwargs.get("id"))
+
+
+class _FakeHTTPResponse:
+    def __init__(self, status_code: int, payload: dict):
+        self.status_code = status_code
+        self._payload = payload
+        self.text = json.dumps(payload)
+
+    def json(self):
+        return self._payload
+
+
+class _FakeSession:
+    def __init__(self, responses: list[_FakeHTTPResponse]):
+        self._responses = list(responses)
+        self.calls: list[dict] = []
+
+    def post(self, url, json=None, timeout=None, headers=None):
+        self.calls.append({"url": url, "json": json, "timeout": timeout})
+        return self._responses.pop(0)
+
+
+def test_observar_geracao_llm_mascara_pii_e_registra_usage_e_custo(monkeypatch):
+    monkeypatch.setenv("LANGFUSE_TRACING_ENABLED", "true")
+    fake_client = _FakeLangfuseClient()
+
+    with patch("langfuse.get_client", return_value=fake_client):
+        with observar_geracao_llm(
+            "llm:comunicacao",
+            modelo="deepseek/deepseek-v4.1-flash-1017",
+            entrada={"texto": "Contato duda@teste.com, CPF 123.456.789-00", "teto": 80},
+            model_parameters={"temperature": 0, "max_tokens": 1200},
+            nomes_proibidos=["Eduarda"],
+        ) as gen:
+            gen.registrar_sucesso(
+                modelo_real="deepseek/deepseek-v4.1-flash-1017",
+                saida={"titulo": "Rolê com Eduarda", "tel": "(61) 99999-8888"},
+                tokens_entrada=320,
+                tokens_saida=110,
+                tokens_total=430,
+                custo_usd=0.00042,
+            )
+
+    assert len(fake_client.observations) == 1
+    obs = fake_client.observations[0]
+    assert obs.init_kwargs["as_type"] == "generation"
+    assert obs.init_kwargs["model"] == "deepseek/deepseek-v4.1-flash-1017"
+    assert obs.init_kwargs["model_parameters"] == {"temperature": 0, "max_tokens": 1200}
+    # RNF-02: zero PII na entrada
+    entrada_str = json.dumps(obs.init_kwargs["input"], ensure_ascii=False)
+    assert "duda@teste.com" not in entrada_str
+    assert "123.456.789-00" not in entrada_str
+    assert obs.init_kwargs["input"]["teto"] == "[DADO_PRIVADO_REMOVIDO]"
+
+    # Usage, custo e PII mascarada na saída
+    assert len(obs.updates) == 1
+    upd = obs.updates[0]
+    assert upd["usage_details"] == {"input": 320, "output": 110, "total": 430}
+    assert upd["cost_details"] == {"total": 0.00042}
+    saida_str = json.dumps(upd["output"], ensure_ascii=False)
+    assert "Eduarda" not in saida_str
+    assert "99999-8888" not in saida_str
+
+
+def test_cliente_llm_json_emite_generation_e_registra_tokens_entrada_saida(monkeypatch):
+    monkeypatch.setenv("LANGFUSE_TRACING_ENABLED", "true")
+    fake_client = _FakeLangfuseClient()
+    sessao = _FakeSession([
+        _FakeHTTPResponse(
+            200,
+            {
+                "model": "deepseek/deepseek-v4.1-flash-1017",
+                "provider": "DeepSeek",
+                "choices": [{"message": {"content": json.dumps({"ok": True})}}],
+                "usage": {"prompt_tokens": 200, "completion_tokens": 50, "total_tokens": 250, "cost": 0.00025},
+            },
+        )
+    ])
+    cliente = ClienteLLM(sessao=sessao, chave="sk-fake-test")
+
+    with patch("langfuse.get_client", return_value=fake_client):
+        res = cliente.json("pesquisa", "sistema", "usuario", {"type": "object"})
+
+    assert res == {"ok": True}
+    assert len(cliente.chamadas) == 1
+    assert cliente.chamadas[0].tokens_entrada == 200
+    assert cliente.chamadas[0].tokens_saida == 50
+    assert cliente.chamadas[0].tokens == 250
+    assert len(fake_client.observations) == 1
+    obs = fake_client.observations[0]
+    assert obs.init_kwargs["name"] == "llm:pesquisa"
+    assert obs.init_kwargs["as_type"] == "generation"
+    assert obs.updates[0]["usage_details"] == {"input": 200, "output": 50, "total": 250}
+    assert obs.updates[0]["cost_details"] == {"total": 0.00025}
+
+
+def test_cliente_llm_json_registra_erro_na_generation(monkeypatch):
+    monkeypatch.setenv("LANGFUSE_TRACING_ENABLED", "true")
+    fake_client = _FakeLangfuseClient()
+    sessao = _FakeSession([_FakeHTTPResponse(401, {"error": "unauthorized"})])
+    cliente = ClienteLLM(sessao=sessao, chave="sk-fake-test")
+
+    with patch("langfuse.get_client", return_value=fake_client):
+        with pytest.raises(Exception):
+            cliente.json("pesquisa", "sistema", "usuario", {"type": "object"}, tentativas=1)
+
+    assert len(fake_client.observations) == 1
+    upd = fake_client.observations[0].updates[0]
+    assert upd["level"] == "ERROR"
+    assert "HTTP 401" in upd["status_message"]
+
+
+def test_openrouter_interpretar_emite_generation(monkeypatch):
+    monkeypatch.setenv("LANGFUSE_TRACING_ENABLED", "true")
+    monkeypatch.setenv("OPENROUTER_API_KEY", "sk-fake-test")
+    fake_client = _FakeLangfuseClient()
+    or_cli = OpenRouter(modelo="deepseek/deepseek-v4.1-flash-1017")
+    or_cli.sessao = _FakeSession([
+        _FakeHTTPResponse(
+            200,
+            {
+                "model": "deepseek/deepseek-v4.1-flash-1017",
+                "provider": "DeepSeek",
+                "choices": [{"message": {"content": json.dumps({"dias": ["sabado"]})}}],
+                "usage": {"prompt_tokens": 120, "completion_tokens": 30, "total_tokens": 150, "cost": 0.00012},
+            },
+        )
+    ])
+
+    with patch("langfuse.get_client", return_value=fake_client):
+        saida, meta = or_cli.interpretar("sys", "posso sábado à noite")
+
+    assert saida == {"dias": ["sabado"]}
+    assert meta.tokens_entrada == 120
+    assert meta.tokens_saida == 30
+    assert len(fake_client.observations) == 1
+    assert fake_client.observations[0].init_kwargs["name"] == "llm:interpretador"
+    assert fake_client.observations[0].updates[0]["usage_details"] == {"input": 120, "output": 30, "total": 150}
+
+
+def test_grafo_executar_propaga_session_id_tags_e_emite_scores(monkeypatch):
+    monkeypatch.setenv("LANGFUSE_TRACING_ENABLED", "true")
+    monkeypatch.setenv("LANGFUSE_TRACING_ENVIRONMENT", "producao")
+    fake_client = _FakeLangfuseClient(trace_id="trace-sala-99")
+    propagados: list[dict] = []
+
+    @contextmanager
+    def _fake_propagate(**kwargs):
+        propagados.append(kwargs)
+        yield
+
+    dados_sala = {
+        "codigo": "SALA99",
+        "agora": datetime(2026, 12, 11, 14, 0),
+        "membros": [
+            {
+                "nome": "Ana",
+                "origem": "Asa Norte",
+                "horarios": "sexta à noite 19h às 23h",
+                "teto": "120 reais",
+                "preferencias": "bar ou hamburgueria",
+            },
+            {
+                "nome": "Bruno",
+                "origem": "Asa Sul",
+                "horarios": "sexta à noite 19h às 23h",
+                "teto": "120 reais",
+                "preferencias": "bar animado",
+            },
+        ],
+    }
+
+    with (
+        patch("langfuse.get_client", return_value=fake_client),
+        patch("langfuse.propagate_attributes", side_effect=_fake_propagate),
+    ):
+        final = grafo.executar_fluxo_multiagente(
+            dados_sala,
+            cliente=ClienteLLM(offline=True),
+            busca="lexica",
+            incluir_base_aberta=False,
+        )
+
+    assert final["trace_id"] == "trace-sala-99"
+    assert len(propagados) == 1
+    assert propagados[0]["session_id"] == "sala:SALA99"
+    assert propagados[0]["environment"] == "producao"
+    assert "busca:lexica" in propagados[0]["tags"]
+    assert "base:2fa" in propagados[0]["tags"]
+
+    nomes_scores = {s["name"] for s in fake_client.scores}
+    assert {
+        "cartoes_gerados",
+        "convergiu",
+        "vetos_total",
+        "iteracoes_pesquisa",
+        "reescritas_comunicacao",
+        "usou_llm_cartoes",
+        "custo_total_usd",
+    } <= nomes_scores
+
+
+def test_fechar_votacao_envia_scores_para_trace_id_da_sala(monkeypatch):
+    monkeypatch.setenv("LANGFUSE_TRACING_ENABLED", "true")
+    monkeypatch.setenv("ROLES_USAR_MULTIAGENTE", "1")
+    fake_client = _FakeLangfuseClient(trace_id="trace-voto-01")
+    ger = GerenciadorSalas(
+        repo=RepositorioMemoria(),
+        relogio=lambda: datetime(2026, 12, 11, 14, 0),
+        cliente_llm=ClienteLLM(offline=True),
+        busca="lexica",
+        incluir_base_aberta=False,
+    )
+
+    sala_criada, tok_org = ger.criar_sala("Sextou", "Ana", maior_de_idade=True)
+    codigo = sala_criada.codigo
+    p1, tok1 = ger.entrar(
+        codigo,
+        "Ana",
+        True,
+        "Asa Norte, de carro",
+        "hoje das 19h às 23h",
+        "150 reais",
+        "bar ou hamburgueria",
+    )
+    p2, tok2 = ger.entrar(
+        codigo,
+        "Bruno",
+        True,
+        "Asa Sul, de uber",
+        "hoje das 19h às 23h",
+        "150 reais",
+        "bar animado",
+    )
+    ger.confirmar(codigo, p1.id, tok1)
+    ger.confirmar(codigo, p2.id, tok2)
+
+    with patch("langfuse.get_client", return_value=fake_client):
+        painel = ger.gerar_sugestoes(codigo, tok_org)
+        sala = ger.repo.obter(codigo)
+        assert sala is not None and sala.trace_id == "trace-voto-01"
+        opcao = painel["sugestoes"][0]["id"]
+        ger.votar(codigo, p1.id, tok1, [opcao])
+        ger.votar(codigo, p2.id, tok2, [opcao])
+
+    explicitos = {s["name"]: s for s in fake_client.scores if s["mode"] == "explicit"}
+    assert "votacao_concluida" in explicitos
+    assert explicitos["votacao_concluida"]["trace_id"] == "trace-voto-01"
+    assert "vencedor_nota_justica" in explicitos
+    assert "vencedor_posicao_ranking" in explicitos
+    assert "houve_desempate" in explicitos
+
+
+def test_obter_prompt_langfuse_fallback_offline_e_remoto(monkeypatch):
+    monkeypatch.setenv("OFFLINE", "1")
+    texto, obj = obter_prompt_langfuse("orquestrador-pesquisa", "PROMPT_LOCAL")
+    assert texto == "PROMPT_LOCAL"
+    assert obj is None
+
+    monkeypatch.delenv("OFFLINE", raising=False)
+    monkeypatch.setenv("LANGFUSE_TRACING_ENABLED", "true")
+    monkeypatch.setenv("LANGFUSE_PROMPTS_ENABLED", "true")
+    monkeypatch.setenv("LANGFUSE_PUBLIC_KEY", "pk-test")
+    monkeypatch.setenv("LANGFUSE_SECRET_KEY", "sk-test")
+
+    fake_prompt = SimpleNamespace(compile=lambda: "PROMPT_REMOTO_V2")
+    fake_client = MagicMock()
+    fake_client.get_prompt.return_value = fake_prompt
+    with patch("langfuse.get_client", return_value=fake_client):
+        texto2, obj2 = obter_prompt_langfuse("orquestrador-pesquisa", "PROMPT_LOCAL")
+    assert texto2 == "PROMPT_REMOTO_V2"
+    assert obj2 is fake_prompt
+
+
+def test_sincronizar_langfuse_dry_run_e_mock():
+    prompts = carregar_prompts_locais()
+    golden = carregar_golden_dataset()
+    assert len(prompts) == 5
+    assert len(golden) == 20
+
+    assert sync_main(["--dry-run"]) == 0
+
+    fake_client = _FakeLangfuseClient()
+    res_p = sincronizar_prompts(fake_client, label="production", dry_run=False)
+    res_d = sincronizar_golden_dataset(fake_client, dry_run=False)
+    assert len(res_p) == 5
+    assert len(fake_client.prompts_created) == 5
+    assert all(p["labels"] == ["production"] for p in fake_client.prompts_created)
+    assert res_d == {"dataset": NOME_DATASET_GOLDEN, "total_itens": 20, "status": "sincronizado"}
+    assert len(fake_client.dataset_items) == 20
+
+
+def test_resiliencia_quando_langfuse_desabilitado_ou_com_erro(monkeypatch):
+    monkeypatch.setenv("LANGFUSE_TRACING_ENABLED", "false")
+    with observar_geracao_llm("llm:teste", modelo="m", entrada={"a": 1}) as gen:
+        gen.registrar_sucesso(saida={"ok": 1}, tokens_entrada=10, tokens_saida=5, custo_usd=0.01)
+    assert registrar_score_trace("convergiu", 1.0) is False
+
+    monkeypatch.setenv("LANGFUSE_TRACING_ENABLED", "true")
+    with patch("langfuse.get_client", side_effect=RuntimeError("langfuse down")):
+        with observar_geracao_llm("llm:teste", modelo="m", entrada={"a": 1}) as gen:
+            gen.registrar_sucesso(saida={"ok": 1}, tokens_entrada=10, tokens_saida=5, custo_usd=0.01)
+        assert registrar_score_trace("convergiu", 1.0) is False

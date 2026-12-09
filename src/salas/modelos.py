@@ -148,6 +148,7 @@ class Sala:
     avisos: list[str] = field(default_factory=list)
     motor: str | None = None              # "multiagente_langgraph" | "regras"
     trace_url: str | None = None
+    trace_id: str | None = None
     experimento_ativo: str | None = None      # "desligado" | "ab_busca" (Issue #161)
     experimento_variante: str | None = None   # "controle_A" | "tratamento_B" | "padrao"
 
