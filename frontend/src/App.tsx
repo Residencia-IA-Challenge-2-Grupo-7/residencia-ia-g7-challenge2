@@ -96,26 +96,34 @@ function detectTestEnv(): boolean {
   return new URLSearchParams(window.location.search).get('teste') === '1';
 }
 
+function isRoomRoute(r: AppRoute): boolean {
+  return r === '/meus-dados' || r === '/votacao' || r === '/resultado';
+}
+
 export function App() {
   const isTestEnv = detectTestEnv();
   const initialUrlCode = getRoomCodeFromUrl();
-  const [route, setRoute] = useState<AppRoute>(() => {
+  const initialActiveCode = getActiveRoomCode();
+  const initialRoute: AppRoute = (() => {
     const base = normalizePath(window.location.pathname);
     if (base === '/' && initialUrlCode && !isDemoCode(initialUrlCode)) {
       return '/meus-dados';
     }
     return base;
-  });
+  })();
+  const [route, setRoute] = useState<AppRoute>(initialRoute);
   const [authToken, setAuthTokenState] = useState<string | null>(() => getAuthToken());
   const [authReady, setAuthReady] = useState<boolean>(() => !getAuthToken());
   const [user, setUser] = useState<AuthUser | null>(null);
   const [linkedSalas, setLinkedSalas] = useState<LinkedSala[]>([]);
   const autoLinkedRef = useRef<Set<string>>(new Set());
   const [guestRoomMode, setGuestRoomMode] = useState<boolean>(
-    () => Boolean(initialUrlCode && !isDemoCode(initialUrlCode)),
+    () =>
+      Boolean(initialUrlCode && !isDemoCode(initialUrlCode)) ||
+      Boolean(isRoomRoute(initialRoute) && initialActiveCode && !isDemoCode(initialActiveCode)),
   );
 
-  const [roomCode, setRoomCodeState] = useState<string>(() => getActiveRoomCode());
+  const [roomCode, setRoomCodeState] = useState<string>(initialActiveCode);
   const [panel, setPanel] = useState<PainelSala | null>(null);
   const [myView, setMyView] = useState<VisaoParticipante | null>(null);
   const [roomLoading, setRoomLoading] = useState(false);
@@ -184,9 +192,15 @@ export function App() {
     };
   }, [authToken, applyUserDefaults]);
 
-  const navigate = useCallback((nextRoute: AppRoute) => {
-    if (window.location.pathname !== nextRoute) {
-      window.history.pushState({}, '', nextRoute);
+  const navigate = useCallback((nextRoute: AppRoute, explicitCode?: string) => {
+    const codeForUrl = normalizeRoomCode(explicitCode ?? getActiveRoomCode());
+    const targetUrl =
+      isRoomRoute(nextRoute) && codeForUrl && !isDemoCode(codeForUrl)
+        ? `${nextRoute}?sala=${encodeURIComponent(codeForUrl)}`
+        : nextRoute;
+    const currentUrl = `${window.location.pathname}${window.location.search}`;
+    if (currentUrl !== targetUrl) {
+      window.history.pushState({}, '', targetUrl);
     }
     setRoute(nextRoute);
   }, []);
