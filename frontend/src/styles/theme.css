@@ -160,7 +160,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 
 .app-shell {
   width: 100%;
-  max-width: 1320px;
+  max-width: 1760px;
   margin: 0 auto;
   min-height: calc(100vh - 52px);
   display: flex;
@@ -5115,6 +5115,19 @@ h1, h2, h3, h4,
   background: linear-gradient(145deg, #2F234A 0%, #3E2E61 100%);
   border: 2px solid #6B5599;
   box-shadow: 0 6px 0 #0E0918;
+}
+
+:root[data-theme='dark'] .rationale-dark strong {
+  color: #FDE68A;
+}
+
+:root[data-theme='dark'] .rationale-dark span {
+  color: #F3E8FF;
+}
+
+:root[data-theme='dark'] .card-featured .vote-count-line,
+:root[data-theme='dark'] .card-featured .vote-count-line span {
+  color: #E9D5FF !important;
 }
 
 :root[data-theme='dark'] .winner-card .btn-primary,
