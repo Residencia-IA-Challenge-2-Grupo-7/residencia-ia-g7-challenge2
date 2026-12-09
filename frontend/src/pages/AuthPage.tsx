@@ -120,59 +120,6 @@ export function AuthPage({ onAuthSuccess, onGuestJoinRoom, onToast }: AuthPagePr
           </p>
         </div>
 
-        <ol className="auth-how-steps" aria-label="Como funciona em 3 passos">
-          <li>
-            <span className="auth-how-num" aria-hidden="true">1</span>
-            <span>
-              <strong>Cada um conta em segredo</strong> quanto pode gastar, de onde sai e quando pode.
-            </span>
-          </li>
-          <li>
-            <span className="auth-how-num" aria-hidden="true">2</span>
-            <span>
-              <strong>A IA sugere lugares</strong> que cabem no bolso e no trajeto de todo mundo.
-            </span>
-          </li>
-          <li>
-            <span className="auth-how-num" aria-hidden="true">3</span>
-            <span>
-              <strong>A turma vota</strong> e, depois do rolê, divide a conta no Pix.
-            </span>
-          </li>
-        </ol>
-
-        <form className="auth-guest-card" onSubmit={handleGuestEnter}>
-          <label htmlFor="guestRoomCodeInput" className="auth-guest-title">
-            Recebeu um código de sala? Entre sem criar conta
-          </label>
-          <div className="auth-guest-row">
-            <input
-              id="guestRoomCodeInput"
-              type="text"
-              className="text-input"
-              placeholder="Ex.: ROLE-7KQ2"
-              autoComplete="off"
-              autoCapitalize="characters"
-              spellCheck={false}
-              maxLength={12}
-              value={guestCode}
-              onChange={(e) => setGuestCode(e.target.value)}
-            />
-            <button type="submit" className="btn-primary" disabled={guestBusy}>
-              {guestBusy ? 'Abrindo…' : 'Entrar na sala →'}
-            </button>
-          </div>
-          {guestError && (
-            <div className="inline-feedback err" role="alert">
-              {guestError}
-            </div>
-          )}
-        </form>
-
-        <div className="auth-divider" role="presentation">
-          <span>ou use sua conta para salvar seus rolês</span>
-        </div>
-
         <div className="modal-tabs" role="tablist" aria-label="Entrar ou criar conta">
           <button
             type="button"
@@ -331,6 +278,38 @@ export function AuthPage({ onAuthSuccess, onGuestJoinRoom, onToast }: AuthPagePr
             </button>
           </form>
         )}
+
+        <div className="auth-divider" role="presentation">
+          <span>ou entre com um convite</span>
+        </div>
+
+        <form className="auth-guest-card" onSubmit={handleGuestEnter}>
+          <label htmlFor="guestRoomCodeInput" className="auth-guest-title">
+            Recebeu um código de sala? Entre sem conta
+          </label>
+          <div className="auth-guest-row">
+            <input
+              id="guestRoomCodeInput"
+              type="text"
+              className="text-input"
+              placeholder="Ex.: ROLE-7KQ2"
+              autoComplete="off"
+              autoCapitalize="characters"
+              spellCheck={false}
+              maxLength={12}
+              value={guestCode}
+              onChange={(e) => setGuestCode(e.target.value)}
+            />
+            <button type="submit" className="btn-secondary" disabled={guestBusy}>
+              {guestBusy ? 'Abrindo…' : 'Entrar →'}
+            </button>
+          </div>
+          {guestError && (
+            <div className="inline-feedback err" role="alert">
+              {guestError}
+            </div>
+          )}
+        </form>
       </div>
     </main>
   );
