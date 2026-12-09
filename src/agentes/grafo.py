@@ -521,9 +521,29 @@ def executar(cofre: Cofre, cliente: ClienteLLM, *, busca: str | None = None, jui
             final = dict(grafo.get_state(config).values)
             metricas_finais = _metricas_chamadas(cliente.chamadas[n0:])
             cartoes_finais = final.get("resultado_final_cartoes", [])
-            _registrar(None, {"cartoes": [c["nome"] for c in cartoes_finais]},
-                       nome_agente="grafo_sala_multiagente", nomes_proibidos=nomes_cofre,
-                       **meta_exp, **metricas_finais)
+            campos_publicos_span = (
+                "id",
+                "nome",
+                "tipo",
+                "regiao_administrativa",
+                "horario",
+                "faixa_gasto_rs",
+                "titulo",
+                "resumo_acesso",
+                "por_que_combina",
+            )
+            cartoes_publicos = [
+                {k: c.get(k) for k in campos_publicos_span if c.get(k) not in (None, "")}
+                for c in cartoes_finais
+            ]
+            _registrar(
+                None,
+                {"cartoes": [c["nome"] for c in cartoes_finais], "cartoes_publicos": cartoes_publicos},
+                nome_agente="grafo_sala_multiagente",
+                nomes_proibidos=nomes_cofre,
+                **meta_exp,
+                **metricas_finais,
+            )
 
             trace_id = obter_trace_id()
             final["trace_id"] = trace_id
