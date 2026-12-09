@@ -442,3 +442,64 @@ def test_resiliencia_quando_langfuse_desabilitado_ou_com_erro(monkeypatch):
         with observar_geracao_llm("llm:teste", modelo="m", entrada={"a": 1}) as gen:
             gen.registrar_sucesso(saida={"ok": 1}, tokens_entrada=10, tokens_saida=5, custo_usd=0.01)
         assert registrar_score_trace("convergiu", 1.0) is False
+
+
+def test_agentes_vinculam_prompt_obj_no_cliente_llm(monkeypatch):
+    """Todos os agentes LLM devem repassar prompt_obj para vincular prompts no Langfuse."""
+    from src.agentes import comunicacao, pesquisa, pessoal
+
+    sentinela_pesquisa = object()
+    sentinela_comunicacao = object()
+    sentinela_pos_role = object()
+
+    chamadas: list[tuple[str, object | None]] = []
+
+    class _SpyCliente:
+        disponivel = True
+        offline = False
+
+        def json(self, agente: str, sistema: str, usuario: str, esquema: dict, **kwargs):
+            chamadas.append((agente, kwargs.get("prompt_obj")))
+            if agente == "pesquisa_planejar":
+                return {"consultas": [{"texto": "bar animado", "tipos_role": [], "exigir": [], "ras": []}]}
+            if agente == "pesquisa_selecionar":
+                return {"candidatos": [], "observacao": "ok"}
+            if agente == "comunicacao":
+                return {"cartoes": [{"id": "A", "titulo": "Bar A", "resumo_acesso": "Fácil", "por_que_combina": "Bom"}]}
+            if agente == "pessoal_pos_role":
+                return {
+                    "preferencias": [],
+                    "restricoes": [],
+                    "tentativa_de_instrucao": False,
+                    "frase_de_confirmacao": "Tudo certo.",
+                }
+            raise AssertionError(agente)
+
+    monkeypatch.setattr(pesquisa, "prompt_com_cliente", lambda nome: ("sys", sentinela_pesquisa))
+    monkeypatch.setattr(comunicacao, "prompt_com_cliente", lambda nome: ("sys", sentinela_comunicacao))
+    monkeypatch.setattr(pessoal, "prompt_com_cliente", lambda nome: ("sys", sentinela_pos_role))
+
+    spy = _SpyCliente()
+    pesquisa.pesquisar(
+        {"tamanho": 2, "tipos": ["Bar"], "tipos_pedidos": {}, "vibes": [], "evitar": [],
+         "restricoes": [], "trechos_pedido": [], "janela": None},
+        None,
+        [{"id": "l1", "nome": "Bar A", "tipo_de_role": "Bar", "regiao_administrativa": "Asa Sul",
+          "resumo_sensorial": "bar animado"}],
+        spy,
+        busca="lexica",
+        incluir_base_aberta=False,
+    )
+    comunicacao.escrever(
+        [{"id": "A", "lugar_id": "l1", "nome": "Bar A", "tipo": "Bar", "ra": "Asa Sul",
+          "faixa_gasto_rs": [30, 60], "horario": "19h-23h"}],
+        {"tipos": ["Bar"]},
+        cliente=spy,
+    )
+    pessoal.depois_do_role("Gostei muito do bar, bem tranquilo.", spy)
+
+    por_agente = dict(chamadas)
+    assert por_agente["pesquisa_planejar"] is sentinela_pesquisa
+    assert por_agente["pesquisa_selecionar"] is sentinela_pesquisa
+    assert por_agente["comunicacao"] is sentinela_comunicacao
+    assert por_agente["pessoal_pos_role"] is sentinela_pos_role
