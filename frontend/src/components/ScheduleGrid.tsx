@@ -314,6 +314,14 @@ export function ScheduleGrid({
     applyRectSelection(row, col);
   };
 
+  const handleSlotKeyToggle = (col: number, gSlot: number) => {
+    const key = `${col}-${gSlot}`;
+    const next = new Set(selectedSlots);
+    if (next.has(key)) next.delete(key);
+    else next.add(key);
+    onChangeSlots(Array.from(next));
+  };
+
   return (
     <div className="cal-col">
       <div className="field" style={{ flex: 1, minHeight: 0 }}>
@@ -406,6 +414,12 @@ export function ScheduleGrid({
                         onPointerDown={(e) => {
                           e.preventDefault();
                           handleSlotPointerDown(r, c, gSlot);
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            handleSlotKeyToggle(c, gSlot);
+                          }
                         }}
                       />
                     );

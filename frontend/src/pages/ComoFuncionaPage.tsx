@@ -6,7 +6,7 @@ interface ComoFuncionaPageProps {
 
 export function ComoFuncionaPage({ onNavigate }: ComoFuncionaPageProps) {
   return (
-    <div className="home-workspace">
+    <main id="conteudo-principal" className="home-workspace">
       <div className="page-head">
         <div>
           <h1>Como funciona o Qual o Plano?</h1>
@@ -81,6 +81,6 @@ export function ComoFuncionaPage({ onNavigate }: ComoFuncionaPageProps) {
           </p>
         </section>
       </div>
-    </div>
+    </main>
   );
 }

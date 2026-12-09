@@ -473,7 +473,7 @@ export function MeusDadosPage({
   if (!isDemo && roomError) {
     return (
       <div className="workspace">
-        <main className="main-col">
+        <main id="conteudo-principal" className="main-col">
           <header className="stage-header">
             <div className="stage-header-title">
               <h1>Sala {roomCode}</h1>
@@ -502,7 +502,7 @@ export function MeusDadosPage({
 
   return (
     <div className="workspace">
-      <main className="main-col">
+      <main id="conteudo-principal" className="main-col">
         <header className="stage-header">
           <div className="stage-header-title">
             <h1>Seus dados secretos</h1>
@@ -584,6 +584,7 @@ export function MeusDadosPage({
                       <input
                         id="participantNameInput"
                         type="text"
+                        autoComplete="name"
                         className="text-input compact-input"
                         placeholder="Ex: Marina"
                         maxLength={40}
@@ -623,11 +624,12 @@ export function MeusDadosPage({
 
                 <div className="field">
                   <label htmlFor="originInput">2. De onde saio e como chego</label>
-                  <div className="chip-toggles" style={{ marginBottom: '4px' }}>
+                  <div className="chip-toggles" role="group" aria-label="Meio de transporte" style={{ marginBottom: '4px' }}>
                     {TRANSPORTS.map((mode) => (
                       <button
                         key={mode}
                         type="button"
+                        aria-pressed={formState.transport === mode}
                         className={`chip-toggle ${formState.transport === mode ? 'selected' : ''}`}
                         onClick={() => onChangeForm({ ...formState, transport: mode })}
                       >
@@ -684,7 +686,7 @@ export function MeusDadosPage({
                   ? 'Alterou algo? Salve e confirme novamente antes da votação.'
                   : 'Você ainda pode ajustar até a galera fechar a rodada.'}
               </span>
-              <div style={{ display: 'flex', gap: '10px' }}>
+              <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
                 <button type="button" className="btn-secondary" onClick={() => onNavigate('/')}>
                   ← Voltar
                 </button>
