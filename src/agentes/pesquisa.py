@@ -36,7 +36,7 @@ import requests
 from src.agentes import ferramentas
 from src.agentes.contratos import Candidato, Consulta, SaidaPlanejar, SaidaSelecionar, TipoRole, esquema_estrito
 from src.agentes.estado import PedidoNovaBusca, PreferenciasGrupo
-from src.agentes.llm import ClienteLLM, ErroLLM, embrulhar, modo_offline, prompt
+from src.agentes.llm import ClienteLLM, ErroLLM, embrulhar, modo_offline, prompt_com_cliente
 from src.db.supabase_client import SupabaseClient
 from src.interpretador.lugares import ras_validas
 from src.rag.taxonomia import PARA_TIPO_ROLE, classificar_taxonomia
@@ -104,7 +104,7 @@ def pesquisar(grupo: dict, pedido: dict | None, lugares: list[dict], cliente: Cl
     if lugares_abertos is not None:
         incluir_base_aberta = True
     busca_efetiva = _resolver_busca(busca, cliente)
-    sistema = prompt("pesquisa")
+    sistema, prompt_pesquisa = prompt_com_cliente("pesquisa")
     planejou_com_llm = False   # as consultas vieram do LLM
     usou_llm = False           # a seleção final veio do LLM (revisão do #80: reserva por regras não conta)
     # 1. planejar
@@ -112,7 +112,7 @@ def pesquisar(grupo: dict, pedido: dict | None, lugares: list[dict], cliente: Cl
     if cliente.disponivel:
         try:
             bruto = cliente.json("pesquisa_planejar", sistema, _mensagem("planejar", grupo, pedido),
-                                 esquema_estrito(SaidaPlanejar), max_tokens=600)
+                                 esquema_estrito(SaidaPlanejar), max_tokens=600, prompt_obj=prompt_pesquisa)
             validas = set(ras_validas())
             consultas = [c.model_copy(update={"ras": [r for r in c.ras if r in validas]})
                          for c in SaidaPlanejar.model_validate(bruto).consultas]
@@ -200,7 +200,7 @@ def pesquisar(grupo: dict, pedido: dict | None, lugares: list[dict], cliente: Cl
         try:
             bruto = cliente.json("pesquisa_selecionar", sistema,
                                  _mensagem("selecionar", grupo, pedido, embrulhar("documentos_da_base", docs_llm)),
-                                 esquema_estrito(SaidaSelecionar), max_tokens=1800)
+                                 esquema_estrito(SaidaSelecionar), max_tokens=1800, prompt_obj=prompt_pesquisa)
             saida = SaidaSelecionar.model_validate(bruto)
             ids_docs = {d["id"] for d in documentos}
             vistos = set()

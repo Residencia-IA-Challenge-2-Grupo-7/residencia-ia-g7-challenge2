@@ -31,7 +31,7 @@ from functools import lru_cache
 from zoneinfo import ZoneInfo
 
 from src.agentes.contratos import AtualizacaoLog, Membro, PerfilAnonimoMembro, esquema_estrito
-from src.agentes.llm import ClienteLLM, ErroLLM, embrulhar, prompt
+from src.agentes.llm import ClienteLLM, ErroLLM, embrulhar, prompt_com_cliente
 from src.interpretador.campos import _QUADRAS, RESTRICOES, PerfilInterpretado, interpretar_campos
 from src.interpretador.lugares import _indice
 from src.interpretador.numeros import canon
@@ -224,9 +224,10 @@ def depois_do_role(comentario: str, cliente: ClienteLLM) -> AtualizacaoLog:
     if not cliente.disponivel:
         return vazio
     try:
-        bruto = cliente.json("pessoal_pos_role", prompt("pessoal_pos_role"),
+        sistema_pos_role, prompt_pos_role = prompt_com_cliente("pessoal_pos_role")
+        bruto = cliente.json("pessoal_pos_role", sistema_pos_role,
                              embrulhar("comentario_pos_role", comentario), esquema_estrito(AtualizacaoLog),
-                             max_tokens=800)
+                             max_tokens=800, prompt_obj=prompt_pos_role)
         a = AtualizacaoLog.model_validate(bruto)
     except (ErroLLM, ValueError):
         return vazio

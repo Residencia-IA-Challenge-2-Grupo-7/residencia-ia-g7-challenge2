@@ -71,8 +71,8 @@ RE_FORA_DO_DF = re.compile(
 )
 
 
-MAX_TOKENS_JUIZ_PESQUISA = 2000
-MAX_TOKENS_JUIZ_COMUNICACAO = 1800
+MAX_TOKENS_JUIZ_PESQUISA = 2800
+MAX_TOKENS_JUIZ_COMUNICACAO = 3500
 
 
 def obter_modelo_juiz() -> str:
@@ -81,7 +81,7 @@ def obter_modelo_juiz() -> str:
 
 
 def obter_max_tokens_juiz(agente: str) -> int:
-    """Retorna o limite de tokens do juiz (P0: evita loops longos de raciocínio e protege o SLA de 60s)."""
+    """Retorna o limite de tokens do juiz (calibrado para reasoning_enabled sem truncar JSON)."""
     if agente == "juiz_comunicacao":
         env_nome = "JUIZ_COMUNICACAO_MAX_TOKENS"
         padrao = MAX_TOKENS_JUIZ_COMUNICACAO
@@ -95,7 +95,7 @@ def obter_max_tokens_juiz(agente: str) -> int:
         valor = int(bruto)
     except ValueError:
         return padrao
-    return max(512, min(4000, valor))
+    return max(512, min(6000, valor))
 
 
 def _truncar_campo_texto(valor: Any, limite: int = 400) -> Any:

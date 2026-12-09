@@ -495,21 +495,21 @@ def test_passagem2_frases_comuns_sem_vazamento_nao_reprovam(base_docs_mock):
 
 
 def test_obter_max_tokens_juiz_e_envio_padrao(monkeypatch, base_docs_mock):
-    """Cenário 19 (P0 SLA): juiz_comunicacao usa limite enxuto (1800) configurável via env."""
+    """Cenário 19 (LLMOps): juiz_comunicacao usa limite calibrado para reasoning (3500) configurável via env."""
     monkeypatch.delenv("JUIZ_COMUNICACAO_MAX_TOKENS", raising=False)
     monkeypatch.delenv("JUIZ_PESQUISA_MAX_TOKENS", raising=False)
-    assert obter_max_tokens_juiz("juiz_comunicacao") == MAX_TOKENS_JUIZ_COMUNICACAO == 1800
-    assert obter_max_tokens_juiz("juiz_pesquisa") == MAX_TOKENS_JUIZ_PESQUISA == 2000
+    assert obter_max_tokens_juiz("juiz_comunicacao") == MAX_TOKENS_JUIZ_COMUNICACAO == 3500
+    assert obter_max_tokens_juiz("juiz_pesquisa") == MAX_TOKENS_JUIZ_PESQUISA == 2800
 
     spy = MockLLMSpyCartoes()
     cartoes = [CartaoTexto(id="A", titulo="Café", resumo_acesso="Acesso bom", por_que_combina="Combina")]
     julgar_cartoes_comunicacao(cartoes, fatos=[{"id": "A", "lugar_id": "lugar_01"}], documentos=base_docs_mock, llm=spy)
-    assert spy.ultimos_kwargs["max_tokens"] == 1800
+    assert spy.ultimos_kwargs["max_tokens"] == 3500
 
-    monkeypatch.setenv("JUIZ_COMUNICACAO_MAX_TOKENS", "1400")
-    assert obter_max_tokens_juiz("juiz_comunicacao") == 1400
+    monkeypatch.setenv("JUIZ_COMUNICACAO_MAX_TOKENS", "2400")
+    assert obter_max_tokens_juiz("juiz_comunicacao") == 2400
 
     monkeypatch.setenv("JUIZ_COMUNICACAO_MAX_TOKENS", "99999")
-    assert obter_max_tokens_juiz("juiz_comunicacao") == 4000
+    assert obter_max_tokens_juiz("juiz_comunicacao") == 6000
 
 
