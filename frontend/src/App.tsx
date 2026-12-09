@@ -77,9 +77,14 @@ function normalizePath(pathname: string): AppRoute {
 const VALID_TRANSPORTS = new Set<TransportMode>(TRANSPORT_MODES);
 
 function toTransportMode(raw: string | undefined): TransportMode {
-  return raw && VALID_TRANSPORTS.has(raw as TransportMode)
-    ? (raw as TransportMode)
-    : 'Uber / 99';
+  if (!raw) return 'Uber / 99';
+  if (VALID_TRANSPORTS.has(raw as TransportMode)) return raw as TransportMode;
+  const norm = raw.toLowerCase();
+  if (norm.includes('metr') || norm.includes('nibus') || norm.includes('onibus') || norm.includes('publ')) {
+    return 'Ônibus / Metrô';
+  }
+  if (norm.includes('carro')) return 'Carro próprio';
+  return 'Uber / 99';
 }
 
 function detectTestEnv(): boolean {

@@ -33,8 +33,9 @@ const TRANSPORTS = TRANSPORT_MODES;
 function mapApiTransport(raw: string | undefined, fallback: TransportMode): TransportMode {
   if (!raw) return fallback;
   const norm = raw.toLowerCase();
-  if (norm.includes('metr')) return 'Metrô DF';
-  if (norm.includes('nibus') || norm.includes('onibus')) return 'Ônibus';
+  if (norm.includes('metr') || norm.includes('nibus') || norm.includes('onibus') || norm.includes('públ') || norm.includes('publ')) {
+    return 'Ônibus / Metrô';
+  }
   if (norm.includes('carro')) return 'Carro próprio';
   if (norm.includes('uber') || norm.includes('99') || norm.includes('app')) return 'Uber / 99';
   return fallback;
@@ -354,17 +355,6 @@ export function MeusDadosPage({
   const currentFormKey = JSON.stringify(formState);
   const formDirty = lastSentKey === null || lastSentKey !== currentFormKey;
   const readyToConfirm = Boolean(interpretedPerfil) && !hasPendencias && !formDirty;
-  const formPhase: 1 | 2 | 3 = isDemo
-    ? savedDemo
-      ? 3
-      : readyToConfirm
-        ? 2
-        : 1
-    : myView?.confirmado && !formDirty
-      ? 3
-      : readyToConfirm
-        ? 2
-        : 1;
 
   useEffect(() => {
     if (!readyToConfirm || myView?.confirmado) return;
@@ -598,25 +588,6 @@ export function MeusDadosPage({
                 {formError}
               </div>
             )}
-
-            <ol className="form-phase-track" aria-label="Progresso do seu preenchimento">
-              {[
-                { n: 1, label: 'Preencher os 4 campos' },
-                { n: 2, label: 'Conferir o resumo' },
-                { n: 3, label: 'Confirmado em segredo' },
-              ].map((p) => (
-                <li
-                  key={p.n}
-                  className={`form-phase ${formPhase > p.n ? 'is-done' : formPhase === p.n ? 'is-active' : ''}`}
-                  aria-current={formPhase === p.n ? 'step' : undefined}
-                >
-                  <span className="form-phase-dot" aria-hidden="true">
-                    {formPhase > p.n ? '✓' : p.n}
-                  </span>
-                  {p.label}
-                </li>
-              ))}
-            </ol>
 
             {interpretedPerfil && !hasPendencias && (
               <div
