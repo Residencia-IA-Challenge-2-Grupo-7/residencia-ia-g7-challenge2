@@ -23,6 +23,13 @@ const STATUS_TO_UI: Record<
   orquestrado: { badgeText: 'Confirmado', badgeTone: 'ok', targetRoute: '/resultado' },
 };
 
+function getTimeGreeting(): string {
+  const hour = new Date().getHours();
+  if (hour < 12) return 'Bom dia';
+  if (hour < 18) return 'Boa tarde';
+  return 'Boa noite';
+}
+
 export function HomePage({
   isAuthenticated,
   defaultOrganizer,
@@ -136,86 +143,109 @@ export function HomePage({
 
   const activeRooms = savedRooms.filter((r) => r.status !== 'orquestrado');
   const concludedRooms = savedRooms.filter((r) => r.status === 'orquestrado');
+  const hasConcluded = concludedRooms.length > 0;
+  const firstName = defaultOrganizer.trim().split(' ')[0];
 
   return (
     <main id="conteudo-principal" className="home-workspace">
-      <div className="page-head">
-        <div>
-          <h1>
-            {defaultOrganizer.trim()
-              ? `Qual o Plano, ${defaultOrganizer.trim().split(' ')[0]}?`
-              : 'Qual o Plano?'}
-          </h1>
-          <p>Crie um novo rolê, entre com um código ou acompanhe seus grupos ativos no DF.</p>
-        </div>
-        {!isAuthenticated && (
-          <span className="info-tag ok">Sem login obrigatório para convidados</span>
-        )}
-      </div>
+      <section className="home-hero-bento" aria-label="Boas-vindas e ações rápidas">
+        <div className="home-hero-glow" aria-hidden="true" />
+        <svg
+          className="home-hero-cathedral"
+          viewBox="0 0 220 120"
+          fill="none"
+          aria-hidden="true"
+        >
+          <path
+            d="M35 112C68 84 85 45 92 10M185 112C152 84 135 45 128 10M60 112C82 82 95 48 100 10M160 112C138 82 125 48 120 10M85 112C96 84 104 48 107 10M135 112C124 84 116 48 113 10"
+            stroke="currentColor"
+            strokeWidth="2.4"
+            strokeLinecap="round"
+          />
+          <line x1="20" y1="112" x2="200" y2="112" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
+        </svg>
 
-      <div className="home-columns">
-        {/* Esquerda: Criar sala ou Entrar em existente (abre popup) */}
-        <div className="home-col-stack">
-          <section className="panel-card stretch">
-            <div className="card-header">
-              <h2>Começar um rolê</h2>
-              <span className="info-tag melon">Novo ou convite</span>
-            </div>
-            <p className="card-sub">
-              Abra uma sala nova para o grupo decidir sem climão ou entre direto com o código que
-              mandaram no WhatsApp.
-            </p>
-
-            <div className="home-action-stack">
-              <button
-                type="button"
-                className="btn-primary"
-                onClick={() => openRoomPopup('create')}
-              >
-                + Criar nova sala
-              </button>
-              <button
-                type="button"
-                className="btn-secondary"
-                onClick={() => openRoomPopup('join')}
-              >
-                Entrar em sala existente
-              </button>
-            </div>
-
-            {createdRoomCode && (
-              <div className="code-box" style={{ marginTop: 'auto' }}>
-                <div>
-                  <div style={{ fontSize: '12px', fontWeight: 700, color: 'var(--muted)' }}>
-                    Última sala criada:
-                  </div>
-                  <code>{createdRoomCode}</code>
-                </div>
-                <div className="btn-row">
-                  <button type="button" className="btn-secondary" onClick={copyRoomLink}>
-                    Copiar link
-                  </button>
-                  <button
-                    type="button"
-                    className="btn-primary"
-                    onClick={() => onSelectRoom(createdRoomCode, '/meus-dados')}
-                  >
-                    Meus dados →
-                  </button>
-                </div>
-              </div>
+        <div className="home-hero-content">
+          <div className="home-hero-pills">
+            <span className="hero-stat-pill">📍 Brasília · 289 lugares</span>
+            <span className="hero-stat-pill">
+              {activeRooms.length === 1 ? '1 sala ativa' : `${activeRooms.length} salas ativas`}
+            </span>
+            {hasConcluded && (
+              <span className="hero-stat-pill">
+                {concludedRooms.length === 1
+                  ? '1 rolê fechado'
+                  : `${concludedRooms.length} rolês fechados`}
+              </span>
             )}
-          </section>
+            {!isAuthenticated && (
+              <span className="hero-stat-pill hero-stat-pill--accent">
+                Convidados entram sem conta
+              </span>
+            )}
+          </div>
+
+          <h1>
+            {firstName
+              ? `${getTimeGreeting()}, ${firstName}. Qual o plano de hoje?`
+              : `${getTimeGreeting()}! Qual o plano de hoje?`}
+          </h1>
+          <p className="home-hero-sub">
+            Crie uma sala em segundos, mande o código no WhatsApp e deixe a IA equilibrar orçamento
+            e trajeto no DF em segredo.
+          </p>
         </div>
 
-        {/* Meio: Meus grupos ativos em destaque */}
+        <div className="home-hero-actions">
+          <button
+            type="button"
+            className="btn-hero-primary"
+            onClick={() => openRoomPopup('create')}
+          >
+            + Criar nova sala
+          </button>
+          <button
+            type="button"
+            className="btn-hero-glass"
+            onClick={() => openRoomPopup('join')}
+          >
+            Entrar com código
+          </button>
+        </div>
+      </section>
+
+      {createdRoomCode && (
+        <div className="code-box code-box--banner">
+          <div>
+            <div style={{ fontSize: '12px', fontWeight: 700, color: 'var(--muted)' }}>
+              Última sala criada — compartilhe no grupo:
+            </div>
+            <code>{createdRoomCode}</code>
+          </div>
+          <div className="btn-row">
+            <button type="button" className="btn-secondary" onClick={copyRoomLink}>
+              Copiar link
+            </button>
+            <button
+              type="button"
+              className="btn-primary"
+              onClick={() => onSelectRoom(createdRoomCode, '/meus-dados')}
+            >
+              Preencher meus dados →
+            </button>
+          </div>
+        </div>
+      )}
+
+      <div className={`home-bento-grid ${hasConcluded ? 'home-bento-grid--two' : ''}`}>
+        {/* Meus grupos ativos em destaque */}
         <div className="home-col-stack">
           <section className="panel-card stretch groups-hero-card">
             <div className="groups-hero-head">
               <div>
                 <h2>Meus grupos ativos</h2>
                 <p className="card-sub">
-                  Entre em uma sala para votar, preencher horários ou conferir o destino fechado.
+                  Entre em uma sala para preencher seus dados secretos ou votar nos lugares.
                 </p>
               </div>
               <span className="info-tag">
@@ -225,11 +255,27 @@ export function HomePage({
 
             {activeRooms.length === 0 ? (
               <div className="empty-state-box">
-                <strong>Nenhuma sala ativa ainda</strong>
+                <strong>Você ainda não está em nenhuma sala ativa</strong>
                 <p>
-                  Clique em <strong>+ Criar nova sala</strong> ao lado ou cole o código de um
-                  convite para começar seu próximo rolê.
+                  Crie uma sala para sua turma ou cole o código de um convite para combinar o
+                  próximo encontro no DF.
                 </p>
+                <div className="btn-row" style={{ marginTop: '6px' }}>
+                  <button
+                    type="button"
+                    className="btn-primary"
+                    onClick={() => openRoomPopup('create')}
+                  >
+                    + Criar minha primeira sala
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-secondary"
+                    onClick={() => openRoomPopup('join')}
+                  >
+                    Tenho um código
+                  </button>
+                </div>
               </div>
             ) : (
               <div className="groups-list">
@@ -258,20 +304,15 @@ export function HomePage({
           </section>
         </div>
 
-        {/* Direita: Histórico de rolês */}
-        <div className="home-col-stack">
-          <section className="panel-card stretch">
-            <div className="card-header">
-              <h2>Histórico de rolês</h2>
-              <span className="info-tag ok">Concluídos</span>
-            </div>
-            <p className="card-sub">Últimos encontros fechados pelo grupo no DF.</p>
-            {concludedRooms.length === 0 ? (
-              <div className="empty-state-box">
-                <strong>Nenhum rolê fechado ainda</strong>
-                <p>Quando uma votação terminar, o resumo do encontro fica salvo aqui.</p>
+        {/* Direita: Histórico de rolês só ocupa coluna inteira quando há rolês fechados */}
+        {hasConcluded && (
+          <div className="home-col-stack">
+            <section className="panel-card stretch">
+              <div className="card-header">
+                <h2>Histórico de rolês</h2>
+                <span className="info-tag ok">Concluídos</span>
               </div>
-            ) : (
+              <p className="card-sub">Últimos encontros fechados pelo grupo no DF.</p>
               <div className="history-list">
                 {concludedRooms.map((room) => (
                   <button
@@ -285,15 +326,22 @@ export function HomePage({
                   </button>
                 ))}
               </div>
-            )}
-          </section>
-        </div>
+            </section>
+          </div>
+        )}
       </div>
+
+      {!hasConcluded && (
+        <p className="home-history-footnote">
+          Quando um rolê terminar a votação, o resumo e a divisão no Pix ficam salvos automaticamente no seu histórico.
+        </p>
+      )}
 
       {/* Popup com abas: Criar sala | Recebeu um código? */}
       <dialog
         ref={dialogRef}
         className="app-dialog"
+        aria-labelledby="home-room-dialog-title"
         onCancel={(e) => {
           e.preventDefault();
           setModalOpen(false);
@@ -303,7 +351,9 @@ export function HomePage({
         }}
       >
         <div className="dialog-head">
-          <h3>{modalTab === 'create' ? 'Criar novo rolê' : 'Recebeu um código?'}</h3>
+          <h3 id="home-room-dialog-title">
+            {modalTab === 'create' ? 'Criar novo rolê' : 'Recebeu um código?'}
+          </h3>
           <button
             type="button"
             className="dialog-close"
@@ -380,7 +430,7 @@ export function HomePage({
                 checked={isAdult}
                 onChange={(e) => setIsAdult(e.target.checked)}
               />
-              Confirmo que tenho 18 anos ou mais (RF-01)
+              Confirmo que tenho 18 anos ou mais
             </label>
             <div className="btn-row">
               <button type="submit" className="btn-primary" disabled={submitting}>

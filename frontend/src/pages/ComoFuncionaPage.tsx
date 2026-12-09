@@ -7,17 +7,43 @@ interface ComoFuncionaPageProps {
 export function ComoFuncionaPage({ onNavigate }: ComoFuncionaPageProps) {
   return (
     <main id="conteudo-principal" className="home-workspace">
-      <div className="page-head">
-        <div>
+      <section className="home-hero-bento" aria-label="Sobre o Qual o Plano?">
+        <div className="home-hero-glow" aria-hidden="true" />
+        <svg
+          className="home-hero-cathedral"
+          viewBox="0 0 220 120"
+          fill="none"
+          aria-hidden="true"
+        >
+          <path
+            d="M35 112C68 84 85 45 92 10M185 112C152 84 135 45 128 10M60 112C82 82 95 48 100 10M160 112C138 82 125 48 120 10M85 112C96 84 104 48 107 10M135 112C124 84 116 48 113 10"
+            stroke="currentColor"
+            strokeWidth="2.4"
+            strokeLinecap="round"
+          />
+          <line x1="20" y1="112" x2="200" y2="112" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
+        </svg>
+
+        <div className="home-hero-content">
+          <div className="home-hero-pills">
+            <span className="hero-stat-pill">📍 35 RAs do DF</span>
+            <span className="hero-stat-pill hero-stat-pill--accent">Privacidade no orçamento</span>
+            <span className="hero-stat-pill">Sem login obrigatório para convidados</span>
+          </div>
+
           <h1>Como funciona o Qual o Plano?</h1>
-          <p>Do convite no WhatsApp até o rolê fechado em Brasília, sem climão de orçamento.</p>
+          <p className="home-hero-sub">
+            Do convite no WhatsApp até o rolê fechado em Brasília, sem climão de orçamento e com
+            trajeto justo para todo mundo.
+          </p>
         </div>
-        <div className="btn-row">
-          <button type="button" className="btn-primary" onClick={() => onNavigate('/')}>
+
+        <div className="home-hero-actions">
+          <button type="button" className="btn-hero-primary" onClick={() => onNavigate('/')}>
             Ir para Meus Rolês →
           </button>
         </div>
-      </div>
+      </section>
 
       <section className="how-horizontal" aria-label="Passo a passo">
         <div className="how-horizontal-head">
@@ -72,7 +98,7 @@ export function ComoFuncionaPage({ onNavigate }: ComoFuncionaPageProps) {
 
         <section className="panel-card">
           <div className="card-header">
-            <h2>Justiça no trajeto (Menor Miséria)</h2>
+            <h2>Justiça no trajeto para o grupo</h2>
             <span className="info-tag melon">35 RAs do DF</span>
           </div>
           <p className="card-sub">
