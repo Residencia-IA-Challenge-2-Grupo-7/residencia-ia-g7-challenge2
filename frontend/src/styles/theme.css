@@ -4324,6 +4324,20 @@ dialog.confirm-dialog {
     gap: 10px;
   }
 
+  .panel-card.groups-hero-card {
+    padding: 0;
+    gap: 0;
+    overflow: hidden;
+  }
+
+  .groups-hero-head {
+    padding: 14px 20px;
+  }
+
+  .groups-hero-card .groups-list {
+    padding: 14px 18px 18px;
+  }
+
   .stage-header {
     padding: 8px 14px;
   }
