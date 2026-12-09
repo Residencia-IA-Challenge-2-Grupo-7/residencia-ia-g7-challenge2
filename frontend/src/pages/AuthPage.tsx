@@ -30,12 +30,14 @@ export function AuthPage({ onAuthSuccess, onGuestJoinRoom, onToast }: AuthPagePr
   // Login
   const [loginEmail, setLoginEmail] = useState('');
   const [loginPassword, setLoginPassword] = useState('');
+  const [showLoginPass, setShowLoginPass] = useState(false);
 
   // Cadastro
   const [signupName, setSignupName] = useState('');
   const [signupEmail, setSignupEmail] = useState('');
   const [signupPassword, setSignupPassword] = useState('');
   const [signupPasswordConfirm, setSignupPasswordConfirm] = useState('');
+  const [showSignupPass, setShowSignupPass] = useState(false);
   const [signupNeighborhood, setSignupNeighborhood] = useState('');
   const [signupTransport, setSignupTransport] = useState<TransportMode>('Uber / 99');
   const [signupAdult, setSignupAdult] = useState(true);
@@ -119,18 +121,70 @@ export function AuthPage({ onAuthSuccess, onGuestJoinRoom, onToast }: AuthPagePr
 
   return (
     <main id="conteudo-principal" className="auth-screen">
-      <div className="auth-card panel-card">
-        <div className="auth-brand">
-          <h1 className="visually-hidden">Entrar ou criar conta no Qual o Plano?</h1>
-          <img
-            src="/assets/logos/logo_completa_horizontal_320.png"
-            alt="Qual o Plano?"
-            className="auth-logo"
-          />
-          <p className="card-sub">
-            Combine o rolê com a turma no DF sem climão no orçamento e com justiça no trajeto.
-          </p>
-        </div>
+      <div className="auth-split-shell">
+        <aside className="auth-showcase" aria-label="Prévia do Qual o Plano?">
+          <div className="auth-showcase-glow" aria-hidden="true" />
+          <div className="auth-showcase-top">
+            <span className="showcase-pill">Brasília · 35 RAs · 289 lugares</span>
+            <h2 className="showcase-headline">
+              Chega de 40 mensagens no grupo pra decidir onde sair.
+            </h2>
+            <p className="showcase-copy">
+              Cada pessoa informa teto e bairro em segredo. A IA cruza tudo e entrega lugares justos
+              no bolso e no trajeto para a turma votar em segundos.
+            </p>
+          </div>
+
+          <div className="showcase-preview-card" aria-hidden="true">
+            <div className="showcase-preview-head">
+              <span className="showcase-match-pill">✨ Match fechado</span>
+              <span className="showcase-room-tag">Sexta · 20h</span>
+            </div>
+            <div className="showcase-place-row">
+              <span className="showcase-place-emoji">🍻</span>
+              <div>
+                <strong>Beirute Bar · Asa Sul</strong>
+                <span>CLS 109 Bloco A · Próx. Metrô 108 Sul</span>
+              </div>
+            </div>
+            <div className="showcase-metrics-row">
+              <div>
+                <span>Orçamento</span>
+                <strong>~R$ 65</strong>
+              </div>
+              <div>
+                <span>Trajeto médio</span>
+                <strong>12 min</strong>
+              </div>
+              <div>
+                <span>Turma</span>
+                <strong>4/4 cabe</strong>
+              </div>
+            </div>
+            <div className="showcase-footer-row">
+              <div className="avatar-stack">
+                <span className="avatar-stack-dot av-1">JS</span>
+                <span className="avatar-stack-dot av-2">PM</span>
+                <span className="avatar-stack-dot av-3">BL</span>
+                <span className="avatar-stack-dot av-4">ME</span>
+              </div>
+              <span className="showcase-votes-note">3 de 4 votaram · privacidade ativa</span>
+            </div>
+          </div>
+        </aside>
+
+        <div className="auth-card panel-card">
+          <div className="auth-brand">
+            <h1 className="visually-hidden">Entrar ou criar conta no Qual o Plano?</h1>
+            <img
+              src="/assets/logos/logo_completa_horizontal_320.png"
+              alt="Qual o Plano?"
+              className="auth-logo"
+            />
+            <p className="card-sub">
+              Entre com sua conta, crie uma em 30 segundos ou use um código de sala.
+            </p>
+          </div>
 
         <div className="modal-tabs modal-tabs--three" role="tablist" aria-label="Como você quer entrar">
           <button
@@ -196,10 +250,19 @@ export function AuthPage({ onAuthSuccess, onGuestJoinRoom, onToast }: AuthPagePr
               />
             </div>
             <div className="field">
-              <label htmlFor="pageLoginPass">Senha</label>
+              <div className="field-label-row">
+                <label htmlFor="pageLoginPass">Senha</label>
+                <button
+                  type="button"
+                  className="password-toggle-btn"
+                  onClick={() => setShowLoginPass((v) => !v)}
+                >
+                  {showLoginPass ? 'Ocultar' : 'Mostrar'}
+                </button>
+              </div>
               <input
                 id="pageLoginPass"
-                type="password"
+                type={showLoginPass ? 'text' : 'password'}
                 autoComplete="current-password"
                 className="text-input"
                 placeholder="••••••"
@@ -248,10 +311,19 @@ export function AuthPage({ onAuthSuccess, onGuestJoinRoom, onToast }: AuthPagePr
 
             <div className="auth-two-cols">
               <div className="field">
-                <label htmlFor="pageSignupPass">Senha (mín. 6)</label>
+                <div className="field-label-row">
+                  <label htmlFor="pageSignupPass">Senha (mín. 6)</label>
+                  <button
+                    type="button"
+                    className="password-toggle-btn"
+                    onClick={() => setShowSignupPass((v) => !v)}
+                  >
+                    {showSignupPass ? 'Ocultar' : 'Mostrar'}
+                  </button>
+                </div>
                 <input
                   id="pageSignupPass"
-                  type="password"
+                  type={showSignupPass ? 'text' : 'password'}
                   autoComplete="new-password"
                   className="text-input compact-input"
                   minLength={6}
@@ -265,7 +337,7 @@ export function AuthPage({ onAuthSuccess, onGuestJoinRoom, onToast }: AuthPagePr
                 <label htmlFor="pageSignupPassConfirm">Confirmar senha</label>
                 <input
                   id="pageSignupPassConfirm"
-                  type="password"
+                  type={showSignupPass ? 'text' : 'password'}
                   autoComplete="new-password"
                   className="text-input compact-input"
                   minLength={6}
@@ -362,6 +434,7 @@ export function AuthPage({ onAuthSuccess, onGuestJoinRoom, onToast }: AuthPagePr
             </button>
           </form>
         )}
+        </div>
       </div>
     </main>
   );

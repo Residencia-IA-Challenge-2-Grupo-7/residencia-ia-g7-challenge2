@@ -527,13 +527,22 @@ export function VotacaoPage({
                     )}
 
                     <div>
-                      <div className="vote-count-line" style={{ marginBottom: '8px' }}>
+                      <div className="vote-count-line" style={{ marginBottom: '6px' }}>
                         <span>
                           Votos atuais: <strong>{votes}</strong>
                         </span>
                         <span style={{ color: option.featured ? 'var(--aqua)' : 'var(--muted)' }}>
                           {option.statusHint}
                         </span>
+                      </div>
+                      <div
+                        className={`vote-meter ${option.featured ? 'on-dark' : ''}`}
+                        aria-hidden="true"
+                      >
+                        <span
+                          className="vote-meter-fill"
+                          style={{ width: `${Math.min(100, Math.round((votes / 4) * 100))}%` }}
+                        />
                       </div>
 
                       <div className="card-actions">
@@ -730,6 +739,12 @@ export function VotacaoPage({
                     const featured = idx === 0;
                     const isSelected = selectedChoices.includes(s.id);
                     const votes = panel?.placar[s.id] ?? 0;
+                    const totalVotes = Object.values(panel?.placar ?? {}).reduce(
+                      (acc, n) => acc + n,
+                      0,
+                    );
+                    const voteSharePct =
+                      totalVotes > 0 ? Math.min(100, Math.round((votes / totalVotes) * 100)) : 0;
                     const myCost = myView?.meu_custo_e_tempo[s.id];
                     const meuInfoTexto =
                       myCost && myCost.minutos != null
@@ -799,13 +814,23 @@ export function VotacaoPage({
                         )}
 
                         <div>
-                          <div className="vote-count-line" style={{ marginBottom: '8px' }}>
+                          <div className="vote-count-line" style={{ marginBottom: '6px' }}>
                             <span>
                               Votos atuais: <strong>{votes}</strong>
+                              {totalVotes > 0 ? ` (${voteSharePct}%)` : ''}
                             </span>
                             <span style={{ color: featured ? 'var(--aqua)' : 'var(--muted)' }}>
                               {meuInfoTexto}
                             </span>
+                          </div>
+                          <div
+                            className={`vote-meter ${featured ? 'on-dark' : ''}`}
+                            aria-hidden="true"
+                          >
+                            <span
+                              className="vote-meter-fill"
+                              style={{ width: `${voteSharePct}%` }}
+                            />
                           </div>
 
                           <div className="card-actions">

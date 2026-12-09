@@ -5,6 +5,7 @@ import {
   safeHttpUrl,
 } from '../api/salasApi';
 import { BrasiliaProgress } from '../components/BrasiliaProgress';
+import { ConfettiBurst } from '../components/ConfettiBurst';
 import { MapAndHistoryAccordions } from '../components/MapAndHistoryAccordions';
 import { ParticipantSwitcher } from '../components/ParticipantSwitcher';
 import { PosRoleSection } from '../components/PosRoleSection';
@@ -298,9 +299,14 @@ export function ResultadoPage({
   });
 
   const agendaLink = !isDemo ? safeHttpUrl(resultado?.link_agenda) : null;
+  const mapsQuery = isDemo
+    ? 'Beirute Bar CLS 109 Bloco A Asa Sul Brasilia DF'
+    : `${winner?.nome ?? ''} ${winner?.endereco ?? ''} ${winner?.regiao_administrativa ?? ''} Brasilia DF`.trim();
+  const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapsQuery)}`;
 
   return (
     <div className="workspace">
+      <ConfettiBurst />
       <main id="conteudo-principal" className="main-col">
         <header className="stage-header">
           <div className="stage-header-title">
@@ -426,10 +432,20 @@ export function ResultadoPage({
                 </div>
               </div>
 
+              <div className="winner-ticket-divider" aria-hidden="true" />
+
               <div className="winner-actions">
                 <button type="button" className="btn-primary" onClick={shareWhatsApp}>
                   Mandar no WhatsApp
                 </button>
+                <a
+                  href={mapsUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn-secondary on-dark"
+                >
+                  📍 Abrir no Maps ↗
+                </a>
                 <button type="button" className="btn-secondary on-dark" onClick={copySummary}>
                   Copiar resumo
                 </button>
