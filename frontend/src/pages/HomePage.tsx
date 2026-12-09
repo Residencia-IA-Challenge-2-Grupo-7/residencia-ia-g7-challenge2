@@ -194,23 +194,23 @@ export function HomePage({
             Crie uma sala em segundos, mande o código no WhatsApp e deixe a IA equilibrar orçamento
             e trajeto no DF em segredo.
           </p>
+        </div>
 
-          <div className="home-hero-actions">
-            <button
-              type="button"
-              className="btn-hero-primary"
-              onClick={() => openRoomPopup('create')}
-            >
-              + Criar nova sala
-            </button>
-            <button
-              type="button"
-              className="btn-hero-glass"
-              onClick={() => openRoomPopup('join')}
-            >
-              Entrar com código
-            </button>
-          </div>
+        <div className="home-hero-actions">
+          <button
+            type="button"
+            className="btn-hero-primary"
+            onClick={() => openRoomPopup('create')}
+          >
+            + Criar nova sala
+          </button>
+          <button
+            type="button"
+            className="btn-hero-glass"
+            onClick={() => openRoomPopup('join')}
+          >
+            Entrar com código
+          </button>
         </div>
       </section>
 

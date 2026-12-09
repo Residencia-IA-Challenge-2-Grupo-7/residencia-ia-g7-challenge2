@@ -34,33 +34,32 @@ export function DemoPage({ onOpenDemoRoute }: DemoPageProps) {
 
           <h1>Ambiente de Teste & DEMO</h1>
           <p className="home-hero-sub">
-            Simule o fluxo completo de um rolê sem criar sala real nem gravar dados no servidor.
-            Escolha por qual tela quer começar:
+            Simule o fluxo completo sem criar sala real nem gravar dados no servidor.
           </p>
+        </div>
 
-          <div className="home-hero-actions">
-            <button
-              type="button"
-              className="btn-hero-primary"
-              onClick={() => onOpenDemoRoute('/meus-dados')}
-            >
-              ▶ Testar Meus Dados (DEMO) →
-            </button>
-            <button
-              type="button"
-              className="btn-hero-glass"
-              onClick={() => onOpenDemoRoute('/votacao')}
-            >
-              🗳️ Ir para Votação (DEMO)
-            </button>
-            <button
-              type="button"
-              className="btn-hero-glass"
-              onClick={() => onOpenDemoRoute('/resultado')}
-            >
-              🏆 Ver Resultado + Confete
-            </button>
-          </div>
+        <div className="home-hero-actions">
+          <button
+            type="button"
+            className="btn-hero-primary"
+            onClick={() => onOpenDemoRoute('/meus-dados')}
+          >
+            ▶ Meus Dados
+          </button>
+          <button
+            type="button"
+            className="btn-hero-glass"
+            onClick={() => onOpenDemoRoute('/votacao')}
+          >
+            🗳️ Votação
+          </button>
+          <button
+            type="button"
+            className="btn-hero-glass"
+            onClick={() => onOpenDemoRoute('/resultado')}
+          >
+            🏆 Resultado
+          </button>
         </div>
       </section>
 

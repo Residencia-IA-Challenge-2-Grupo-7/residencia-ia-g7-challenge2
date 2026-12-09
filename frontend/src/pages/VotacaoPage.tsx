@@ -122,6 +122,13 @@ function suggestionsToPins(sugestoes: SugestaoPublica[]): DfMapPin[] {
   });
 }
 
+function parsePriceNumber(label: string): number {
+  const match = label.match(/(\d+)/);
+  return match ? Number(match[1]) : 9999;
+}
+
+type SortMode = 'ia' | 'preco' | 'votos' | 'tempo';
+
 export function VotacaoPage({
   roomCode,
   isDemo,
@@ -145,6 +152,7 @@ export function VotacaoPage({
   onToast,
 }: VotacaoPageProps) {
   const [roundIdx, setRoundIdx] = useState(0);
+  const [sortMode, setSortMode] = useState<SortMode>('ia');
   const [selectedChoices, setSelectedChoices] = useState<string[]>([]);
   const [actionBusy, setActionBusy] = useState<null | 'generate' | 'vote' | 'close'>(null);
   const [agentStepIdx, setAgentStepIdx] = useState(0);
@@ -454,8 +462,27 @@ export function VotacaoPage({
 
             <div className="section-head">
               <div className="section-head-left">
-                <h2>3 opções selecionadas para o grupo</h2>
+                <h2>3 opções selecionadas</h2>
                 <span className="info-tag ok">{currentRound.tag}</span>
+              </div>
+              <div className="sort-pills-bar" role="group" aria-label="Ordenar opções">
+                {(
+                  [
+                    ['ia', '✨ IA'],
+                    ['preco', '💸 Menor preço'],
+                    ['votos', '🔥 Mais votado'],
+                  ] as const
+                ).map(([mode, label]) => (
+                  <button
+                    key={mode}
+                    type="button"
+                    className={`sort-pill-btn ${sortMode === mode ? 'active' : ''}`}
+                    aria-pressed={sortMode === mode}
+                    onClick={() => setSortMode(mode)}
+                  >
+                    {label}
+                  </button>
+                ))}
               </div>
               <div className="carousel-controls">
                 <button
@@ -481,7 +508,19 @@ export function VotacaoPage({
             </div>
 
             <section className="roles-grid" aria-label="Cartões de votação">
-              {currentRound.options.map((option) => {
+              {[...currentRound.options]
+                .sort((a, b) => {
+                  if (sortMode === 'preco') {
+                    return parsePriceNumber(a.priceLabel) - parsePriceNumber(b.priceLabel);
+                  }
+                  if (sortMode === 'votos') {
+                    const va = a.baseVotes + (demoVotedPlaceId === a.id ? 1 : 0);
+                    const vb = b.baseVotes + (demoVotedPlaceId === b.id ? 1 : 0);
+                    return vb - va;
+                  }
+                  return 0;
+                })
+                .map((option) => {
                 const isVoted = demoVotedPlaceId === option.id;
                 const votes = option.baseVotes + (isVoted ? 1 : 0);
                 const firstWord = option.title.split(' ')[0];
@@ -700,18 +739,33 @@ export function VotacaoPage({
               <>
                 <div className="section-head">
                   <div className="section-head-left">
-                    <h2>{realSuggestions.length} opções selecionadas para o grupo</h2>
+                    <h2>{realSuggestions.length} opções selecionadas</h2>
                     <span className="info-tag ok">
                       {panel?.janela_escolhida
                         ? `${panel.janela_escolhida.horario} · ${panel.janela_escolhida.quantos_podem}`
                         : 'Melhor combinação do grupo'}
                     </span>
                   </div>
-                  {canVoteReal && (
-                    <p className="vote-hint">
-                      Marque uma ou mais opções e confirme na barra que aparece embaixo.
-                    </p>
-                  )}
+                  <div className="sort-pills-bar" role="group" aria-label="Ordenar opções">
+                    {(
+                      [
+                        ['ia', '✨ IA'],
+                        ['preco', '💸 Menor preço'],
+                        ['tempo', '⚡ Mais perto'],
+                        ['votos', '🔥 Mais votado'],
+                      ] as const
+                    ).map(([mode, label]) => (
+                      <button
+                        key={mode}
+                        type="button"
+                        className={`sort-pill-btn ${sortMode === mode ? 'active' : ''}`}
+                        aria-pressed={sortMode === mode}
+                        onClick={() => setSortMode(mode)}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
                 </div>
 
                 {needsConfirmToVote && (
@@ -735,7 +789,23 @@ export function VotacaoPage({
                   }
                   aria-label="Cartões de votação"
                 >
-                  {realSuggestions.map((s, idx) => {
+                  {[...realSuggestions]
+                    .sort((a, b) => {
+                      if (sortMode === 'preco') {
+                        return (
+                          parsePriceNumber(a.faixa_gasto_rs?.min ?? '') -
+                          parsePriceNumber(b.faixa_gasto_rs?.min ?? '')
+                        );
+                      }
+                      if (sortMode === 'tempo') {
+                        return (a.tempo_medio_chegada_min ?? 999) - (b.tempo_medio_chegada_min ?? 999);
+                      }
+                      if (sortMode === 'votos') {
+                        return (panel?.placar[b.id] ?? 0) - (panel?.placar[a.id] ?? 0);
+                      }
+                      return 0;
+                    })
+                    .map((s, idx) => {
                     const featured = idx === 0;
                     const isSelected = selectedChoices.includes(s.id);
                     const votes = panel?.placar[s.id] ?? 0;

@@ -36,12 +36,12 @@ export function ComoFuncionaPage({ onNavigate }: ComoFuncionaPageProps) {
             Do convite no WhatsApp até o rolê fechado em Brasília, sem climão de orçamento e com
             trajeto justo para todo mundo.
           </p>
+        </div>
 
-          <div className="home-hero-actions">
-            <button type="button" className="btn-hero-primary" onClick={() => onNavigate('/')}>
-              Ir para Meus Rolês →
-            </button>
-          </div>
+        <div className="home-hero-actions">
+          <button type="button" className="btn-hero-primary" onClick={() => onNavigate('/')}>
+            Ir para Meus Rolês →
+          </button>
         </div>
       </section>
 

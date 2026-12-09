@@ -4180,3 +4180,367 @@ dialog.confirm-dialog {
     transition: none;
   }
 }
+
+
+/* ============================================================================
+ * Inovação: Modo Noturno (Dark Mode), Barra de Ordenação & Desktop Zero-Scroll
+ * ============================================================================ */
+
+/* Botão de alternância de tema na Topbar */
+.theme-toggle-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 34px;
+  padding: 5px 11px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-crisp);
+  background: var(--surface-alt);
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.16s ease, border-color 0.16s ease, transform 0.14s ease;
+}
+
+.theme-toggle-pill:hover {
+  background: var(--lilac);
+  border-color: var(--lilac-vivid);
+  color: var(--lilac-ink);
+  transform: translateY(-1px);
+}
+
+/* Barra interativa de ordenação na Votação */
+.sort-pills-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-soft);
+  border: 1px solid var(--border-crisp);
+  flex-wrap: wrap;
+}
+
+.sort-pill-btn {
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+  padding: 5px 10px;
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+  white-space: nowrap;
+}
+
+.sort-pill-btn:hover {
+  color: var(--ink);
+}
+
+.sort-pill-btn.active {
+  background: var(--surface);
+  color: var(--lilac-vivid);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.1);
+}
+
+/* ----- Desktop Zero-Scroll Ergonomics (>= 1181px) ----- */
+@media (min-width: 1181px) {
+  body {
+    padding: 10px 18px 14px;
+  }
+
+  .app-shell {
+    gap: 10px;
+  }
+
+  .topbar {
+    padding: 7px 14px;
+  }
+
+  .brand-icon {
+    width: 34px;
+    height: 34px;
+  }
+
+  .home-workspace {
+    gap: 12px;
+  }
+
+  /* Hero Bento horizontal compacto no desktop (~128px de altura) */
+  .home-hero-bento {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 24px;
+    padding: 18px 26px;
+    border-radius: 22px;
+  }
+
+  .home-hero-content {
+    gap: 7px;
+  }
+
+  .home-hero-bento h1 {
+    font-size: 24px;
+    line-height: 1.15;
+  }
+
+  .home-hero-sub {
+    font-size: 13.5px;
+    line-height: 1.4;
+  }
+
+  .home-hero-actions {
+    position: relative;
+    z-index: 1;
+    margin-top: 0;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    flex-shrink: 0;
+  }
+
+  .btn-hero-primary,
+  .btn-hero-glass {
+    min-height: 40px;
+    padding: 9px 16px;
+    font-size: 13.5px;
+    white-space: nowrap;
+  }
+
+  .home-hero-cathedral {
+    width: 155px;
+    right: 16px;
+    bottom: 4px;
+  }
+
+  .home-bento-grid {
+    gap: 14px;
+  }
+
+  .panel-card {
+    padding: 16px 18px;
+    gap: 10px;
+  }
+
+  .stage-header {
+    padding: 8px 14px;
+  }
+
+  .stage-header h1 {
+    font-size: 18px;
+  }
+
+  .main-col,
+  .right-panel {
+    gap: 10px;
+  }
+
+  /* Auth split-screen encaixado em 1 viewport no desktop */
+  .auth-screen {
+    padding: 8px 0 12px;
+  }
+
+  .auth-split-shell {
+    gap: 18px;
+  }
+
+  .auth-showcase {
+    padding: 24px 26px;
+    gap: 16px;
+  }
+
+  .showcase-headline {
+    font-size: 27px;
+  }
+
+  .showcase-preview-card {
+    padding: 14px 16px;
+    gap: 10px;
+  }
+
+  .auth-split-shell .auth-card {
+    padding: 20px 24px;
+    gap: 12px;
+  }
+
+  .auth-logo {
+    max-height: 40px;
+  }
+
+  /* Cartões de votação compactos para caber tudo sem rolar */
+  .roles-grid {
+    gap: 12px;
+  }
+
+  .card-featured,
+  .card-place {
+    padding: 14px 16px;
+    gap: 10px;
+  }
+
+  .place-desc {
+    font-size: 12.5px;
+    line-height: 1.4;
+  }
+
+  .rationale-dark,
+  .rationale-light {
+    padding: 9px 11px;
+    font-size: 12px;
+    line-height: 1.4;
+  }
+
+  .organizer-zone {
+    padding: 12px 16px;
+  }
+
+  /* Cartão vencedor compacto para caber Winner + Runner-ups na mesma tela */
+  .winner-card {
+    padding: 18px 22px;
+    gap: 12px;
+  }
+
+  .winner-metrics {
+    gap: 10px;
+  }
+
+  .metric-box {
+    padding: 10px 12px;
+  }
+
+  .runnerups-card {
+    padding: 14px 16px;
+  }
+}
+
+/* ----- Modo Noturno (Dark Theme — Resy / Partiful / Luma Night Vibe) ----- */
+:root[data-theme='dark'] {
+  --bg-page: #0B0F19;
+  --surface: #131B2E;
+  --surface-alt: #182238;
+  --surface-soft: #1E2942;
+
+  --ink: #F8FAFC;
+  --muted: #94A3B8;
+
+  --border-crisp: rgba(148, 163, 184, 0.22);
+  --border-soft: rgba(148, 163, 184, 0.12);
+  --border-strong: #818CF8;
+
+  --lilac: rgba(129, 140, 248, 0.16);
+  --lilac-vivid: #818CF8;
+  --lilac-hover: #6366F1;
+  --lilac-border: rgba(129, 140, 248, 0.38);
+  --lilac-ink: #E0E7FF;
+
+  --sage: rgba(16, 185, 129, 0.18);
+  --sage-border: rgba(52, 211, 153, 0.42);
+  --sage-ink: #A7F3D0;
+
+  --lemon: rgba(245, 158, 11, 0.18);
+  --lemon-border: rgba(251, 191, 36, 0.42);
+  --lemon-ink: #FDE68A;
+
+  --peach: rgba(249, 115, 22, 0.18);
+  --peach-border: rgba(251, 146, 60, 0.42);
+  --peach-ink: #FED7AA;
+
+  --coral: rgba(239, 68, 68, 0.18);
+  --coral-border: rgba(248, 113, 113, 0.42);
+  --coral-ink: #FECACA;
+
+  --aqua: rgba(20, 184, 166, 0.18);
+  --aqua-border: rgba(45, 212, 191, 0.4);
+  --aqua-ink: #99F6E4;
+
+  --shadow-xs: 0 1px 2px rgba(2, 6, 23, 0.35);
+  --shadow-card: 0 4px 20px rgba(2, 6, 23, 0.45);
+  --shadow-elevated: 0 12px 36px rgba(2, 6, 23, 0.65);
+  --shadow-btn: 0 6px 18px rgba(99, 102, 241, 0.4);
+}
+
+:root[data-theme='dark'] body {
+  background-color: #0B0F19;
+  background-image:
+    radial-gradient(ellipse 80% 45% at 15% -10%, rgba(99, 102, 241, 0.22), transparent 65%),
+    radial-gradient(ellipse 65% 40% at 88% -5%, rgba(20, 184, 166, 0.14), transparent 60%);
+  color: #F8FAFC;
+}
+
+:root[data-theme='dark'] .topbar {
+  background: rgba(19, 27, 46, 0.82);
+  border-color: rgba(148, 163, 184, 0.2);
+}
+
+:root[data-theme='dark'] .brand-wordmark,
+:root[data-theme='dark'] .auth-logo {
+  filter: brightness(0) invert(1);
+}
+
+:root[data-theme='dark'] .btn-secondary,
+:root[data-theme='dark'] .btn-compact,
+:root[data-theme='dark'] .dialog-close {
+  background: #1E2942;
+  color: #F8FAFC;
+  border-color: rgba(148, 163, 184, 0.28);
+}
+
+:root[data-theme='dark'] .btn-secondary:hover,
+:root[data-theme='dark'] .btn-compact:hover {
+  background: #273554;
+  border-color: #818CF8;
+}
+
+:root[data-theme='dark'] .text-input,
+:root[data-theme='dark'] .text-area,
+:root[data-theme='dark'] .compact-input,
+:root[data-theme='dark'] select {
+  background: #0F172A;
+  color: #F8FAFC;
+  border-color: rgba(148, 163, 184, 0.28);
+}
+
+:root[data-theme='dark'] .text-input::placeholder,
+:root[data-theme='dark'] .text-area::placeholder {
+  color: #64748B;
+}
+
+:root[data-theme='dark'] .group-item,
+:root[data-theme='dark'] .history-item,
+:root[data-theme='dark'] .runnerup-item,
+:root[data-theme='dark'] .rationale-light,
+:root[data-theme='dark'] .empty-state-box,
+:root[data-theme='dark'] .how-step-card,
+:root[data-theme='dark'] .friend-row,
+:root[data-theme='dark'] .accordion-card {
+  background: #182238;
+  border-color: rgba(148, 163, 184, 0.2);
+}
+
+:root[data-theme='dark'] .sticky-action-bar {
+  background: rgba(19, 27, 46, 0.94);
+  border-color: rgba(129, 140, 248, 0.45);
+}
+
+:root[data-theme='dark'] .summary-confirm-card {
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.14) 0%, #131B2E 100%);
+  border-color: rgba(52, 211, 153, 0.45);
+}
+
+:root[data-theme='dark'] .code-box--banner {
+  background: linear-gradient(135deg, rgba(99, 102, 241, 0.2) 0%, #131B2E 100%);
+  border-color: rgba(129, 140, 248, 0.42);
+}
+
+:root[data-theme='dark'] .app-dialog {
+  background: #131B2E;
+  color: #F8FAFC;
+  border-color: rgba(148, 163, 184, 0.25);
+}
+
+:root[data-theme='dark'] .sort-pill-btn.active {
+  background: #131B2E;
+  color: #A5B4FC;
+}
