@@ -4669,12 +4669,10 @@ body {
   font-family: var(--font-body);
   background-color: var(--bg-page);
   background-image:
-    radial-gradient(rgba(124, 58, 237, 0.1) 1.5px, transparent 1.5px),
-    radial-gradient(circle at 12% 8%, rgba(254, 215, 170, 0.42), transparent 36%),
-    radial-gradient(circle at 88% 12%, rgba(251, 207, 232, 0.4), transparent 38%),
-    radial-gradient(circle at 50% 95%, rgba(196, 181, 253, 0.25), transparent 42%);
-  background-size: 24px 24px, 100% 100%, 100% 100%, 100% 100%;
-  background-repeat: repeat, no-repeat, no-repeat, no-repeat;
+    radial-gradient(circle at 12% 6%, rgba(254, 215, 170, 0.36), transparent 38%),
+    radial-gradient(circle at 88% 10%, rgba(251, 207, 232, 0.34), transparent 40%),
+    radial-gradient(circle at 50% 95%, rgba(196, 181, 253, 0.2), transparent 45%);
+  background-repeat: no-repeat;
   color: var(--ink);
 }
 
@@ -4936,10 +4934,10 @@ h1, h2, h3, h4,
   font-weight: 700;
 }
 
-/* Cartão Destaque e Vencedor em Uva-Pop Alegre (nada frio/corporativo!) */
+/* Cartão Destaque e Vencedor em Ameixa Suave & Manteiga (harmônico, sem neon!) */
 .card-featured,
 .winner-card {
-  background: linear-gradient(145deg, #7C3AED 0%, #9333EA 56%, #DB2777 100%);
+  background: linear-gradient(145deg, #4E347A 0%, #634396 100%);
   border: 2.5px solid #2E1D47;
   border-radius: 24px;
   box-shadow: 0 6px 0 #2E1D47;
@@ -5033,37 +5031,81 @@ h1, h2, h3, h4,
 }
 
 :root[data-theme='dark'] body {
-  background-color: #1A1328;
+  background-color: #181226;
   background-image:
-    radial-gradient(rgba(249, 168, 212, 0.14) 1.5px, transparent 1.5px),
-    radial-gradient(circle at 12% 10%, rgba(168, 85, 247, 0.22), transparent 40%),
-    radial-gradient(circle at 88% 12%, rgba(244, 114, 182, 0.18), transparent 40%);
-  background-size: 24px 24px, 100% 100%, 100% 100%;
-  background-repeat: repeat, no-repeat, no-repeat;
-  color: #FFF8F0;
+    radial-gradient(circle at 14% 8%, rgba(139, 92, 246, 0.12), transparent 42%),
+    radial-gradient(circle at 86% 12%, rgba(244, 114, 182, 0.08), transparent 42%);
+  background-repeat: no-repeat;
+  color: #F9F5FF;
 }
 
 :root[data-theme='dark'] .topbar {
-  background: rgba(37, 28, 56, 0.92);
-  border: 2px solid #594482;
-  box-shadow: 0 4px 0 #0F0A1A;
+  background: rgba(34, 26, 52, 0.94);
+  border: 2px solid #4A3A6D;
+  box-shadow: 0 4px 0 #0E0918;
 }
 
 :root[data-theme='dark'] .panel-card,
 :root[data-theme='dark'] .stage-header,
 :root[data-theme='dark'] .accordion-card,
 :root[data-theme='dark'] .card-place {
-  background: #251C38;
-  border-color: #4B3A6E;
-  box-shadow: 0 5px 0 #0F0A1A;
+  background: #221A34;
+  border-color: #3D305B;
+  box-shadow: 0 5px 0 #0E0918;
 }
 
 :root[data-theme='dark'] .home-hero-bento,
 :root[data-theme='dark'] .auth-showcase {
-  background: linear-gradient(135deg, #3B2259 0%, #58286E 54%, #7A2E6C 100%);
-  color: #FFF8F0;
-  border: 2.5px solid #F9A8D4;
-  box-shadow: 0 6px 0 #0F0A1A;
+  background: linear-gradient(135deg, #2B2044 0%, #362854 100%);
+  color: #F9F5FF;
+  border: 2px solid #574480;
+  box-shadow: 0 6px 0 #0E0918;
+}
+
+:root[data-theme='dark'] .card-featured,
+:root[data-theme='dark'] .winner-card {
+  background: linear-gradient(145deg, #2F234A 0%, #3E2E61 100%);
+  border: 2px solid #6B5599;
+  box-shadow: 0 6px 0 #0E0918;
+}
+
+:root[data-theme='dark'] .winner-card .btn-primary,
+:root[data-theme='dark'] .card-featured .btn-primary {
+  background: #F9D976;
+  color: #231738;
+  border: 2px solid #150E24;
+  box-shadow: 0 4px 0 #150E24;
+}
+
+:root[data-theme='dark'] .winner-card .btn-primary:hover,
+:root[data-theme='dark'] .card-featured .btn-primary:hover {
+  background: #FDE68A;
+}
+
+:root[data-theme='dark'] .winner-card .btn-secondary.on-dark,
+:root[data-theme='dark'] .card-featured .btn-secondary.on-dark {
+  background: rgba(255, 255, 255, 0.08);
+  color: #F9F5FF;
+  border: 1.5px solid rgba(233, 213, 255, 0.28);
+}
+
+:root[data-theme='dark'] .winner-card .btn-secondary.on-dark:hover,
+:root[data-theme='dark'] .card-featured .btn-secondary.on-dark:hover {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+:root[data-theme='dark'] .btn-hero-glass {
+  background: #2C2142;
+  color: #F9F5FF;
+  border-color: #6B5599;
+  box-shadow: 0 4px 0 #0E0918;
+}
+
+:root[data-theme='dark'] .showcase-preview-card {
+  background: #221A34;
+  border-color: #574480;
+  color: #F9F5FF;
+  box-shadow: 0 6px 0 #0E0918;
 }
 
 :root[data-theme='dark'] .home-hero-bento h1,
