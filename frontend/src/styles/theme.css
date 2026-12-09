@@ -4547,13 +4547,32 @@ dialog.confirm-dialog {
 }
 
 :root[data-theme='dark'] .cal-slot {
-  background: #0F172A;
-  border-color: rgba(148, 163, 184, 0.16);
+  background: #1B1429;
+  border-color: rgba(203, 188, 226, 0.2);
 }
 
-:root[data-theme='dark'] .cal-slot.active {
-  background: rgba(16, 185, 129, 0.35);
-  border-color: #34D399;
+:root[data-theme='dark'] .cal-slot:hover {
+  background: #2E2347;
+  border-color: #C084FC;
+}
+
+:root[data-theme='dark'] .cal-slot.selected,
+:root[data-theme='dark'] .cal-slot.active,
+:root[data-theme='dark'] .legend-swatch.active {
+  background: #10B981;
+  border-color: #6EE7B7;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.25);
+}
+
+:root[data-theme='dark'] .legend-swatch {
+  background: #1B1429;
+  border-color: rgba(203, 188, 226, 0.35);
+}
+
+:root[data-theme='dark'] .quick-preset-chip.selected {
+  background: rgba(16, 185, 129, 0.26);
+  border-color: #6EE7B7;
+  color: #D1FAE5;
 }
 
 :root[data-theme='dark'] .chip-toggle,
