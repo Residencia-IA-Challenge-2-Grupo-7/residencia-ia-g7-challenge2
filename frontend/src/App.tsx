@@ -448,6 +448,22 @@ export function App() {
           ? 'Sala DEMO · Sexta da Galera'
           : `Sala ${panel?.codigo ?? roomCode}${panel?.nome_role ? ` · ${panel.nome_role}` : ''}`;
 
+  useEffect(() => {
+    if (!authToken && !guestRoomMode) {
+      document.title = 'Entrar | Qual o Plano?';
+      return;
+    }
+    const routeTitles: Record<AppRoute, string> = {
+      '/': 'Meus Rolês | Qual o Plano?',
+      '/como-funciona': 'Como funciona | Qual o Plano?',
+      '/teste': 'Ambiente de Teste | Qual o Plano?',
+      '/meus-dados': `Meus dados (${roomCode}) | Qual o Plano?`,
+      '/votacao': `Votação (${roomCode}) | Qual o Plano?`,
+      '/resultado': `Resultado (${roomCode}) | Qual o Plano?`,
+    };
+    document.title = routeTitles[route] ?? 'Qual o Plano? — Orquestrador de Rolês DF';
+  }, [authToken, guestRoomMode, route, roomCode]);
+
   if (!authToken && !guestRoomMode) {
     return (
       <div className="app-shell">
@@ -465,6 +481,9 @@ export function App() {
 
   return (
     <div className="app-shell">
+      <a href="#conteudo-principal" className="skip-link">
+        Pular para o conteúdo principal
+      </a>
       <Topbar
         badgeText={topbarBadge}
         currentRoute={route}

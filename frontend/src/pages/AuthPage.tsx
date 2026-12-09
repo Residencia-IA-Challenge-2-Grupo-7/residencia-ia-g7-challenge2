@@ -104,9 +104,10 @@ export function AuthPage({ onAuthSuccess, onGuestJoinRoom, onToast }: AuthPagePr
   };
 
   return (
-    <div className="auth-screen">
+    <main id="conteudo-principal" className="auth-screen">
       <div className="auth-card panel-card">
         <div className="auth-brand">
+          <h1 className="visually-hidden">Entrar ou criar conta no Qual o Plano?</h1>
           <img
             src="/assets/logos/logo_completa_horizontal_320.png"
             alt="Qual o Plano?"
@@ -157,6 +158,7 @@ export function AuthPage({ onAuthSuccess, onGuestJoinRoom, onToast }: AuthPagePr
               <input
                 id="pageLoginEmail"
                 type="email"
+                autoComplete="email"
                 className="text-input"
                 placeholder="seuemail@exemplo.com"
                 value={loginEmail}
@@ -169,6 +171,7 @@ export function AuthPage({ onAuthSuccess, onGuestJoinRoom, onToast }: AuthPagePr
               <input
                 id="pageLoginPass"
                 type="password"
+                autoComplete="current-password"
                 className="text-input"
                 placeholder="••••••"
                 value={loginPassword}
@@ -188,6 +191,7 @@ export function AuthPage({ onAuthSuccess, onGuestJoinRoom, onToast }: AuthPagePr
                 <input
                   id="pageSignupName"
                   type="text"
+                  autoComplete="name"
                   className="text-input compact-input"
                   placeholder="Ex: Marina Costa"
                   maxLength={60}
@@ -201,6 +205,7 @@ export function AuthPage({ onAuthSuccess, onGuestJoinRoom, onToast }: AuthPagePr
                 <input
                   id="pageSignupEmail"
                   type="email"
+                  autoComplete="email"
                   className="text-input compact-input"
                   placeholder="marina@exemplo.com"
                   value={signupEmail}
@@ -216,6 +221,7 @@ export function AuthPage({ onAuthSuccess, onGuestJoinRoom, onToast }: AuthPagePr
                 <input
                   id="pageSignupPass"
                   type="password"
+                  autoComplete="new-password"
                   className="text-input compact-input"
                   minLength={6}
                   placeholder="Crie uma senha"
@@ -237,12 +243,13 @@ export function AuthPage({ onAuthSuccess, onGuestJoinRoom, onToast }: AuthPagePr
             </div>
 
             <div className="field">
-              <label>Transporte padrão</label>
-              <div className="chip-toggles">
+              <span className="field-label-text" id="signupTransportLabel">Transporte padrão</span>
+              <div className="chip-toggles" role="group" aria-labelledby="signupTransportLabel">
                 {TRANSPORTS.map((mode) => (
                   <button
                     key={mode}
                     type="button"
+                    aria-pressed={signupTransport === mode}
                     className={`chip-toggle ${signupTransport === mode ? 'selected' : ''}`}
                     onClick={() => setSignupTransport(mode)}
                   >
@@ -268,9 +275,12 @@ export function AuthPage({ onAuthSuccess, onGuestJoinRoom, onToast }: AuthPagePr
         )}
 
         <form className="auth-guest-strip" onSubmit={handleGuestEnter}>
-          <span className="switcher-label">Recebeu um código? Entre sem conta:</span>
+          <label htmlFor="guestRoomCodeInput" className="switcher-label">
+            Recebeu um código? Entre sem conta:
+          </label>
           <div className="auth-guest-row">
             <input
+              id="guestRoomCodeInput"
               type="text"
               className="text-input compact-input"
               placeholder="ROLE-7KQ2"
@@ -284,6 +294,6 @@ export function AuthPage({ onAuthSuccess, onGuestJoinRoom, onToast }: AuthPagePr
           </div>
         </form>
       </div>
-    </div>
+    </main>
   );
 }

@@ -225,7 +225,7 @@ export function ResultadoPage({
   if (!isDemo && roomError) {
     return (
       <div className="workspace">
-        <main className="main-col">
+        <main id="conteudo-principal" className="main-col">
           <header className="stage-header">
             <div className="stage-header-title">
               <h1>Sala {roomCode}</h1>
@@ -255,7 +255,7 @@ export function ResultadoPage({
   if (!isDemo && (!panel || panel.status !== 'orquestrado' || !winner)) {
     return (
       <div className="workspace">
-        <main className="main-col">
+        <main id="conteudo-principal" className="main-col">
           <header className="stage-header">
             <div className="stage-header-title">
               <h1>Resultado do rolê</h1>
@@ -301,7 +301,7 @@ export function ResultadoPage({
 
   return (
     <div className="workspace">
-      <main className="main-col">
+      <main id="conteudo-principal" className="main-col">
         <header className="stage-header">
           <div className="stage-header-title">
             <h1>{isDemo ? 'Rolê fechado!' : resultado?.mensagem || '🎉 Rolê orquestrado com sucesso!'}</h1>
@@ -328,7 +328,17 @@ export function ResultadoPage({
         )}
 
         {roleFinalizado && (
-          <div className="resultado-tabs" role="tablist" aria-label="Etapas do resultado">
+          <div
+            className="resultado-tabs"
+            role="tablist"
+            aria-label="Etapas do resultado"
+            onKeyDown={(e) => {
+              if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+                e.preventDefault();
+                setActiveTab((prev) => (prev === 'resultado' ? 'pos-role' : 'resultado'));
+              }
+            }}
+          >
             <button
               type="button"
               role="tab"

@@ -326,7 +326,7 @@ export function VotacaoPage({
   if (!isDemo && roomError) {
     return (
       <div className="workspace">
-        <main className="main-col">
+        <main id="conteudo-principal" className="main-col">
           <header className="stage-header">
             <div className="stage-header-title">
               <h1>Sala {roomCode}</h1>
@@ -377,7 +377,7 @@ export function VotacaoPage({
 
   return (
     <div className="workspace">
-      <main className="main-col">
+      <main id="conteudo-principal" className="main-col">
         <header className="stage-header">
           <div className="stage-header-title">
             <h1>{!isDemo && panel?.status === 'coletando' ? 'Sala de espera' : 'Votação da turma'}</h1>

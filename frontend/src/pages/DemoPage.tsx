@@ -7,7 +7,7 @@ interface DemoPageProps {
 
 export function DemoPage({ onOpenDemoRoute }: DemoPageProps) {
   return (
-    <div className="home-workspace">
+    <main id="conteudo-principal" className="home-workspace">
       <div className="page-head">
         <div>
           <h1>Ambiente de Teste & DEMO</h1>
@@ -113,6 +113,6 @@ export function DemoPage({ onOpenDemoRoute }: DemoPageProps) {
           </section>
         </div>
       </div>
-    </div>
+    </main>
   );
 }

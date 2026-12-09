@@ -154,6 +154,7 @@ export function AccountDialogs({
               <input
                 id="profileEditName"
                 type="text"
+                autoComplete="name"
                 className="text-input"
                 value={editName}
                 onChange={(e) => setEditName(e.target.value)}
@@ -171,12 +172,13 @@ export function AccountDialogs({
               />
             </div>
             <div className="field">
-              <label>Transporte padrão</label>
-              <div className="chip-toggles">
+              <span className="field-label-text" id="profileTransportLabel">Transporte padrão</span>
+              <div className="chip-toggles" role="group" aria-labelledby="profileTransportLabel">
                 {TRANSPORTS.map((mode) => (
                   <button
                     key={mode}
                     type="button"
+                    aria-pressed={editTransport === mode}
                     className={`chip-toggle ${editTransport === mode ? 'selected' : ''}`}
                     onClick={() => setEditTransport(mode)}
                   >
@@ -212,8 +214,15 @@ export function AccountDialogs({
         <p style={{ fontSize: '13px', color: 'var(--muted)', fontWeight: 500, marginBottom: '12px' }}>
           Quem abrir esse link entra direto no preenchimento secreto sem precisar criar conta.
         </p>
-        <div style={{ display: 'flex', gap: '8px' }}>
-          <input type="text" className="text-input" value={inviteUrl} readOnly />
+        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+          <input
+            type="text"
+            className="text-input"
+            aria-label="Link de convite da sala"
+            style={{ flex: '1 1 200px', minWidth: 0 }}
+            value={inviteUrl}
+            readOnly
+          />
           <button type="button" className="btn-primary" onClick={copyInvite}>
             Copiar
           </button>

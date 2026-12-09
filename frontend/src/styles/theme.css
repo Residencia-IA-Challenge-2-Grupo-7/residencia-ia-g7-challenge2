@@ -110,6 +110,45 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
   outline-offset: 2px;
 }
 
+.visually-hidden:where(:not(:focus-within, :active)) {
+  position: absolute !important;
+  clip-path: inset(50%) !important;
+  overflow: hidden !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  white-space: nowrap !important;
+}
+
+.skip-link {
+  position: fixed;
+  top: -100px;
+  left: 12px;
+  z-index: 9999;
+  padding: 10px 16px;
+  border-radius: var(--radius-pill);
+  background: var(--lilac-ink);
+  color: #FFFFFF;
+  font-weight: 700;
+  font-size: 13.5px;
+  text-decoration: none;
+  box-shadow: var(--shadow-card);
+  transition: top 0.15s ease;
+}
+
+.skip-link:focus-visible {
+  top: 12px;
+}
+
+.field-label-text {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--ink);
+  display: block;
+}
+
 .app-shell {
   width: 100%;
   min-height: calc(100vh - 20px);
@@ -2986,5 +3025,27 @@ dialog.app-dialog::backdrop { background: rgba(37, 27, 58, 0.45); }
   .pos-role-pix-actions > .btn-primary {
     width: 100%;
     justify-content: center;
+  }
+
+  .resultado-tabs {
+    width: 100%;
+  }
+
+  .resultado-tab-btn {
+    flex: 1 1 auto;
+    min-height: 40px;
+    text-align: center;
+  }
+}
+
+@media (pointer: coarse) {
+  .chip-toggle,
+  .btn-compact,
+  .pos-role-check-chip {
+    min-height: 38px;
+  }
+
+  .cal-slot {
+    min-height: 28px;
   }
 }

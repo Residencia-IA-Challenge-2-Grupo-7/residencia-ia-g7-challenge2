@@ -138,7 +138,7 @@ export function HomePage({
   const concludedRooms = savedRooms.filter((r) => r.status === 'orquestrado');
 
   return (
-    <div className="home-workspace">
+    <main id="conteudo-principal" className="home-workspace">
       <div className="page-head">
         <div>
           <h1>
@@ -438,6 +438,6 @@ export function HomePage({
           </form>
         )}
       </dialog>
-    </div>
+    </main>
   );
 }
