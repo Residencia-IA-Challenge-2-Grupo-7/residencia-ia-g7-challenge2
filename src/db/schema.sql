@@ -392,6 +392,25 @@ CREATE TABLE IF NOT EXISTS despesa_rateios (
 
 CREATE INDEX IF NOT EXISTS idx_despesa_rateios_despesa ON despesa_rateios(despesa_id);
 
+-- Migração idempotente para bancos antigos no Supabase onde `despesas_pos_role` foi criada
+-- antes da adição de `pagador_participante_id` (e colunas auxiliares do pós-rolê).
+DO $$
+BEGIN
+    ALTER TABLE despesas_pos_role
+        ADD COLUMN IF NOT EXISTS pagador_participante_id UUID NULL REFERENCES sala_participantes(id) ON DELETE SET NULL;
+    ALTER TABLE despesas_pos_role ADD COLUMN IF NOT EXISTS pagador_nome VARCHAR(80) NOT NULL DEFAULT '';
+    ALTER TABLE despesas_pos_role ADD COLUMN IF NOT EXISTS valor_total_rs NUMERIC(10, 2) NOT NULL DEFAULT 0.00;
+    ALTER TABLE despesas_pos_role ADD COLUMN IF NOT EXISTS chave_pix VARCHAR(120) NOT NULL DEFAULT '';
+    ALTER TABLE despesas_pos_role ADD COLUMN IF NOT EXISTS tipo_chave_pix VARCHAR(30) DEFAULT 'aleatoria';
+    ALTER TABLE despesas_pos_role ADD COLUMN IF NOT EXISTS itens_json JSONB NULL;
+    ALTER TABLE despesas_pos_role ADD COLUMN IF NOT EXISTS comprovante_url TEXT NULL;
+    ALTER TABLE despesas_pos_role ADD COLUMN IF NOT EXISTS quitado BOOLEAN DEFAULT FALSE;
+    ALTER TABLE despesas_pos_role ADD COLUMN IF NOT EXISTS criado_em TIMESTAMPTZ DEFAULT NOW();
+
+    ALTER TABLE despesa_rateios ADD COLUMN IF NOT EXISTS pago_em TIMESTAMPTZ NULL;
+    ALTER TABLE despesa_rateios ADD COLUMN IF NOT EXISTS criado_em TIMESTAMPTZ DEFAULT NOW();
+END $$;
+
 -- ------------------------------------------------------------------------------
 -- 10. TABELA: sessoes_auth (issue #117)
 -- Sessões de login. Guarda só o SHA-256 do token; o token em si vai no cabeçalho X-Auth-Token.
