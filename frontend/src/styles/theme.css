@@ -4651,27 +4651,27 @@ dialog.confirm-dialog {
 }
 
 :root {
-  --bg-page: #FFFBF2;
+  --bg-page: #F7EFE5;
   --surface: #FFFFFF;
-  --surface-alt: #FFF8EC;
-  --surface-soft: #F7F0FF;
-  --ink: #2E1D47;
-  --muted: #6C5A85;
-  --border-crisp: #E5D9F7;
-  --border-soft: #F1E8FC;
+  --surface-alt: #FFF9F0;
+  --surface-soft: #F3EBFF;
+  --ink: #2A1944;
+  --muted: #655280;
+  --border-crisp: #D8C9F0;
+  --border-soft: #EAE0FA;
   --border-strong: #352154;
   --lilac-vivid: #7C3AED;
   --lilac-hover: #6D28D9;
-  --shadow-card: 0 5px 0 rgba(53, 33, 84, 0.08), 0 10px 24px rgba(124, 58, 237, 0.06);
+  --shadow-card: 0 5px 0 #E1D4F4, 0 12px 26px rgba(76, 47, 133, 0.08);
 }
 
 body {
   font-family: var(--font-body);
   background-color: var(--bg-page);
   background-image:
-    radial-gradient(circle at 12% 6%, rgba(254, 215, 170, 0.36), transparent 38%),
-    radial-gradient(circle at 88% 10%, rgba(251, 207, 232, 0.34), transparent 40%),
-    radial-gradient(circle at 50% 95%, rgba(196, 181, 253, 0.2), transparent 45%);
+    radial-gradient(ellipse 75% 45% at 14% 0%, rgba(253, 186, 116, 0.42), transparent 64%),
+    radial-gradient(ellipse 68% 44% at 88% 0%, rgba(196, 181, 253, 0.46), transparent 62%),
+    radial-gradient(ellipse 60% 35% at 50% 100%, rgba(251, 207, 232, 0.34), transparent 65%);
   background-repeat: no-repeat;
   color: var(--ink);
 }
@@ -4692,7 +4692,7 @@ h1, h2, h3, h4,
 
 /* Topbar cremosa estilo sticker */
 .topbar {
-  background: rgba(255, 255, 255, 0.92);
+  background: linear-gradient(90deg, #FFFFFF 0%, #FCF7FF 100%);
   border: 2px solid #352154;
   border-radius: 22px;
   box-shadow: 0 4px 0 #352154;
@@ -4704,17 +4704,17 @@ h1, h2, h3, h4,
   animation: cuteWiggle 0.42s ease-in-out;
 }
 
-/* Cards fofos com borda suave e profundidade amigável */
+/* Cards fofos com contraste real sobre o fundo creme */
 .panel-card,
 .stage-header,
 .accordion-card {
-  border: 2px solid #E7DCF8;
+  border: 2px solid #D8C9F0;
   border-radius: 22px;
-  box-shadow: 0 5px 0 rgba(53, 33, 84, 0.08);
+  box-shadow: 0 5px 0 #E1D4F4, 0 10px 22px rgba(53, 33, 84, 0.06);
 }
 
 .stage-header {
-  background: #FFFFFF;
+  background: linear-gradient(90deg, #FFFFFF 0%, #F7F0FF 100%);
 }
 
 /* Botões 3D táteis estilo Duolingo (afundam ao clicar!) */
@@ -4761,10 +4761,10 @@ h1, h2, h3, h4,
   box-shadow: 0 1px 0 #C4B5FD;
 }
 
-/* Hero Bento Pastel Ensolarado (zero cara de IA escura!) */
+/* Hero Bento Sol de Brasília (quente, alegre e com personalidade!) */
 .home-hero-bento {
-  background: linear-gradient(135deg, #FFF3BF 0%, #FFE3EC 52%, #E8DEFF 100%);
-  color: #2E1D47;
+  background: linear-gradient(125deg, #FFE8A3 0%, #FFD6E4 48%, #D8CCF8 100%);
+  color: #2A1944;
   border: 2.5px solid #352154;
   border-radius: 26px;
   box-shadow: 0 6px 0 #352154;
@@ -4775,7 +4775,7 @@ h1, h2, h3, h4,
 }
 
 .home-hero-cathedral {
-  color: rgba(124, 58, 237, 0.18);
+  color: rgba(78, 52, 122, 0.22);
 }
 
 .home-hero-bento h1 {
@@ -4944,13 +4944,16 @@ h1, h2, h3, h4,
 }
 
 .card-place {
-  border: 2px solid #E5D9F7;
+  background: #FFFDF9;
+  border: 2px solid #D8C9F0;
+  border-top: 5px solid #A78BFA;
   border-radius: 22px;
-  box-shadow: 0 5px 0 rgba(53, 33, 84, 0.08);
+  box-shadow: 0 5px 0 #E1D4F4;
 }
 
 .card-place.is-voted {
   border-color: #7C3AED;
+  border-top-color: #7C3AED;
   box-shadow: 0 5px 0 #7C3AED;
 }
 
@@ -4988,17 +4991,34 @@ h1, h2, h3, h4,
 }
 
 .groups-hero-head {
-  background: linear-gradient(135deg, #FFF6D6 0%, #F3EAFF 100%);
+  background: linear-gradient(135deg, #FDE8B0 0%, #E9DFFC 100%);
+  border-bottom: 2px solid #D8C9F0;
 }
 
 .group-item,
 .history-item {
+  background: #FFFDF9;
   border-radius: 16px;
-  border: 2px solid #EFE7FA;
+  border: 2px solid #E4D7F5;
+  border-left: 5px solid #A78BFA;
+}
+
+.group-item.group-tone-warn {
+  border-left-color: #F59E0B;
+}
+
+.group-item.group-tone-melon {
+  border-left-color: #F97316;
+}
+
+.group-item.group-tone-ok,
+.history-item {
+  border-left-color: #10B981;
 }
 
 .group-item:hover,
 .history-item:hover {
+  background: #FFFFFF;
   border-color: #7C3AED;
   box-shadow: 0 4px 0 #D8C7F7;
 }
