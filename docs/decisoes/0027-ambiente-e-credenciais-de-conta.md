@@ -1,6 +1,6 @@
 # 0027 — Trava de banco remoto fora de produção e credenciais no baseline OWASP
 
-- **Status:** proposta (implementada na issue #195; aceitar na revisão do PR)
+- **Status:** aceita (implementada na issue #195, PR #213)
 - **Data:** 2026-12-10
 - **Semana do roadmap:** 6
 
