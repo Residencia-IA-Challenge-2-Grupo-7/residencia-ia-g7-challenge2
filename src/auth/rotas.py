@@ -1,6 +1,6 @@
 """Rotas de cadastro, login, perfil e vínculo de salas do usuário (`/api/auth`).
 
-Senhas usam PBKDF2-HMAC-SHA256 com salt aleatório por usuário (nunca em texto puro).
+Senhas usam PBKDF2-HMAC-SHA256 com salt aleatório por usuário (nunca em texto puro), em `src/auth/senhas.py`.
 Sessões usam `secrets.token_urlsafe(24)` enviado no cabeçalho `X-Auth-Token` (nunca na URL), valem
 `AUTH_SESSAO_DIAS` dias (padrão 30) e o logout as revoga.
 Onde tudo fica guardado segue o mesmo interruptor das salas: `ROLES_REPOSITORIO=memoria` (padrão) ou `supabase`.
@@ -11,7 +11,6 @@ O armazenamento fica em `src/auth/repositorio.py` (issue #117).
 from __future__ import annotations
 
 import hashlib
-import hmac
 import logging
 import os
 import re
@@ -24,6 +23,7 @@ from typing import Literal
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
 from pydantic import BaseModel, ConfigDict, Field
 
+from src.auth import senhas
 from src.auth.repositorio import (
     BAIRRO_PADRAO,
     LIMITE_SALAS_VINCULADAS,
@@ -43,21 +43,6 @@ router = APIRouter(prefix="/api/auth", tags=["Autenticação"])
 logger = logging.getLogger(__name__)
 
 _RE_EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
-
-
-def _hash_senha(senha: str, salt: bytes | None = None) -> str:
-    s = salt or secrets.token_bytes(16)
-    digest = hashlib.pbkdf2_hmac("sha256", senha.encode("utf-8"), s, 120_000)
-    return f"{s.hex()}${digest.hex()}"
-
-
-def _confere_senha(senha: str, guardado: str) -> bool:
-    try:
-        salt_hex, hash_hex = guardado.split("$", 1)
-        esperado = hashlib.pbkdf2_hmac("sha256", senha.encode("utf-8"), bytes.fromhex(salt_hex), 120_000).hex()
-        return hmac.compare_digest(esperado, hash_hex)
-    except Exception:
-        return False
 
 
 def _token_hash(token: str) -> str:
@@ -138,7 +123,7 @@ class GerenciadorAuth:
             id=str(uuid.uuid4()),  # a coluna usuarios.id é UUID no Postgres
             nome=nome_limpo,
             email=email_limpo,
-            senha_hash=_hash_senha(senha),
+            senha_hash=senhas.hash_para_gravar(senha),
             bairro_padrao=(bairro_padrao or "").strip() or BAIRRO_PADRAO,
             transporte_padrao=(transporte_padrao or "").strip() or TRANSPORTE_PADRAO,
         )
@@ -154,7 +139,7 @@ class GerenciadorAuth:
     def login(self, email: str, senha: str) -> tuple[Usuario, str]:
         email_limpo = (email or "").strip().lower()
         usuario = self._repo.obter_por_email(email_limpo)
-        if usuario is None or not _confere_senha(senha or "", usuario.senha_hash):
+        if usuario is None or not senhas.confere(senha or "", usuario.senha_hash):
             raise HTTPException(status_code=401, detail={"mensagem": "E-mail ou senha incorretos."})
         # Cada login varre as sessões vencidas ou revogadas de todos (LGPD); com o índice em expira_em é barato.
         self._repo.apagar_sessoes_encerradas(self._relogio())
