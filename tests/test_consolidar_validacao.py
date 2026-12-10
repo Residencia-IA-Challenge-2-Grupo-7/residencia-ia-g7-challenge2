@@ -280,6 +280,19 @@ def test_cli_grava_json_e_imprime_markdown(tmp_path, capsys):
     assert resumo["rodadas"] == ["R1", "R2"]
 
 
+def test_rodadas_reais_tem_versao_preenchida():
+    # Critério de aceite da #202: o CSV do piloto não pode voltar a ter
+    # `versao` como nao_anotado. O SHA foi reconstruído do registro de
+    # deploy de 10/12 (ver adendo no documento do experimento).
+    caminho = (Path(__file__).resolve().parents[1]
+               / "eval" / "resultados" / "validacao-usuarios" / "rodadas.csv")
+    with caminho.open(encoding="utf-8") as f:
+        linhas = list(csv.DictReader(f))
+    assert {l["rodada"] for l in linhas} == {"R1", "R2"}
+    for linha in linhas:
+        assert linha["versao"] not in ("", "nao_anotado"), linha
+
+
 def test_cli_explica_o_erro_e_sai_com_1(tmp_path, capsys):
     pasta = _pasta(tmp_path)
     (pasta / "rodadas.csv").write_text("rodada\nR1\n", encoding="utf-8")

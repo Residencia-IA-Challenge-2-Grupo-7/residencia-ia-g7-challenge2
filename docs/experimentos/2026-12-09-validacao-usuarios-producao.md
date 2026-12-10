@@ -209,7 +209,7 @@ Duas pessoas apontaram problemas. Uma disse que o app "só deu uma opção", e a
 |---|---|---|---|
 | 1 | Fazer o grafo entregar de 3 a 4 cartões, revendo os 10 vetos por rodada e o caso em que ele não converge | 1 e 0 cartões; R2 no motor de regras; "só deu uma opção"; mesmo sintoma na sala `ROLE-PADR` da [avaliação de 08/12](2026-12-08-avaliacao-final-consolidada.md) | Técnico |
 | 2 | Mostrar na tela que o limite de gasto e o local de saída ficam em segredo, por exemplo um aviso junto aos campos e no painel da sala | Privacidade percebida em 44%, com 0 vazamentos | UX |
-| 3 | Investigar por que o grafo da R1 recebeu 2 membros com 3 confirmações | Trace da R1 e ficha da facilitadora | Técnico (possível falha) |
+| 3 | Investigar por que o grafo da R1 recebeu 2 membros com 3 confirmações | Trace da R1 e ficha da facilitadora | Técnico — concluído na #202: erro de anotação da ficha, sem bug (ver adendo) |
 | 4 | Deixar visível o botão de voz no campo de horários | 4 de 6 não viram a opção; 0 usos | UX |
 | 5 | Explicar no cartão por que o lugar foi escolhido e como ficou a distância para cada parte do grupo | 2.1a em 50%; justiça em 50%; "longe da maioria" | UX e regra da menor miséria |
 
@@ -218,7 +218,7 @@ Duas pessoas apontaram problemas. Uma disse que o app "só deu uma opção", e a
 - Amostra pequena (*n* = 6) e de conveniência. Os resultados descrevem estas rodadas e não estimam o público em geral.
 - A divisão do questionário entre R1 e R2 é aproximada: as respostas foram recodificadas pelo horário, e duas podem ser de qualquer uma das rodadas. Por isso os blocos somam as duas rodadas, e não comparamos R1 com R2 pelo questionário.
 - Ninguém usou a voz, então a M2 ficou sem dados.
-- O Langfuse foi lido à mão no painel. A versão em produção não foi anotada, e o Supabase não foi consultado.
+- O Langfuse foi lido à mão no painel. A versão em produção não foi anotada, e o Supabase não foi consultado durante a coleta (ambos conferidos depois, na issue #202 — ver o adendo de conferência pós-coleta).
 - A facilitadora é da equipe. Houve 1 dica pontual ao organizador da R1.
 
 ### Trecho para o relatório final
@@ -251,3 +251,23 @@ Outro grupo de 3 pessoas, diferente do da R1, no mesmo dia.
 1. **Leitura à mão no painel.** Sem as chaves da API, o coletor não pôde rodar. Os números das duas sessões foram lidos no painel do Langfuse e gravados em `langfuse.csv`, no formato do coletor. Nenhum texto de entrada ou saída foi copiado.
 2. **Pendências resolvidas em parte.** O `trace_id` e o experimento A/B (a tag `exp:desligado` aparece nos dois traces) foram preenchidos em `rodadas.csv`. A versão em produção e a conferência pelo Supabase continuam pendentes.
 3. **As duas fontes de tempo da geração não batem.** Na R1, o cronômetro deu 29 s e o trace, 35,1 s. Na R2, o cronômetro deu 27 s e o trace, 16,1 s: o grafo não convergiu, e o app passou para o motor de regras depois do trace. Os valores ficam lado a lado, sem ajuste.
+
+### Conferência pós-coleta (issue #202, 10/12)
+
+Em 10/12, depois da coleta, foram conferidos o Supabase (só leitura: `criado_em`, horários dos participantes, `fechado_em` e o `trace_id` na `trace_url`) e os metadados dos traces no Langfuse. Nenhum texto de campo, nome ou orçamento foi consultado ou copiado. As salas foram localizadas pelo `trace_id` de `rodadas.csv`.
+
+**Anomalia da R1 (2 membros no grafo × 3 confirmações anotadas): erro de anotação da ficha, não bug.** Os carimbos do servidor (UTC) são:
+
+| Evento | R1 | R2 (controle) |
+|---|---|---|
+| Sala criada | 12:59:11 | 13:08:08 |
+| Participantes entram na sala (`respondeu_em`) | 13:01:45, 13:02:20, **13:03:42** | 13:09:00, 13:11:49, 13:14:44 |
+| Grafo `grafo_sala_multiagente` | 13:02:39–13:03:14 (2× `agente_0_pessoal`) | 13:15:34–13:15:50 (3× `agente_0_pessoal`) |
+
+O detalhe que decide é a semântica de `respondeu_em`: no código, a coluna grava `Participante.criado_em` — o instante em que a pessoa **entrou** na sala (`entrar()`), e `confirmar()` não atualiza esse carimbo. Ou seja, o horário de entrada é um limite inferior para a confirmação. Na R1, a 3ª pessoa só entrou às 13:03:42, **63 s depois do início do grafo e 28 s depois do fim dele** — ela nem estava na sala quando as sugestões foram geradas (entrou a tempo de votar; as 3 votações estão no banco). Na R2, as 3 entradas são anteriores ao grafo, e o grafo recebeu as 3 pessoas. O caminho de código também é o esperado: `adaptar_sala_para_multiagente` monta os membros a partir de `sala.confirmados()` no momento da geração — com 2 pessoas na sala, 2 membros é o comportamento certo. A anotação "3 confirmações antes do toque em gerar" não bate com o servidor (e os tempos de cronômetro da R1 já tinham precisado de correção, no desvio 2 acima). **Conclusão: erro de anotação/tempo da coleta; nenhum bug de contagem no cofre/grafo e nenhuma correção de código aberta por este achado.** A relação com a #189 continua sendo a de contexto (o funil de vetos), não a de causa.
+
+**Versão em produção (reconstruída, não anotada na hora).** O `deploy-azure.yaml` publicou na manhã de 10/12: `34cc8c4` (PR #184, início 12:15:43Z, sucesso 12:19:13Z) e em seguida `aebabca801a8319c287394078b65860da1cc9048` (PR #173, início 12:20:18Z, sucesso 12:23:13Z). A R1 começou às 12:59:11Z e a R2 às 13:08:08Z — as duas depois desse deploy e antes do merge seguinte (#187, 14:48:40Z). Por isso `versao` em `rodadas.csv` foi preenchida com `aebabca801a8319c287394078b65860da1cc9048` nas duas rodadas: é reconstrução a partir do registro de deploy, não a anotação que o protocolo pedia (o campo `/status` devolve esse SHA de 40 caracteres).
+
+**Conferência M1 pelo Supabase.** Cuidado de fuso: `resultado_json->>'fechado_em'` é gravado em hora local (America/Sao_Paulo) **sem** fuso, então a consulta do protocolo precisa converter: `(... )::timestamp AT TIME ZONE 'America/Sao_Paulo'`. Convertido, o total servidor × ficha bate na R2 (10:07 × 9:46, +21 s) e não bate na R1 (7:58 × 4:37) — coerente com o desvio 2: os tempos de cronômetro da R1 já foram corrigidos uma vez e seguem aproximados, enquanto os carimbos do servidor são a fonte da ordenação acima. A meta de geração (RNF-14) continua medida pelo trace.
+
+**Auditoria de endpoints do Langfuse.** Busca no repo por `api/public/` em código e workflows: só restam `v2/observations` e `v3/scores` no coletor do piloto e seus testes. Nenhum uso de `public/traces`, `public/scores` sem versão ou `v1/` em `.py`, `.sh` ou workflows — o endpoint removido não tem outros consumidores.
