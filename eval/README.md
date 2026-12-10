@@ -11,6 +11,7 @@
 | `checar_drift.py` e `baseline_drift.json` | Detector automático de drift (conhecimento, recuperação/qualidade e feedback) usado no workflow `checar-drift.yaml` |
 | `coletar_langfuse_validacao.py` | Grava os números do trace de cada rodada da validação com usuários (duração, chamadas, erros, custo, motor e notas dos avaliadores) em `resultados/validacao-usuarios/langfuse.csv`, sem nenhum texto do trace ([protocolo](../docs/experimentos/2026-12-09-validacao-usuarios-producao.md)) |
 | `consolidar_validacao.py` | Confere os CSVs das rodadas da validação com usuários (ficha do facilitador, Langfuse e questionário) e calcula as métricas M1 a M5 com as regras do plano de análise; grava `resultados/validacao-usuarios/resumo.json` e imprime as tabelas em Markdown |
+| `diagnosticar_funil.py` | Diagnóstico agregado do funil de vetos do multiagente por sala (issue #189): teto de cartões da base, gargalo dominante, lugares que passariam em outra janela e cartões do grafo offline. Só contagens (RNF-02); salas reais entram por rótulo (`--sala R1=CÓDIGO`) |
 | `resultados/` | Saída de `python -m voz medir` e `python -m interpretador avaliar` (sem áudio) e os CSVs da validação com usuários (`validacao-usuarios/`) |
 
 O gabarito foi escrito em 05/11 e **precisa da revisão do grupo**. Para mudar uma frase, edite a linha e confira as datas pela data de referência. Os áudios nunca entram aqui: ficam em `data/raw/voz/` (fora do git).
