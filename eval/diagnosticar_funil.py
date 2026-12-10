@@ -21,7 +21,8 @@ Uso:
     ROLES_REPOSITORIO=supabase PYTHONPATH=. python eval/diagnosticar_funil.py --sala R1=CODIGO --sala R2=CODIGO
     PYTHONPATH=. python eval/diagnosticar_funil.py --saida eval/resultados/funil/antes.json
 
-O grafo roda sem LLM, com busca léxica e com o Langfuse desligado: o diagnóstico não gera custo nem traces.
+O grafo roda sem LLM, com busca léxica e com o Langfuse desligado: o diagnóstico não gera custo nem traces. Com
+`--sala`, só lê o banco: não aplica o schema nem grava a sala (o grafo roda sobre uma cópia em memória).
 """
 from __future__ import annotations
 
@@ -146,9 +147,19 @@ def _cofres_dos_cenarios(lugares: list[dict]):
         yield f"cenario:{c['id']}", (lambda d=dados: cofre_dos_dados(d, lugares=lugares))
 
 
+def _somente_leitura(repo) -> None:
+    """Impede o repositório de aplicar o `schema.sql` ao ler a sala. `SupabaseClient.obter_sala` chama
+    `garantir_schema()`, que roda CREATE/ALTER no banco: contra produção, o diagnóstico mudaria o schema com a
+    versão da branch de quem roda. O schema de produção já existe; um diagnóstico só lê."""
+    cliente = getattr(repo, "cliente", None)
+    if cliente is not None and hasattr(cliente, "_schema_inicializado"):
+        cliente._schema_inicializado = True
+
+
 def _cofres_das_salas(pares: list[str], lugares: list[dict]):
     from src.salas.repositorio import obter_repositorio
     repo = obter_repositorio()
+    _somente_leitura(repo)
     for par in pares:
         rotulo, _, codigo = par.partition("=")
         if not RE_ROTULO.match(rotulo) or not codigo or rotulo == codigo.upper():

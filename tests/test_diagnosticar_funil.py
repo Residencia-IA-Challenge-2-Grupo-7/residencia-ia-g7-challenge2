@@ -89,3 +89,41 @@ def test_main_grava_json_e_desliga_o_langfuse(tmp_path, monkeypatch, capsys):
     gravado = json.loads(arquivo.read_text(encoding="utf-8"))
     assert gravado["resumo"]["salas"] == len(carregar_cenarios())
     assert json.loads(capsys.readouterr().out) == gravado
+
+
+def test_sala_do_banco_e_lida_sem_aplicar_schema_nem_gravar(tmp_path, monkeypatch, capsys):
+    """Contra produção, o diagnóstico só pode ler: nem o schema.sql (CREATE/ALTER) nem a sala são gravados."""
+    from src.db.supabase_client import RepositorioSupabase, SupabaseClient
+    from src.orquestracao.llm import ClienteLLM
+    from src.salas.gerenciador_salas import GerenciadorSalas
+    from src.salas.repositorio import trocar_repositorio
+
+    c = carregar_cenario("cenario_controle_viavel")
+    cliente = SupabaseClient(use_memory_fallback=False, db_path=tmp_path / "salas.db")
+    cliente.garantir_schema()
+    ger = GerenciadorSalas(RepositorioSupabase(cliente=cliente), cliente_llm=ClienteLLM(chave="", offline=True),
+                           relogio=lambda: datetime.fromisoformat(c["agora_referencia"]), usar_multiagente=True)
+    sala, _ = ger.criar_sala("Teste", c["amigos"][0]["nome_ficticio"], maior_de_idade=True)
+    for a in c["amigos"]:
+        t = a["campos_tela2"]
+        p, tp = ger.entrar(sala.codigo, a["nome_ficticio"], origem=t["origem"], horarios=t["horarios"],
+                           teto=t["teto"], preferencias=t["preferencias"], maior_de_idade=True)
+        ger.confirmar(sala.codigo, p.id, tp)
+
+    leitor = RepositorioSupabase(cliente=SupabaseClient(use_memory_fallback=False, db_path=tmp_path / "salas.db"))
+    aplicar_schema = leitor.cliente.garantir_schema
+
+    def espia():   # o garantir_schema real só sai cedo, sem tocar no banco, com _schema_inicializado ligado
+        assert leitor.cliente._schema_inicializado, "aplicaria o schema.sql (CREATE/ALTER) no banco"
+        aplicar_schema()
+
+    monkeypatch.setattr(leitor.cliente, "garantir_schema", espia)
+    monkeypatch.setattr(leitor, "salvar", lambda *_: pytest.fail("gravou a sala"))
+    trocar_repositorio(leitor)
+    try:
+        assert diag.main(["--sala", f"R1={sala.codigo}"]) == 0
+    finally:
+        trocar_repositorio(None)
+    saida = capsys.readouterr().out
+    assert sala.codigo not in saida
+    assert json.loads(saida)["salas"][0]["rotulo"] == "R1"
