@@ -14,6 +14,7 @@ import type {
   ParticipanteResumo,
   TipoChavePix,
 } from '../types/role';
+import type { MascoteMood } from './BrasiliaMascote';
 
 const DEMO_PARTICIPANTS: ParticipanteResumo[] = [
   { id: 'joao', nome: 'João', preencheu: true },
@@ -176,6 +177,7 @@ interface PosRoleSectionProps {
   participantToken?: string;
   organizerToken?: string;
   onToast: (message: string) => void;
+  onMascoteHint?: (hint: { mood: MascoteMood; badge?: string; caption?: string } | null) => void;
 }
 
 export function PosRoleSection({
@@ -186,6 +188,7 @@ export function PosRoleSection({
   participantToken,
   organizerToken,
   onToast,
+  onMascoteHint,
 }: PosRoleSectionProps) {
   const sectionHeadingId = useId();
   const formHeadingId = useId();
@@ -233,6 +236,7 @@ export function PosRoleSection({
   const [submitting, setSubmitting] = useState(false);
   const [payingKey, setPayingKey] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [pixFocused, setPixFocused] = useState(false);
 
   const participantIdsKey = useMemo(
     () => effectiveParticipants.map((p) => p.id).join('|'),
@@ -298,6 +302,44 @@ export function PosRoleSection({
       totalAReceberRs: totalAReceber.toFixed(2),
     };
   }, [isDemo, demoDespesas]);
+
+  const allSettled =
+    displayedDespesas.length > 0 && displayedDespesas.every((d) => d.quitado);
+
+  useEffect(() => {
+    if (!onMascoteHint) return;
+    if (pixFocused) {
+      onMascoteHint({
+        mood: 'secret',
+        badge: 'Chave Pix protegida',
+        caption: 'Olhos fechadinhos: só quem tem rateio pendente vê o código Pix.',
+      });
+    } else if (formError || loadError) {
+      onMascoteHint({
+        mood: 'confused',
+        badge: 'Confira os dados',
+        caption: formError || loadError || 'Revise os campos da despesa.',
+      });
+    } else if (submitting || loading) {
+      onMascoteHint({
+        mood: 'searching',
+        badge: 'Calculando rateio',
+        caption: 'Dividindo centavos exatos e montando o Pix BR Code…',
+      });
+    } else if (allSettled) {
+      onMascoteHint({
+        mood: 'celebrate',
+        badge: 'Conta 100% quitada!',
+        caption: 'Todo mundo acertou o Pix — rolê encerrado com chave de ouro!',
+      });
+    } else {
+      onMascoteHint(null);
+    }
+  }, [onMascoteHint, pixFocused, formError, loadError, submitting, loading, allSettled]);
+
+  useEffect(() => {
+    return () => onMascoteHint?.(null);
+  }, [onMascoteHint]);
 
   const itemsSum = useMemo(() => {
     return draftItems.reduce((acc, item) => acc + (parseMoneyInput(item.valor) ?? 0), 0);
@@ -789,6 +831,8 @@ export function PosRoleSection({
                   className="text-input"
                   placeholder="E-mail, celular (+55...), CPF ou chave aleatória"
                   value={chavePix}
+                  onFocus={() => setPixFocused(true)}
+                  onBlur={() => setPixFocused(false)}
                   onChange={(e) => {
                     setChavePix(e.target.value);
                     setFormError(null);

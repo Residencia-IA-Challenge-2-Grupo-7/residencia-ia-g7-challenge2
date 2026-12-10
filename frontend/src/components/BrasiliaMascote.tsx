@@ -1,0 +1,203 @@
+import { useEffect, useRef, useState } from 'react';
+
+export type MascoteMood =
+  | 'idle'
+  | 'secret'
+  | 'listening'
+  | 'searching'
+  | 'searching-circle'
+  | 'celebrate'
+  | 'confused';
+
+export type MascoteVariant = 'card' | 'medallion' | 'inline';
+
+export interface MascotePreset {
+  badge: string;
+  caption: string;
+  alt: string;
+  tone: 'default' | 'ok' | 'warn' | 'melon';
+}
+
+export const MASCOTE_PRESETS: Record<MascoteMood, MascotePreset> = {
+  idle: {
+    badge: 'Pronta pro rolê',
+    caption: 'Brasília ligada esperando o próximo passo da turma.',
+    alt: 'Mascote Brasília Amarela Chibi em marcha lenta amigável',
+    tone: 'default',
+  },
+  secret: {
+    badge: 'Modo sigilo',
+    caption: 'Olhos fechadinhos: seu valor fica só entre você e o agente.',
+    alt: 'Mascote Brasília Amarela Chibi com olhos fechados e cadeado lilás no teto',
+    tone: 'ok',
+  },
+  listening: {
+    badge: 'Ouvindo áudio',
+    caption: 'Captando seus horários por voz (sem guardar gravação).',
+    alt: 'Mascote Brasília Amarela Chibi com antena captando ondas sonoras',
+    tone: 'melon',
+  },
+  searching: {
+    badge: 'Rodando pelo DF',
+    caption: 'Explorando lugares na base RAG e no catálogo oficial do DF…',
+    alt: 'Mascote Brasília Amarela Chibi rodando com pins de mapa do DF',
+    tone: 'melon',
+  },
+  'searching-circle': {
+    badge: 'Calculando rotas',
+    caption: 'Cruzando RAs, transporte e regra da Menor Miséria…',
+    alt: 'Mascote Brasília Amarela Chibi dando voltas calculando rotas pelo DF',
+    tone: 'melon',
+  },
+  celebrate: {
+    badge: 'Rolê fechado!',
+    caption: 'Tudo certo com a turma — missão cumprida no DF!',
+    alt: 'Mascote Brasília Amarela Chibi saltitando feliz com estrelas pastel',
+    tone: 'ok',
+  },
+  confused: {
+    badge: 'Ajuste rápido',
+    caption: 'Deu uma engasgadinha — confira o detalhe destacado na tela.',
+    alt: 'Mascote Brasília Amarela Chibi pensativa com ponto de interrogação',
+    tone: 'warn',
+  },
+};
+
+export interface BrasiliaMascoteProps {
+  mood: MascoteMood;
+  variant?: MascoteVariant;
+  badge?: string;
+  caption?: string;
+  size?: 'sm' | 'md' | 'lg';
+  paused?: boolean;
+  className?: string;
+}
+
+export function BrasiliaMascote({
+  mood,
+  variant = 'card',
+  badge,
+  caption,
+  size = 'md',
+  paused = false,
+  className = '',
+}: BrasiliaMascoteProps) {
+  const [videoFailed, setVideoFailed] = useState(false);
+  const [userPaused, setUserPaused] = useState(false);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+
+  const preset = MASCOTE_PRESETS[mood];
+  const basePath = `/assets/mascote/${mood}`;
+  const posterSrc = `${basePath}.webp?v=2`;
+  const mp4Src = `${basePath}.mp4?v=2`;
+  const isPaused = paused || userPaused;
+
+  useEffect(() => {
+    setVideoFailed(false);
+  }, [mood]);
+
+  useEffect(() => {
+    if (videoFailed) return;
+    const el = videoRef.current;
+    if (!el) return;
+    if (isPaused) {
+      el.pause();
+      return;
+    }
+    el.muted = true;
+    const playPromise = el.play();
+    if (playPromise && typeof playPromise.catch === 'function') {
+      playPromise.catch(() => {
+        // Alguns navegadores bloqueiam autoplay antes de interação; poster permanece visível.
+      });
+    }
+  }, [mood, isPaused, videoFailed]);
+
+  const labelBadge = badge ?? preset.badge;
+  const labelCaption = caption ?? preset.caption;
+
+  const mediaElement = videoFailed ? (
+    <img
+      src={posterSrc}
+      alt={preset.alt}
+      className="mascote-media"
+      loading="lazy"
+      decoding="async"
+    />
+  ) : (
+    <video
+      key={mood}
+      ref={videoRef}
+      src={mp4Src}
+      className="mascote-media"
+      poster={posterSrc}
+      autoPlay={!isPaused}
+      loop
+      muted
+      playsInline
+      preload="auto"
+      aria-label={preset.alt}
+      onCanPlay={(e) => {
+        if (!isPaused) {
+          e.currentTarget.muted = true;
+          e.currentTarget.play().catch(() => {});
+        }
+      }}
+      onError={() => setVideoFailed(true)}
+    />
+  );
+
+  if (variant === 'medallion') {
+    return (
+      <div
+        className={`mascote-medallion mascote-medallion--${size} mascote-mood-${mood} ${className}`.trim()}
+        title={labelCaption}
+      >
+        {mediaElement}
+      </div>
+    );
+  }
+
+  if (variant === 'inline') {
+    return (
+      <div
+        className={`mascote-inline mascote-inline--${size} mascote-mood-${mood} ${className}`.trim()}
+      >
+        <div className="mascote-stage mascote-stage--inline">{mediaElement}</div>
+        <div className="mascote-copy">
+          <span className={`info-tag ${preset.tone === 'default' ? '' : preset.tone}`}>
+            {labelBadge}
+          </span>
+          <p className="mascote-caption">{labelCaption}</p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div
+      className={`mascote-card mascote-card--${size} mascote-mood-${mood} ${className}`.trim()}
+      aria-live="polite"
+    >
+      <div className="mascote-card-head">
+        <span className="mascote-card-title">Brasília</span>
+        <div className="mascote-card-head-right">
+          <span className={`info-tag ${preset.tone === 'default' ? '' : preset.tone}`}>
+            {labelBadge}
+          </span>
+          <button
+            type="button"
+            className="mascote-pause-btn"
+            aria-label={userPaused ? 'Retomar animação da Brasília' : 'Pausar animação da Brasília'}
+            title={userPaused ? 'Retomar animação' : 'Pausar animação'}
+            onClick={() => setUserPaused((v) => !v)}
+          >
+            {userPaused ? '▶' : '❚❚'}
+          </button>
+        </div>
+      </div>
+      <div className="mascote-stage">{mediaElement}</div>
+      <p className="mascote-caption">{labelCaption}</p>
+    </div>
+  );
+}
