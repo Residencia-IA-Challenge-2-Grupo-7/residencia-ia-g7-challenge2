@@ -3053,6 +3053,146 @@ dialog.app-dialog::backdrop {
   color: var(--muted);
 }
 
+/* Card de Aprendizado Pessoal Pós-Rolê (Issue #183) */
+.pos-role-feedback-card {
+  margin-top: 20px;
+  padding: 18px 20px;
+  background: var(--surface-alt);
+  border: 1.5px solid var(--border-soft);
+  border-radius: var(--radius-lg, 20px);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.pos-role-feedback-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.pos-role-feedback-head h3 {
+  margin: 0 0 4px;
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.pos-role-feedback-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.pos-role-feedback-label {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.pos-role-feedback-textarea {
+  width: 100%;
+  box-sizing: border-box;
+  resize: vertical;
+  min-height: 76px;
+  padding: 12px 14px;
+  border-radius: var(--radius-md, 14px);
+  border: 1.5px solid var(--border-soft);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13.5px;
+  line-height: 1.45;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.pos-role-feedback-textarea:focus {
+  outline: none;
+  border-color: var(--lilac-ink, var(--primary));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--lilac-ink, #7c3aed) 18%, transparent);
+}
+
+.pos-role-feedback-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.pos-role-feedback-hint {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.pos-role-feedback-review {
+  padding: 14px 16px;
+  border-radius: var(--radius-md, 14px);
+  background: var(--surface);
+  border: 1.5px solid var(--sage-border, var(--border-soft));
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.pos-role-feedback-confirm-phrase {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.45;
+  color: var(--ink);
+}
+
+.pos-role-feedback-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.pos-role-feedback-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  line-height: 1.25;
+  border: 1px solid var(--border-soft);
+  background: var(--surface-alt);
+  color: var(--ink);
+}
+
+.pos-role-feedback-chip.is-like {
+  background: var(--sage, rgba(34, 197, 94, 0.14));
+  border-color: var(--sage-border, rgba(34, 197, 94, 0.35));
+}
+
+.pos-role-feedback-chip.is-avoid {
+  background: var(--peach, rgba(249, 115, 22, 0.14));
+  border-color: var(--peach-border, rgba(249, 115, 22, 0.35));
+}
+
+.pos-role-feedback-chip.is-restriction {
+  background: var(--lilac, rgba(139, 92, 246, 0.15));
+  border-color: var(--lilac-border, rgba(139, 92, 246, 0.35));
+}
+
+.pos-role-feedback-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.pos-role-feedback-empty {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
 .pos-role-rateio-list {
   list-style: none;
   display: flex;

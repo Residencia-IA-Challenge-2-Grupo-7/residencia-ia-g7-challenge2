@@ -443,6 +443,17 @@ CREATE TABLE IF NOT EXISTS usuario_salas (
 
 CREATE INDEX IF NOT EXISTS idx_usuario_salas_recentes ON usuario_salas(usuario_id, vinculado_em DESC);
 
+-- ------------------------------------------------------------------------------
+-- 12. TABELA: usuario_log_pessoal (issue #183)
+-- Memória de longo prazo do Agente Pessoal (apenas enumerações fechadas e datas;
+-- nunca texto livre, valor em reais, nome de terceiros, endereço ou chave Pix — RNF-02).
+-- ------------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS usuario_log_pessoal (
+    usuario_chave VARCHAR(128) PRIMARY KEY,            -- chave pseudonimizada (ex: 'u:<sha256>' ou 'sala:<cod>:<pid>')
+    log_json JSONB NOT NULL,                           -- {"preferencias": {...}, "restricoes": {...}, "roles_avaliados": N}
+    atualizado_em TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
 -- ==============================================================================
 -- MIGRAÇÃO IDEMPOTENTE DE CONSTRAINTS (PostgreSQL)
 -- Garante aceitação das fontes oficiais (ibram/secec/setur) em bancos já criados
@@ -470,5 +481,6 @@ ALTER TABLE despesas_pos_role ENABLE ROW LEVEL SECURITY;
 ALTER TABLE despesa_rateios ENABLE ROW LEVEL SECURITY;
 ALTER TABLE sessoes_auth ENABLE ROW LEVEL SECURITY;
 ALTER TABLE usuario_salas ENABLE ROW LEVEL SECURITY;
+ALTER TABLE usuario_log_pessoal ENABLE ROW LEVEL SECURITY;
 ALTER TABLE lugares ENABLE ROW LEVEL SECURITY;
 ALTER TABLE eventos ENABLE ROW LEVEL SECURITY;

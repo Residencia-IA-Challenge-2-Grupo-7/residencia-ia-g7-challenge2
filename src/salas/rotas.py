@@ -19,16 +19,20 @@ Os dois vão no cabeçalho `X-Token` das rotas que pedem. Nenhum token vai na UR
 | `GET  /api/salas/{codigo}/despesas/{despesa_id}`                           | participante/organizador | 4  |
 | `GET  /api/salas/{codigo}/despesas/{despesa_id}/pix`                       | o devedor              | 4    |
 | `POST /api/salas/{codigo}/despesas/{despesa_id}/rateios/{devedor_id}/pagar`| pagador ou organizador | 4    |
+| `POST /api/salas/{codigo}/pos-role/feedback`                               | participante ou conta  | 4    |
+| `POST /api/salas/{codigo}/pos-role/feedback/confirmar`                     | participante ou conta  | 4    |
 """
 from __future__ import annotations
 
 from decimal import Decimal
 from typing import Literal
 
-from fastapi import APIRouter, BackgroundTasks, Depends, Header, HTTPException
+from fastapi import APIRouter, BackgroundTasks, Depends, Header, HTTPException, Request
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from src.salas.gerenciador_salas import ErroSala, GerenciadorSalas
+from src.orquestracao.contratos import ItemPreferencia, ItemRestricao
+from src.rate_limit import limitador_pos_role, verificar_rate_limit
+from src.salas.gerenciador_salas import ErroSala, GerenciadorSalas, chave_usuario_auth
 from src.telemetria.telemetria import flush_telemetria
 
 router = APIRouter(prefix="/api/salas", tags=["Salas"])
@@ -109,8 +113,37 @@ class LancarDespesa(_Base):
         return _rejeitar_bool_monetario(v)
 
 
+class FeedbackPosRoleReq(_Base):
+    comentario: str = Field(
+        min_length=1,
+        max_length=600,
+        examples=["O lugar era ótimo, mas a música alta atrapalhou. Da próxima vou de metrô."],
+    )
+
+
+class ConfirmarFeedbackPosRoleReq(_Base):
+    preferencias: list[ItemPreferencia] = Field(default_factory=list, max_length=20)
+    restricoes: list[ItemRestricao] = Field(default_factory=list, max_length=10)
+    frase_de_confirmacao: str = Field("", max_length=400)
+
+
 def _erro(e: ErroSala) -> HTTPException:
     return HTTPException(status_code=e.status, detail={"mensagem": e.mensagem, **e.extra})
+
+
+def _resolver_usuario_chave_auth(x_auth_token: str | None, *, opcional: bool = False) -> str | None:
+    """Resolve a chave pseudonimizada do usuário autenticado via `X-Auth-Token` (`/api/auth`)."""
+    if not x_auth_token:
+        return None
+    from src.auth.rotas import obter_auth
+
+    try:
+        usuario = obter_auth().autenticar(x_auth_token)
+    except HTTPException:
+        if opcional:
+            return None
+        raise
+    return chave_usuario_auth(usuario.id)
 
 
 @router.post("", status_code=201)
@@ -138,11 +171,19 @@ def painel(codigo: str, g: GerenciadorSalas = Depends(obter_gerenciador)):
 
 
 @router.post("/{codigo}/participantes", status_code=201)
-def entrar(codigo: str, req: Entrar, g: GerenciadorSalas = Depends(obter_gerenciador)):
+def entrar(
+    codigo: str,
+    req: Entrar,
+    x_auth_token: str | None = Header(None),
+    g: GerenciadorSalas = Depends(obter_gerenciador),
+):
     """Tela 2: recebe os 4 campos, interpreta e devolve o resumo para a pessoa confirmar em segredo."""
+    usuario_chave = _resolver_usuario_chave_auth(x_auth_token, opcional=True)
     try:
-        p, token = g.entrar(codigo, req.nome, req.maior_de_idade, req.origem, req.horarios, req.teto,
-                            req.preferencias)
+        p, token = g.entrar(
+            codigo, req.nome, req.maior_de_idade, req.origem, req.horarios, req.teto,
+            req.preferencias, usuario_chave=usuario_chave,
+        )
     except ErroSala as e:
         raise _erro(e)
     return {"participante_id": p.id, "token": token, "confirmado": False, "perfil": p.perfil.para_dono()}
@@ -271,5 +312,55 @@ def dar_baixa_rateio(codigo: str, despesa_id: str, devedor_id: str, x_token: str
     """Tela 4 (pós-rolê): pagador ou organizador marca o rateio individual de um devedor como pago (RF-34)."""
     try:
         return g.dar_baixa_rateio(codigo, despesa_id, devedor_id, x_token)
+    except ErroSala as e:
+        raise _erro(e)
+
+
+@router.post("/{codigo}/pos-role/feedback")
+def propor_feedback_pos_role(
+    codigo: str,
+    req: FeedbackPosRoleReq,
+    request: Request,
+    x_token: str | None = Header(None),
+    x_auth_token: str | None = Header(None),
+    g: GerenciadorSalas = Depends(obter_gerenciador),
+):
+    """Tela 4 (pós-rolê): analisa o comentário com o Agente Pessoal e devolve proposta para revisão (sem gravar)."""
+    verificar_rate_limit(limitador_pos_role, request, escopo="pos_role_feedback")
+    usuario_chave_auth = _resolver_usuario_chave_auth(x_auth_token, opcional=False)
+    try:
+        return g.propor_feedback_pos_role(
+            codigo,
+            req.comentario,
+            token=x_token,
+            usuario_chave_auth=usuario_chave_auth,
+        )
+    except ErroSala as e:
+        raise _erro(e)
+    finally:
+        flush_telemetria()
+
+
+@router.post("/{codigo}/pos-role/feedback/confirmar")
+def confirmar_feedback_pos_role(
+    codigo: str,
+    req: ConfirmarFeedbackPosRoleReq,
+    request: Request,
+    x_token: str | None = Header(None),
+    x_auth_token: str | None = Header(None),
+    g: GerenciadorSalas = Depends(obter_gerenciador),
+):
+    """Tela 4 (pós-rolê): grava no log pessoal apenas os itens explicitamente confirmados pelo usuário (opt-in)."""
+    verificar_rate_limit(limitador_pos_role, request, escopo="pos_role_confirmar")
+    usuario_chave_auth = _resolver_usuario_chave_auth(x_auth_token, opcional=False)
+    try:
+        return g.confirmar_feedback_pos_role(
+            codigo,
+            req.preferencias,
+            req.restricoes,
+            token=x_token,
+            usuario_chave_auth=usuario_chave_auth,
+            frase_de_confirmacao=req.frase_de_confirmacao,
+        )
     except ErroSala as e:
         raise _erro(e)
