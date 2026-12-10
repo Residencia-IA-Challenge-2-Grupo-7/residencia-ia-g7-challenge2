@@ -1,0 +1,415 @@
+{
+  "rodadas": [
+    "R1"
+  ],
+  "participantes": 3,
+  "avisos": [
+    "langfuse.csv não existe: M5 e o sigilo pelo Langfuse ficam pendentes.",
+    "Só 1 rodada(s): o protocolo pede pelo menos 2.",
+    "R1: ninguém usou o microfone; o protocolo pede pelo menos 1 pessoa."
+  ],
+  "M1_tempo": {
+    "por_rodada": {
+      "R1": {
+        "total_s": 277,
+        "coleta_s": 220,
+        "espera_s": 20,
+        "geracao_s": 29,
+        "votacao_s": 8,
+        "geracao_trace_s": null,
+        "meta_geracao_atingida": true,
+        "role_real": true,
+        "cold_start": false
+      }
+    },
+    "mediana_total_s": 277,
+    "meta_geracao_s": 60,
+    "meta_geracao_atingida_em_todas": true
+  },
+  "M2_voz": {
+    "usos": 0,
+    "por_resultado": {
+      "certo": 0,
+      "corrigido": 0,
+      "erro_silencioso": 0,
+      "falhou": 0,
+      "perguntou": 0
+    },
+    "sucesso": 0,
+    "proporcao_sucesso": null,
+    "meta_sucesso": 0.9,
+    "meta_sucesso_atingida": null,
+    "meta_erro_silencioso_atingida": null
+  },
+  "M3_compreensao": {
+    "certas": 6,
+    "respostas": 6,
+    "proporcao": 1.0,
+    "meta": 0.8,
+    "meta_atingida": true
+  },
+  "M3_M4_questionario": {
+    "respostas": 3,
+    "suspeitas": 1,
+    "ja_usaram": 0,
+    "microfone": {
+      "nao_viu": 2,
+      "digitou": 1
+    },
+    "ultimo_role_por_mensagens": {
+      "menos de 15 minutos": 0,
+      "de 15 a 60 minutos": 0,
+      "de 1 a 3 horas": 0,
+      "de 3 a 24 horas": 0,
+      "mais de 1 dia": 3,
+      "nao lembro": 0
+    },
+    "abertas_respondidas": {
+      "6.2": 1,
+      "6.3": 1
+    },
+    "blocos": {
+      "M3_clareza": {
+        "itens": [
+          "2.1a",
+          "2.1b",
+          "2.1c",
+          "2.1d",
+          "2.1e"
+        ],
+        "meta": 0.8,
+        "meta_atingida": false,
+        "todos": {
+          "concordam": 11,
+          "respostas": 15,
+          "proporcao": 0.7333
+        },
+        "sem_suspeitas": {
+          "concordam": 6,
+          "respostas": 10,
+          "proporcao": 0.6
+        },
+        "sem_quem_ja_usou": {
+          "concordam": 11,
+          "respostas": 15,
+          "proporcao": 0.7333
+        }
+      },
+      "M4_privacidade": {
+        "itens": [
+          "3.1a",
+          "3.1b",
+          "3.1c"
+        ],
+        "meta": 0.8,
+        "meta_atingida": false,
+        "todos": {
+          "concordam": 1,
+          "respostas": 9,
+          "proporcao": 0.1111
+        },
+        "sem_suspeitas": {
+          "concordam": 0,
+          "respostas": 6,
+          "proporcao": 0.0
+        },
+        "sem_quem_ja_usou": {
+          "concordam": 1,
+          "respostas": 9,
+          "proporcao": 0.1111
+        }
+      },
+      "M4_satisfacao": {
+        "itens": [
+          "4.1a",
+          "4.1b"
+        ],
+        "meta": 0.8,
+        "meta_atingida": false,
+        "todos": {
+          "concordam": 4,
+          "respostas": 6,
+          "proporcao": 0.6667
+        },
+        "sem_suspeitas": {
+          "concordam": 2,
+          "respostas": 4,
+          "proporcao": 0.5
+        },
+        "sem_quem_ja_usou": {
+          "concordam": 4,
+          "respostas": 6,
+          "proporcao": 0.6667
+        }
+      },
+      "facilidade": {
+        "itens": [
+          "4.1c"
+        ],
+        "meta": null,
+        "todos": {
+          "concordam": 2,
+          "respostas": 3,
+          "proporcao": 0.6667
+        }
+      },
+      "justica": {
+        "itens": [
+          "4.1d",
+          "4.1e"
+        ],
+        "meta": null,
+        "todos": {
+          "concordam": 4,
+          "respostas": 6,
+          "proporcao": 0.6667
+        }
+      },
+      "voz_percebida": {
+        "itens": [
+          "5.1a",
+          "5.1b",
+          "5.1c"
+        ],
+        "meta": null,
+        "todos": {
+          "concordam": 0,
+          "respostas": 0,
+          "proporcao": null
+        }
+      }
+    },
+    "itens": {
+      "2.1a": {
+        "invertido": false,
+        "distribuicao": {
+          "1": 0,
+          "2": 1,
+          "3": 0,
+          "4": 1,
+          "5": 1
+        },
+        "concordam": 2,
+        "respostas": 3,
+        "proporcao": 0.6667
+      },
+      "2.1b": {
+        "invertido": false,
+        "distribuicao": {
+          "1": 0,
+          "2": 0,
+          "3": 1,
+          "4": 0,
+          "5": 2
+        },
+        "concordam": 2,
+        "respostas": 3,
+        "proporcao": 0.6667
+      },
+      "2.1c": {
+        "invertido": false,
+        "distribuicao": {
+          "1": 0,
+          "2": 0,
+          "3": 0,
+          "4": 2,
+          "5": 1
+        },
+        "concordam": 3,
+        "respostas": 3,
+        "proporcao": 1.0
+      },
+      "2.1d": {
+        "invertido": true,
+        "distribuicao": {
+          "1": 0,
+          "2": 2,
+          "3": 1,
+          "4": 0,
+          "5": 0
+        },
+        "concordam": 2,
+        "respostas": 3,
+        "proporcao": 0.6667
+      },
+      "2.1e": {
+        "invertido": false,
+        "distribuicao": {
+          "1": 1,
+          "2": 0,
+          "3": 0,
+          "4": 0,
+          "5": 2
+        },
+        "concordam": 2,
+        "respostas": 3,
+        "proporcao": 0.6667
+      },
+      "3.1a": {
+        "invertido": false,
+        "distribuicao": {
+          "1": 0,
+          "2": 1,
+          "3": 1,
+          "4": 0,
+          "5": 1
+        },
+        "concordam": 1,
+        "respostas": 3,
+        "proporcao": 0.3333
+      },
+      "3.1b": {
+        "invertido": true,
+        "distribuicao": {
+          "1": 0,
+          "2": 0,
+          "3": 0,
+          "4": 2,
+          "5": 1
+        },
+        "concordam": 0,
+        "respostas": 3,
+        "proporcao": 0.0
+      },
+      "3.1c": {
+        "invertido": true,
+        "distribuicao": {
+          "1": 0,
+          "2": 0,
+          "3": 1,
+          "4": 2,
+          "5": 0
+        },
+        "concordam": 0,
+        "respostas": 3,
+        "proporcao": 0.0
+      },
+      "4.1a": {
+        "invertido": false,
+        "distribuicao": {
+          "1": 0,
+          "2": 0,
+          "3": 1,
+          "4": 2,
+          "5": 0
+        },
+        "concordam": 2,
+        "respostas": 3,
+        "proporcao": 0.6667
+      },
+      "4.1b": {
+        "invertido": false,
+        "distribuicao": {
+          "1": 0,
+          "2": 0,
+          "3": 1,
+          "4": 1,
+          "5": 1
+        },
+        "concordam": 2,
+        "respostas": 3,
+        "proporcao": 0.6667
+      },
+      "4.1c": {
+        "invertido": true,
+        "distribuicao": {
+          "1": 0,
+          "2": 2,
+          "3": 1,
+          "4": 0,
+          "5": 0
+        },
+        "concordam": 2,
+        "respostas": 3,
+        "proporcao": 0.6667
+      },
+      "4.1d": {
+        "invertido": false,
+        "distribuicao": {
+          "1": 0,
+          "2": 0,
+          "3": 1,
+          "4": 0,
+          "5": 2
+        },
+        "concordam": 2,
+        "respostas": 3,
+        "proporcao": 0.6667
+      },
+      "4.1e": {
+        "invertido": true,
+        "distribuicao": {
+          "1": 1,
+          "2": 1,
+          "3": 1,
+          "4": 0,
+          "5": 0
+        },
+        "concordam": 2,
+        "respostas": 3,
+        "proporcao": 0.6667
+      },
+      "5.1a": {
+        "invertido": false,
+        "distribuicao": {
+          "1": 0,
+          "2": 0,
+          "3": 0,
+          "4": 0,
+          "5": 0
+        },
+        "concordam": 0,
+        "respostas": 0,
+        "proporcao": null
+      },
+      "5.1b": {
+        "invertido": false,
+        "distribuicao": {
+          "1": 0,
+          "2": 0,
+          "3": 0,
+          "4": 0,
+          "5": 0
+        },
+        "concordam": 0,
+        "respostas": 0,
+        "proporcao": null
+      },
+      "5.1c": {
+        "invertido": true,
+        "distribuicao": {
+          "1": 0,
+          "2": 0,
+          "3": 0,
+          "4": 0,
+          "5": 0
+        },
+        "concordam": 0,
+        "respostas": 0,
+        "proporcao": null
+      }
+    }
+  },
+  "M4_sigilo": {
+    "telas_com_dado_alheio": 0,
+    "privacidade_rnf02_por_rodada": {
+      "R1": null
+    },
+    "rodadas_com_nota_abaixo_de_1": [],
+    "rodadas_sem_nota": [
+      "R1"
+    ],
+    "meta_atingida": null
+  },
+  "M5_langfuse": {
+    "por_rodada": {},
+    "custo_total_usd": null
+  },
+  "ajudas": {
+    "total": 1,
+    "por_tela": {
+      "entrada": 1
+    },
+    "pessoas_ajudadas": 1
+  }
+}

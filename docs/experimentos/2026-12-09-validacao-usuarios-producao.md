@@ -1,6 +1,6 @@
 # Experimento de 09/12: validação com usuários reais em produção (Azure)
 
-- **Status:** protocolo fixado; coleta pendente
+- **Status:** coleta em andamento (R1 registrada em 10/12); resultados pendentes
 - **Issue:** #137
 - **Semana do roadmap:** 6 — Aplicação funcional (alimenta o relatório final da semana 7)
 - **Requisitos medidos:** RNF-02, RNF-07, RNF-10, RNF-14, RF-47 (voz no campo de horários)
@@ -151,6 +151,16 @@ Também anotamos, no início de cada rodada, a versão em produção (`GET /stat
 
 *Pendente: preenchido depois das rodadas.*
 
+Os dados de cada rodada ficam em [`eval/resultados/validacao-usuarios/`](../../eval/resultados/validacao-usuarios/), e `python -m eval.consolidar_validacao` refaz o `resumo.json` e as tabelas a partir deles.
+
 ## Desvios do protocolo
 
-*Nenhum até agora.*
+Registrados na ordem em que aconteceram. O texto do protocolo acima continua como foi fixado.
+
+### Rodada 1 (10/12)
+
+1. **Respostas de teste excluídas.** O formulário recebeu 3 respostas às 09:36, 09:38 e 09:40, enviadas para testar o formulário, antes de qualquer rodada. Elas ficaram fora do `questionario.csv`. Só entraram as respostas enviadas depois da R1.
+2. **Tempo corrigido pela facilitadora.** A ficha trazia os cartões na tela aos 04:39, depois do aviso final aos 04:37, o que é impossível. A facilitadora corrigiu para 04:29.
+3. **Ninguém usou o microfone.** O protocolo pedia pelo menos 1 uso por rodada. No questionário, 2 das 3 pessoas responderam que não viram a opção. A M2 fica sem dados nesta rodada.
+4. **Versão e experimento A/B não anotados** no início da rodada (`nao_anotado` no CSV).
+5. **Langfuse e Supabase não consultados.** A equipe ficou sem acesso ao Langfuse durante a coleta. A M5, a nota `privacidade_rnf02` e a conferência do tempo pelo `fechado_em` ficam pendentes. O sigilo foi conferido só pela observação nas telas (M4).
