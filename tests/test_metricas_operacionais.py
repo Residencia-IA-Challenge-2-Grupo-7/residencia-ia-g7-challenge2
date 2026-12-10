@@ -121,6 +121,7 @@ def test_avaliacao_slos_e_configuracao_via_env(monkeypatch):
     monkeypatch.setenv("SLO_MAX_TAXA_FALLBACK_MULTIAGENTE", "0.30")
     monkeypatch.setenv("SLO_MAX_TAXA_FALLBACK_LEXICO", "0.30")
     monkeypatch.setenv("SLO_MAX_TAXA_ZERO_SUGESTOES", "0.40")
+    monkeypatch.setenv("SLO_MAX_TAXA_ERRO_JUIZ", "0.20")
     monkeypatch.setenv("SLO_MAX_CUSTO_DIARIO_USD", "1.00")
     monkeypatch.setenv("SLO_MIN_AMOSTRAS_TAXA", "1")
 
@@ -130,6 +131,7 @@ def test_avaliacao_slos_e_configuracao_via_env(monkeypatch):
         duracao_ms=65000.0, tentou_multiagente=True, houve_fallback=True, qtd_sugestoes=0, custo_usd=1.25
     )
     coletor.registrar_busca_rag(busca_solicitada="vetorial", busca_executada="lexica", custo_usd=0.0)
+    coletor.registrar_avaliacao_juiz(sucesso=False, tipo_erro="http_404")
 
     snap = coletor.snapshot()
     assert snap["status"] == "alerta"
@@ -140,8 +142,43 @@ def test_avaliacao_slos_e_configuracao_via_env(monkeypatch):
         "slo_fallback_multiagente",
         "slo_fallback_lexico",
         "slo_zero_sugestoes",
+        "slo_erro_juiz",
         "slo_custo_diario_usd",
     }
+
+
+def test_metricas_juiz_contadores_categorias_e_slo_erro_juiz(monkeypatch):
+    monkeypatch.setenv("SLO_MAX_TAXA_ERRO_JUIZ", "0.20")
+    monkeypatch.setenv("SLO_MIN_AMOSTRAS_TAXA", "5")
+    coletor = ColetorMetricasOperacionais()
+
+    coletor.registrar_avaliacao_juiz(sucesso=True)
+    coletor.registrar_avaliacao_juiz(sucesso=True)
+    coletor.registrar_avaliacao_juiz(sucesso=False, tipo_erro="http_404")
+    coletor.registrar_avaliacao_juiz(sucesso=False, tipo_erro="json_invalido")
+
+    # 4 amostras (< 5): expõe taxa 50%, mas ainda não dispara alerta
+    snap_antes = coletor.snapshot()
+    assert snap_antes["juiz"]["avaliacoes_total"] == 4
+    assert snap_antes["juiz"]["sucessos_total"] == 2
+    assert snap_antes["juiz"]["erros_total"] == 2
+    assert snap_antes["juiz"]["taxa_erro_juiz"] == pytest.approx(0.5)
+    assert snap_antes["juiz"]["erros_por_tipo"]["http_404"] == 1
+    assert snap_antes["juiz"]["erros_por_tipo"]["json_invalido"] == 1
+    assert sum(snap_antes["juiz"]["erros_por_tipo"].values()) == snap_antes["juiz"]["erros_total"]
+    assert snap_antes["alertas"] == []
+
+    # 5ª amostra com categoria arbitrária contendo PII: normaliza para "outro" e dispara slo_erro_juiz
+    coletor.registrar_avaliacao_juiz(sucesso=False, tipo_erro="erro_do_joao_asa_sul_teto_90")
+    snap = coletor.snapshot()
+    assert snap["juiz"]["avaliacoes_total"] == 5
+    assert snap["juiz"]["erros_total"] == 3
+    assert snap["juiz"]["erros_por_tipo"]["outro"] == 1
+    assert sum(snap["juiz"]["erros_por_tipo"].values()) == snap["juiz"]["erros_total"]
+    assert snap["slis"]["taxa_erro_juiz"] == pytest.approx(0.6)
+    assert snap["slis"]["erros_juiz_total"] == 3
+    assert "joao" not in json.dumps(snap).lower()
+    assert any(a["codigo"] == "slo_erro_juiz" and a["severidade"] == "alta" for a in snap["alertas"])
 
 
 def test_default_min_amostras_taxa_evita_falso_positivo_em_cold_start(monkeypatch):

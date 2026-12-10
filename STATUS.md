@@ -8,6 +8,11 @@
 
 ## Agora
 
+- **Confiabilidade e observabilidade do Juiz LLM (Cauan Soares, 10/12), issue #191, branch `fix/191-confiabilidade-juiz`:**
+  - **Causa raiz de 09/12 registrada** ([src/orquestracao/README.md](src/orquestracao/README.md) e [análise pós-otimização](docs/experimentos/2026-12-09-analise-observabilidade-langfuse-pos-otimizacao.md)): `JSONDecodeError` às 16h29 UTC foi causado pelo experimento `ROLE-EEEJ` (`max_tokens=1800` no `z-ai/glm-5.3-flash` com reasoning obrigatório, corrigido no PR `#180` para `3500`); os 4 `HTTP 404` entre 17h10–17h27 UTC vieram dos testes de troca de `JUIZ_LLM_MODELO` no Azure contra modelos incompatíveis com os filtros ZDR/quantização de `config.toml`, estabilizado em `JUIZ_LLM_MODELO=qwen/qwen3-32b` (agora também declarado em `infra/azure-containerapp.yaml`);
+  - **Métricas e alerta em `/metrics`:** `src/telemetria/metricas_operacionais.py` e `scripts/checar_producao.py` passam a expor `juiz` (`avaliacoes_total`, `sucessos_total`, `erros_total`, `taxa_erro_juiz`, `erros_por_tipo` canônico sem PII), `slis.taxa_erro_juiz` / `slis.erros_juiz_total` e alerta `slo_erro_juiz` (`SLO_MAX_TAXA_ERRO_JUIZ`, padrão `0.20`);
+  - **Hardening e testes:** `src/agentes/juiz.py` normaliza espaços em `JUIZ_LLM_MODELO`, registra falhas categorizadas sem PII e aciona fallback determinístico; `tests/test_juiz_agentes.py` e `tests/test_metricas_operacionais.py` cobrem HTTP 404 (sem retry), `JSONDecodeError` truncado, rota `POST /api/salas/{codigo}/gerar-sugestoes` sem 5xx e alerta `slo_erro_juiz`.
+
 - **Correções da revisão técnica do PR #199 (Cauan, 10/12) na branch `feat/melhorias-feedbacks-piloto`:**
   - trava por sala (`_gerando` + lock por código em `GerenciadorSalas`) impede geração concorrente manual/automática; falha da automática grava aviso no painel e libera o botão manual (sem estado preso em "gerando"); front desabilita o botão enquanto `gerando_sugestoes`/`gerar_automaticamente`;
   - filtro de gratuitos também no multiagente: com pedido explícito ou teto do grupo = 0, os lugares são filtrados antes do cofre e a saída do grafo é pós-filtrada por consumo 0 (a Pesquisa não reintroduz pago); registro com `custo_medio_rs` ausente não conta como gratuito;
