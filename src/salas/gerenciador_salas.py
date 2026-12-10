@@ -43,6 +43,7 @@ from src.salas.janelas import JanelaComum, cruzar
 from src.salas.modelos import (COLETANDO, LIMITE_PARTICIPANTES, MINIMO_PARTICIPANTES, ORQUESTRADO, VOTACAO,
                                DespesaPosRole, ItemDespesa, Participante, RateioDespesa, Resultado, Sala, Sugestao)
 from src.salas.repositorio import Repositorio, obter_repositorio
+from src.telemetria.metricas_operacionais import metricas_operacionais
 
 logger = logging.getLogger("orquestrador.salas")
 
@@ -683,6 +684,13 @@ class GerenciadorSalas:
         sala.resultado = None
         sala.status = VOTACAO if sala.sugestoes else COLETANDO
         self.repo.salvar(sala)
+        metricas_operacionais.registrar_geracao_sugestoes(
+            duracao_ms=duracao_ms,
+            tentou_multiagente=executou_experimento,
+            houve_fallback=houve_fallback,
+            qtd_sugestoes=len(sugestoes),
+            custo_usd=custo_usd,
+        )
         if atribuicao_exp is not None:
             metricas_experimentos.registrar_execucao(
                 sala.codigo,

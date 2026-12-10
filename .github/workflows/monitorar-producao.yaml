@@ -1,0 +1,229 @@
+name: LLMOps — Monitoramento e Alertas de Produção
+
+on:
+  schedule:
+    # A cada 30 minutos (monitoramento contínuo da API em produção)
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+    inputs:
+      app_url:
+        description: "URL base da aplicação em produção"
+        required: false
+        default: "https://orquestrador-roles.livelymushroom-c97826bd.northcentralus.azurecontainerapps.io"
+        type: string
+      simular_alerta:
+        description: "Simular violação de limiar para validar disparo de alerta (GitHub Issue + Discord)"
+        required: false
+        default: false
+        type: boolean
+      falhar_em_alerta:
+        description: "Falhar o job quando houver alerta operacional"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: monitorar-producao
+  cancel-in-progress: false
+
+jobs:
+  monitorar:
+    name: Monitorar /health, /status e /metrics
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: 1. Checkout do repositório
+        uses: actions/checkout@v4
+
+      - name: 2. Configurar Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: 3. Instalar dependência leve (requests)
+        run: python -m pip install --quiet requests
+
+      - name: 4. Consultar /health, /status e /metrics
+        id: checar
+        env:
+          PYTHONPATH: .
+          INPUT_APP_URL: ${{ inputs.app_url }}
+          INPUT_SIMULAR_ALERTA: ${{ inputs.simular_alerta }}
+        run: |
+          APP_URL="${INPUT_APP_URL:-https://orquestrador-roles.livelymushroom-c97826bd.northcentralus.azurecontainerapps.io}"
+          ARGS=(
+            --app-url "$APP_URL"
+            --saida-json eval/resultados/monitoramento-producao.json
+            --saida-md eval/resultados/monitoramento-producao.md
+          )
+          if [ "$INPUT_SIMULAR_ALERTA" = "true" ]; then
+            ARGS+=(--simular-alerta)
+          fi
+
+          set +e
+          python scripts/checar_producao.py "${ARGS[@]}"
+          RC=$?
+          set -e
+
+          echo "exit_code=$RC" >> "$GITHUB_OUTPUT"
+          if [ -f eval/resultados/monitoramento-producao.md ]; then
+            cat eval/resultados/monitoramento-producao.md >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+          if [ "$RC" -eq 2 ]; then
+            echo "status_producao=alerta" >> "$GITHUB_OUTPUT"
+          elif [ "$RC" -eq 0 ]; then
+            echo "status_producao=ok" >> "$GITHUB_OUTPUT"
+          else
+            echo "status_producao=erro" >> "$GITHUB_OUTPUT"
+            exit "$RC"
+          fi
+
+      - name: 5. Publicar artefatos do monitoramento
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: monitoramento-producao-${{ github.run_id }}
+          path: |
+            eval/resultados/monitoramento-producao.json
+            eval/resultados/monitoramento-producao.md
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: 6. Abrir, atualizar ou fechar GitHub Issue (alerta:producao)
+        id: github_issue
+        if: ${{ steps.checar.outputs.status_producao == 'alerta' || steps.checar.outputs.status_producao == 'ok' }}
+        uses: actions/github-script@v7
+        env:
+          STATUS_PRODUCAO: ${{ steps.checar.outputs.status_producao }}
+          INPUT_SIMULAR_ALERTA: ${{ inputs.simular_alerta }}
+        with:
+          script: |
+            const fs = require('fs');
+            const labelName = 'alerta:producao';
+            const statusProducao = process.env.STATUS_PRODUCAO;
+            const simulado = process.env.INPUT_SIMULAR_ALERTA === 'true';
+            const runUrl = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
+
+            try {
+              await github.rest.issues.createLabel({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                name: labelName,
+                color: 'D93F0B',
+                description: 'Alerta automático de saúde/SLO em produção (/health, /status, /metrics)'
+              });
+            } catch (e) {
+              if (e.status !== 422) {
+                console.log(`Aviso ao verificar label ${labelName}: ${e.message}`);
+              }
+            }
+
+            const { data: openItems } = await github.rest.issues.listForRepo({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              state: 'open',
+              labels: labelName,
+              per_page: 20
+            });
+            const openIssues = openItems.filter((item) => !item.pull_request);
+
+            if (statusProducao === 'alerta') {
+              const md = fs.existsSync('eval/resultados/monitoramento-producao.md')
+                ? fs.readFileSync('eval/resultados/monitoramento-producao.md', 'utf8')
+                : 'Alerta operacional detectado (resumo Markdown indisponível).';
+              const body = `${md}\n\n---\n*Execução automática:* ${runUrl}\n`;
+
+              if (openIssues.length > 0) {
+                const target = openIssues[0];
+                await github.rest.issues.createComment({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  issue_number: target.number,
+                  body: `### Nova ocorrência registrada\n\n${body}`
+                });
+                core.setOutput('issue_url', target.html_url);
+                console.log(`Comentário adicionado na issue aberta #${target.number}.`);
+              } else {
+                const title = simulado
+                  ? '[PRODUÇÃO] [SIMULAÇÃO] Teste de alerta operacional no Orquestrador de Rolês'
+                  : '[PRODUÇÃO] Alerta operacional detectado no Orquestrador de Rolês';
+                const { data: created } = await github.rest.issues.create({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  title,
+                  body,
+                  labels: [labelName, 'llmops', 'devops']
+                });
+                core.setOutput('issue_url', created.html_url);
+                console.log(`Issue criada: #${created.number}`);
+              }
+            } else if (statusProducao === 'ok' && openIssues.length > 0) {
+              for (const issue of openIssues) {
+                await github.rest.issues.createComment({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  issue_number: issue.number,
+                  body: `**Produção normalizada:** \`/health\`, \`/status\` e \`/metrics\` voltaram a operar dentro dos SLOs.\n\n*Execução:* ${runUrl}`
+                });
+                await github.rest.issues.update({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  issue_number: issue.number,
+                  state: 'closed'
+                });
+                console.log(`Issue #${issue.number} fechada após normalização.`);
+              }
+            }
+
+      - name: 7. Notificar Discord (opcional via DISCORD_ALERT_WEBHOOK_URL)
+        if: ${{ steps.checar.outputs.status_producao == 'alerta' }}
+        env:
+          PYTHONPATH: .
+          DISCORD_ALERT_WEBHOOK_URL: ${{ secrets.DISCORD_ALERT_WEBHOOK_URL }}
+          ISSUE_URL: ${{ steps.github_issue.outputs.issue_url }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          if [ -z "$DISCORD_ALERT_WEBHOOK_URL" ]; then
+            echo "DISCORD_ALERT_WEBHOOK_URL não configurado; pulando notificação no Discord."
+            exit 0
+          fi
+          python - << 'PY'
+          import json, os, urllib.request
+          from pathlib import Path
+          from scripts.checar_producao import formatar_payload_discord
+
+          rel = json.loads(Path("eval/resultados/monitoramento-producao.json").read_text(encoding="utf-8"))
+          payload = json.dumps(
+              formatar_payload_discord(
+                  rel,
+                  issue_url=os.environ.get("ISSUE_URL") or None,
+                  run_url=os.environ.get("RUN_URL") or None,
+              )
+          ).encode("utf-8")
+
+          req = urllib.request.Request(
+              os.environ["DISCORD_ALERT_WEBHOOK_URL"],
+              data=payload,
+              headers={
+                  "Content-Type": "application/json",
+                  "User-Agent": "OrquestradorRoles-ProdMonitor/1.0",
+              },
+              method="POST",
+          )
+          try:
+              with urllib.request.urlopen(req, timeout=15) as resp:
+                  print(f"Discord notificado: HTTP {resp.status}")
+          except Exception as exc:
+              print(f"::warning::Falha ao notificar Discord ({type(exc).__name__}): {exc}")
+          PY
+
+      - name: 8. Falhar job quando falhar_em_alerta estiver ativo
+        if: ${{ steps.checar.outputs.status_producao == 'alerta' && inputs.falhar_em_alerta == true }}
+        run: |
+          echo "::error::Alerta operacional detectado e falhar_em_alerta=true."
+          exit 2
