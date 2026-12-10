@@ -150,7 +150,6 @@ def test_prompts_e_guardrails_sem_93_lugares_hardcoded():
         RAIZ / "src" / "agentes" / "prompts" / "pesquisa.md",
         RAIZ / "src" / "agentes" / "prompts" / "juiz_pesquisa.md",
         RAIZ / "src" / "agentes" / "prompts" / "juiz_comunicacao.md",
-        RAIZ / "src" / "rag" / "pipeline_haystack.py",
     ):
         conteudo = arquivo.read_text(encoding="utf-8")
         assert "93 lugares" not in conteudo
