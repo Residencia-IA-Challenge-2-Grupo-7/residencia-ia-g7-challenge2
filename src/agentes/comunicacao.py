@@ -18,8 +18,8 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from src.agentes.contratos import SaidaComunicacao, esquema_estrito
-from src.agentes.llm import ClienteLLM, ErroLLM, embrulhar, prompt
+from src.orquestracao.contratos import SaidaComunicacao, esquema_estrito
+from src.orquestracao.llm import ClienteLLM, ErroLLM, embrulhar, prompt_com_cliente
 
 LIMITE_MAXIMO_CARTOES = 4
 PIOR_TRAJETO_EQUILIBRADO_MIN = 45
@@ -176,12 +176,14 @@ def escrever(
                 + json.dumps(correcoes, ensure_ascii=False)
             )
         try:
+            sistema_comunicacao, prompt_comunicacao = prompt_com_cliente("comunicacao")
             bruto = cliente.json(
                 "comunicacao",
-                prompt("comunicacao"),
+                sistema_comunicacao,
                 mensagem,
                 esquema_estrito(SaidaComunicacao),
                 max_tokens=1500,
+                prompt_obj=prompt_comunicacao,
             )
             saida = SaidaComunicacao.model_validate(bruto)
             por_letra = {c.id: c.model_dump() for c in saida.cartoes}

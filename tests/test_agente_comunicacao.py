@@ -20,7 +20,7 @@ from src.agentes.comunicacao import (
     texto_conforme_regras,
     texto_reserva,
 )
-from src.agentes.llm import ClienteLLM, ErroLLM, prompt, versao_prompt
+from src.orquestracao.llm import ClienteLLM, ErroLLM, prompt, versao_prompt
 
 
 class MockLLMSucesso(ClienteLLM):

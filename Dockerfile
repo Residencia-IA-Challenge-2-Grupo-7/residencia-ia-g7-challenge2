@@ -19,10 +19,9 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY . .
 COPY --from=frontend-builder /frontend/dist /app/frontend/dist
 
-# 7. Configuracoes de ambiente para Python e cache de modelos de IA
+# 7. Configuracoes de ambiente para Python
 ARG GIT_SHA=desconhecido
 ENV PYTHONPATH=/app:/app/src \
-    HF_HOME=/cache/huggingface \
     PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     GIT_SHA=${GIT_SHA}

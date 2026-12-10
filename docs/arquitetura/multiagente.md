@@ -8,10 +8,10 @@
 
 ## 1. Visão Geral da Arquitetura
 
-O sistema multiagente do **Orquestrador de Rolês** é estruturado como um grafo de estados direcionado e cíclico (`StateGraph`), implementado em [`src/agentes/grafo.py`](../../src/agentes/grafo.py) sobre a biblioteca **LangGraph** ([ADR 0015](../decisoes/0015-orquestracao-com-langgraph.md), [ADR 0016](../decisoes/0016-estrutura-dos-agentes.md)). A arquitetura segue dois princípios:
+O sistema multiagente do **Orquestrador de Rolês** é estruturado como um grafo de estados direcionado e cíclico (`StateGraph`), implementado em [`src/orquestracao/grafo.py`](../../src/orquestracao/grafo.py) sobre a biblioteca **LangGraph** ([ADR 0015](../decisoes/0015-orquestracao-com-langgraph.md), [ADR 0016](../decisoes/0016-estrutura-dos-agentes.md)). A arquitetura segue dois princípios:
 
 1. **Divisão entre cognição e determinismo (RNF-04):** Modelos de linguagem atuam onde seleção semântica, julgamento de apoio textual ou redação em linguagem natural são necessários (Pesquisa, Comunicação e Juiz de Validação). Todos os cálculos aritméticos, matrizes de deslocamento das 35 RAs, cruzamento de janelas, Regra da Menor Miséria e vetos duros rodam em código Python puro.
-2. **Separação estrita entre estado público e cofre do servidor (RNF-02):** O estado compartilhado do grafo (`MultiAgentState`, em [`src/agentes/estado.py`](../../src/agentes/estado.py)) contém apenas marcadores anônimos (`m1..mN`), perfis sem dados sensíveis, candidatos da base e textos. Os 4 campos brutos de cada membro (nomes, tetos individuais, origens e restrições por pessoa) ficam no **`Cofre` do servidor** ([`src/agentes/contratos.py`](../../src/agentes/contratos.py)), fora do estado do grafo, preso à construção do grafo e lido unicamente pelos nós em código.
+2. **Separação estrita entre estado público e cofre do servidor (RNF-02):** O estado compartilhado do grafo (`MultiAgentState`, em [`src/orquestracao/estado.py`](../../src/orquestracao/estado.py)) contém apenas marcadores anônimos (`m1..mN`), perfis sem dados sensíveis, candidatos da base e textos. Os 4 campos brutos de cada membro (nomes, tetos individuais, origens e restrições por pessoa) ficam no **`Cofre` do servidor** ([`src/orquestracao/contratos.py`](../../src/orquestracao/contratos.py)), fora do estado do grafo, preso à construção do grafo e lido unicamente pelos nós em código.
 
 ![Diagrama Visual da Arquitetura do Grafo Multiagente](img/grafo_multiagente.svg)
 
@@ -19,7 +19,7 @@ O sistema multiagente do **Orquestrador de Rolês** é estruturado como um grafo
 
 ## 2. Diagrama Estrutural em Mermaid
 
-O diagrama abaixo reproduz exatamente os nós e as arestas compiladas pelo LangGraph (`construir_grafo` em [`src/agentes/grafo.py`](../../src/agentes/grafo.py), correspondente a `docs/entregas/semana-04/grafo_agentes.mmd`):
+O diagrama abaixo reproduz exatamente os nós e as arestas compiladas pelo LangGraph (`construir_grafo` em [`src/orquestracao/grafo.py`](../../src/orquestracao/grafo.py), correspondente a `docs/entregas/semana-04/grafo_agentes.mmd`):
 
 ```mermaid
 flowchart TD
@@ -116,7 +116,7 @@ Conforme implementado em [`src/agentes/pessoal.py`](../../src/agentes/pessoal.py
 | **Canal 4 (Logística)** | RA de origem, região, janelas de horário e transporte (`CanalLogistica`) | Logística (`no_logistica`) e cruzamento de janelas (código) | **Não** — fica no `Cofre` |
 
 ### 3.3. Agente 1 — Agente de Pesquisa (`no_pesquisa`)
-* **Natureza Técnica:** Agente com LLM (**DeepSeek V4.1 Flash** via OpenRouter, [`src/agentes/pesquisa.py`](../../src/agentes/pesquisa.py)) acoplado à ferramenta determinística `buscar_lugares_rag` ([`src/agentes/ferramentas.py`](../../src/agentes/ferramentas.py)).
+* **Natureza Técnica:** Agente com LLM (**DeepSeek V4.1 Flash** via OpenRouter, [`src/agentes/pesquisa.py`](../../src/agentes/pesquisa.py)) acoplado à ferramenta determinística `buscar_lugares_rag` ([`src/orquestracao/ferramentas.py`](../../src/orquestracao/ferramentas.py)).
 * **Planejamento sem *Tool Calling* Nativo (Decisão da #70):** Em vez de *tool calling* nativo do provedor, o LLM recebe o perfil anônimo do grupo e devolve em JSON Schema estrito até 3 consultas estruturadas; o código Python executa `buscar_lugares_rag` sobre a **base oficial de 93 lugares com validação em 2 fatores (2FA)** do TikTok (ADR 0008).
 * **Seleção e Conferência Literal:** Na segunda etapa, o LLM escolhe de **8 a 10 candidatos** (`candidatos_pesquisa`) justificando cada um com `trecho_citado`, que o código confere literalmente contra o documento da base (descartando trechos inventados). Em modo offline ou falha de rede, opera por fallback determinístico.
 * **Proteção de Privacidade:** Não recebe orçamento individual, RA de origem nem nomes dos participantes.
@@ -160,12 +160,12 @@ Conforme implementado em [`src/agentes/pessoal.py`](../../src/agentes/pessoal.py
 
 ## 4. Estado Compartilhado (`MultiAgentState`) e Cofre do Servidor
 
-No código ([`src/agentes/estado.py`](../../src/agentes/estado.py)), o estado que circula pelo LangGraph e o cofre privado são estritamente separados:
+No código ([`src/orquestracao/estado.py`](../../src/orquestracao/estado.py)), o estado que circula pelo LangGraph e o cofre privado são estritamente separados:
 
-- **`Cofre` ([`src/agentes/contratos.py`](../../src/agentes/contratos.py)):** Guarda `membros` (com nome e perfil bruto), `perfis_efetivos` (canais 1, 2 e 4), `janelas`, `analises` (trajeto por participante) e `sugestoes` completas. Fica preso ao grafo por *closure* em `construir_grafo` e nunca entra no `MultiAgentState`.
+- **`Cofre` ([`src/orquestracao/contratos.py`](../../src/orquestracao/contratos.py)):** Guarda `membros` (com nome e perfil bruto), `perfis_efetivos` (canais 1, 2 e 4), `janelas`, `analises` (trajeto por participante) e `sugestoes` completas. Fica preso ao grafo por *closure* em `construir_grafo` e nunca entra no `MultiAgentState`.
 - **Guarda de Serialização (`serializar_estado`):** Valida o estado com `EstadoSerializado` (`extra="forbid"`) e recusa com `VazamentoNoEstado` qualquer dicionário que contenha chaves privadas (`teto`, `origem`, `nome_membro`, `por_participante`, etc.) ou o nome de algum membro da sala.
 
-Definição real de `MultiAgentState` em [`src/agentes/estado.py`](../../src/agentes/estado.py):
+Definição real de `MultiAgentState` em [`src/orquestracao/estado.py`](../../src/orquestracao/estado.py):
 
 ```python
 class MultiAgentState(TypedDict, total=False):
@@ -204,7 +204,7 @@ class MultiAgentState(TypedDict, total=False):
 
 ## 5. Rastreabilidade e Observabilidade (Langfuse Cloud v5.x)
 
-O grafo é instrumentado em [`src/agentes/grafo.py`](../../src/agentes/grafo.py) com o decorador `@_observado` e registro seletivo via `_registrar`:
+O grafo é instrumentado em [`src/orquestracao/grafo.py`](../../src/orquestracao/grafo.py) com o decorador `@_observado` e registro seletivo via `_registrar`:
 
 * **Trace por Execução:** A função `executar` abre o span raiz `orquestrador_multiagente`, associa `session_id=cofre.sala_id` e anexa o link do trace em `trace_url` no estado final.
 * **Nomes Reais dos Spans no Código:** Cada etapa do grafo gera um span próprio com entrada e saída escolhidas à mão (`capture_input=False, capture_output=False`, evitando que o estado inteiro ou dados do cofre subam para a telemetria):

@@ -18,6 +18,18 @@ function getInitials(name: string): string {
   return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
 }
 
+const THEME_STORAGE_KEY = 'qual_o_plano_theme';
+
+function getInitialTheme(): 'light' | 'dark' {
+  try {
+    const saved = window.localStorage.getItem(THEME_STORAGE_KEY);
+    if (saved === 'dark' || saved === 'light') return saved;
+  } catch {
+    // ignore storage errors
+  }
+  return 'light';
+}
+
 export function Topbar({
   badgeText,
   currentRoute,
@@ -28,7 +40,19 @@ export function Topbar({
   onRequestAuth,
 }: TopbarProps) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [theme, setTheme] = useState<'light' | 'dark'>(getInitialTheme);
   const firstName = user ? user.nome.split(' ')[0] : '';
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    try {
+      window.localStorage.setItem(THEME_STORAGE_KEY, theme);
+    } catch {
+      // ignore storage errors
+    }
+  }, [theme]);
+
+  const toggleTheme = () => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -90,6 +114,17 @@ export function Topbar({
               🧪 Teste
             </button>
           )}
+
+          <button
+            type="button"
+            className="theme-toggle-pill"
+            onClick={toggleTheme}
+            aria-label={theme === 'dark' ? 'Ativar modo claro' : 'Ativar modo noturno'}
+            title={theme === 'dark' ? 'Mudar para modo claro' : 'Mudar para modo noturno'}
+          >
+            <span aria-hidden="true">{theme === 'dark' ? '☀️' : '🌙'}</span>
+            <span>{theme === 'dark' ? 'Claro' : 'Noturno'}</span>
+          </button>
 
           {user ? (
             <button
@@ -159,6 +194,13 @@ export function Topbar({
               🧪 Teste
             </button>
           )}
+          <button
+            type="button"
+            className="nav-pill"
+            onClick={toggleTheme}
+          >
+            {theme === 'dark' ? '☀️ Modo claro' : '🌙 Modo noturno'}
+          </button>
           {user ? (
             <button
               type="button"

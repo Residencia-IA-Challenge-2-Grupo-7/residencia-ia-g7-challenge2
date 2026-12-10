@@ -20,7 +20,8 @@ from __future__ import annotations
 import logging
 import os
 import re
-from typing import Any, Callable, Dict, Iterable, List, Mapping, Optional
+from contextlib import contextmanager
+from typing import Any, Callable, Dict, Iterable, Iterator, List, Mapping, Optional
 
 logger = logging.getLogger(__name__)
 
@@ -202,3 +203,243 @@ def observar_agente(nome: str, tipo: str = "agent"):
     except Exception:
         # Fallback sem Langfuse instalado
         return lambda f: f
+
+
+def langfuse_habilitado() -> bool:
+    """Retorna False quando LANGFUSE_TRACING_ENABLED está explicitamente desativado."""
+    flag = (os.environ.get("LANGFUSE_TRACING_ENABLED") or "").strip().lower()
+    return flag not in {"0", "false", "no", "off"}
+
+
+def obter_ambiente_langfuse() -> str:
+    """Resolve o ambiente de rastreamento (LANGFUSE_TRACING_ENVIRONMENT ou ENVIRONMENT)."""
+    return (
+        (os.environ.get("LANGFUSE_TRACING_ENVIRONMENT") or "").strip()
+        or (os.environ.get("ENVIRONMENT") or "").strip()
+        or "desenvolvimento"
+    )
+
+
+def obter_release_langfuse() -> str | None:
+    """Resolve a release/versão do deploy (LANGFUSE_RELEASE ou GIT_SHA válido)."""
+    rel = (os.environ.get("LANGFUSE_RELEASE") or os.environ.get("GIT_SHA") or "").strip()
+    if not rel or rel.lower() == "desconhecido":
+        return None
+    return rel
+
+
+def obter_trace_id() -> str | None:
+    """Retorna o trace_id ativo no Langfuse Cloud, ou None se indisponível/desativado."""
+    if not langfuse_habilitado():
+        return None
+    try:
+        from langfuse import get_client
+
+        tid = get_client().get_current_trace_id()
+        return str(tid) if tid else None
+    except Exception:
+        return None
+
+
+class _GeracaoHandle:
+    """Handle leve para atualizar uma observação `generation` do Langfuse v5 com PII mascarada."""
+
+    def __init__(self, obs: Any = None, *, nomes_proibidos: Iterable[str] | None = None):
+        self._obs = obs
+        self._nomes = nomes_proibidos
+
+    def registrar_sucesso(
+        self,
+        *,
+        modelo_real: str | None = None,
+        saida: Any = None,
+        tokens_entrada: int | None = None,
+        tokens_saida: int | None = None,
+        tokens_total: int | None = None,
+        custo_usd: float | None = None,
+        metadata: Mapping[str, Any] | None = None,
+    ) -> None:
+        if self._obs is None:
+            return
+        try:
+            usage: dict[str, int] = {}
+            if tokens_entrada is not None and tokens_entrada >= 0:
+                usage["input"] = int(tokens_entrada)
+            if tokens_saida is not None and tokens_saida >= 0:
+                usage["output"] = int(tokens_saida)
+            if tokens_total is not None and tokens_total >= 0:
+                usage["total"] = int(tokens_total)
+            elif "input" in usage or "output" in usage:
+                usage["total"] = usage.get("input", 0) + usage.get("output", 0)
+
+            cost: dict[str, float] | None = None
+            if custo_usd is not None and float(custo_usd) >= 0.0:
+                cost = {"total": float(custo_usd)}
+
+            kw: dict[str, Any] = {
+                "output": mascarar_pii(saida, self._nomes) if saida is not None else None,
+            }
+            if modelo_real:
+                kw["model"] = str(modelo_real)
+            if usage:
+                kw["usage_details"] = usage
+            if cost:
+                kw["cost_details"] = cost
+            if metadata:
+                kw["metadata"] = mascarar_pii(dict(metadata), self._nomes)
+            self._obs.update(**kw)
+        except Exception as exc:
+            logger.debug("Não foi possível atualizar generation no Langfuse (%s: %s)", type(exc).__name__, exc)
+
+    def registrar_erro(
+        self,
+        mensagem: str,
+        *,
+        metadata: Mapping[str, Any] | None = None,
+    ) -> None:
+        if self._obs is None:
+            return
+        try:
+            kw: dict[str, Any] = {
+                "level": "ERROR",
+                "status_message": mascarar_pii(str(mensagem), self._nomes),
+            }
+            if metadata:
+                kw["metadata"] = mascarar_pii(dict(metadata), self._nomes)
+            self._obs.update(**kw)
+        except Exception as exc:
+            logger.debug("Não foi possível registrar erro na generation (%s: %s)", type(exc).__name__, exc)
+
+
+@contextmanager
+def observar_geracao_llm(
+    nome: str,
+    *,
+    modelo: str,
+    entrada: Any = None,
+    model_parameters: Mapping[str, Any] | None = None,
+    prompt: Any = None,
+    metadata: Mapping[str, Any] | None = None,
+    nomes_proibidos: Iterable[str] | None = None,
+) -> Iterator[_GeracaoHandle]:
+    """Abre uma observação nativa `as_type="generation"` no Langfuse v5 com mascaramento de PII (RNF-02).
+
+    Resiliente: quando o Langfuse está desativado ou indisponível, cede um handle no-op sem afetar o fluxo.
+    """
+    if not langfuse_habilitado():
+        yield _GeracaoHandle(None, nomes_proibidos=nomes_proibidos)
+        return
+
+    cm = None
+    try:
+        from langfuse import get_client
+
+        client = get_client()
+        kw: dict[str, Any] = {
+            "name": nome,
+            "as_type": "generation",
+            "model": modelo,
+            "input": mascarar_pii(entrada, nomes_proibidos) if entrada is not None else None,
+        }
+        if model_parameters:
+            kw["model_parameters"] = {
+                str(k): v
+                for k, v in model_parameters.items()
+                if isinstance(v, (str, int, float, bool, list)) or v is None
+            }
+        if prompt is not None:
+            kw["prompt"] = prompt
+        if metadata:
+            kw["metadata"] = mascarar_pii(dict(metadata), nomes_proibidos)
+        cm = client.start_as_current_observation(**kw)
+    except Exception as exc:
+        logger.debug("Não foi possível abrir generation no Langfuse (%s: %s)", type(exc).__name__, exc)
+        yield _GeracaoHandle(None, nomes_proibidos=nomes_proibidos)
+        return
+
+    with cm as obs:
+        yield _GeracaoHandle(obs, nomes_proibidos=nomes_proibidos)
+
+
+def registrar_score_trace(
+    nome: str,
+    valor: float | int | str,
+    *,
+    trace_id: str | None = None,
+    data_type: str | None = None,
+    comment: str | None = None,
+    metadata: Mapping[str, Any] | None = None,
+    score_id: str | None = None,
+) -> bool:
+    """Registra um score no trace atual ou em um `trace_id` específico (resiliente e sem PII)."""
+    if not langfuse_habilitado():
+        return False
+    try:
+        from langfuse import get_client
+
+        client = get_client()
+        kw: dict[str, Any] = {
+            "name": nome,
+            "value": float(valor) if isinstance(valor, bool) else valor,
+        }
+        if data_type:
+            kw["data_type"] = data_type
+        if comment:
+            kw["comment"] = mascarar_pii(comment)
+        if metadata:
+            kw["metadata"] = mascarar_pii(dict(metadata))
+        if score_id:
+            kw["score_id"] = score_id
+
+        if trace_id:
+            client.create_score(trace_id=trace_id, **kw)
+            return True
+        if client.get_current_trace_id():
+            client.score_current_trace(**kw)
+            return True
+        return False
+    except Exception as exc:
+        logger.debug("Não foi possível registrar score '%s' no Langfuse (%s: %s)", nome, type(exc).__name__, exc)
+        return False
+
+
+def obter_prompt_langfuse(
+    nome: str,
+    fallback_texto: str,
+    *,
+    label: str = "production",
+    cache_ttl_seconds: int = 300,
+) -> tuple[str, Any]:
+    """Busca prompt versionado no Langfuse Prompt Management com fallback imediato para o texto local.
+
+    Retorna `(texto_prompt, prompt_client_ou_none)`. Em modo offline, sem chaves Langfuse ou com
+    `LANGFUSE_PROMPTS_ENABLED=false`, retorna imediatamente o fallback local sem chamadas de rede.
+    """
+    prompts_flag = (os.environ.get("LANGFUSE_PROMPTS_ENABLED") or "true").strip().lower()
+    offline_flag = (os.environ.get("OFFLINE") or "").strip().lower()
+    tem_chaves = bool(os.environ.get("LANGFUSE_PUBLIC_KEY") and os.environ.get("LANGFUSE_SECRET_KEY"))
+
+    if (
+        not langfuse_habilitado()
+        or prompts_flag in {"0", "false", "no", "off"}
+        or offline_flag in {"1", "true", "sim", "yes"}
+        or not tem_chaves
+    ):
+        return fallback_texto, None
+
+    try:
+        from langfuse import get_client
+
+        client = get_client()
+        prompt_obj = client.get_prompt(
+            nome,
+            label=label,
+            fallback=fallback_texto,
+            cache_ttl_seconds=cache_ttl_seconds,
+            fetch_timeout_seconds=2,
+        )
+        texto = prompt_obj.compile() if hasattr(prompt_obj, "compile") else str(getattr(prompt_obj, "prompt", fallback_texto))
+        return (texto or fallback_texto), prompt_obj
+    except Exception as exc:
+        logger.debug("Fallback local para prompt '%s' (%s: %s)", nome, type(exc).__name__, exc)
+        return fallback_texto, None

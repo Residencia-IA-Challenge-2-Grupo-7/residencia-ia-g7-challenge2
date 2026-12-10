@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Arquitetura do Grafo Multiagente · Orquestrador de Rolês</title>
-  <meta name="description" content="Documentação técnica oficial da arquitetura do grafo multiagente (LangGraph) implementado em src/agentes/grafo.py - Grupo 7 (Residência em IA Eldorado & UnB).">
+  <meta name="description" content="Documentação técnica oficial da arquitetura do grafo multiagente (LangGraph) implementado em src/orquestracao/grafo.py - Grupo 7 (Residência em IA Eldorado & UnB).">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700&display=swap">
@@ -402,7 +402,7 @@
       <div class="hero-tagline">Residência em IA · Instituto Eldorado &amp; UnB · Grupo 7</div>
       <h1>Arquitetura do Grafo Multiagente (LangGraph)</h1>
       <p>
-        Grafo implementado em <code>src/agentes/grafo.py</code> sobre LangGraph (ADR 0015 e 0016): um Agente Pessoal por membro em paralelo (<code>Send</code>), <strong>Cofre do Servidor</strong> isolado do <code>MultiAgentState</code> (RNF-02), matriz logística das 35 RAs com a <strong>Regra da Menor Miséria</strong> (ADR 0013) e Juiz LLM em 2 passagens (ADR 0014).
+        Grafo implementado em <code>src/orquestracao/grafo.py</code> sobre LangGraph (ADR 0015 e 0016): um Agente Pessoal por membro em paralelo (<code>Send</code>), <strong>Cofre do Servidor</strong> isolado do <code>MultiAgentState</code> (RNF-02), matriz logística das 35 RAs com a <strong>Regra da Menor Miséria</strong> (ADR 0013) e Juiz LLM em 2 passagens (ADR 0014).
       </p>
       <div class="badges-row">
         <span class="badge badge-blue">🤖 LangGraph StateGraph + Send</span>
@@ -419,7 +419,7 @@
         <div class="viewer-header">
           <div>
             <div class="viewer-title">Diagrama Oficial do Grafo Compilado</div>
-            <div style="font-size:12px; color:#64748b; margin-top:2px;">Desenhado a partir das arestas reais de <code>src/agentes/grafo.py</code> (SVG vetorial nativo)</div>
+            <div style="font-size:12px; color:#64748b; margin-top:2px;">Desenhado a partir das arestas reais de <code>src/orquestracao/grafo.py</code> (SVG vetorial nativo)</div>
           </div>
           <div>
             <a href="img/grafo_multiagente.svg" target="_blank" class="btn btn-secondary">Abrir SVG em Tela Cheia ↗</a>
@@ -495,7 +495,7 @@ flowchart TD
       <h2 class="section-title">Cofre do Servidor e Segregação nos 4 Canais (RNF-02 &amp; RF-17)</h2>
       <div class="channels-container">
         <p style="font-size:14px; color:#cbd5e1;">
-          Conforme implementado em <code>src/agentes/pessoal.py</code> e <code>src/agentes/estado.py</code>, tetos individuais, origens e restrições por pessoa <strong>nunca entram no estado do grafo</strong>: ficam presos no <code>Cofre</code> do servidor (ADR 0015 e 0016), e <code>serializar_estado</code> recusa com <code>VazamentoNoEstado</code> qualquer estado que contenha chave do cofre ou nome de membro.
+          Conforme implementado em <code>src/agentes/pessoal.py</code> e <code>src/orquestracao/estado.py</code>, tetos individuais, origens e restrições por pessoa <strong>nunca entram no estado do grafo</strong>: ficam presos no <code>Cofre</code> do servidor (ADR 0015 e 0016), e <code>serializar_estado</code> recusa com <code>VazamentoNoEstado</code> qualquer estado que contenha chave do cofre ou nome de membro.
         </p>
         <div class="channels-grid">
           <div class="channel-box ch-1">
@@ -621,7 +621,7 @@ flowchart TD
           <div class="agent-header">
             <div>
               <div class="agent-name">Validação dos Textos &amp; Finalização</div>
-              <div class="agent-sub"><code>no_validacao_textos</code> + <code>no_finalizar</code> · <code>src/agentes/grafo.py</code></div>
+              <div class="agent-sub"><code>no_validacao_textos</code> + <code>no_finalizar</code> · <code>src/orquestracao/grafo.py</code></div>
             </div>
             <span class="badge badge-purple">🛡️ Varredura + Juiz 2ª Pass.</span>
           </div>
@@ -639,7 +639,7 @@ flowchart TD
 
     <!-- Estado Compartilhado (MultiAgentState) -->
     <section>
-      <h2 class="section-title">Contrato de Estado Compartilhado (<code>MultiAgentState</code> em <code>src/agentes/estado.py</code>)</h2>
+      <h2 class="section-title">Contrato de Estado Compartilhado (<code>MultiAgentState</code> em <code>src/orquestracao/estado.py</code>)</h2>
       <pre class="code-block"><code>class MultiAgentState(TypedDict, total=False):
     # entrada
     sala_id: str                                               # código da sala (não identifica ninguém)

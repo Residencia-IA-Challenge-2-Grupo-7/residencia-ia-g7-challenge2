@@ -15,7 +15,7 @@ from src.db.supabase_client import RepositorioSupabase, SupabaseClient
 from src.main import app
 from src.salas import rotas as salas_rotas
 from src.salas.gerenciador_salas import GerenciadorSalas
-from src.state import RepositorioMemoria as RepositorioSalasMemoria
+from src.salas.repositorio import RepositorioMemoria as RepositorioSalasMemoria
 
 cliente = TestClient(app)
 

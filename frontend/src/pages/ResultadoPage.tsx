@@ -5,12 +5,11 @@ import {
   safeHttpUrl,
 } from '../api/salasApi';
 import { BrasiliaProgress } from '../components/BrasiliaProgress';
-import { MapAndHistoryAccordions } from '../components/MapAndHistoryAccordions';
+import { ConfettiBurst } from '../components/ConfettiBurst';
 import { ParticipantSwitcher } from '../components/ParticipantSwitcher';
 import { PosRoleSection } from '../components/PosRoleSection';
 import { Stepper } from '../components/Stepper';
 import { TurmaPanel } from '../components/TurmaPanel';
-import { HISTORY_ITEMS, RESULT_MAP_PINS } from '../data/mockRoom';
 import type {
   AppRoute,
   FriendMember,
@@ -225,12 +224,12 @@ export function ResultadoPage({
   if (!isDemo && roomError) {
     return (
       <div className="workspace">
-        <main className="main-col">
+        <main id="conteudo-principal" className="main-col">
           <header className="stage-header">
             <div className="stage-header-title">
               <h1>Sala {roomCode}</h1>
             </div>
-            <Stepper activeStep={4} inline onNavigate={onNavigate} />
+            <Stepper activeStep={4} inline roomStatus={panel?.status} isDemo={isDemo} onNavigate={onNavigate} />
           </header>
           <section className="panel-card status-state-card">
             <h2>{roomError.status === 404 ? 'Sala não encontrada' : 'Erro ao carregar resultado'}</h2>
@@ -255,13 +254,13 @@ export function ResultadoPage({
   if (!isDemo && (!panel || panel.status !== 'orquestrado' || !winner)) {
     return (
       <div className="workspace">
-        <main className="main-col">
+        <main id="conteudo-principal" className="main-col">
           <header className="stage-header">
             <div className="stage-header-title">
               <h1>Resultado do rolê</h1>
               <span className="info-tag">Sala {roomCode}</span>
             </div>
-            <Stepper activeStep={4} inline onNavigate={onNavigate} />
+            <Stepper activeStep={4} inline roomStatus={panel?.status} isDemo={isDemo} onNavigate={onNavigate} />
           </header>
           <section className="panel-card status-state-card">
             <h2>{roomLoading ? 'Carregando resultado…' : 'A votação ainda não foi encerrada'}</h2>
@@ -298,10 +297,15 @@ export function ResultadoPage({
   });
 
   const agendaLink = !isDemo ? safeHttpUrl(resultado?.link_agenda) : null;
+  const mapsQuery = isDemo
+    ? 'Beirute Bar CLS 109 Bloco A Asa Sul Brasilia DF'
+    : `${winner?.nome ?? ''} ${winner?.endereco ?? ''} ${winner?.regiao_administrativa ?? ''} Brasilia DF`.trim();
+  const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapsQuery)}`;
 
   return (
     <div className="workspace">
-      <main className="main-col">
+      <ConfettiBurst />
+      <main id="conteudo-principal" className="main-col">
         <header className="stage-header">
           <div className="stage-header-title">
             <h1>{isDemo ? 'Rolê fechado!' : resultado?.mensagem || '🎉 Rolê orquestrado com sucesso!'}</h1>
@@ -314,7 +318,7 @@ export function ResultadoPage({
               {isDemo ? 'Reabrir votação' : 'Ver votos da rodada'}
             </button>
           </div>
-          <Stepper activeStep={4} inline onNavigate={onNavigate} />
+          <Stepper activeStep={4} inline roomStatus={panel?.status} isDemo={isDemo} onNavigate={onNavigate} />
         </header>
 
         {!isDemo && showParticipantSwitcher && onSwitchParticipant && onNewParticipant && (
@@ -328,7 +332,17 @@ export function ResultadoPage({
         )}
 
         {roleFinalizado && (
-          <div className="resultado-tabs" role="tablist" aria-label="Etapas do resultado">
+          <div
+            className="resultado-tabs"
+            role="tablist"
+            aria-label="Etapas do resultado"
+            onKeyDown={(e) => {
+              if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+                e.preventDefault();
+                setActiveTab((prev) => (prev === 'resultado' ? 'pos-role' : 'resultado'));
+              }
+            }}
+          >
             <button
               type="button"
               role="tab"
@@ -364,7 +378,7 @@ export function ResultadoPage({
                       {isDemo
                         ? 'Vencedor · 3 de 4 votos'
                         : `Opção ${winner?.id} · ${resultado?.votos ?? 0} voto(s)${
-                            resultado?.desempate_por_justica ? ' (Menor Miséria)' : ''
+                            resultado?.desempate_por_justica ? ' · desempate pelo trajeto mais justo' : ''
                           }`}
                     </span>
                     <span className="info-tag on-dark">
@@ -416,10 +430,20 @@ export function ResultadoPage({
                 </div>
               </div>
 
+              <div className="winner-ticket-divider" aria-hidden="true" />
+
               <div className="winner-actions">
                 <button type="button" className="btn-primary" onClick={shareWhatsApp}>
                   Mandar no WhatsApp
                 </button>
+                <a
+                  href={mapsUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn-secondary on-dark"
+                >
+                  📍 Abrir no Maps ↗
+                </a>
                 <button type="button" className="btn-secondary on-dark" onClick={copySummary}>
                   Copiar resumo
                 </button>
@@ -442,7 +466,9 @@ export function ResultadoPage({
                   className="btn-secondary on-dark pos-role-finish-btn"
                   onClick={handleFinalizarRole}
                 >
-                  {roleFinalizado ? 'Abrir Pós-Rolê (dividir conta) →' : '✓ Rolê finalizado'}
+                  {roleFinalizado
+                    ? 'Abrir Pós-Rolê (dividir conta & Pix) →'
+                    : '💸 Finalizar rolê e dividir conta (Pix)'}
                 </button>
               </div>
 
@@ -592,7 +618,7 @@ export function ResultadoPage({
         )}
       </main>
 
-      <aside className="right-panel" aria-label="Turma confirmada e mapa">
+      <aside className="right-panel" aria-label="Turma confirmada e progresso">
         <TurmaPanel
           title="Turma confirmada"
           members={isDemo ? CONFIRMED_MEMBERS : realMembers}
@@ -603,30 +629,6 @@ export function ResultadoPage({
           title="Votos da turma"
           label={isDemo ? '4 de 4 votaram' : `${panel?.votaram ?? ''} votaram`}
           percentage={100}
-        />
-
-        <MapAndHistoryAccordions
-          showMap
-          pins={
-            isDemo
-              ? RESULT_MAP_PINS
-              : [
-                  {
-                    id: winner?.id ?? 'A',
-                    label: winner?.nome.split(' ')[0] ?? 'Destino',
-                    infoText: `${winner?.nome} · ${winner?.regiao_administrativa || 'DF'}`,
-                    top: '50%',
-                    left: '50%',
-                  },
-                ]
-          }
-          defaultMapFooter={
-            isDemo
-              ? 'Ponto de encontro: CLS 109 Bloco A · Calçada lateral'
-              : `Ponto de encontro: ${winner?.endereco || winner?.regiao_administrativa || 'Brasília'}`
-          }
-          historyItems={isDemo ? HISTORY_ITEMS.slice(0, 2) : []}
-          onPinClick={(pin) => onToast(pin.infoText)}
         />
       </aside>
     </div>

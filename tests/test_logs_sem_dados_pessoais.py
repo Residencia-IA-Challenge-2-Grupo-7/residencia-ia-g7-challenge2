@@ -13,7 +13,7 @@ from fastapi.testclient import TestClient
 from src import main as main_mod
 from src.salas import rotas as salas_rotas
 from src.salas.gerenciador_salas import GerenciadorSalas
-from src.state import RepositorioMemoria
+from src.salas.repositorio import RepositorioMemoria
 from src.telemetria.logs_seguros import (
     MENSAGEM_OMITIDA,
     formatar_excecao_sem_mensagem,

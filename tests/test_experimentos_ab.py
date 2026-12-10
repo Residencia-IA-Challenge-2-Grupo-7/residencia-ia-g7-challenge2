@@ -22,7 +22,7 @@ from src.salas.experimentos import (
     resolver_experimento_sala,
 )
 from src.salas.gerenciador_salas import GerenciadorSalas
-from src.state import RepositorioMemoria
+from src.salas.repositorio import RepositorioMemoria
 
 
 @pytest.fixture(autouse=True)
@@ -300,8 +300,8 @@ def test_registrar_span_agente_usa_apenas_api_valida_do_langfuse_v5():
 
 def test_executar_grafo_propaga_metadados_e_tags_via_propagate_attributes():
     from contextlib import nullcontext
-    from src.agentes.grafo import cofre_dos_dados, executar
-    from src.agentes.llm import ClienteLLM
+    from src.orquestracao.grafo import cofre_dos_dados, executar
+    from src.orquestracao.llm import ClienteLLM
 
     cofre = cofre_dos_dados(
         {
@@ -329,11 +329,11 @@ def test_executar_grafo_propaga_metadados_e_tags_via_propagate_attributes():
             },
         )
 
-    mock_prop.assert_called_once_with(
-        metadata={
-            "experimento_ativo": EXPERIMENTO_AB_BUSCA,
-            "experimento_variante": VARIANTE_CONTROLE_A,
-            "experimento_busca": "lexica",
-        },
-        tags=[f"exp:{EXPERIMENTO_AB_BUSCA}", f"variante:{VARIANTE_CONTROLE_A}"],
-    )
+    mock_prop.assert_called_once()
+    kwargs = mock_prop.call_args.kwargs
+    assert kwargs["session_id"] == "sala:PROP-01"
+    assert kwargs["metadata"]["experimento_ativo"] == EXPERIMENTO_AB_BUSCA
+    assert kwargs["metadata"]["experimento_variante"] == VARIANTE_CONTROLE_A
+    assert kwargs["metadata"]["experimento_busca"] == "lexica"
+    assert f"exp:{EXPERIMENTO_AB_BUSCA}" in kwargs["tags"]
+    assert f"variante:{VARIANTE_CONTROLE_A}" in kwargs["tags"]

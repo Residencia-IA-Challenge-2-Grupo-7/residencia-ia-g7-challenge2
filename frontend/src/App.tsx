@@ -28,6 +28,7 @@ import {
   vincularSalaConta,
 } from './api/salasApi';
 import { AccountDialogs } from './components/AccountDialogs';
+import { RegioesDatalist } from './components/RegioesDatalist';
 import { Topbar } from './components/Topbar';
 import { EMPTY_SECRET_FORM, INITIAL_SECRET_FORM } from './data/mockRoom';
 import { AuthPage } from './pages/AuthPage';
@@ -73,21 +74,17 @@ function normalizePath(pathname: string): AppRoute {
   }
 }
 
-const ROUTE_TITLES: Record<AppRoute, string> = {
-  '/': 'Qual o Plano? — Meus Rolês',
-  '/como-funciona': 'Qual o Plano? — Como Funciona',
-  '/teste': 'Qual o Plano? — Teste & DEMO',
-  '/meus-dados': 'Qual o Plano? — Meus Dados Secretos',
-  '/votacao': 'Qual o Plano? — Votação da Turma',
-  '/resultado': 'Qual o Plano? — Resultado do Rolê',
-};
-
 const VALID_TRANSPORTS = new Set<TransportMode>(TRANSPORT_MODES);
 
 function toTransportMode(raw: string | undefined): TransportMode {
-  return raw && VALID_TRANSPORTS.has(raw as TransportMode)
-    ? (raw as TransportMode)
-    : 'Uber / 99';
+  if (!raw) return 'Uber / 99';
+  if (VALID_TRANSPORTS.has(raw as TransportMode)) return raw as TransportMode;
+  const norm = raw.toLowerCase();
+  if (norm.includes('metr') || norm.includes('nibus') || norm.includes('onibus') || norm.includes('publ')) {
+    return 'Ônibus / Metrô';
+  }
+  if (norm.includes('carro')) return 'Carro próprio';
+  return 'Uber / 99';
 }
 
 function detectTestEnv(): boolean {
@@ -96,26 +93,34 @@ function detectTestEnv(): boolean {
   return new URLSearchParams(window.location.search).get('teste') === '1';
 }
 
+function isRoomRoute(r: AppRoute): boolean {
+  return r === '/meus-dados' || r === '/votacao' || r === '/resultado';
+}
+
 export function App() {
   const isTestEnv = detectTestEnv();
   const initialUrlCode = getRoomCodeFromUrl();
-  const [route, setRoute] = useState<AppRoute>(() => {
+  const initialActiveCode = getActiveRoomCode();
+  const initialRoute: AppRoute = (() => {
     const base = normalizePath(window.location.pathname);
     if (base === '/' && initialUrlCode && !isDemoCode(initialUrlCode)) {
       return '/meus-dados';
     }
     return base;
-  });
+  })();
+  const [route, setRoute] = useState<AppRoute>(initialRoute);
   const [authToken, setAuthTokenState] = useState<string | null>(() => getAuthToken());
   const [authReady, setAuthReady] = useState<boolean>(() => !getAuthToken());
   const [user, setUser] = useState<AuthUser | null>(null);
   const [linkedSalas, setLinkedSalas] = useState<LinkedSala[]>([]);
   const autoLinkedRef = useRef<Set<string>>(new Set());
   const [guestRoomMode, setGuestRoomMode] = useState<boolean>(
-    () => Boolean(initialUrlCode && !isDemoCode(initialUrlCode)),
+    () =>
+      Boolean(initialUrlCode && !isDemoCode(initialUrlCode)) ||
+      Boolean(isRoomRoute(initialRoute) && initialActiveCode && !isDemoCode(initialActiveCode)),
   );
 
-  const [roomCode, setRoomCodeState] = useState<string>(() => getActiveRoomCode());
+  const [roomCode, setRoomCodeState] = useState<string>(initialActiveCode);
   const [panel, setPanel] = useState<PainelSala | null>(null);
   const [myView, setMyView] = useState<VisaoParticipante | null>(null);
   const [roomLoading, setRoomLoading] = useState(false);
@@ -138,10 +143,6 @@ export function App() {
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
-
-  useEffect(() => {
-    document.title = ROUTE_TITLES[route];
-  }, [route]);
 
   const applyUserDefaults = useCallback((u: AuthUser) => {
     setFormState((prev) => ({
@@ -184,9 +185,15 @@ export function App() {
     };
   }, [authToken, applyUserDefaults]);
 
-  const navigate = useCallback((nextRoute: AppRoute) => {
-    if (window.location.pathname !== nextRoute) {
-      window.history.pushState({}, '', nextRoute);
+  const navigate = useCallback((nextRoute: AppRoute, explicitCode?: string) => {
+    const codeForUrl = normalizeRoomCode(explicitCode ?? getActiveRoomCode());
+    const targetUrl =
+      isRoomRoute(nextRoute) && codeForUrl && !isDemoCode(codeForUrl)
+        ? `${nextRoute}?sala=${encodeURIComponent(codeForUrl)}`
+        : nextRoute;
+    const currentUrl = `${window.location.pathname}${window.location.search}`;
+    if (currentUrl !== targetUrl) {
+      window.history.pushState({}, '', targetUrl);
     }
     setRoute(nextRoute);
   }, []);
@@ -434,9 +441,26 @@ export function App() {
           ? 'Sala DEMO · Sexta da Galera'
           : `Sala ${panel?.codigo ?? roomCode}${panel?.nome_role ? ` · ${panel.nome_role}` : ''}`;
 
+  useEffect(() => {
+    if (!authToken && !guestRoomMode) {
+      document.title = 'Entrar | Qual o Plano?';
+      return;
+    }
+    const routeTitles: Record<AppRoute, string> = {
+      '/': 'Meus Rolês | Qual o Plano?',
+      '/como-funciona': 'Como funciona | Qual o Plano?',
+      '/teste': 'Ambiente de Teste | Qual o Plano?',
+      '/meus-dados': `Meus dados (${roomCode}) | Qual o Plano?`,
+      '/votacao': `Votação (${roomCode}) | Qual o Plano?`,
+      '/resultado': `Resultado (${roomCode}) | Qual o Plano?`,
+    };
+    document.title = routeTitles[route] ?? 'Qual o Plano? — Orquestrador de Rolês DF';
+  }, [authToken, guestRoomMode, route, roomCode]);
+
   if (!authToken && !guestRoomMode) {
     return (
       <div className="app-shell">
+        <RegioesDatalist />
         <AuthPage
           onAuthSuccess={handleAuthSuccess}
           onGuestJoinRoom={handleGuestJoinRoom}
@@ -451,6 +475,10 @@ export function App() {
 
   return (
     <div className="app-shell">
+      <RegioesDatalist />
+      <a href="#conteudo-principal" className="skip-link">
+        Pular para o conteúdo principal
+      </a>
       <Topbar
         badgeText={topbarBadge}
         currentRoute={route}

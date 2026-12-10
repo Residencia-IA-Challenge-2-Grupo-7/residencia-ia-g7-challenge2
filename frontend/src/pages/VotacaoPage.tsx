@@ -10,14 +10,13 @@ import {
   votarSala,
 } from '../api/salasApi';
 import { BrasiliaProgress } from '../components/BrasiliaProgress';
-import { MapAndHistoryAccordions } from '../components/MapAndHistoryAccordions';
+import { ConfirmDialog } from '../components/ConfirmDialog';
 import { ParticipantSwitcher } from '../components/ParticipantSwitcher';
 import { Stepper } from '../components/Stepper';
 import { TurmaPanel } from '../components/TurmaPanel';
-import { HISTORY_ITEMS, VOTING_MAP_PINS, VOTING_ROUNDS } from '../data/mockRoom';
+import { VOTING_ROUNDS } from '../data/mockRoom';
 import type {
   AppRoute,
-  DfMapPin,
   FriendMember,
   PainelSala,
   SavedParticipantSession,
@@ -54,16 +53,16 @@ const AVATAR_CLASSES = ['av-1', 'av-2', 'av-3', 'av-4'] as const;
 
 const MULTIAGENT_STEPS = [
   {
-    title: 'Agente de Pesquisa',
-    detail: 'Consultando base RAG (289 lugares) e catálogo oficial aberto do DF…',
+    title: 'Buscando lugares',
+    detail: 'Procurando, entre 289 lugares do DF, os que combinam com o gosto e o bolso da turma…',
   },
   {
-    title: 'Agente de Logística',
-    detail: 'Calculando tempos de trajeto, custos e regra da Menor Miséria…',
+    title: 'Equilibrando trajetos',
+    detail: 'Calculando tempo e custo de cada pessoa para ninguém sair prejudicado…',
   },
   {
-    title: 'Agente de Comunicação',
-    detail: 'Redigindo recomendações sem expor dados secretos do grupo…',
+    title: 'Escrevendo as sugestões',
+    detail: 'Explicando cada opção sem revelar o orçamento ou a origem de ninguém…',
   },
 ] as const;
 
@@ -100,26 +99,12 @@ function iconForTipo(tipo: string): string {
   return '🍻';
 }
 
-function suggestionsToPins(sugestoes: SugestaoPublica[]): DfMapPin[] {
-  const spots: Array<{ top: string; left: string }> = [
-    { top: '44%', left: '54%' },
-    { top: '28%', left: '46%' },
-    { top: '62%', left: '48%' },
-    { top: '48%', left: '34%' },
-  ];
-  return sugestoes.map((s, idx) => {
-    const pos = spots[idx % spots.length];
-    const tempo =
-      s.tempo_medio_chegada_min != null ? `~${s.tempo_medio_chegada_min} min` : 'DF';
-    return {
-      id: s.id,
-      label: `${s.id} · ${s.nome.split(' ')[0]}`,
-      infoText: `${s.nome} · ${s.regiao_administrativa || s.ra || 'DF'} · ${tempo}`,
-      top: pos.top,
-      left: pos.left,
-    };
-  });
+function parsePriceNumber(label: string): number {
+  const match = label.match(/(\d+)/);
+  return match ? Number(match[1]) : 9999;
 }
+
+type SortMode = 'ia' | 'preco' | 'votos' | 'tempo';
 
 export function VotacaoPage({
   roomCode,
@@ -144,10 +129,12 @@ export function VotacaoPage({
   onToast,
 }: VotacaoPageProps) {
   const [roundIdx, setRoundIdx] = useState(0);
+  const [sortMode, setSortMode] = useState<SortMode>('ia');
   const [selectedChoices, setSelectedChoices] = useState<string[]>([]);
   const [actionBusy, setActionBusy] = useState<null | 'generate' | 'vote' | 'close'>(null);
   const [agentStepIdx, setAgentStepIdx] = useState(0);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [closeDialogOpen, setCloseDialogOpen] = useState(false);
 
   useEffect(() => {
     setSelectedChoices(myView?.meus_votos ?? []);
@@ -179,6 +166,8 @@ export function VotacaoPage({
 
   const currentRound = VOTING_ROUNDS[roundIdx];
   const hasDemoVoted = demoVotedPlaceId !== null;
+  const demoSelectedOption =
+    currentRound.options.find((opt) => opt.id === demoVotedPlaceId) ?? null;
 
   const demoMembers: FriendMember[] = [
     {
@@ -314,9 +303,11 @@ export function VotacaoPage({
     try {
       const updated = await fecharVotacao(roomCode, creds.token_organizador);
       onPanelUpdated(updated);
+      setCloseDialogOpen(false);
       onToast('Votação encerrada! Confira o vencedor.');
       onNavigate('/resultado');
     } catch (err) {
+      setCloseDialogOpen(false);
       setActionError(err instanceof ApiError ? err.message : 'Erro ao encerrar votação.');
     } finally {
       setActionBusy(null);
@@ -326,12 +317,12 @@ export function VotacaoPage({
   if (!isDemo && roomError) {
     return (
       <div className="workspace">
-        <main className="main-col">
+        <main id="conteudo-principal" className="main-col">
           <header className="stage-header">
             <div className="stage-header-title">
               <h1>Sala {roomCode}</h1>
             </div>
-            <Stepper activeStep={3} inline onNavigate={onNavigate} />
+            <Stepper activeStep={3} inline roomStatus={panel?.status} isDemo={isDemo} onNavigate={onNavigate} />
           </header>
           <section className="panel-card status-state-card">
             <h2>{roomError.status === 404 ? 'Sala não encontrada' : 'Erro ao carregar sala'}</h2>
@@ -374,10 +365,23 @@ export function VotacaoPage({
 
   const realSuggestions = panel?.sugestoes ?? [];
   const canVoteReal = !isDemo && panel?.status === 'votacao' && Boolean(myView?.confirmado);
+  const savedVotes = myView?.meus_votos ?? [];
+  const voteChanged =
+    [...selectedChoices].sort().join('|') !== [...savedVotes].sort().join('|');
+  const showVoteBar =
+    canVoteReal && realSuggestions.length > 0 && (selectedChoices.length > 0 || savedVotes.length > 0);
+  const needsConfirmToVote =
+    !isDemo && panel?.status === 'votacao' && realSuggestions.length > 0 && !myView?.confirmado;
+  const chosenNames = selectedChoices
+    .map((id) => {
+      const s = realSuggestions.find((opt) => opt.id === id);
+      return s ? `${s.id}. ${s.nome}` : id;
+    })
+    .join(' · ');
 
   return (
     <div className="workspace">
-      <main className="main-col">
+      <main id="conteudo-principal" className="main-col">
         <header className="stage-header">
           <div className="stage-header-title">
             <h1>{!isDemo && panel?.status === 'coletando' ? 'Sala de espera' : 'Votação da turma'}</h1>
@@ -399,7 +403,7 @@ export function VotacaoPage({
               </button>
             )}
           </div>
-          <Stepper activeStep={3} inline onNavigate={onNavigate} />
+          <Stepper activeStep={3} inline roomStatus={panel?.status} isDemo={isDemo} onNavigate={onNavigate} />
         </header>
 
         {!isDemo && showParticipantSwitcher && (
@@ -435,8 +439,27 @@ export function VotacaoPage({
 
             <div className="section-head">
               <div className="section-head-left">
-                <h2>3 opções selecionadas para o grupo</h2>
+                <h2>3 opções selecionadas</h2>
                 <span className="info-tag ok">{currentRound.tag}</span>
+              </div>
+              <div className="sort-pills-bar" role="group" aria-label="Ordenar opções">
+                {(
+                  [
+                    ['ia', '✨ IA'],
+                    ['preco', '💸 Menor preço'],
+                    ['votos', '🔥 Mais votado'],
+                  ] as const
+                ).map(([mode, label]) => (
+                  <button
+                    key={mode}
+                    type="button"
+                    className={`sort-pill-btn ${sortMode === mode ? 'active' : ''}`}
+                    aria-pressed={sortMode === mode}
+                    onClick={() => setSortMode(mode)}
+                  >
+                    {label}
+                  </button>
+                ))}
               </div>
               <div className="carousel-controls">
                 <button
@@ -462,7 +485,19 @@ export function VotacaoPage({
             </div>
 
             <section className="roles-grid" aria-label="Cartões de votação">
-              {currentRound.options.map((option) => {
+              {[...currentRound.options]
+                .sort((a, b) => {
+                  if (sortMode === 'preco') {
+                    return parsePriceNumber(a.priceLabel) - parsePriceNumber(b.priceLabel);
+                  }
+                  if (sortMode === 'votos') {
+                    const va = a.baseVotes + (demoVotedPlaceId === a.id ? 1 : 0);
+                    const vb = b.baseVotes + (demoVotedPlaceId === b.id ? 1 : 0);
+                    return vb - va;
+                  }
+                  return 0;
+                })
+                .map((option) => {
                 const isVoted = demoVotedPlaceId === option.id;
                 const votes = option.baseVotes + (isVoted ? 1 : 0);
                 const firstWord = option.title.split(' ')[0];
@@ -508,13 +543,22 @@ export function VotacaoPage({
                     )}
 
                     <div>
-                      <div className="vote-count-line" style={{ marginBottom: '8px' }}>
+                      <div className="vote-count-line" style={{ marginBottom: '6px' }}>
                         <span>
                           Votos atuais: <strong>{votes}</strong>
                         </span>
                         <span style={{ color: option.featured ? 'var(--aqua)' : 'var(--muted)' }}>
                           {option.statusHint}
                         </span>
+                      </div>
+                      <div
+                        className={`vote-meter ${option.featured ? 'on-dark' : ''}`}
+                        aria-hidden="true"
+                      >
+                        <span
+                          className="vote-meter-fill"
+                          style={{ width: `${Math.min(100, Math.round((votes / 4) * 100))}%` }}
+                        />
                       </div>
 
                       <div className="card-actions">
@@ -549,6 +593,23 @@ export function VotacaoPage({
                 );
               })}
             </section>
+
+            <section className="organizer-zone" aria-labelledby="demo-organizer-zone-title">
+              <div>
+                <h3 id="demo-organizer-zone-title">Área de quem criou a sala (DEMO)</h3>
+                <p className="card-sub">
+                  {hasDemoVoted ? '4 de 4' : '3 de 4'} votaram. Ao encerrar, o lugar mais votado
+                  vira o rolê e ninguém mais pode votar.
+                </p>
+              </div>
+              <button
+                type="button"
+                className="btn-danger-outline"
+                onClick={() => setCloseDialogOpen(true)}
+              >
+                Encerrar votação…
+              </button>
+            </section>
           </>
         ) : (
           <>
@@ -581,8 +642,10 @@ export function VotacaoPage({
                 </div>
                 <p className="card-sub">
                   {panel?.pode_gerar_sugestoes
-                    ? 'Já temos perfis confirmados suficientes! O organizador pode gerar as opções justas com o motor RAG e a regra da Menor Miséria.'
-                    : 'Convide pelo menos 2 pessoas e confirme os 4 campos secretos para liberar o cálculo das sugestões.'}
+                    ? isOrganizer
+                      ? 'Já dá para gerar as sugestões! Vamos procurar lugares que cabem no bolso e no trajeto de todo mundo.'
+                      : 'A turma já está pronta. Agora é com quem criou a sala: assim que gerar as sugestões, elas aparecem aqui.'
+                    : 'Faltam pessoas: são necessárias pelo menos 2 pessoas com os dados confirmados para gerar as sugestões.'}
                 </p>
 
                 <div className="btn-row">
@@ -653,40 +716,49 @@ export function VotacaoPage({
               <>
                 <div className="section-head">
                   <div className="section-head-left">
-                    <h2>{realSuggestions.length} opções selecionadas para o grupo</h2>
+                    <h2>{realSuggestions.length} opções selecionadas</h2>
                     <span className="info-tag ok">
                       {panel?.janela_escolhida
                         ? `${panel.janela_escolhida.horario} · ${panel.janela_escolhida.quantos_podem}`
                         : 'Melhor combinação do grupo'}
                     </span>
                   </div>
-                  <div className="carousel-controls">
-                    {canVoteReal && (
+                  <div className="sort-pills-bar" role="group" aria-label="Ordenar opções">
+                    {(
+                      [
+                        ['ia', '✨ IA'],
+                        ['preco', '💸 Menor preço'],
+                        ['tempo', '⚡ Mais perto'],
+                        ['votos', '🔥 Mais votado'],
+                      ] as const
+                    ).map(([mode, label]) => (
                       <button
+                        key={mode}
                         type="button"
-                        className="btn-primary"
-                        disabled={selectedChoices.length === 0 || actionBusy === 'vote'}
-                        onClick={() => void handleConfirmVote()}
+                        className={`sort-pill-btn ${sortMode === mode ? 'active' : ''}`}
+                        aria-pressed={sortMode === mode}
+                        onClick={() => setSortMode(mode)}
                       >
-                        {actionBusy === 'vote'
-                          ? 'Salvando voto…'
-                          : selectedChoices.length > 0
-                            ? `Confirmar voto (${selectedChoices.join(', ')})`
-                            : 'Escolha 1 ou mais opções'}
+                        {label}
                       </button>
-                    )}
-                    {isOrganizer && panel?.status === 'votacao' && (
-                      <button
-                        type="button"
-                        className="btn-compact"
-                        disabled={actionBusy === 'close'}
-                        onClick={() => void handleCloseVoting()}
-                      >
-                        {actionBusy === 'close' ? 'Fechando…' : 'Encerrar votação'}
-                      </button>
-                    )}
+                    ))}
                   </div>
                 </div>
+
+                {needsConfirmToVote && (
+                  <div className="inline-feedback warn vote-locked-note" role="status">
+                    <span>
+                      Para votar, confirme seus dados secretos primeiro (leva menos de 1 minuto).
+                    </span>
+                    <button
+                      type="button"
+                      className="btn-compact"
+                      onClick={() => onNavigate('/meus-dados')}
+                    >
+                      Confirmar meus dados →
+                    </button>
+                  </div>
+                )}
 
                 <section
                   className={
@@ -694,10 +766,32 @@ export function VotacaoPage({
                   }
                   aria-label="Cartões de votação"
                 >
-                  {realSuggestions.map((s, idx) => {
+                  {[...realSuggestions]
+                    .sort((a, b) => {
+                      if (sortMode === 'preco') {
+                        return (
+                          parsePriceNumber(a.faixa_gasto_rs?.min ?? '') -
+                          parsePriceNumber(b.faixa_gasto_rs?.min ?? '')
+                        );
+                      }
+                      if (sortMode === 'tempo') {
+                        return (a.tempo_medio_chegada_min ?? 999) - (b.tempo_medio_chegada_min ?? 999);
+                      }
+                      if (sortMode === 'votos') {
+                        return (panel?.placar[b.id] ?? 0) - (panel?.placar[a.id] ?? 0);
+                      }
+                      return 0;
+                    })
+                    .map((s, idx) => {
                     const featured = idx === 0;
                     const isSelected = selectedChoices.includes(s.id);
                     const votes = panel?.placar[s.id] ?? 0;
+                    const totalVotes = Object.values(panel?.placar ?? {}).reduce(
+                      (acc, n) => acc + n,
+                      0,
+                    );
+                    const voteSharePct =
+                      totalVotes > 0 ? Math.min(100, Math.round((votes / totalVotes) * 100)) : 0;
                     const myCost = myView?.meu_custo_e_tempo[s.id];
                     const meuInfoTexto =
                       myCost && myCost.minutos != null
@@ -767,13 +861,23 @@ export function VotacaoPage({
                         )}
 
                         <div>
-                          <div className="vote-count-line" style={{ marginBottom: '8px' }}>
+                          <div className="vote-count-line" style={{ marginBottom: '6px' }}>
                             <span>
                               Votos atuais: <strong>{votes}</strong>
+                              {totalVotes > 0 ? ` (${voteSharePct}%)` : ''}
                             </span>
                             <span style={{ color: featured ? 'var(--aqua)' : 'var(--muted)' }}>
                               {meuInfoTexto}
                             </span>
+                          </div>
+                          <div
+                            className={`vote-meter ${featured ? 'on-dark' : ''}`}
+                            aria-hidden="true"
+                          >
+                            <span
+                              className="vote-meter-fill"
+                              style={{ width: `${voteSharePct}%` }}
+                            />
                           </div>
 
                           <div className="card-actions">
@@ -781,9 +885,10 @@ export function VotacaoPage({
                               type="button"
                               className={`btn-primary ${isSelected ? 'voted-state' : ''}`}
                               disabled={!canVoteReal}
+                              aria-pressed={isSelected}
                               onClick={() => toggleRealChoice(s.id)}
                             >
-                              {isSelected ? `✓ Opção ${s.id} marcada` : `Votar na ${s.id}`}
+                              {isSelected ? `✓ Opção ${s.id} marcada` : `Marcar opção ${s.id}`}
                             </button>
                             {s.tiktok_url && (
                               <button
@@ -793,7 +898,7 @@ export function VotacaoPage({
                                   onOpenTikTok({
                                     title: s.nome,
                                     subtitle: `${s.regiao_administrativa || 'DF'} · ${s.endereco}`,
-                                    handle: 'TikTok validado (2FA)',
+                                    handle: 'Vídeo conferido pela curadoria',
                                     description: s.explicacao,
                                     url: s.tiktok_url,
                                   })
@@ -809,7 +914,27 @@ export function VotacaoPage({
                   })}
                 </section>
 
-                {(panel?.motor || safeHttpUrl(panel?.trace_url)) && (
+                {isOrganizer && panel?.status === 'votacao' && (
+                  <section className="organizer-zone" aria-labelledby="organizer-zone-title">
+                    <div>
+                      <h3 id="organizer-zone-title">Área de quem criou a sala</h3>
+                      <p className="card-sub">
+                        {panel.votaram} votaram. Ao encerrar, o lugar mais votado vira o rolê e
+                        ninguém mais pode votar.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      className="btn-danger-outline"
+                      disabled={actionBusy === 'close'}
+                      onClick={() => setCloseDialogOpen(true)}
+                    >
+                      Encerrar votação…
+                    </button>
+                  </section>
+                )}
+
+                {showParticipantSwitcher && (panel?.motor || safeHttpUrl(panel?.trace_url)) && (
                   <div className="engine-meta-bar" aria-label="Metadados da orquestração">
                     {panel?.motor && (
                       <span className="engine-meta-pill">
@@ -832,9 +957,86 @@ export function VotacaoPage({
             )}
           </>
         )}
+
+        {isDemo && demoSelectedOption && (
+          <div className="sticky-action-bar" role="region" aria-label="Confirmar voto DEMO">
+            <div className="sticky-action-info">
+              <strong>1 opção marcada</strong>
+              <span>{demoSelectedOption.title} · {demoSelectedOption.address}</span>
+            </div>
+            <button
+              type="button"
+              className="btn-primary"
+              onClick={() => {
+                onToast(`Voto confirmado em ${demoSelectedOption.title}! Abrindo resultado...`);
+                onNavigate('/resultado');
+              }}
+            >
+              Confirmar voto e ver resultado →
+            </button>
+          </div>
+        )}
+
+        {showVoteBar && (
+          <div className="sticky-action-bar" role="region" aria-label="Confirmar voto">
+            <div className="sticky-action-info">
+              <strong>
+                {selectedChoices.length === 0
+                  ? 'Nenhuma opção marcada'
+                  : selectedChoices.length === 1
+                    ? '1 opção marcada'
+                    : `${selectedChoices.length} opções marcadas`}
+              </strong>
+              <span>
+                {selectedChoices.length > 0
+                  ? chosenNames
+                  : 'Marque pelo menos uma opção para votar.'}
+              </span>
+            </div>
+            <button
+              type="button"
+              className="btn-primary"
+              disabled={selectedChoices.length === 0 || !voteChanged || actionBusy === 'vote'}
+              onClick={() => void handleConfirmVote()}
+            >
+              {actionBusy === 'vote'
+                ? 'Salvando voto…'
+                : !voteChanged && savedVotes.length > 0
+                  ? '✓ Voto registrado'
+                  : savedVotes.length > 0
+                    ? 'Atualizar meu voto →'
+                    : 'Confirmar voto →'}
+            </button>
+          </div>
+        )}
+
+        <ConfirmDialog
+          open={closeDialogOpen}
+          title="Encerrar a votação agora?"
+          confirmLabel={actionBusy === 'close' ? 'Encerrando…' : 'Sim, encerrar votação'}
+          cancelLabel="Continuar votando"
+          tone="danger"
+          busy={actionBusy === 'close'}
+          onConfirm={() => {
+            if (isDemo) {
+              setCloseDialogOpen(false);
+              onToast('Votação encerrada (DEMO)! Confira o vencedor.');
+              onNavigate('/resultado');
+              return;
+            }
+            void handleCloseVoting();
+          }}
+          onCancel={() => setCloseDialogOpen(false)}
+        >
+          <p>
+            Até agora <strong>{isDemo ? (hasDemoVoted ? '4 de 4' : '3 de 4') : (panel?.votaram ?? '0')}</strong> votaram. Quem ainda não votou não
+            poderá mais escolher, e o lugar mais votado vira o rolê da turma.
+          </p>
+          <p>Essa ação não pode ser desfeita.</p>
+        </ConfirmDialog>
       </main>
 
-      <aside className="right-panel" aria-label="Turma, progresso e mapa">
+      <aside className="right-panel" aria-label="Turma e progresso">
         <TurmaPanel
           title="Sua turma"
           members={isDemo ? demoMembers : realMembers}
@@ -842,19 +1044,6 @@ export function VotacaoPage({
         />
 
         <BrasiliaProgress title={progressTitle} label={progressLabel} percentage={progressPct} />
-
-        <MapAndHistoryAccordions
-          showMap={isDemo || realSuggestions.length > 0}
-          pins={
-            isDemo
-              ? VOTING_MAP_PINS
-              : realSuggestions.length > 0
-                ? suggestionsToPins(realSuggestions)
-                : []
-          }
-          historyItems={isDemo ? HISTORY_ITEMS.slice(0, 2) : []}
-          onNavigate={onNavigate}
-        />
       </aside>
     </div>
   );

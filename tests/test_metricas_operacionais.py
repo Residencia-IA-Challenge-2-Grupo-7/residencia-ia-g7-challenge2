@@ -12,12 +12,12 @@ import yaml
 
 from eval.checar_drift import avaliar_input_feedback_drift, carregar_baseline
 from scripts import checar_producao
-from src.agentes.contratos import Consulta
-from src.agentes import ferramentas
+from src.orquestracao.contratos import Consulta
+from src.orquestracao import ferramentas
 from src.main import app
 from src.salas.experimentos import metricas_experimentos
 from src.salas.gerenciador_salas import GerenciadorSalas
-from src.state import RepositorioMemoria
+from src.salas.repositorio import RepositorioMemoria
 from src.telemetria.metricas_operacionais import (
     ColetorMetricasOperacionais,
     metricas_operacionais,

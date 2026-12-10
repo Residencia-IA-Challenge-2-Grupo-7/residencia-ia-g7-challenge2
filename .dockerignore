@@ -36,3 +36,23 @@ frontend/dist/
 frontend/.vite/
 *.tsbuildinfo
 
+# Documentação, avaliação, testes e scripts não necessários no container de produção
+# (em dev local, tests/ e data/ são montados via volume no docker-compose.yml)
+docs/
+eval/
+tests/
+scripts/
+
+# Arquivos de data/ não usados em runtime pela API
+# (mantém os 5 JSONs necessários em runtime: banco_aprovado_2fa.json,
+#  banco_vetorial_embeddings.json, base_aberta/lugares_oficiais_df.json,
+#  regioes_df_gps.json e golden_dataset_semana3.json)
+data/*.csv
+data/catalogo_videos_2026.json
+data/cenarios_teste_multiagente.json
+data/fila_quarentena_2fa.json
+data/resultados_benchmark_semana3.json
+data/base_aberta/lugares_osm.json
+data/base_aberta/quarentena_osm.json
+data/telemetria/
+

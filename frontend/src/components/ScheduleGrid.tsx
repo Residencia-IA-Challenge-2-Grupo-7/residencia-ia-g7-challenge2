@@ -10,6 +10,39 @@ const PERIODS: Record<TimePeriod, { label: string; hours: string; startHour: num
   night: { label: 'Noite', hours: '(18h–00h)', startHour: 18 },
 };
 
+// Atalhos rápidos de 1 clique (H7 — flexibilidade e eficiência + Lei de Fitts no mobile)
+const QUICK_PRESETS: ReadonlyArray<{
+  id: string;
+  label: string;
+  period: TimePeriod;
+  slots: string[];
+}> = [
+  {
+    id: 'sex-noite',
+    label: 'Sex noite (19h–23h)',
+    period: 'night',
+    slots: Array.from({ length: 8 }, (_, i) => `4-${38 + i}`),
+  },
+  {
+    id: 'sab-tarde',
+    label: 'Sáb tarde (14h–18h)',
+    period: 'afternoon',
+    slots: Array.from({ length: 8 }, (_, i) => `5-${28 + i}`),
+  },
+  {
+    id: 'sab-noite',
+    label: 'Sáb noite (19h–23h)',
+    period: 'night',
+    slots: Array.from({ length: 8 }, (_, i) => `5-${38 + i}`),
+  },
+  {
+    id: 'dom-tarde',
+    label: 'Dom tarde (14h–18h)',
+    period: 'afternoon',
+    slots: Array.from({ length: 8 }, (_, i) => `6-${28 + i}`),
+  },
+];
+
 function formatGlobalSlot(slotIdx: number): string {
   const totalMins = slotIdx * 30;
   const hh = String(Math.floor(totalMins / 60)).padStart(2, '0');
@@ -253,6 +286,30 @@ export function ScheduleGrid({
   const summaryText = useMemo(() => summarizeSelectedSlots(selectedSlots), [selectedSlots]);
   const baseSlot = PERIODS[period].startHour * 2;
 
+  const countsByPeriod = useMemo<Record<TimePeriod, number>>(() => {
+    const counts: Record<TimePeriod, number> = { morning: 0, afternoon: 0, night: 0 };
+    for (const key of selectedSlots) {
+      const slotNum = Number(key.split('-')[1]);
+      if (Number.isNaN(slotNum)) continue;
+      if (slotNum >= 12 && slotNum < 24) counts.morning += 1;
+      else if (slotNum >= 24 && slotNum < 36) counts.afternoon += 1;
+      else if (slotNum >= 36 && slotNum < 48) counts.night += 1;
+    }
+    return counts;
+  }, [selectedSlots]);
+
+  const togglePreset = (preset: (typeof QUICK_PRESETS)[number]) => {
+    const allSelected = preset.slots.every((s) => selectedSet.has(s));
+    const next = new Set(selectedSlots);
+    if (allSelected) {
+      for (const s of preset.slots) next.delete(s);
+    } else {
+      for (const s of preset.slots) next.add(s);
+      setPeriod(preset.period);
+    }
+    onChangeSlots(Array.from(next));
+  };
+
   const applyRectSelection = useCallback(
     (targetRow: number, targetCol: number) => {
       const drag = dragStateRef.current;
@@ -314,6 +371,14 @@ export function ScheduleGrid({
     applyRectSelection(row, col);
   };
 
+  const handleSlotKeyToggle = (col: number, gSlot: number) => {
+    const key = `${col}-${gSlot}`;
+    const next = new Set(selectedSlots);
+    if (next.has(key)) next.delete(key);
+    else next.add(key);
+    onChangeSlots(Array.from(next));
+  };
+
   return (
     <div className="cal-col">
       <div className="field" style={{ flex: 1, minHeight: 0 }}>
@@ -323,21 +388,51 @@ export function ScheduleGrid({
         </label>
 
         <div className="cal-box">
+          <div className="quick-slot-presets" role="group" aria-label="Atalhos rápidos de horário">
+            <span className="quick-presets-label">Atalhos:</span>
+            {QUICK_PRESETS.map((preset) => {
+              const active = preset.slots.every((s) => selectedSet.has(s));
+              return (
+                <button
+                  key={preset.id}
+                  type="button"
+                  aria-pressed={active}
+                  className={`quick-preset-chip ${active ? 'selected' : ''}`}
+                  onClick={() => togglePreset(preset)}
+                >
+                  {active ? '✓ ' : '+ '}
+                  {preset.label}
+                </button>
+              );
+            })}
+          </div>
+
           <div className="cal-toolbar">
             <div className="period-tabs" role="tablist" aria-label="Período do dia">
-              {(Object.keys(PERIODS) as TimePeriod[]).map((key) => (
-                <button
-                  key={key}
-                  type="button"
-                  role="tab"
-                  aria-selected={period === key}
-                  className={`period-btn ${period === key ? 'active' : ''}`}
-                  onClick={() => setPeriod(key)}
-                >
-                  {PERIODS[key].label}{' '}
-                  <span className="period-hours">{PERIODS[key].hours}</span>
-                </button>
-              ))}
+              {(Object.keys(PERIODS) as TimePeriod[]).map((key) => {
+                const count = countsByPeriod[key];
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    role="tab"
+                    aria-selected={period === key}
+                    className={`period-btn ${period === key ? 'active' : ''}`}
+                    onClick={() => setPeriod(key)}
+                  >
+                    {PERIODS[key].label}{' '}
+                    <span className="period-hours">{PERIODS[key].hours}</span>
+                    {count > 0 && (
+                      <span
+                        className="period-count"
+                        aria-label={`${count} blocos marcados`}
+                      >
+                        {count}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
             </div>
 
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
@@ -406,6 +501,12 @@ export function ScheduleGrid({
                         onPointerDown={(e) => {
                           e.preventDefault();
                           handleSlotPointerDown(r, c, gSlot);
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            handleSlotKeyToggle(c, gSlot);
+                          }
                         }}
                       />
                     );

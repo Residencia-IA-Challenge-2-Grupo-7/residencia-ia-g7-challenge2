@@ -28,8 +28,8 @@ from typing import get_args
 
 import pytest
 
-from src.agentes.cenarios import carregar_cenario, carregar_cenarios, para_entrada_do_grafo
-from src.agentes.contratos import MotivoVeto
+from src.orquestracao.cenarios import carregar_cenario, carregar_cenarios, para_entrada_do_grafo
+from src.orquestracao.contratos import MotivoVeto
 from src.financas.orcamento import teto_seguro_grupo
 from src.interpretador.campos import (RESTRICOES, TETO_MAXIMO, TIPOS, TRANSPORTES, VIBES,
                                       interpretar_campos)
@@ -259,7 +259,7 @@ CAMPOS_RESULTADOS = (
 )
 CAMPOS_LUGAR_CITADO = ("id", "nome", "vetos_do_lugar", "vetos_por_membro")
 CAMPOS_LUGAR_VIAVEL = ("id", "nome", "ra")
-# Os rótulos são os de MotivoVeto (src/agentes/contratos.py), divididos pelo que cada um barra:
+# Os rótulos são os de MotivoVeto (src/orquestracao/contratos.py), divididos pelo que cada um barra:
 # a situação do lugar vale para todos; os demais barram membros específicos.
 MOTIVOS_VETO = frozenset(get_args(MotivoVeto))
 MOTIVOS_DO_LUGAR = frozenset({"horario", "encerrado"})
@@ -508,7 +508,7 @@ def test_restricao_e_orcamento_sozinhos_ja_deixam_o_cenario_sem_resposta():
     assert viaveis == ["Dog Viena"]
 
 
-# ------------------------------------------------------------------ entrada do grafo (src/agentes/cenarios.py)
+# ------------------------------------------------------------------ entrada do grafo (src/orquestracao/cenarios.py)
 
 CODIGO_SALA = re.compile(rf"{re.escape(PREFIXO_CODIGO)}[{ALFABETO_CODIGO}]{{4}}")
 CAMPOS_MEMBRO_GRAFO = {"nome", *CAMPOS_TELA2}

@@ -7,55 +7,63 @@ interface DemoPageProps {
 
 export function DemoPage({ onOpenDemoRoute }: DemoPageProps) {
   return (
-    <div className="home-workspace">
-      <div className="page-head">
-        <div>
+    <main id="conteudo-principal" className="home-workspace">
+      <section className="home-hero-bento" aria-label="Ambiente de Teste e DEMO">
+        <div className="home-hero-glow" aria-hidden="true" />
+        <svg
+          className="home-hero-cathedral"
+          viewBox="0 0 220 120"
+          fill="none"
+          aria-hidden="true"
+        >
+          <path
+            d="M35 112C68 84 85 45 92 10M185 112C152 84 135 45 128 10M60 112C82 82 95 48 100 10M160 112C138 82 125 48 120 10M85 112C96 84 104 48 107 10M135 112C124 84 116 48 113 10"
+            stroke="currentColor"
+            strokeWidth="2.4"
+            strokeLinecap="round"
+          />
+          <line x1="20" y1="112" x2="200" y2="112" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
+        </svg>
+
+        <div className="home-hero-content">
+          <div className="home-hero-pills">
+            <span className="hero-stat-pill hero-stat-pill--accent">🧪 Somente ambiente de teste</span>
+            <span className="hero-stat-pill">Offline / Mock</span>
+            <span className="hero-stat-pill">Brasília · Dados fictícios</span>
+          </div>
+
           <h1>Ambiente de Teste & DEMO</h1>
-          <p>
-            Área separada do deploy oficial para simular o fluxo completo com dados fictícios de
-            Brasília.
+          <p className="home-hero-sub">
+            Simule o fluxo completo sem criar sala real nem gravar dados no servidor.
           </p>
         </div>
-        <span className="info-tag warn">Somente ambiente de teste</span>
-      </div>
 
-      <div className="home-columns">
-        <div className="home-col-stack">
-          <section className="panel-card stretch">
-            <div className="card-header">
-              <h2>Simular fluxo completo</h2>
-              <span className="info-tag melon">Offline / Mock</span>
-            </div>
-            <p className="card-sub">
-              Abre a sala de exemplo pré-preenchida para testar as 4 telas sem criar sala real nem
-              gravar dados no servidor.
-            </p>
-            <div className="home-action-stack">
-              <button
-                type="button"
-                className="btn-primary"
-                onClick={() => onOpenDemoRoute('/meus-dados')}
-              >
-                Testar Tela 2 (Meus dados DEMO) →
-              </button>
-              <button
-                type="button"
-                className="btn-secondary"
-                onClick={() => onOpenDemoRoute('/votacao')}
-              >
-                Testar Tela 3 (Votação DEMO) →
-              </button>
-              <button
-                type="button"
-                className="btn-secondary"
-                onClick={() => onOpenDemoRoute('/resultado')}
-              >
-                Testar Tela 4 (Resultado DEMO) →
-              </button>
-            </div>
-          </section>
+        <div className="home-hero-actions">
+          <button
+            type="button"
+            className="btn-hero-primary"
+            onClick={() => onOpenDemoRoute('/meus-dados')}
+          >
+            ▶ Meus Dados
+          </button>
+          <button
+            type="button"
+            className="btn-hero-glass"
+            onClick={() => onOpenDemoRoute('/votacao')}
+          >
+            🗳️ Votação
+          </button>
+          <button
+            type="button"
+            className="btn-hero-glass"
+            onClick={() => onOpenDemoRoute('/resultado')}
+          >
+            🏆 Resultado
+          </button>
         </div>
+      </section>
 
+      <div className="home-bento-grid home-bento-grid--two">
         <div className="home-col-stack">
           <section className="panel-card stretch groups-hero-card">
             <div className="groups-hero-head">
@@ -94,7 +102,7 @@ export function DemoPage({ onOpenDemoRoute }: DemoPageProps) {
           <section className="panel-card stretch">
             <div className="card-header">
               <h2>Histórico de exemplo</h2>
-              <span className="info-tag">Mock</span>
+              <span className="info-tag ok">Concluídos</span>
             </div>
             <p className="card-sub">Exemplos de rolês fechados para demonstração visual.</p>
             <div className="history-list">
@@ -113,6 +121,6 @@ export function DemoPage({ onOpenDemoRoute }: DemoPageProps) {
           </section>
         </div>
       </div>
-    </div>
+    </main>
   );
 }

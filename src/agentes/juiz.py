@@ -1,10 +1,11 @@
 """Avaliador Semântico (LLM-as-a-Judge) em 2 Passagens (ADR 0014, Issue #72).
 
 Audita semântica e factualmente as saídas dos agentes do grafo:
-- Passagem 1 (Auditoria da Pesquisa): Avalia se cada afirmação/candidato confere, contradiz
-  ou não consta na base 2FA de 93 locais curados (RNF-03).
-- Passagem 2 (Auditoria da Comunicação): Avalia os textos gerados pelo Anfitrião para garantir
-  fidelidade factual e ausência absoluta de vazamento de PII e restrições individuais (RNF-02).
+- Passagem 1 (Pesquisa — desligada por padrão em produção via `juiz_parecer=False` em `grafo.py`):
+  checa se os motivos da Pesquisa conferem com a base. Hoje o código de `ferramentas.conferir_trecho`
+  já faz essa validação sem gastar tempo nem chamada de LLM; ligue com `juiz_parecer=True` se quiser auditar.
+- Passagem 2 (Comunicação — sempre ativa em produção):
+  valida os cartões finais antes de exibir ao usuário (fidelidade factual e zero vazamento de dados pessoais).
 - Fallback determinístico offline quando o endpoint LLM estiver indisponível ou desativado.
 
 Requisitos atendidos:
@@ -22,7 +23,7 @@ from typing import Any, Mapping, Sequence
 
 from pydantic import ValidationError
 
-from src.agentes.contratos import (
+from src.orquestracao.contratos import (
     AfirmacaoCartao,
     AfirmacaoParecer,
     Candidato,
@@ -32,7 +33,7 @@ from src.agentes.contratos import (
     SaidaJuizParecer,
     esquema_estrito,
 )
-from src.agentes.llm import MODELO_JUIZ, ClienteLLM, ErroLLM, embrulhar, prompt
+from src.orquestracao.llm import MODELO_JUIZ, ClienteLLM, ErroLLM, embrulhar, prompt, prompt_com_cliente
 from src.interpretador.numeros import canon
 from src.salas.integracoes import carregar_lugares
 
@@ -71,9 +72,31 @@ RE_FORA_DO_DF = re.compile(
 )
 
 
+MAX_TOKENS_JUIZ_PESQUISA = 2800
+MAX_TOKENS_JUIZ_COMUNICACAO = 3500
+
+
 def obter_modelo_juiz() -> str:
     """Retorna o modelo do juiz configurado via env ou o padrão da ADR 0014."""
     return os.environ.get("JUIZ_LLM_MODELO") or MODELO_JUIZ
+
+
+def obter_max_tokens_juiz(agente: str) -> int:
+    """Retorna o limite de tokens do juiz (calibrado para reasoning_enabled sem truncar JSON)."""
+    if agente == "juiz_comunicacao":
+        env_nome = "JUIZ_COMUNICACAO_MAX_TOKENS"
+        padrao = MAX_TOKENS_JUIZ_COMUNICACAO
+    else:
+        env_nome = "JUIZ_PESQUISA_MAX_TOKENS"
+        padrao = MAX_TOKENS_JUIZ_PESQUISA
+    bruto = (os.environ.get(env_nome) or "").strip()
+    if not bruto:
+        return padrao
+    try:
+        valor = int(bruto)
+    except ValueError:
+        return padrao
+    return max(512, min(6000, valor))
 
 
 def _truncar_campo_texto(valor: Any, limite: int = 400) -> Any:
@@ -239,13 +262,19 @@ def julgar_parecer_pesquisa(
 
         try:
             modelo = obter_modelo_juiz()
+            sistema_juiz, prompt_juiz = prompt_com_cliente("juiz_pesquisa")
+            kwargs_llm: dict[str, Any] = {
+                "modelo": modelo,
+                "max_tokens": obter_max_tokens_juiz("juiz_pesquisa"),
+            }
+            if isinstance(llm, ClienteLLM):
+                kwargs_llm["prompt_obj"] = prompt_juiz
             saida_bruta = llm.json(
                 agente="juiz_pesquisa",
-                sistema=prompt("juiz_pesquisa"),
+                sistema=sistema_juiz,
                 usuario=usuario,
                 esquema=esquema_estrito(SaidaJuizParecer),
-                modelo=modelo,
-                max_tokens=4000,
+                **kwargs_llm,
             )
             resultado = SaidaJuizParecer.model_validate(saida_bruta)
             usou_llm = True
@@ -436,13 +465,18 @@ def julgar_cartoes_comunicacao(
 
         try:
             modelo = obter_modelo_juiz()
-            kwargs_llm: dict[str, Any] = {"modelo": modelo, "max_tokens": 4000}
+            sistema_juiz, prompt_juiz = prompt_com_cliente("juiz_comunicacao")
+            kwargs_llm: dict[str, Any] = {
+                "modelo": modelo,
+                "max_tokens": obter_max_tokens_juiz("juiz_comunicacao"),
+            }
             if isinstance(llm, ClienteLLM):
                 kwargs_llm["timeout_s"] = timeout_s
                 kwargs_llm["tentativas"] = tentativas
+                kwargs_llm["prompt_obj"] = prompt_juiz
             saida_bruta = llm.json(
                 agente="juiz_comunicacao",
-                sistema=prompt("juiz_comunicacao"),
+                sistema=sistema_juiz,
                 usuario=usuario,
                 esquema=esquema_estrito(SaidaJuizCartoes),
                 **kwargs_llm,

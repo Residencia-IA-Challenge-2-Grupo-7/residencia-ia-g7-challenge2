@@ -21,7 +21,7 @@ from src.financas.pix import crc_confere, ler_campos
 from src.main import app
 from src.salas import rotas as salas_rotas
 from src.salas.gerenciador_salas import GerenciadorSalas
-from src.state import RepositorioMemoria, trocar_repositorio
+from src.salas.repositorio import RepositorioMemoria, trocar_repositorio
 
 
 def _criar_sala_com_tres_amigos(client: TestClient):

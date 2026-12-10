@@ -13,7 +13,7 @@ O estado do grafo (`MultiAgentState`, estado.py) só tem mensagens anônimas. O 
 membro, fica fora do estado, preso ao grafo na construção: só os nós de código o leem (RNF-02). Cada nó é um span
 do Langfuse com entrada e saída escolhidas à mão (`_registrar`), nunca o estado inteiro.
 
-    from src.agentes.grafo import executar_fluxo_multiagente
+    from src.orquestracao.grafo import executar_fluxo_multiagente
     final = executar_fluxo_multiagente({"membros": [{"nome": ..., "origem": ..., "horarios": ..., "teto": ...,
                                                      "preferencias": ...}, ...]})
     final["resultado_final_cartoes"]   # cartões públicos, com o texto dos agentes
@@ -36,9 +36,9 @@ from langgraph.store.memory import InMemoryStore
 from langgraph.types import Send
 
 from src.agentes import comunicacao, juiz, logistica, pesquisa, pessoal, validacao
-from src.agentes.contratos import Cofre, Membro
-from src.agentes.estado import MultiAgentState, PedidoNovaBusca
-from src.agentes.llm import ClienteLLM, versao_prompt
+from src.orquestracao.contratos import Cofre, Membro
+from src.orquestracao.estado import MultiAgentState, PedidoNovaBusca
+from src.orquestracao.llm import ClienteLLM, versao_prompt
 from src.interpretador.campos import interpretar_campos
 from src.salas import integracoes as integ
 from src.salas.horario_lugar import ano_do_lugar, ler_funcionamento
@@ -90,9 +90,14 @@ def _msg(de: str, para: str, texto: str, **extra) -> dict:
 
 from src.telemetria.langfuse_agentes import (
     SPANS_AGENTES,
+    langfuse_habilitado,
     mascarar_pii,
+    obter_ambiente_langfuse,
+    obter_release_langfuse,
+    obter_trace_id,
     obter_trace_url,
     observar_agente as _observado,
+    registrar_score_trace,
     registrar_span_agente,
 )
 
@@ -479,22 +484,38 @@ def executar(cofre: Cofre, cliente: ClienteLLM, *, busca: str | None = None, jui
     @_observado("sala_multiagente", "chain")
     def rodar():
         cm = nullcontext()
-        if meta_exp:
-            meta_propagado = {k: str(v) for k, v in meta_exp.items() if v is not None}
-            tags_exp = (
-                [
-                    f"exp:{meta_propagado['experimento_ativo']}",
-                    f"variante:{meta_propagado['experimento_variante']}",
-                ]
-                if "experimento_ativo" in meta_propagado and "experimento_variante" in meta_propagado
-                else None
-            )
-            try:
-                from langfuse import propagate_attributes
+        meta_propagado = {
+            "sala_id": str(cofre.sala_id),
+            "membros": str(len(cofre.membros)),
+            "busca": str(busca_efetiva),
+            "base": "expandida" if incluir_base_aberta else "2fa",
+        }
+        for k, v in meta_exp.items():
+            if v is not None:
+                meta_propagado[k] = str(v)
 
-                cm = propagate_attributes(metadata=meta_propagado, tags=tags_exp)
-            except Exception:
-                cm = nullcontext()
+        tags_propagadas = [
+            f"busca:{busca_efetiva}",
+            f"base:{'expandida' if incluir_base_aberta else '2fa'}",
+        ]
+        if "experimento_ativo" in meta_propagado and "experimento_variante" in meta_propagado:
+            tags_propagadas.extend([
+                f"exp:{meta_propagado['experimento_ativo']}",
+                f"variante:{meta_propagado['experimento_variante']}",
+            ])
+
+        try:
+            from langfuse import propagate_attributes
+
+            cm = propagate_attributes(
+                session_id=f"sala:{cofre.sala_id}",
+                environment=obter_ambiente_langfuse(),
+                version=obter_release_langfuse(),
+                metadata=meta_propagado,
+                tags=tags_propagadas,
+            )
+        except Exception:
+            cm = nullcontext()
 
         with cm:
             n0 = len(cliente.chamadas)
@@ -507,10 +528,48 @@ def executar(cofre: Cofre, cliente: ClienteLLM, *, busca: str | None = None, jui
                         ao_atualizar(no, atualizacao)
             final = dict(grafo.get_state(config).values)
             metricas_finais = _metricas_chamadas(cliente.chamadas[n0:])
-            _registrar(None, {"cartoes": [c["nome"] for c in final.get("resultado_final_cartoes", [])]},
-                       nome_agente="grafo_sala_multiagente", nomes_proibidos=nomes_cofre,
-                       **meta_exp, **metricas_finais)
-            final["trace_url"] = _url_do_trace()
+            cartoes_finais = final.get("resultado_final_cartoes", [])
+            campos_publicos_span = (
+                "id",
+                "nome",
+                "tipo",
+                "regiao_administrativa",
+                "horario",
+                "faixa_gasto_rs",
+                "titulo",
+                "resumo_acesso",
+                "por_que_combina",
+            )
+            cartoes_publicos = [
+                {k: c.get(k) for k in campos_publicos_span if c.get(k) not in (None, "")}
+                for c in cartoes_finais
+            ]
+            _registrar(
+                None,
+                {"cartoes": [c["nome"] for c in cartoes_finais], "cartoes_publicos": cartoes_publicos},
+                nome_agente="grafo_sala_multiagente",
+                nomes_proibidos=nomes_cofre,
+                **meta_exp,
+                **metricas_finais,
+            )
+
+            trace_id = obter_trace_id()
+            final["trace_id"] = trace_id
+            final["trace_url"] = _url_do_trace(trace_id)
+
+            vetos_total = len((final.get("relatorio_validacao") or {}).get("vetos") or [])
+            registrar_score_trace("cartoes_gerados", len(cartoes_finais), trace_id=trace_id, data_type="NUMERIC")
+            registrar_score_trace("convergiu", 1.0 if len(cartoes_finais) >= 1 else 0.0,
+                                  trace_id=trace_id, data_type="BOOLEAN")
+            registrar_score_trace("vetos_total", vetos_total, trace_id=trace_id, data_type="NUMERIC")
+            registrar_score_trace("iteracoes_pesquisa", int(final.get("iteracao_pesquisa") or 0),
+                                  trace_id=trace_id, data_type="NUMERIC")
+            registrar_score_trace("reescritas_comunicacao", int(final.get("reescritas") or 0),
+                                  trace_id=trace_id, data_type="NUMERIC")
+            registrar_score_trace("usou_llm_cartoes", 1.0 if final.get("cartoes_por_llm") else 0.0,
+                                  trace_id=trace_id, data_type="BOOLEAN")
+            registrar_score_trace("custo_total_usd", float(metricas_finais.get("custo_usd") or 0.0),
+                                  trace_id=trace_id, data_type="NUMERIC")
             return final
 
     return rodar()
