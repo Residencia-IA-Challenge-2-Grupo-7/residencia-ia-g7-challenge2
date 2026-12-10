@@ -23,11 +23,13 @@ on:
           - "false"
           - "true"
 
-# Escopo do runner efêmero (ADR 0022): com `contents: read`, o CI valida o staging,
-# publica o relatório JSON como artifact auditável e sincroniza a base aberta no Supabase.
-# Alterações em `data/` versionadas no git exigem commit/PR dedicado após revisão do relatório.
+# Com `contents: write` e `pull-requests: write`, o CI valida o staging, publica o
+# relatório JSON como artifact auditável, sincroniza a base aberta no Supabase e,
+# se houver alterações em `data/`, abre/atualiza um PR dedicado (`chore/retreino-rag-auto`)
+# para revisão antes de entrar na `main`.
 permissions:
-  contents: read
+  contents: write
+  pull-requests: write
 
 concurrency:
   group: retreino-rag-producao
@@ -94,3 +96,34 @@ jobs:
             exit 0
           fi
           python scripts/carregar_base_aberta.py --exigir-postgres --verificar
+
+      - name: 7. Abrir ou Atualizar PR com Alterações Promovidas em data/
+        if: ${{ success() && inputs.dry_run != 'true' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          if [ -z "$(git status --porcelain -- data/)" ]; then
+            echo "Nenhuma alteração em data/ após o retreino; nenhum PR necessário."
+            exit 0
+          fi
+
+          BRANCH="chore/retreino-rag-auto"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git checkout -B "$BRANCH"
+          git add data/
+          git commit -m "chore(rag): atualiza base e embeddings via retreino automatico"
+          git push --force origin "$BRANCH"
+
+          OPEN_PRS="$(gh pr list --head "$BRANCH" --state open --json number --jq 'length')"
+          if [ "$OPEN_PRS" = "0" ]; then
+            gh pr create \
+              --base main \
+              --head "$BRANCH" \
+              --title "chore(rag): atualização automática da base e índice RAG" \
+              --body "PR gerado automaticamente pelo workflow \`retreino-rag.yaml\` após aprovação em todos os gates de regressão e invariantes.\n\n- Execução: ${RUN_URL}\n- Relatório completo disponível nos artifacts da execução (\`relatorio-retreino-rag\`)."
+          else
+            echo "PR aberto já existe para $BRANCH; branch atualizado com o novo commit."
+          fi

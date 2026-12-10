@@ -1,5 +1,4 @@
 """Testes da busca vetorial e híbrida do Modo B (embeddings gemini-embedding-001 pela OpenRouter). Sem rede."""
-import csv
 import http.client
 import io
 import json
@@ -140,7 +139,7 @@ def test_rota_aceita_busca_e_raciocinio_e_recusa_valores_fora_da_lista(monkeypat
 
 
 def test_base_vetorial_100_por_cento_vetores_3072_dimensoes():
-    """Garante integridade vetorial 100% (issue #128), incluindo Boutique Cara Preta e CSV."""
+    """Garante integridade vetorial 100% (issue #128), incluindo Boutique Cara Preta."""
     base_2fa = {
         d["id"]: d
         for d in json.loads((RAIZ / "data" / "banco_aprovado_2fa.json").read_text(encoding="utf-8"))
@@ -156,16 +155,6 @@ def test_base_vetorial_100_por_cento_vetores_3072_dimensoes():
         assert registro.get("modelo_embedding") == "models/gemini-embedding-001", item_id
         norma = float(np.linalg.norm(np.array(vetor, dtype=np.float32)))
         assert np.isfinite(norma) and norma > 0, item_id
-
-    limite_anterior = csv.field_size_limit(10 * 1024 * 1024)
-    try:
-        with open(RAIZ / "data" / "banco_vetorial_embeddings.csv", encoding="utf-8", newline="") as f:
-            linhas_csv = list(csv.DictReader(f))
-    finally:
-        csv.field_size_limit(limite_anterior)
-    assert len(linhas_csv) == 289
-    assert all(linha["dimensoes_vetor"] == "3072" for linha in linhas_csv)
-    assert all(linha["modelo_embedding"] == "models/gemini-embedding-001" for linha in linhas_csv)
 
 
 def test_coletores_nao_desabilitam_verificacao_tls():

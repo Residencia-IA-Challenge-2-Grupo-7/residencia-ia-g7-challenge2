@@ -29,7 +29,7 @@ test:
 
 # Executa testes direto na máquina local (detecta venv automaticamente)
 test-local:
-	ORQ_SEM_TORCH=1 OFFLINE=1 PYTHONPATH=. $(VENV_PYTEST) -v tests
+	ROLES_REPOSITORIO=memoria OFFLINE=1 LANGFUSE_TRACING_ENABLED=false PYTHONPATH=. $(VENV_PYTEST) -v tests
 
 # Demonstração do sistema multiagentes (issue #74); OFFLINE=1 roda sem LLM, só com as reservas por regras
 demo-agentes:

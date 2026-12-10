@@ -53,8 +53,16 @@ def test_documentos_usam_os_campos_reais_da_base():
 
 
 def test_recall_at_3_do_haystack_no_golden():
-    from scripts.medir_recall_haystack import medir
+    from src.rag.comparador_ab import carregar_golden
+    from src.rag.pipeline_haystack import obter_pipeline_haystack
 
-    r = medir()
-    assert r["casos"] == 18
-    assert r["acertos"] >= 14  # 14 de 18 (77,8%); era 2 de 18 com os campos errados
+    retriever = obter_pipeline_haystack().get_component("retriever")
+    casos = [c for c in carregar_golden() if c.get("locais_gabarito")]
+    acertos = 0
+    for c in casos:
+        docs = retriever.run(query=c["pergunta"], top_k=3)["documents"]
+        nomes = [d.meta["nome"] for d in docs]
+        if any(g in nomes for g in c["locais_gabarito"]):
+            acertos += 1
+    assert len(casos) == 18
+    assert acertos >= 14  # 14 de 18 (77,8%); era 2 de 18 com os campos errados
