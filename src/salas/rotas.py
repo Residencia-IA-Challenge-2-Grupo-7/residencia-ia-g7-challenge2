@@ -57,7 +57,11 @@ class CriarSala(_Base):
     maior_de_idade: bool = Field(description="Declaração de que tem 18 anos ou mais (RF-01)")
     participantes_esperados: int | None = Field(
         default=None, ge=2, le=20,
-        description="Quantas pessoas vão participar (incluindo o organizador); vazio = todos que entrarem",
+        description=(
+            "Quantas pessoas vão participar (incluindo o organizador); com ele definido, as sugestões "
+            "são geradas automaticamente quando essas pessoas confirmarem. Vazio = sem disparo "
+            "automático (geração manual pelo organizador)"
+        ),
         examples=[4],
     )
 
@@ -243,8 +247,9 @@ def confirmar(codigo: str, pid: str, tarefas: BackgroundTasks,
               g: GerenciadorSalas = Depends(obter_gerenciador)):
     """Tela 2: botão "Confirmar em Segredo".
 
-    Se esta confirmação completa a sala (esperado definido ou todos os que entraram),
-    agenda a geração automática das sugestões — sem esperar o organizador clicar.
+    Se esta confirmação atinge o número esperado de pessoas da sala, agenda a geração
+    automática das sugestões — sem esperar o organizador clicar. Sem esperado definido,
+    não há disparo automático (a geração é manual pelo organizador na Tela 3).
     """
     try:
         g.confirmar(codigo, pid, x_token)

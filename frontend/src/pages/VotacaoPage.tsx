@@ -668,8 +668,10 @@ export function VotacaoPage({
                   </span>
                 </div>
                 <p className="card-sub">
-                  {panel?.gerar_automaticamente
-                    ? 'Todo mundo confirmou! As sugestões estão sendo geradas automaticamente — elas aparecem aqui em alguns instantes.'
+                  {panel?.gerando_sugestoes
+                    ? 'Gerando sugestões agora — os cartões aparecem aqui em alguns instantes.'
+                    : panel?.gerar_automaticamente
+                    ? 'Todo mundo confirmou! As sugestões serão geradas automaticamente — elas aparecem aqui em alguns instantes.'
                     : esperados
                       ? `Faltam ${Math.max(esperados - confirmadosTotal, 0)} de ${esperados} pessoas confirmarem para as sugestões serem geradas automaticamente.`
                       : panel?.pode_gerar_sugestoes
@@ -692,10 +694,15 @@ export function VotacaoPage({
                     <button
                       type="button"
                       className="btn-primary"
-                      disabled={!panel?.pode_gerar_sugestoes || actionBusy === 'generate'}
+                      disabled={
+                        !panel?.pode_gerar_sugestoes ||
+                        actionBusy === 'generate' ||
+                        panel?.gerando_sugestoes ||
+                        panel?.gerar_automaticamente
+                      }
                       onClick={() => void handleGenerateSuggestions()}
                     >
-                      {actionBusy === 'generate'
+                      {actionBusy === 'generate' || panel?.gerando_sugestoes || panel?.gerar_automaticamente
                         ? 'Gerando sugestões (aguarde)…'
                         : '✨ Gerar sugestões de rolê'}
                     </button>
@@ -717,10 +724,18 @@ export function VotacaoPage({
                       aria-label="Diminuir número de pessoas"
                       disabled={
                         actionBusy === 'expected' ||
-                        (esperados ?? confirmadosTotal) <= Math.max(2, confirmadosTotal)
+                        (esperados ?? confirmadosTotal) <=
+                          Math.max(2, confirmadosTotal, panel?.participantes.length ?? 0)
                       }
                       onClick={() =>
-                        void handleDefinirEsperados(Math.max(2, (esperados ?? confirmadosTotal) - 1))
+                        void handleDefinirEsperados(
+                          Math.max(
+                            2,
+                            confirmadosTotal,
+                            panel?.participantes.length ?? 0,
+                            (esperados ?? confirmadosTotal) - 1,
+                          ),
+                        )
                       }
                     >
                       −

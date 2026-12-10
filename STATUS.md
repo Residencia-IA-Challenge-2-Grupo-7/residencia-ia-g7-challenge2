@@ -8,6 +8,12 @@
 
 ## Agora
 
+- **Correções da revisão técnica do PR #199 (Cauan, 10/12) na branch `feat/melhorias-feedbacks-piloto`:**
+  - trava por sala (`_gerando` + lock por código em `GerenciadorSalas`) impede geração concorrente manual/automática; falha da automática grava aviso no painel e libera o botão manual (sem estado preso em "gerando"); front desabilita o botão enquanto `gerando_sugestoes`/`gerar_automaticamente`;
+  - filtro de gratuitos também no multiagente: com pedido explícito ou teto do grupo = 0, os lugares são filtrados antes do cofre e a saída do grafo é pós-filtrada por consumo 0 (a Pesquisa não reintroduz pago); registro com `custo_medio_rs` ausente não conta como gratuito;
+  - `participantes_esperados` nunca fica abaixo de quem já entrou na sala (não só dos confirmados), no backend e no botão − do front;
+  - docstrings de `CriarSala`/`confirmar` alinhadas (sem esperado definido, geração é manual). Suíte completa **1306 passed** + front `typecheck`/`build` OK.
+
 - **Melhorias dos feedbacks do piloto na sala e nas sugestões (10/12), branch `feat/melhorias-feedbacks-piloto`:**
   - **Rolês gratuitos aceitos:** "gratuito/grátis/de graça/sem gastar" no campo 4 vira vibe `Baratinho` (`src/interpretador/campos.py`); o motor determinístico filtra só lugares gratuitos (custo 0) quando o pedido é explícito e, nesse caso, o fallback soma a base aberta oficial do DF (`integracoes.carregar_lugares_oficiais`) — os 289 curados 2FA não têm nenhum gratuito (PRODUTO #189);
   - **Geração automática ao completar:** `POST /participantes/{id}/confirmar` e `PUT /participantes-esperados` agendam `gerar_automatico_se_completo` em background quando o número esperado terminou de confirmar — sem esperar o clique do organizador (o botão manual segue para regenerar; sem esperado definido não há disparo prematuro); se nada atender, o painel traz `motivo_sem_sugestoes` agregado por motivo (horário/orçamento/não gratuito), sem atribuir a ninguém (RNF-02);

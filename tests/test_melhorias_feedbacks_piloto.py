@@ -16,8 +16,9 @@ from fastapi.testclient import TestClient
 from src.db.supabase_client import RepositorioSupabase, SupabaseClient
 from src.interpretador.campos import interpretar_campos
 from src.main import app
+from src.orquestracao.llm import ClienteLLM
 from src.salas import sugestoes as motor
-from src.salas.gerenciador_salas import GerenciadorSalas
+from src.salas.gerenciador_salas import AVISO_FALHA_GERACAO_AUTO, ErroSala, GerenciadorSalas
 from src.salas.integracoes import carregar_lugares_oficiais
 from src.salas.janelas import cruzar
 from src.salas.repositorio import RepositorioMemoria
@@ -159,15 +160,109 @@ def test_gratuito_vira_baratinho_e_motor_so_devolve_gratuitos():
     gdf = carregar_lugares_oficiais()[0]
     pago = copy.deepcopy(gdf)
     pago.update({"id": "pago-teste", "nome": "Lugar Pago Teste", "custo_medio_rs": 50.0, "gratuito": False})
+    sem_custo = copy.deepcopy(pago)
+    sem_custo.update({"id": "sem-custo-teste", "nome": "Sem Custo Teste", "custo_medio_rs": None})
     perfis = {"m1": perfil, "m2": perfil}
     janelas = cruzar({pid: pf.janelas for pid, pf in perfis.items()}, TER)
     assert janelas
-    res = motor.gerar(perfis, janelas, [pago, gdf], TER)
+    res = motor.gerar(perfis, janelas, [pago, gdf, sem_custo], TER)
     assert res.sugestoes and all(float(s.consumo_rs) == 0 for s in res.sugestoes)
-    assert res.descartes["nao_gratuito"] == 1
+    # Pago conta como não gratuito; registro sem custo informado (None) também não é "grátis".
+    assert res.descartes["nao_gratuito"] == 2
 
     res2 = motor.gerar(perfis, janelas, [pago], TER)
     assert res2.sugestoes == [] and res2.descartes["nao_gratuito"] == 1
+
+
+def test_definir_esperados_respeita_quem_ja_entrou(ambiente):
+    cliente, g = ambiente
+    sala, tok_org = g.criar_sala("Rolê", "Rafaela", True, participantes_esperados=None)
+    # 4 pessoas entram; só 2 confirmam.
+    toks = []
+    for nome in ("Rafaela", "Bia", "Cadu", "Duda"):
+        p, tok = g.entrar(sala.codigo, nome, True, "Asa Norte 408", "Sábado à noite", "80",
+                          "vou de carro")
+        toks.append((p, tok))
+    for p, tok in toks[:2]:
+        g.confirmar(sala.codigo, p.id, tok)
+
+    # Esperado não pode ficar abaixo dos 4 que já estão dentro (não só dos confirmados).
+    r = cliente.put(f"/api/salas/{sala.codigo}/participantes-esperados",
+                    json={"quantidade": 2}, headers={"X-Token": tok_org})
+    assert r.status_code == 422
+    r = cliente.put(f"/api/salas/{sala.codigo}/participantes-esperados",
+                    json={"quantidade": 4}, headers={"X-Token": tok_org})
+    assert r.status_code == 200, r.text
+    assert r.json()["participantes_esperados"] == 4
+
+
+def test_trava_impede_dupla_geracao_concorrente(ambiente):
+    _, g = ambiente
+    sala, tok_org = g.criar_sala("Rolê", "Rafaela", True, participantes_esperados=2)
+    for nome in ("Rafaela", "Bia"):
+        p, tok = g.entrar(sala.codigo, nome, True, "Asa Norte 408", "Sábado à noite", "80",
+                          "vou de carro")
+        g.confirmar(sala.codigo, p.id, tok)
+
+    trava = g._trava_geracao(sala.codigo)
+    assert trava.acquire(blocking=False)
+    try:
+        with pytest.raises(ErroSala) as exc:
+            g.gerar_sugestoes(sala.codigo, tok_org)
+        assert exc.value.status == 409
+        # Automática também recusa em silêncio, sem marcar falha (outra geração está rodando).
+        assert g.gerar_automatico_se_completo(sala.codigo) is None
+        painel = g.painel(sala.codigo)
+        assert not any(a.startswith(AVISO_FALHA_GERACAO_AUTO) for a in painel["avisos"])
+    finally:
+        trava.release()
+
+
+def test_falha_automatica_sinaliza_e_libera_manual(ambiente, monkeypatch):
+    _, g = ambiente
+    sala, _tok_org = g.criar_sala("Rolê", "Rafaela", True, participantes_esperados=2)
+    for nome in ("Rafaela", "Bia"):
+        p, tok = g.entrar(sala.codigo, nome, True, "Asa Norte 408", "Sábado à noite", "80",
+                          "vou de carro")
+        g.confirmar(sala.codigo, p.id, tok)
+
+    def _falha(_sala):
+        raise RuntimeError("boom")
+
+    monkeypatch.setattr(g, "_executar_geracao_sala", _falha)
+    assert g.gerar_automatico_se_completo(sala.codigo) is None
+    painel = g.painel(sala.codigo)
+    assert painel["gerando_sugestoes"] is False
+    assert painel["gerar_automaticamente"] is False  # não fica preso em "gerando automaticamente"
+    assert any(a.startswith(AVISO_FALHA_GERACAO_AUTO) for a in painel["avisos"])
+
+
+def test_gratuito_tambem_no_multiagente_offline():
+    g = GerenciadorSalas(RepositorioMemoria(), relogio=lambda: TER,
+                         cliente_llm=ClienteLLM(offline=True), usar_multiagente=True)
+    sala, tok_org = g.criar_sala("Rolê grátis", "Rafaela", True, participantes_esperados=2)
+    for nome in ("Rafaela", "Bia"):
+        p, tok = g.entrar(sala.codigo, nome, True, "Asa Norte 408", "Sábado à tarde", "80",
+                          "Quero um rolê gratuito, vou de metrô")
+        g.confirmar(sala.codigo, p.id, tok)
+    painel = g.gerar_sugestoes(sala.codigo, tok_org)
+    assert painel["sugestoes"], "multiagente offline deveria entregar ao menos um gratuito (ou cair no fallback filtrado)"
+    assert all(float(s["consumo_estimado_rs"]) == 0 for s in painel["sugestoes"])
+
+
+def test_teto_zero_sem_palavra_gratuito_so_aceita_gratuitos():
+    gdf = carregar_lugares_oficiais()[0]
+    pago = copy.deepcopy(gdf)
+    pago.update({"id": "pago-teste", "nome": "Lugar Pago Teste", "custo_medio_rs": 50.0, "gratuito": False})
+    g = GerenciadorSalas(RepositorioMemoria(), relogio=lambda: TER, lugares=[pago, gdf],
+                         usar_multiagente=False)
+    sala, tok_org = g.criar_sala("Rolê", "Rafaela", True, participantes_esperados=2)
+    for nome in ("Rafaela", "Bia"):
+        p, tok = g.entrar(sala.codigo, nome, True, "Asa Norte 408", "Sábado à tarde", "0",
+                          "vou a pé")
+        g.confirmar(sala.codigo, p.id, tok)
+    painel = g.gerar_sugestoes(sala.codigo, tok_org)
+    assert painel["sugestoes"] and all(float(s["consumo_estimado_rs"]) == 0 for s in painel["sugestoes"])
 
 
 def test_persistencia_esperados_e_motivo_no_sqlite():

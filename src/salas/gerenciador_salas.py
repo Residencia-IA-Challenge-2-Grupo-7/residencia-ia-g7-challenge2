@@ -55,6 +55,10 @@ FUSO = timezone(timedelta(hours=-3))  # America/Sao_Paulo, sem horário de verã
 ALFABETO_CODIGO = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"  # sem 0/O e 1/I, para ditar o código sem erro
 PREFIXO_CODIGO = "ROLE-"  # formato da issue #43 e do guia: ROLE-7KQ2 (32^4 ≈ 1 milhão de códigos)
 MENSAGEM_SUCESSO = "🎉 Rolê orquestrado com sucesso!"
+AVISO_FALHA_GERACAO_AUTO = (
+    "A geração automática das sugestões falhou agora; nada foi gerado. "
+    "Quem criou a sala pode gerar as sugestões pelo botão."
+)
 AVISO_CONFERENCIA_PIX = "Confira o nome de quem recebe e o valor no app do seu banco antes de confirmar o Pix."
 MAX_VALOR_DESPESA_RS = Decimal("99999999.99")  # compatível com NUMERIC(10, 2) em schema.sql
 MOTOR_MULTIAGENTE = "multiagente_langgraph"
@@ -110,8 +114,9 @@ def _nome(nome: str, campo: str) -> str:
     return nome
 
 
-def _validar_participantes_esperados(quantidade: object, confirmados: int = 0) -> int | None:
-    """None = o criador não definiu; senão entre o mínimo e o limite da sala, nunca abaixo de quem já confirmou."""
+def _validar_participantes_esperados(quantidade: object, minimo_atual: int = 0) -> int | None:
+    """None = o criador não definiu; senão entre o mínimo e o limite da sala, nunca abaixo de
+    quem já está dentro dela (participantes já cadastrados, confirmados ou não)."""
     if quantidade is None:
         return None
     if isinstance(quantidade, bool) or not isinstance(quantidade, int):
@@ -121,8 +126,8 @@ def _validar_participantes_esperados(quantidade: object, confirmados: int = 0) -
             422,
             f"O rolê precisa ter entre {MINIMO_PARTICIPANTES} e {LIMITE_PARTICIPANTES} pessoas.",
         )
-    if quantidade < confirmados:
-        raise ErroSala(422, f"Já há {confirmados} pessoas confirmadas; o mínimo agora é esse número.")
+    if quantidade < minimo_atual:
+        raise ErroSala(422, f"Já há {minimo_atual} pessoas na sala; o mínimo agora é esse número.")
     return quantidade
 
 
@@ -430,12 +435,26 @@ class GerenciadorSalas:
         self._trava_despesas = threading.RLock()
         self._ultimo_expurgo: datetime | None = None
         self._trava_expurgo = threading.Lock()
+        # Uma geração por sala de cada vez (manual ou automática): sem trava, duplo clique,
+        # confirmação repetida e clique do organizador disparavam o grafo em paralelo.
+        self._travas_geracao: dict[str, threading.Lock] = {}
+        self._travas_lock = threading.Lock()
+        self._gerando: set[str] = set()
 
     def _deve_usar_multiagente(self) -> bool:
         return self.usar_multiagente if self.usar_multiagente is not None else _flag_multiagente_ativa()
 
     def _obter_store(self):
         return self._store if self._store is not None else obter_store_log_pessoal()
+
+    def _trava_geracao(self, codigo: str) -> threading.Lock:
+        cod = (codigo or "").strip().upper()
+        with self._travas_lock:
+            return self._travas_geracao.setdefault(cod, threading.Lock())
+
+    def _esta_gerando(self, codigo: str) -> bool:
+        with self._travas_lock:
+            return (codigo or "").strip().upper() in self._gerando
 
     @property
     def lugares(self):
@@ -541,7 +560,7 @@ class GerenciadorSalas:
         if sala.status == ORQUESTRADO:
             raise ErroSala(409, "A votação já foi fechada.")
         sala.participantes_esperados = _validar_participantes_esperados(
-            quantidade, len(sala.confirmados())
+            quantidade, len(sala.participantes)
         )
         self.repo.salvar(sala)
         return self._painel(sala)
@@ -555,7 +574,9 @@ class GerenciadorSalas:
         return len(sala.confirmados()) >= sala.participantes_esperados
 
     def deve_gerar_automatico(self, codigo: str) -> bool:
-        """True quando a sala completou e ainda não houve nenhuma geração (manual ou automática)."""
+        """True quando a sala completou, ainda não houve geração e nenhuma está em andamento."""
+        if self._esta_gerando(codigo):
+            return False
         sala = self.repo.obter((codigo or "").strip().upper())
         return bool(
             sala is not None
@@ -565,14 +586,30 @@ class GerenciadorSalas:
             and self._completo_para_gerar(sala)
         )
 
+    def _sinalizar_falha_geracao_automatica(self, codigo: str) -> None:
+        """Avisa no painel que a geração automática falhou (libera o botão manual em vez de travar a sala)."""
+        try:
+            sala = self.repo.obter((codigo or "").strip().upper())
+            if sala is None or any(a.startswith(AVISO_FALHA_GERACAO_AUTO) for a in sala.avisos):
+                return
+            sala.avisos.append(AVISO_FALHA_GERACAO_AUTO)
+            self.repo.salvar(sala)
+        except Exception:  # sinalizar é best-effort: nunca derruba a tarefa de fundo
+            pass
+
     def gerar_automatico_se_completo(self, codigo: str) -> dict | None:
         """Gera as sugestões em background assim que todos confirmam, sem esperar o organizador clicar."""
         if not self.deve_gerar_automatico(codigo):
             return None
         try:
             return self._gerar_sugestoes_sala(self._sala(codigo))
+        except ErroSala as erro:
+            if erro.status != 409:  # 409 = outra geração já está rodando; não é falha
+                self._sinalizar_falha_geracao_automatica(codigo)
+            return None
         except Exception as erro:  # tarefa de fundo: nunca derruba a requisição de quem confirmou
             logger.warning("Geração automática da sala %s falhou (%s).", codigo, type(erro).__name__)
+            self._sinalizar_falha_geracao_automatica(codigo)
             return None
         finally:
             flush_telemetria()
@@ -661,9 +698,12 @@ class GerenciadorSalas:
             "preencheram": f"{len(confirmados)} de {len(sala.participantes)}",
             "participantes_esperados": sala.participantes_esperados,
             "confirmados_total": len(confirmados),
+            "gerando_sugestoes": self._esta_gerando(sala.codigo),
             "gerar_automaticamente": (
                 sala.status == COLETANDO and not sala.sugestoes and sala.motor is None
                 and self._completo_para_gerar(sala)
+                and not self._esta_gerando(sala.codigo)
+                and not any(a.startswith(AVISO_FALHA_GERACAO_AUTO) for a in sala.avisos)
             ),
             "motivo_sem_sugestoes": sala.motivo_sem_sugestoes or None,
             "pode_gerar_sugestoes": len(confirmados) >= MINIMO_PARTICIPANTES and sala.status != ORQUESTRADO,
@@ -689,6 +729,21 @@ class GerenciadorSalas:
         return self._gerar_sugestoes_sala(sala)
 
     def _gerar_sugestoes_sala(self, sala: Sala) -> dict:
+        """Garante uma geração por sala de cada vez (manual ou automática), liberando no finally."""
+        cod = sala.codigo.strip().upper()
+        trava = self._trava_geracao(cod)
+        if not trava.acquire(blocking=False):
+            raise ErroSala(409, "As sugestões desta sala já estão sendo geradas. Aguarde um instante.")
+        with self._travas_lock:
+            self._gerando.add(cod)
+        try:
+            return self._executar_geracao_sala(sala)
+        finally:
+            with self._travas_lock:
+                self._gerando.discard(cod)
+            trava.release()
+
+    def _executar_geracao_sala(self, sala: Sala) -> dict:
         """Núcleo da geração (manual pelo organizador ou automática ao completar a sala)."""
         confirmados = sala.confirmados()
         if len(confirmados) < MINIMO_PARTICIPANTES:
@@ -699,12 +754,22 @@ class GerenciadorSalas:
         texto_grupo = " ".join(
             pf.preferencias.texto_busca for pf in perfis.values() if pf.preferencias.texto_busca
         )
-        pede_gratuito = motor.quer_gratuito(texto_grupo)
+        teto_grupo = integ.teto_do_grupo([pf.teto for pf in perfis.values() if pf.teto is not None])
+        # "Só gratuitos" vale para o pedido explícito e para teto do grupo zerado (sem repetir a palavra).
+        pede_gratuito = motor.quer_gratuito(texto_grupo) or teto_grupo == 0
         lugares = list(self.lugares)
         if pede_gratuito and self._lugares is None:
-            # Os gratuitos moram na base aberta oficial; sem ela o fallback deterministicamente não acha nenhum.
+            # Os gratuitos moram na base aberta oficial; sem ela a geração deterministicamente não acha nenhum.
             vistos = {str(l.get("id")) for l in lugares}
             lugares += [l for l in integ.carregar_lugares_oficiais() if str(l.get("id")) not in vistos]
+        if pede_gratuito:
+            # Filtro antes do cofre: vale para o multiagente e para o fallback, não só para o motor de regras.
+            lugares = [
+                l for l in lugares
+                if motor._eh_gratuito(
+                    l, Decimal(str(l.get("custo_medio_rs") or 0)).quantize(Decimal("0.01"))
+                )
+            ]
         lugares_por_id = {str(l["id"]): l for l in lugares}
 
         usar_grafo = self._deve_usar_multiagente()
@@ -786,6 +851,9 @@ class GerenciadorSalas:
                             agora=agora,
                             store=store_log,
                         )
+                if pede_gratuito and sugestoes:
+                    # A Pesquisa pode reintroduzir pago vindo dos índices; a saída nunca devolve pago ao grupo.
+                    sugestoes = [s for s in sugestoes if s.consumo_rs == 0]
                 if sugestoes:
                     motor_usado = MOTOR_MULTIAGENTE
                     if len(sugestoes) < 3:

@@ -60,7 +60,8 @@ def quer_gratuito(texto_grupo: str) -> bool:
 
 
 def _eh_gratuito(lugar: dict, consumo: Decimal) -> bool:
-    return bool(lugar.get("gratuito")) or consumo == 0
+    # Custo ausente (None) não é "grátis": só a marca explícita ou custo informado igual a zero.
+    return bool(lugar.get("gratuito")) or (lugar.get("custo_medio_rs") is not None and consumo == 0)
 
 
 @dataclass
