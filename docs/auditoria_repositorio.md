@@ -304,7 +304,20 @@ A pasta `src/` contém **92 arquivos** distribuídos na raiz e em **11 pacotes**
 
 ## 6. Contribuição Real no Projeto e Cargos/Funções Desempenhadas
 
-> *Diferente da Seção 1 (que mede apenas contagem de commits), a tabela abaixo consolida a **entrega efetiva por área do sistema** e os **cargos/funções gerais realmente desempenhados** (sem número fixo — refletindo o escopo real de cada integrante).*
+### 6.0 Papéis Definidos no Início do Projeto (`2026-10-29`)
+
+Registrados na [Ata de 29/10/2026](atas/2026-10-29.md) (sugestão inicial do mentor Isaque, antes do início do desenvolvimento):
+
+| Papel Inicial Definido | Integrante |
+| :--- | :--- |
+| Cientista de Dados | Letícia Miti (`Letícia Miti Takahashi`) |
+| Engenheira de Dados | Samara Letícia e Maria Carolina (`mcznh`) |
+| Arquiteto da Solução | Cauan Soares (`cadasiso`) |
+| ML/LLMOps | Maria Eduarda (`eduarda-ogomes`) |
+
+### 6.1 O que Cada Integrante Realmente Atuou na Prática
+
+> *Diferente da Seção 1 (contagem de commits) e da divisão inicial de 29/10 acima, a tabela abaixo consolida os **cargos/funções reais desempenhados** ao longo do desenvolvimento e a **entrega efetiva por área do sistema**.*
 
 | Integrante (Git) | Cargos / Funções Gerais Desempenhados | Principais Entregas Efetivas no Projeto | Impacto nos Critérios da Banca |
 | :--- | :--- | :--- | :--- |
@@ -316,7 +329,7 @@ A pasta `src/` contém **92 arquivos** distribuídos na raiz e em **11 pacotes**
 
 > *Nota:* A conta `aluno2` aparece com 1 commit pontual no histórico inicial (`git shortlog`), sem autoria em módulos ou entregas ativas do sistema.
 
-### 6.1 Participação Real Ponderada por Entregas do Projeto (100%)
+### 6.2 Participação Real Ponderada por Entregas do Projeto (100%)
 
 > *Metodologia (por entregas funcionais e documentais ao longo de todo o projeto, incluindo o Frontend v1 de novembro):* o sistema foi dividido em **7 frentes** — **Frontend v1 + v2 (18%)**, **Backend/DB/Auth/Segurança (17%)**, **Multiagente/Orquestração (17%)**, **RAG/Base/Coletores/Eval (15%)**, **Módulos Especialistas: Interpretador, Voz, Finanças e Logística (12%)**, **Infra/CI/CD/LLMOps (11%)** e **Entregas Semanais (Sem. 01–05), Docs, ADRs & QA (10%)**.
 

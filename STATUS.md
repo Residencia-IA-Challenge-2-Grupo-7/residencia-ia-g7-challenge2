@@ -262,3 +262,15 @@ Papéis definidos em 29/10 ([ata](docs/atas/2026-10-29.md)); a divisão mais det
 - Maria Carolina: Engenheira de Dados
 - Maria Eduarda: ML/LLMOps
 - Samara Letícia: Engenheira de Dados
+
+### Atuação real consolidada (auditoria 10/12)
+
+Detalhamento completo em [docs/auditoria_repositorio.md](docs/auditoria_repositorio.md):
+
+| Integrante | Contribuição | O que realmente atuou na prática |
+| :--- | :---: | :--- |
+| **Maria Eduarda (`eduarda-ogomes`)** | **41%** | **Tech Lead & Full-Stack / DevOps, Cloud & CI/CD / LLMOps & Observabilidade / Qualidade & Segurança** — Frontend v2 completo (React/Vite/PWA/Pós-Rolê), FastAPI (`main.py`, `rate_limit.py`), `src/db/`, `src/auth/rotas.py`, Docker/Azure/CI/CD, Langfuse v5, `evals_semana3.py`, Agente Validação, Juiz LLM, teste A/B, retreino RAG, Entrega Sem. 02 e auditoria/refatoração final (`src/orquestracao/`, ADR 0023). |
+| **Cauan Soares (`cadasiso`)** | **31%** | **Arquiteto de Sistemas Multiagente & IA / Backend, Voz & NLU / Documentação Técnica** — `src/orquestracao/` (`grafo`, `estado`/`Cofre`, `contratos`, `llm`, `ferramentas`), Agentes Pessoal e Pesquisa, `src/interpretador/`, `src/voz/`, `src/financas/`, núcleo `src/salas/`, busca vetorial/guardrails/`llm_pura`/`llm_rag`, detector de drift, maioria dos ADRs e entregas semanais 01, 03–05. |
+| **Maria Carolina (`mcznh`)** | **15%** | **Engenheira de Dados Abertos & Taxonomia / Agentes, Performance & Privacidade / Frontend v1 & QA E2E** — Frontend v1 HTML/JS (Telas 1–3, `/comparativo`, Painel Sem. 3), Agente 4 Comunicação e diagrama SVG, taxonomia e coletor Overpass/GDF (`lugares_oficiais_df.json`, RLS SQL, horários estruturados), saneamento `#128`, otimização SLA `RNF-14`, blindagem `RNF-02` e suíte E2E. |
+| **Samara Letícia (`Samara Letícia`)** | **10%** | **Engenheira de Algoritmos & Logística Geoespacial / Segurança, LGPD & Persistência / Dados de Avaliação** — `src/logistica/transporte_df.py` e Agente 2 Logística (Menor Miséria, 35 RAs), `RepositorioAuthSQL` e ADR `0019`, sanitização de tracebacks sem PII (`logs_seguros.py`) + expurgo LGPD, Golden Dataset, cenários multiagente e 7 suítes de testes. |
+| **Letícia Miti (`Letícia Miti Takahashi`)** | **3%** | **Engenheira de Ingestão de Dados & Benchmark** — Carga inicial dos coletores/base 2FA (`coletor_tiktok_2fa.py`, `banco_vetorial.py`), `docs/dados/README.md`, entregáveis da Semana 02 e execução do benchmark comparativo da Semana 03. |
