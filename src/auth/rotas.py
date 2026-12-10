@@ -50,6 +50,9 @@ def _token_hash(token: str) -> str:
 
 
 DIAS_SESSAO_PADRAO = 30
+# Mínimo para senhas novas (OWASP, issue #195). Só o cadastro confere: contas antigas com 6 ou 7 caracteres
+# continuam entrando. Se mudar, mude também SENHA_MINIMA em frontend/src/pages/AuthPage.tsx.
+SENHA_MINIMA = 8
 
 
 def _dias_sessao_do_ambiente() -> int:
@@ -116,8 +119,11 @@ class GerenciadorAuth:
         email_limpo = (email or "").strip().lower()
         if not _RE_EMAIL.match(email_limpo):
             raise HTTPException(status_code=422, detail={"mensagem": "Digite um e-mail válido."})
-        if len(senha or "") < 6:
-            raise HTTPException(status_code=422, detail={"mensagem": "A senha precisa ter pelo menos 6 caracteres."})
+        if len(senha or "") < SENHA_MINIMA:
+            raise HTTPException(
+                status_code=422,
+                detail={"mensagem": f"A senha precisa ter pelo menos {SENHA_MINIMA} caracteres."},
+            )
 
         usuario = Usuario(
             id=str(uuid.uuid4()),  # a coluna usuarios.id é UUID no Postgres
@@ -289,7 +295,9 @@ class _Base(BaseModel):
 class CadastroReq(_Base):
     nome: str = Field(min_length=1, max_length=60)
     email: str = Field(min_length=3, max_length=120)
-    senha: str = Field(min_length=6, max_length=128)
+    # Sem min_length aqui: o mínimo é regra do GerenciadorAuth, que responde com a mensagem em português.
+    # Com min_length, o Pydantic barrava antes e o front mostrava "String should have at least N characters".
+    senha: str = Field(max_length=128)
     maior_de_idade: bool
     bairro_padrao: str = Field("", max_length=120)
     transporte_padrao: str = Field("", max_length=40)

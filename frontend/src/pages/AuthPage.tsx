@@ -15,6 +15,8 @@ import {
 import { REGIOES_DATALIST_ID } from '../data/regioesDf';
 
 const TRANSPORTS = TRANSPORT_MODES;
+// Mesmo valor de SENHA_MINIMA em src/auth/rotas.py (issue #195); o backend é quem decide de verdade.
+const SENHA_MINIMA = 8;
 
 interface AuthPageProps {
   onAuthSuccess: (res: AuthResponse) => void;
@@ -68,8 +70,8 @@ export function AuthPage({ onAuthSuccess, onGuestJoinRoom, onToast }: AuthPagePr
   const handleSignup = async (e: FormEvent) => {
     e.preventDefault();
     setError(null);
-    if (signupPassword.length < 6) {
-      setError('A senha precisa ter pelo menos 6 caracteres.');
+    if (signupPassword.length < SENHA_MINIMA) {
+      setError(`A senha precisa ter pelo menos ${SENHA_MINIMA} caracteres.`);
       return;
     }
     if (signupPassword !== signupPasswordConfirm) {
@@ -312,7 +314,7 @@ export function AuthPage({ onAuthSuccess, onGuestJoinRoom, onToast }: AuthPagePr
             <div className="auth-two-cols">
               <div className="field">
                 <div className="field-label-row">
-                  <label htmlFor="pageSignupPass">Senha (mín. 6)</label>
+                  <label htmlFor="pageSignupPass">Senha (mín. {SENHA_MINIMA})</label>
                   <button
                     type="button"
                     className="password-toggle-btn"
@@ -326,7 +328,7 @@ export function AuthPage({ onAuthSuccess, onGuestJoinRoom, onToast }: AuthPagePr
                   type={showSignupPass ? 'text' : 'password'}
                   autoComplete="new-password"
                   className="text-input compact-input"
-                  minLength={6}
+                  minLength={SENHA_MINIMA}
                   placeholder="Crie uma senha"
                   value={signupPassword}
                   onChange={(e) => setSignupPassword(e.target.value)}
@@ -340,7 +342,7 @@ export function AuthPage({ onAuthSuccess, onGuestJoinRoom, onToast }: AuthPagePr
                   type={showSignupPass ? 'text' : 'password'}
                   autoComplete="new-password"
                   className="text-input compact-input"
-                  minLength={6}
+                  minLength={SENHA_MINIMA}
                   placeholder="Repita a senha"
                   aria-invalid={passwordsMismatch || undefined}
                   value={signupPasswordConfirm}
