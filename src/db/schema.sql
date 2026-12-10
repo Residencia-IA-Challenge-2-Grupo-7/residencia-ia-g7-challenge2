@@ -133,7 +133,11 @@ CREATE INDEX IF NOT EXISTS idx_participante_janelas_part ON participante_janelas
 
 -- ------------------------------------------------------------------------------
 -- 5B. TABELAS DE CATÁLOGO E CONHECIMENTO: lugares e eventos (Estratégia E)
--- Separação entre lugares permanentes e eventos datados, com proveniência
+-- Separação entre lugares permanentes e eventos datados, com proveniência.
+-- Nota de SSOT (ADR 0024): `lugares` recebe a base aberta oficial do DF
+-- (`data/base_aberta/lugares_oficiais_df.json`) via `sync-supabase.yaml`; a base
+-- curada 2FA e seus vetores (289 locais, 3.072 dims) têm SSOT em JSON/RAM.
+-- `documento_indexado`, `embedding_json` e `embedding` ficam reservados para escala futura.
 -- ------------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS lugares (
     id VARCHAR(64) PRIMARY KEY,                        -- Ex: 'tiktok_...', 'osm_...', 'gdf_...'
@@ -174,6 +178,7 @@ CREATE TABLE IF NOT EXISTS lugares (
 CREATE INDEX IF NOT EXISTS idx_lugares_macro_ra ON lugares(macro_categoria, regiao_ra);
 CREATE INDEX IF NOT EXISTS idx_lugares_status ON lugares(status);
 
+-- Tabela reservada para futura ingestão de agenda oficial (0 registros ativos; ADR 0024)
 CREATE TABLE IF NOT EXISTS eventos (
     id VARCHAR(64) PRIMARY KEY,
     lugar_id VARCHAR(64) NULL REFERENCES lugares(id) ON DELETE SET NULL,
@@ -458,6 +463,18 @@ CREATE TABLE IF NOT EXISTS usuario_log_pessoal (
     atualizado_em TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+-- ------------------------------------------------------------------------------
+-- 13. TABELA: metricas_operacionais_estado (issue #193)
+-- Estado agregado das métricas operacionais (/metrics — zero PII, RNF-02) para
+-- sobreviver a scale-to-zero (minReplicas=0) e redeploys no Azure Container Apps.
+-- ------------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS metricas_operacionais_estado (
+    chave VARCHAR(64) PRIMARY KEY,                     -- ex.: 'global'
+    janela_desde TIMESTAMPTZ NOT NULL,                 -- início da janela acumulada (UTC)
+    estado_json JSONB NOT NULL,                        -- contadores numéricos, amostras de latência e custo 24h
+    atualizado_em TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
 -- ==============================================================================
 -- MIGRAÇÃO IDEMPOTENTE DE CONSTRAINTS (PostgreSQL)
 -- Garante aceitação das fontes oficiais (ibram/secec/setur) em bancos já criados
@@ -468,6 +485,19 @@ BEGIN
     ALTER TABLE lugares
         ADD CONSTRAINT lugares_fonte_tipo_check
         CHECK (fonte_tipo IN ('tiktok', 'osm', 'gdf', 'ibram', 'secec', 'setur', 'cadastur', 'wikidata', 'agenda_oficial', 'busca_web', 'comunidade'));
+END $$;
+
+-- ==============================================================================
+-- LIMPEZA IDEMPOTENTE DE TABELAS ÓRFÃS LEGADAS (Issue #192 / ADR 0024)
+-- A base curada 2FA (289 locais + embeddings 3.072 dims) tem SSOT nos JSONs em
+-- data/ carregados em RAM (ADRs 0012, 0021, 0022, 0024). Estas tabelas antigas
+-- não são referenciadas pelo app e estavam fora do schema.sql.
+-- ==============================================================================
+DO $$
+BEGIN
+    DROP TABLE IF EXISTS lugares_rag_historico CASCADE;
+    DROP TABLE IF EXISTS lugares_rag CASCADE;
+    DROP TABLE IF EXISTS base_versoes_rag CASCADE;
 END $$;
 
 -- ==============================================================================
@@ -486,5 +516,6 @@ ALTER TABLE despesa_rateios ENABLE ROW LEVEL SECURITY;
 ALTER TABLE sessoes_auth ENABLE ROW LEVEL SECURITY;
 ALTER TABLE usuario_salas ENABLE ROW LEVEL SECURITY;
 ALTER TABLE usuario_log_pessoal ENABLE ROW LEVEL SECURITY;
+ALTER TABLE metricas_operacionais_estado ENABLE ROW LEVEL SECURITY;
 ALTER TABLE lugares ENABLE ROW LEVEL SECURITY;
 ALTER TABLE eventos ENABLE ROW LEVEL SECURITY;

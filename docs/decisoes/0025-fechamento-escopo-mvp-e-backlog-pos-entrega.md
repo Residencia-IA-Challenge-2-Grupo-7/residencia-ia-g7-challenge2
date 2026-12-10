@@ -1,9 +1,9 @@
-# 0024 — Fechamento de escopo do MVP, decisões sobre requisitos pendentes e backlog pós-entrega
+# 0025 — Fechamento de escopo do MVP, decisões sobre requisitos pendentes e backlog pós-entrega
 
 - **Status:** aceita
 - **Data:** 2026-12-10
 - **Semana do roadmap:** 7 — Fechamento, operação em produção e defesa técnica (Issue #198)
-- **Requisitos relacionados:** RF-02, RF-06, RF-12, RF-14, RF-18, RF-20, RF-21, RF-22, RF-23, RF-24, RF-26, RF-31, RF-36, RF-41, RF-42, RF-45, RF-46, RF-47 · RNF-01, RNF-02, RNF-11
+- **Requisitos relacionados:** RF-02, RF-05, RF-06, RF-12, RF-14, RF-18, RF-20, RF-21, RF-22, RF-23, RF-24, RF-26, RF-30, RF-31, RF-36, RF-37, RF-41, RF-42, RF-45, RF-46, RF-47 · RNF-01, RNF-02, RNF-11
 
 ## Contexto
 
@@ -37,6 +37,7 @@ Adotamos a **Opção 3**: congelamos o escopo entregue do MVP do *Orquestrador d
 |---|---|---|---|---|
 | **MVP (reenquadrado)** | **RF-42** | Login sem senha | **Reenquadrado no MVP; OTP/Google adiado (Onda 1 · P1)** | No MVP, o acesso rápido sem fricção é garantido pelo fluxo de **convidado sem conta por link/token (`X-Token`)**, enquanto contas persistentes usam **e-mail + senha** (ADR 0019), com endurecimento de hash PBKDF2 ao baseline OWASP tratado na Issue #195. Evita custo de SMS/SMTP e dependência OAuth nas 7 semanas; OTP por e-mail / Google OAuth entra na Onda 1 pós-entrega. |
 | **MVP (fechado)** | **RF-45** | Status de preenchimento | **Implementado (alinhado ao guia oficial)** | Formaliza a regra de [GUIA_OFICIAL_PROJETO.md](../../GUIA_OFICIAL_PROJETO.md) entregue na Tela 3: exibe quem confirmou (`Já preencheu` / `Falta preencher`) para destravar o grupo (`R-04`), sem nunca expor o conteúdo dos 4 campos secretos (`RNF-02`). |
+| **MVP (equivalente / parcial)** | **RF-05, RF-30, RF-37** | Pedido de rolê, lançamento de gastos e avaliação pós-rolê | **Parcial (equivalência entregue no MVP)** | Entregues em forma estruturada/equivalente ao enunciado original de 29/10: `RF-05` opera via criação de sala pelo organizador + convite (sem pedido em linguagem natural); `RF-30` opera via formulário estruturado de despesas em rotas/UI Pós-Rolê (#133/#134, sem lançamento por chat livre); `RF-37` opera como feedback livre pós-rolê com extração opt-in de preferências/restrições pelo Agente Pessoal (#183, sem notas 1–5 por item nem checagem estruturada de aberto/preço). |
 | **Onda 1 · P0 (LGPD)** | **RF-02** *(parcial)* | Exportar dados e apagar conta | **Parcial no MVP → P0 pós-entrega** | Consentimento granular de voz (`X-Consentimento-Voz`), opt-in pós-rolê (#183/#194) e expurgo automático de 30 dias (#131) já operam. Rotas de **exportação JSON dos próprios dados** e **exclusão autônoma de conta** com anonimização (`ex-membro`) são a prioridade máxima pós-entrega por conformidade plena com o art. 18 da LGPD (`R-01`). |
 | **Onda 1 · P1** | **RF-26** | Confirmação de presença no plano escolhido | **Adiado (Onda 1 pós-entrega)** | Alto valor (reduz *no-show* e alimenta a lista real de presentes na divisão `RF-32`) com baixo esforço sobre `Sala` após o status `orquestrado`. |
 | **Onda 1 · P1** | **RF-36** | Confirmação de que o encontro aconteceu | **Adiado (Onda 1 pós-entrega)** | Alto valor para fechar a métrica real de conversão presencial (`R-06`, evitando métrica de vaidade); encaixa em 1 toque na Etapa 5 (Pós-Rolê, #183). |
@@ -51,7 +52,7 @@ Adotamos a **Opção 3**: congelamos o escopo entregue do MVP do *Orquestrador d
 ### Fechamento das questões em aberto da Seção 6 (`requisitos.md`)
 
 - **Resolvidas e implementadas no MVP:**
-  - *Questão 3 (regra de justiça):* adotado o algoritmo determinístico da **Menor Miséria** ([ADR 0013](0013-deslocamento-e-menor-miseria.md)).
+  - *Questão 3 (regra de justiça):* adotado o algoritmo determinístico da **Menor Miséria** ([ADR 0013](0013-deslocamento-e-menor-miseria.md), status `aceita`).
   - *Questão 5 (visibilidade de votos e dívidas):* placar agregado público com voto individual secreto (`RF-25`) e rateio/Pix visíveis apenas ao pagador, ao organizador e a cada devedor para a própria parcela (`RF-32`–`RF-34`, Issue #133).
 - **Adiadas formalmente para extensões pós-MVP:**
   - *Questões 1 e 2 (valores padrão de prazos e iniciativa da IA):* acopladas aos `RF-06` e `RF-12` (Onda 2).

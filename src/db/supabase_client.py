@@ -70,6 +70,28 @@ LOCAL_DB_PATH = Path("data/app_local.db")
 BASE_ABERTA_JSON_PATH = ROOT_DIR / "data" / "base_aberta" / "lugares_oficiais_df.json"
 FONTES_BASE_ABERTA: tuple[str, ...] = ("gdf", "ibram", "secec", "setur", "osm")
 FUSO_BRASILIA = timezone(timedelta(hours=-3))
+_RE_CREATE_TABLE = re.compile(
+    r'CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?(?:public\.)?"?([A-Za-z_][A-Za-z0-9_]*)"?',
+    re.IGNORECASE,
+)
+
+
+def extrair_tabelas_schema(schema_path: Path = SCHEMA_SQL_PATH) -> set[str]:
+    """Extrai os nomes de tabelas declaradas com CREATE TABLE no schema.sql."""
+    if not schema_path.exists():
+        return set()
+    sql_sem_blocos = re.sub(
+        r"/\*.*?\*/",
+        "",
+        schema_path.read_text(encoding="utf-8"),
+        flags=re.DOTALL,
+    )
+    linhas_sem_comentario = [
+        re.sub(r"--.*$", "", linha)
+        for linha in sql_sem_blocos.splitlines()
+    ]
+    sql_limpo = "\n".join(linhas_sem_comentario)
+    return {nome.lower() for nome in _RE_CREATE_TABLE.findall(sql_limpo)}
 
 
 def _carregar_env() -> None:
@@ -358,6 +380,38 @@ class SupabaseClient:
                 return {"conectado": True, "tipo": "SQLite", "resultado": res["teste"]}
         except Exception as e:
             return {"conectado": False, "erro": str(e)}
+
+    def listar_tabelas_publicas(self) -> set[str]:
+        """Lista os nomes (em minúsculas) das tabelas existentes no schema público/SQLite."""
+        def _consultar() -> set[str]:
+            conn = self._get_connection()
+            if self.is_postgres:
+                with conn.cursor() as cur:
+                    cur.execute(
+                        "SELECT tablename FROM pg_tables WHERE schemaname = 'public';"
+                    )
+                    return {str(row["tablename"]).lower() for row in cur.fetchall()}
+            cur = conn.cursor()
+            cur.execute(
+                "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%';"
+            )
+            return {str(row["name"]).lower() for row in cur.fetchall()}
+
+        return self.executar_com_reconexao(_consultar)
+
+    def verificar_paridade_schema(self, schema_path: Path = SCHEMA_SQL_PATH) -> Dict[str, Any]:
+        """Compara tabelas do banco ativo com as declaradas no schema.sql (Issue #192)."""
+        esperadas = extrair_tabelas_schema(schema_path)
+        existentes = self.listar_tabelas_publicas()
+        ausentes = sorted(esperadas - existentes)
+        extras = sorted(existentes - esperadas)
+        return {
+            "paridade_ok": (not ausentes and not extras),
+            "esperadas": sorted(esperadas),
+            "existentes": sorted(existentes),
+            "ausentes": ausentes,
+            "extras": extras,
+        }
 
     # ==========================================================================
     # GESTÃO DE SALAS (ROLE-XXXX) & EXPIRAÇÃO LGPD
@@ -2577,6 +2631,109 @@ class StoreLogPessoalSupabase(StoreLogPessoal):
                 """,
                 (chave, payload, agora_iso),
             )
+            conn.commit()
+
+
+class RepositorioMetricasSQL:
+    """Persistência sem PII do estado de métricas operacionais em PostgreSQL/Supabase ou SQLite (Issue #193)."""
+
+    def __init__(self, cliente: Optional[SupabaseClient] = None):
+        self.cliente = cliente or SupabaseClient()
+        self.cliente.garantir_schema()
+        self._trava = threading.RLock()
+
+    @property
+    def modo(self) -> str:
+        return "postgres" if self.cliente.is_postgres else "sqlite"
+
+    def carregar(self, chave: str = "global") -> Optional[Dict[str, Any]]:
+        chave_limpa = (chave or "global").strip()[:64] or "global"
+        with self._trava:
+            return self.cliente.executar_com_reconexao(lambda: self._carregar_sem_trava(chave_limpa))
+
+    def _carregar_sem_trava(self, chave: str) -> Optional[Dict[str, Any]]:
+        conn = self.cliente._get_connection()
+        if self.cliente.is_postgres:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "SELECT janela_desde, estado_json FROM metricas_operacionais_estado WHERE chave = %s;",
+                    (chave,),
+                )
+                row = cur.fetchone()
+        else:
+            cur = conn.cursor()
+            cur.execute(
+                "SELECT janela_desde, estado_json FROM metricas_operacionais_estado WHERE chave = ?;",
+                (chave,),
+            )
+            row = cur.fetchone()
+        if not row:
+            return None
+        estado = _decodificar_json(row["estado_json"], None)
+        if not isinstance(estado, dict):
+            return None
+        janela_raw = row["janela_desde"]
+        if isinstance(janela_raw, datetime):
+            if janela_raw.tzinfo is None:
+                janela_iso = janela_raw.replace(tzinfo=timezone.utc).isoformat()
+            else:
+                janela_iso = janela_raw.astimezone(timezone.utc).isoformat()
+        else:
+            janela_iso = str(janela_raw or "")
+        return {"janela_desde": janela_iso, "estado": estado}
+
+    def salvar(self, chave: str, janela_desde_iso: str, estado: Dict[str, Any]) -> None:
+        chave_limpa = (chave or "global").strip()[:64] or "global"
+        payload = json.dumps(estado, ensure_ascii=False)
+        agora_iso = datetime.now(timezone.utc).isoformat()
+        with self._trava:
+            self.cliente.executar_com_reconexao(
+                lambda: self._salvar_sem_trava(chave_limpa, janela_desde_iso, payload, agora_iso)
+            )
+
+    def _salvar_sem_trava(self, chave: str, janela_desde_iso: str, payload: str, agora_iso: str) -> None:
+        conn = self.cliente._get_connection()
+        if self.cliente.is_postgres:
+            with conn.cursor() as cur:
+                cur.execute(
+                    """
+                    INSERT INTO metricas_operacionais_estado (chave, janela_desde, estado_json, atualizado_em)
+                    VALUES (%s, %s, %s, %s)
+                    ON CONFLICT (chave) DO UPDATE SET
+                        janela_desde = EXCLUDED.janela_desde,
+                        estado_json = EXCLUDED.estado_json,
+                        atualizado_em = EXCLUDED.atualizado_em;
+                    """,
+                    (chave, janela_desde_iso, payload, agora_iso),
+                )
+        else:
+            cur = conn.cursor()
+            cur.execute(
+                """
+                INSERT INTO metricas_operacionais_estado (chave, janela_desde, estado_json, atualizado_em)
+                VALUES (?, ?, ?, ?)
+                ON CONFLICT (chave) DO UPDATE SET
+                    janela_desde = excluded.janela_desde,
+                    estado_json = excluded.estado_json,
+                    atualizado_em = excluded.atualizado_em;
+                """,
+                (chave, janela_desde_iso, payload, agora_iso),
+            )
+            conn.commit()
+
+    def apagar(self, chave: str = "global") -> None:
+        chave_limpa = (chave or "global").strip()[:64] or "global"
+        with self._trava:
+            self.cliente.executar_com_reconexao(lambda: self._apagar_sem_trava(chave_limpa))
+
+    def _apagar_sem_trava(self, chave: str) -> None:
+        conn = self.cliente._get_connection()
+        if self.cliente.is_postgres:
+            with conn.cursor() as cur:
+                cur.execute("DELETE FROM metricas_operacionais_estado WHERE chave = %s;", (chave,))
+        else:
+            cur = conn.cursor()
+            cur.execute("DELETE FROM metricas_operacionais_estado WHERE chave = ?;", (chave,))
             conn.commit()
 
 

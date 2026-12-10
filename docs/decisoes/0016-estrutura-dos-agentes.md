@@ -1,6 +1,6 @@
 # 0016 — Estrutura dos agentes: Pessoal, Pesquisa, Logística, Validação e Comunicação
 
-- **Status:** proposta, falta a revisão do grupo. Na `main`: estado (#64); no PR #80: Agente Pessoal (#65) e Pesquisa (#70); o grafo (#71) espera as #67, #68 e #69.
+- **Status:** aceita (implementada em produção em `src/agentes/` e `src/orquestracao/`, consolidada no [ADR 0023](0023-separacao-orquestracao-e-consolidacao-rag.md))
 - **Data:** 2026-11-17
 - **Semana do roadmap:** 4 — Primeiro sistema multiagentes
 - **Relacionados:** [ADR 0007](0007-interpretador-e-contrato-de-busca.md), [ADR 0013](0013-deslocamento-e-menor-miseria.md), [ADR 0014](0014-juiz-glm-5.3-flash.md), [ADR 0015](0015-orquestracao-com-langgraph.md)

@@ -1,6 +1,6 @@
 # 0013 — Deslocamento no DF e nota de justiça da Menor Miséria
 
-- **Status:** proposta
+- **Status:** aceita (implementada em `src/logistica/transporte_df.py` e integrada ao Agente 2 em produção)
 - **Data:** 2026-11-12
 - **Semana do roadmap:** 3 — Telas 1 a 3 do app em paralelo à comparação RAG × LLM pura
 - **Origem:** issue #44. O número 0011 está reservado para o ADR do comparativo A/B (branch `feat/34-comparador-ab`)

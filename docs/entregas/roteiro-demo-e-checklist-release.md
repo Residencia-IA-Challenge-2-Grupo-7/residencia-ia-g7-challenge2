@@ -3,16 +3,16 @@
 **Projeto:** Qual o Plano? — Orquestrador de Rolês DF (Grupo 7 · Challenge 2)  
 **Produção (Azure Container Apps):** `https://orquestrador-roles.livelymushroom-c97826bd.northcentralus.azurecontainerapps.io`  
 **Observabilidade (Langfuse Cloud EU):** `https://cloud.langfuse.com/project/cmw59be2y01d8ad0jqbgsjut6`  
-**Última validação de produção:** `09/12/2026` (commit `7e9673a`)
+**Última validação de produção:** `10/12/2026` (commit `1758758`, via `GET /status`) — revalidar no dia da demo: o `versao` muda a cada merge na `main`
 
 ---
 
 ## 1. Validação do Deploy em Produção (Azure)
 
-| Verificação | Endpoint / Recurso | Status (`09/12/2026`) |
+| Verificação | Endpoint / Recurso | Status (`10/12/2026`) |
 | --- | --- | --- |
 | Saúde da API | `GET /health` | `healthy` |
-| Metadados de release | `GET /status` | `online` · `ambiente: producao` · `versao: 7e9673a` |
+| Metadados de release | `GET /status` | `online` · `ambiente: producao` · `versao: 1758758…` |
 | Persistência (Supabase) | `componentes.supabase_conectado` | `true` (PostgreSQL persistente) |
 | LLM (OpenRouter) | `componentes.llm_openrouter_configurada` | `true` |
 | Telemetria (Langfuse Cloud) | `componentes.langfuse_conectado` | `true` |
@@ -27,6 +27,7 @@
 - [x] **Navegação completa por teclado:** grade de horários (`ScheduleGrid`) operável via `Tab` + `Enter`/`Espaço`; abas de Resultado/Pós-Rolê com `ArrowLeft`/`ArrowRight`; modais nativos `<dialog>` com `Escape` e foco gerenciado.
 - [x] **Semântica de formulários e grupos:** `autoComplete` em login/cadastro/perfil, `<label>` explícito no código de convidado, `aria-label` no link de convite, `role="group"` e `aria-pressed` nos chips de transporte.
 - [x] **Alvos de toque e layout mobile:** `min-height: 38px–44px` em botões, chips e abas em telas `<= 720px` e dispositivos `pointer: coarse`, `flex-wrap` em barras de ação e modais para evitar overflow horizontal.
+- [x] **Auditoria #139 (10/12):** Lighthouse em produção = **100/100/100** (acessibilidade, boas práticas, SEO) na tela inicial; varredura de alvos encontrou o botão "Mostrar" da senha com 20px — corrigido para o mínimo de 44×44px (`frontend/src/styles/theme.css`).
 
 ---
 
@@ -60,17 +61,22 @@
 ### Ato 5 — Observabilidade LLMOps no Langfuse Cloud (1,5 min)
 - Ir para a **Aba 3 (Langfuse Cloud)** e abrir a sessão `sala:<CODIGO>` recém-executada.
 - Mostrar a árvore hierárquica `grafo_sala_multiagente → agentes → llm:* (generations)`.
-- Destacar os números reais de produção:
-  - **Custo unitário:** ~US\$ 0,006 (~R\$ 0,03) por sala completa.
-  - **Zero vazamento de PII:** avaliador online LLM-as-a-Judge `privacidade_rnf02 = 1.0`.
-  - **Arquitetura híbrida:** agentes determinísticos (`0,04%` do tempo, custo zero) + LLMs só onde há valor semântico.
-  - **Dashboard executivo:** custo por modelo, tokens de entrada/saída, latência p95 e scores automáticos.
+- Destacar os números reais do piloto (10/12, conferidos na #202):
+  - **Custo por sala:** US\$ 0,0104 na R1 (multiagente LangGraph) e US\$ 0,0089 na R2 (fallback ao motor de regras) — a geração do trace custa centavos; o custo médio em produção está em diagnóstico na #190.
+  - **Zero vazamento de PII:** avaliador online LLM-as-a-Judge `privacidade_rnf02 = 1,0` nas duas rodadas.
+  - **Arquitetura híbrida:** cálculo determinístico (horários, deslocamento, vetos) em código + LLM só onde há valor semântico; 0 erros de LLM nas duas rodadas.
+  - **Dashboard executivo:** custo por modelo, tokens de entrada/saída, latência e scores automáticos.
 
 ---
 
-## 4. Checklist do Vídeo Backup (gravar após fechamento da #137)
+## 4. Checklist do Vídeo Backup
+
+Roteiro de gravação tomado a tomada, com texto de narração e registro, em
+[`semana-07/roteiro-video-backup.md`](semana-07/roteiro-video-backup.md). Resumo do esperado:
 
 - [ ] Resolução **1080p (1920×1080)**, 30 fps, áudio limpo e sem notificações na tela.
 - [ ] Duração alvo entre **4 min 30 s e 6 min**.
 - [ ] Mostrar URL de produção real no Azure (não `localhost`) e o trace real no Langfuse.
-- [ ] Testar reprodução completa do arquivo final (vídeo + áudio) e compartilhar link/arquivo com toda a equipe antes de `11/12/2026`.
+- [ ] Testar reprodução completa do arquivo final (vídeo + áudio) e compartilhar link/arquivo com toda a equipe.
+
+Slides finais prontos em [`semana-07/slides.md`](semana-07/slides.md) (11 slides com nota de apresentador e fonte de cada número).

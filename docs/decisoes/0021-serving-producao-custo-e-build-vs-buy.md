@@ -1,6 +1,6 @@
 # 0021 — Serving em produção (batch × online), análise de custo (TCO) e construir × comprar
 
-- **Status:** proposta (alinhada ao deploy ativo em produção no Azure Container Apps — parâmetros confirmados na revisão ativa)
+- **Status:** aceita (alinhada ao deploy ativo em produção no Azure Container Apps e IaC versionado em `infra/`)
 - **Data:** 2026-12-08
 - **Semana do roadmap:** 7 — Fechamento, operação em produção e defesa técnica (Issue #158)
 - **Requisitos:** RNF-01, RNF-02, RNF-03, RNF-04, RNF-10, RNF-12, RNF-14, RNF-15
@@ -112,6 +112,21 @@ Adotamos a **arquitetura híbrida de serving (Batch + Online)** sobre container 
 Para garantir reprodutibilidade ponta a ponta sem dependência de cliques manuais no Portal do Azure, a definição do Azure Container App passa a ficar versionada em [`infra/`](../../infra/README.md):
 - `infra/azure-containerapp.yaml`: template declarativo de referência do Container App (imagem GHCR, porta `8000`, perfil ativo `1,0 vCPU / 2,0 GiB`, regra `http-scaler` com `concurrentRequests: 10`, probes HTTP `Startup`/`Readiness`/`Liveness` em `/health`, variáveis de ambiente não sensíveis e mapeamento de `secretRef` sem nenhum valor em texto claro);
 - `infra/provisionar_azure.sh`: script idempotente usando Azure CLI (`az containerapp env create` + `az containerapp create/update` com regra de escala HTTP) para recriar do zero o ambiente (`rg-orquestrador-roles-prod` / `env-orquestrador`) e o aplicativo em qualquer assinatura Azure.
+
+---
+
+## 5. Garantias e limites de `/metrics` no scale-to-zero (Issue #193)
+
+Como o Azure Container Apps opera com `minReplicas: 0, maxReplicas: 1`, contadores estritamente em memória zeram a cada *cold start* ou redeploy. Para evitar perda silenciosa de alertas e leituras enganosas de `custo_diario_usd`:
+
+- **O que `/metrics` garante:**
+  - **Persistência entre reinícios e redeploys (produção):** com `ROLES_REPOSITORIO=supabase` e `DATABASE_URL` configurada (ou `METRICAS_PERSISTIR=1`), o coletor `src/telemetria/metricas_operacionais.py` hidrata e salva o estado agregado sem PII na tabela `metricas_operacionais_estado` (com RLS ativo no Supabase/PostgreSQL e suporte a SQLite local), preservando contadores, amostras limitadas de latência e a janela móvel de 24 h de `custo_diario_usd` em relógio UTC (sem custo extra de Redis).
+  - **Transparência de janela e amostras:** toda resposta de `GET /metrics` declara explicitamente `janela_desde` (UTC), `janela_duracao_s`, `uptime_s`, `persistencia` (`modo`, `persistente`, `sobrevive_reinicio`), `amostras_por_sli` e `slos_status` (com `amostras_atuais`, `min_amostras`, `amostras_pendentes` e `avaliado` por SLO), eliminando o falso silêncio quando o volume ainda está abaixo de `SLO_MIN_AMOSTRAS_TAXA`.
+  - **Monitoramento compatível com scale-to-zero:** `.github/workflows/monitorar-producao.yaml` roda a cada 2 h no horário ativo de Brasília (`08h–00h BRT`, reduzindo em ~81% despertares ociosos na madrugada) e evita encerrar alertas abertos automaticamente se uma réplica volátil acabar de subir sem amostras suficientes (`confiavel_para_normalizacao = false`).
+- **O que `/metrics` NÃO garante (limites explícitos):**
+  - **Concorrência multi-réplica simultânea (`maxReplicas > 1`):** o checkpoint de linha única (`chave = 'global'`) foi projetado para o perfil atual `maxReplicas: 1`; se o serviço escalar horizontalmente para múltiplas réplicas simultâneas, o caminho recomendado é migrar para incrementos atômicos por delta no banco ou coleta externa via Prometheus/OpenTelemetry.
+  - **Modo local `ROLES_REPOSITORIO=memoria`:** não persiste entre reinícios e sinaliza explicitamente `persistencia.sobrevive_reinicio = false`.
+  - **Auditoria individual / tracing por sala:** `/metrics` é estritamente agregado e sem PII (`RNF-02`); o rastreio detalhado de latência, tokens e custo por trace continua no **Langfuse Cloud**.
 
 ---
 

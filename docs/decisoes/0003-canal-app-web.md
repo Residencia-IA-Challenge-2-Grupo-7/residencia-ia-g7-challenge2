@@ -1,6 +1,6 @@
 # 0003 — Canal do MVP: app web próprio
 
-- **Status:** proposta (definida na sessão de requisitos de 29/10; confirmar com o grupo)
+- **Status:** aceita (SPA web React + FastAPI em produção no Azure Container Apps, validado com usuários reais na issue #137)
 - **Data:** 2026-10-29
 - **Semana do roadmap:** 1
 

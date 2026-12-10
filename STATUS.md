@@ -2,15 +2,23 @@
 
 > Arquivo vivo. Toda sessão (humana ou de agente) lê no início e atualiza no fim.
 > Mantenha curto: o histórico fica em `docs/semanas/` e no `git log`.
+> PR de feature não edita este arquivo direto: registra um fragmento em `docs/status/` e a consolidação aqui é semanal (ver `docs/status/README.md`).
 
 **Atualizado em:** 2026-12-10
-**Semana do roadmap:** 6 — Aplicação Funcional End-to-End (Integração Completa e Auditoria Final)
+**Semana do roadmap:** 7 — Refinamento final, validação com usuários, LLMOps e apresentação
 
 ## Agora
 
-- **Fechamento formal de escopo do MVP e backlog priorizado de requisitos (Cauan Soares, 10/12), issue #198, branch `docs/198-backlog-requisitos-mvp`:**
-  - [ADR 0024](docs/decisoes/0024-fechamento-escopo-mvp-e-backlog-pos-entrega.md) (indexado em `docs/decisoes/README.md`): formaliza o fechamento de escopo do MVP e prioriza os requisitos pendentes por Valor × Esforço × Risco/LGPD para alimentar o Relatório Técnico Final (#138);
-  - [docs/produto/requisitos.md](docs/produto/requisitos.md) atualizado para **v1.0**: todos os 47 RFs com status explícito (sem reutilizar IDs e sem `Must` silenciosamente ausente) — `RF-42` reenquadrado no MVP (e-mail + senha com baseline OWASP na #195 + acesso convidado `X-Token`; OTP/Google na Onda 1), `RF-02` parcial (`exportar/apagar conta` como **Onda 1 · P0 LGPD**), `RF-24/26/36` na **Onda 1 · P1**, `RF-06/12/14/18/41` na **Onda 2 · P2**, `RF-31` (OCR) removido formalmente do MVP, `RF-45` alinhado ao guia oficial e Seção 6 totalmente reconciliada.
+- **Alinhamento completo de documentação, arquitetura, ADRs, portal MkDocs e CI/CD (10/12), issue #136, branch `docs/136-atualizar-docs-arquitetura-mkdocs`:**
+  - atualizados `STATUS.md`, `AGENTS.md`, `docs/index.md`, `docs/arquitetura/index.html`, `docs/arquitetura/multiagente.md`, `docs/arquitetura/multiagente.html` e `scripts/gerar_grafo_multiagente_svg.py` (`docs/arquitetura/img/grafo_multiagente.svg`) refletindo a arquitetura final em produção no Azure Container Apps (React 19 + Vite, FastAPI, LangGraph + Cofre RNF-02, base 289 + 79 = 368 locais, Voz ZDR, Auth persistente, Pós-Rolê com Pix e Etapa 5, `/metrics` persistente e `JUIZ_LLM_MODELO=qwen/qwen3-32b`);
+  - status dos ADRs já implementados (`0003`, `0007`, `0008`, `0009`, `0010`, `0011`, `0012`, `0013`, `0016`, `0017`, `0021`) atualizados para `aceita` e índice `docs/decisoes/README.md` sincronizado 1:1;
+  - conferido que `docs/semanas/semana-05.md` e `docs/entregas/semana-05/` já constam integralmente na `main` sem divergência com `origin/feat/semana5-voz`;
+  - otimizados `mkdocs.yml` (`exclude_docs`, UX Material, `validation` para build estrito), `requirements-docs.txt`, `Makefile` (`docs-check`, `docs-serve`) e workflows `.github/workflows/docs.yaml` (validação em `pull_request` com `mkdocs build --strict` + `checar.mjs`, deploy exclusivo na `main`) e `pipeline.yaml`, com cobertura em `tests/test_documentacao_integridade.py`.
+
+- **Persistência de `/metrics` no scale-to-zero, janela explícita e amostras por SLO (Cauan Soares, 10/12), issue #193, branch `feat/193-metricas-persistentes-janela`:**
+  - **Persistência sem PII no PostgreSQL/Supabase (e SQLite local):** tabela `metricas_operacionais_estado` (com RLS em `src/db/schema.sql`) e `RepositorioMetricasSQL` em `src/db/supabase_client.py`; `ColetorMetricasOperacionais` hidrata na primeira leitura/escrita, persiste imediatamente eventos de IA/LLM e HTTP 5xx (com flush com throttle para 2xx/4xx + `atexit` no encerramento) e usa relógio UTC para que contadores e a janela móvel de 24 h de `custo_diario_usd` sobrevivam a cold starts e redeploys (com fallback gracioso em memória quando `ROLES_REPOSITORIO=memoria` ou banco indisponível);
+  - **Janela e amostras explícitas em `GET /metrics`:** expõe `janela_desde` (UTC), `janela_duracao_s`, `uptime_s`, `persistencia` (`modo`, `persistente`, `sobrevive_reinicio`), `amostras_por_sli` e `slos_status` (com `amostras_atuais`, `min_amostras`, `amostras_pendentes` e `avaliado` por SLO);
+  - **Monitoramento e documentação:** `scripts/checar_producao.py` reporta modo de persistência, janela e SLOs pendentes e calcula `confiavel_para_normalizacao`; `.github/workflows/monitorar-producao.yaml` ajustado para rodar a cada 2 h no horário ativo de Brasília (`08h–00h BRT`, reduzindo ~81% dos cold starts ociosos) sem fechar alertas abertos em janela curta volátil; garantias e limites documentados no `README.md` e na Seção 5 do [ADR 0021](docs/decisoes/0021-serving-producao-custo-e-build-vs-buy.md).
 
 - **Confiabilidade e observabilidade do Juiz LLM (Cauan Soares, 10/12), issue #191, branch `fix/191-confiabilidade-juiz`:**
   - **Causa raiz de 09/12 registrada** ([src/orquestracao/README.md](src/orquestracao/README.md) e [análise pós-otimização](docs/experimentos/2026-12-09-analise-observabilidade-langfuse-pos-otimizacao.md)): `JSONDecodeError` às 16h29 UTC foi causado pelo experimento `ROLE-EEEJ` (`max_tokens=1800` no `z-ai/glm-5.3-flash` com reasoning obrigatório, corrigido no PR `#180` para `3500`); os 4 `HTTP 404` entre 17h10–17h27 UTC vieram dos testes de troca de `JUIZ_LLM_MODELO` no Azure contra modelos incompatíveis com os filtros ZDR/quantização de `config.toml`, estabilizado em `JUIZ_LLM_MODELO=qwen/qwen3-32b` (agora também declarado em `infra/azure-containerapp.yaml`);
@@ -264,46 +272,18 @@
 - Mapa da arquitetura publicado em [residencia-ia-challenge-2-grupo-7.github.io/residencia-ia-g7-arquitetura](https://residencia-ia-challenge-2-grupo-7.github.io/residencia-ia-g7-arquitetura/); como editar: [docs/arquitetura/AGENTS.md](docs/arquitetura/AGENTS.md).
 - Repositório na organização do grupo: [Residencia-IA-Challenge-2-Grupo-7](https://github.com/Residencia-IA-Challenge-2-Grupo-7/residencia-ia-g7-challenge2) (privado).
 
-## Próximos passos (Cauan, conforme o guia)
+## Próximos passos (Semana 7 — Fechamento e Apresentação)
 
-- Abrir o PR da issue #34, que destrava a #36 (Eduarda), a #37 (Maria Carolina) e a #38 (Letícia Miti). O PR #52 (interface do comparativo) precisa passar a usar estas rotas.
-- Melhorar a busca do Modo B (filtro por RA; o golden_06 bloqueado pelo limiar), sem misturar com a avaliação da #38.
-- Quinta: ligar as peças da Eduarda, da Samara e da Letícia quando chegarem e apoiar a Maria Carolina na integração das telas.
-- Sexta: rodar o fluxo de uma sala inteira com as peças reais e o Supabase; revisar os ADRs 0008 e 0009 com o grupo.
-- Ainda faltam no back-end das salas: prazos de resposta (RF-12), confirmação de presença (RF-26), modo "palavra final do organizador" (RF-24) e regra de datas do organizador (RF-14).
+- Concluir o Relatório Técnico Final Consolidado (#138) e o ensaio/slides finais (#139), incorporando os resultados da revalidação 289+79 (#163), da observabilidade Langfuse (#172/#181) e da validação com usuários reais (#137).
+- Investigar a anomalia da Rodada 1 registrada na #202 (grafo com 2 membros × 3 confirmações) e completar o backfill no registro do piloto.
+- Publicar a versão atualizada do mapa de arquitetura (`bash docs/arquitetura/publicar.sh "alinha arquitetura de produção (#136)"`) no repositório público dedicado.
+- Avaliar pós-MVP: confirmação de data-base dos 30 dias do expurgo LGPD + `pg_cron` no Supabase, elevação de iterações PBKDF2 para recomendação OWASP, OCR da nota fiscal (`ia-multimodal`) e WebSocket/SSE no painel da sala.
 
-## Pacote de definição do projeto (entregável da semana 1)
+## Em aberto (Pós-MVP / Governança)
 
-- [x] Cenário escolhido
-- [x] Problema
-- [x] Essential Question
-- [x] Mapa de stakeholders (PDF da equipe; precisa tirar jogos)
-- [x] Personas (PDF da equipe; limite de sala a corrigir para 20)
-- [ ] Requisitos funcionais e não funcionais (v0.3; falta revisão do grupo e coluna Métrica)
-- [x] Riscos (PDF da equipe; R-01 a R-09 na numeração nova, no relatório os 6 de maior P × I)
-- [x] Premissas (PDF da equipe)
-- [x] Métricas de sucesso (PDF da equipe; 7 métricas, no relatório as 3 de resultado)
-- [x] Guiding questions (PDF da equipe)
-- [x] Montar o relatório .docx a partir do plano (falta completar os sobrenomes na capa e conferir duas referências)
-
-## Próximos passos dos requisitos
-
-- Revisar a v0.4 com o grupo, principalmente as escolhas de comportamento de 29/10 e a seção "Questões em aberto" do documento.
-- Preencher a coluna Métrica (M-NN) quando o plano de métricas fechar. O resultado do formulário ajusta as prioridades, e as métricas dão os números dos RNF.
-- No documento final, só os Must, agrupados nas 12 capacidades sugeridas no próprio arquivo.
-- Escrever os requisitos das extensões futuras (Modo Descoberta, videogames, versão para menores), se sobrar tempo.
-- Quando houver código (semana 2), avaliar `openspec init` e migrar cada capacidade para `openspec/specs/`.
-
-## Em aberto
-
-- Convidar os integrantes do grupo para a organização no GitHub
-- Confirmar as datas do roadmap
-- Combinar com o grupo a convenção de IDs (RF, RNF, R, M) para a rastreabilidade
-- Confirmar com o grupo o canal do MVP (ADR 0003)
-- No documento da equipe: criar a P19 e a P20 na guia Premissas e alinhar a numeração das guias à do relatório (4 Stakeholders, 8 Riscos, 9 Métricas, 10 Guiding Questions)
-- Decidir se o RF-37 (avaliação) sobe para Must, já que a métrica M-03 depende dele
-- Painel da sala: o guia mostra quem já preencheu, e o RF-45 dizia para não mostrar quem falta (requisitos v0.4)
-- LGPD das salas (ADR 0008): região do Supabase (`sa-east-1`) e prazo para apagar as salas (proposta: 30 dias depois do rolê)
+- Confirmar com o grupo a data-base dos 30 dias do expurgo LGPD (criação da sala vs data do rolê) e avaliar `pg_cron` no Supabase.
+- Definir criptografia em repouso para chaves Pix e autoatendimento completo de exclusão/exportação de conta (`RF-02`).
+- Revisar autorização por escrito dos criadores caso o uso dos links 2FA do TikTok ultrapasse o contexto acadêmico.
 
 ## Integrantes
 

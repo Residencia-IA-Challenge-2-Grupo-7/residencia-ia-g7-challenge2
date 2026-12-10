@@ -2,3 +2,11 @@
 *.pdf binary
 *.png binary
 *.jpg binary
+
+# STATUS.md é uma lista cronológica (bullets novos entram no topo).
+# Sem isto, duas branches que inserem bullets no mesmo ponto geram
+# conflito de merge em todo PR. Com merge=union, o Git mantém os dois
+# bullets em vez de conflitar. Edição da MESMA linha continua conflitando
+# de propósito — por isso PR de feature não edita o STATUS.md direto:
+# ver docs/status/README.md (fragmentos + consolidação semanal).
+STATUS.md merge=union

@@ -2,8 +2,9 @@ name: LLMOps — Monitoramento e Alertas de Produção
 
 on:
   schedule:
-    # A cada 30 minutos (monitoramento contínuo da API em produção)
-    - cron: "*/30 * * * *"
+    # A cada 2 horas no horário ativo de Brasília (08h–00h BRT = 11h–03h UTC),
+    # reduzindo cold starts ociosos no scale-to-zero (minReplicas=0) durante a madrugada (Issue #193)
+    - cron: "0 11,13,15,17,19,21,23,1,3 * * *"
   workflow_dispatch:
     inputs:
       app_url:
@@ -163,20 +164,41 @@ jobs:
                 console.log(`Issue criada: #${created.number}`);
               }
             } else if (statusProducao === 'ok' && openIssues.length > 0) {
-              for (const issue of openIssues) {
-                await github.rest.issues.createComment({
-                  owner: context.repo.owner,
-                  repo: context.repo.repo,
-                  issue_number: issue.number,
-                  body: `**Produção normalizada:** \`/health\`, \`/status\` e \`/metrics\` voltaram a operar dentro dos SLOs.\n\n*Execução:* ${runUrl}`
-                });
-                await github.rest.issues.update({
-                  owner: context.repo.owner,
-                  repo: context.repo.repo,
-                  issue_number: issue.number,
-                  state: 'closed'
-                });
-                console.log(`Issue #${issue.number} fechada após normalização.`);
+              let confiavelParaNormalizacao = true;
+              let resumoJanela = '';
+              if (fs.existsSync('eval/resultados/monitoramento-producao.json')) {
+                try {
+                  const rel = JSON.parse(fs.readFileSync('eval/resultados/monitoramento-producao.json', 'utf8'));
+                  const jm = rel.janela_metricas || {};
+                  if (jm.confiavel_para_normalizacao === false) {
+                    confiavelParaNormalizacao = false;
+                  }
+                  const modo = (jm.persistencia && jm.persistencia.modo) || 'desconhecido';
+                  const desde = jm.janela_desde || 'não informado';
+                  resumoJanela = `\n\n- **Persistência de \`/metrics\`:** \`${modo}\` · **Janela desde:** \`${desde}\``;
+                } catch (e) {
+                  console.log(`Aviso ao ler monitoramento-producao.json: ${e.message}`);
+                }
+              }
+
+              if (!confiavelParaNormalizacao) {
+                console.log('Janela curta sem persistência e com SLOs pendentes; mantendo issue aberta até haver amostras suficientes.');
+              } else {
+                for (const issue of openIssues) {
+                  await github.rest.issues.createComment({
+                    owner: context.repo.owner,
+                    repo: context.repo.repo,
+                    issue_number: issue.number,
+                    body: `**Produção normalizada:** \`/health\`, \`/status\` e \`/metrics\` voltaram a operar dentro dos SLOs.${resumoJanela}\n\n*Execução:* ${runUrl}`
+                  });
+                  await github.rest.issues.update({
+                    owner: context.repo.owner,
+                    repo: context.repo.repo,
+                    issue_number: issue.number,
+                    state: 'closed'
+                  });
+                  console.log(`Issue #${issue.number} fechada após normalização.`);
+                }
               }
             }
 
