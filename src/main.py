@@ -1,3 +1,4 @@
+import atexit
 import json
 import logging
 import os
@@ -33,6 +34,7 @@ logging.basicConfig(level=logging.INFO)
 instalar_logs_sem_dados_pessoais()  # tracebacks no log sem a mensagem da exceção, que pode ter dados pessoais
 logger = logging.getLogger(__name__)
 logger.setLevel(logging.INFO)
+atexit.register(lambda: metricas_operacionais.persistir(forcar=True))
 
 BASE_LUGARES_ESPERADO = 289
 _SECURITY_HEADERS = {

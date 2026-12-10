@@ -2625,6 +2625,109 @@ class StoreLogPessoalSupabase(StoreLogPessoal):
             conn.commit()
 
 
+class RepositorioMetricasSQL:
+    """Persistência sem PII do estado de métricas operacionais em PostgreSQL/Supabase ou SQLite (Issue #193)."""
+
+    def __init__(self, cliente: Optional[SupabaseClient] = None):
+        self.cliente = cliente or SupabaseClient()
+        self.cliente.garantir_schema()
+        self._trava = threading.RLock()
+
+    @property
+    def modo(self) -> str:
+        return "postgres" if self.cliente.is_postgres else "sqlite"
+
+    def carregar(self, chave: str = "global") -> Optional[Dict[str, Any]]:
+        chave_limpa = (chave or "global").strip()[:64] or "global"
+        with self._trava:
+            return self.cliente.executar_com_reconexao(lambda: self._carregar_sem_trava(chave_limpa))
+
+    def _carregar_sem_trava(self, chave: str) -> Optional[Dict[str, Any]]:
+        conn = self.cliente._get_connection()
+        if self.cliente.is_postgres:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "SELECT janela_desde, estado_json FROM metricas_operacionais_estado WHERE chave = %s;",
+                    (chave,),
+                )
+                row = cur.fetchone()
+        else:
+            cur = conn.cursor()
+            cur.execute(
+                "SELECT janela_desde, estado_json FROM metricas_operacionais_estado WHERE chave = ?;",
+                (chave,),
+            )
+            row = cur.fetchone()
+        if not row:
+            return None
+        estado = _decodificar_json(row["estado_json"], None)
+        if not isinstance(estado, dict):
+            return None
+        janela_raw = row["janela_desde"]
+        if isinstance(janela_raw, datetime):
+            if janela_raw.tzinfo is None:
+                janela_iso = janela_raw.replace(tzinfo=timezone.utc).isoformat()
+            else:
+                janela_iso = janela_raw.astimezone(timezone.utc).isoformat()
+        else:
+            janela_iso = str(janela_raw or "")
+        return {"janela_desde": janela_iso, "estado": estado}
+
+    def salvar(self, chave: str, janela_desde_iso: str, estado: Dict[str, Any]) -> None:
+        chave_limpa = (chave or "global").strip()[:64] or "global"
+        payload = json.dumps(estado, ensure_ascii=False)
+        agora_iso = datetime.now(timezone.utc).isoformat()
+        with self._trava:
+            self.cliente.executar_com_reconexao(
+                lambda: self._salvar_sem_trava(chave_limpa, janela_desde_iso, payload, agora_iso)
+            )
+
+    def _salvar_sem_trava(self, chave: str, janela_desde_iso: str, payload: str, agora_iso: str) -> None:
+        conn = self.cliente._get_connection()
+        if self.cliente.is_postgres:
+            with conn.cursor() as cur:
+                cur.execute(
+                    """
+                    INSERT INTO metricas_operacionais_estado (chave, janela_desde, estado_json, atualizado_em)
+                    VALUES (%s, %s, %s, %s)
+                    ON CONFLICT (chave) DO UPDATE SET
+                        janela_desde = EXCLUDED.janela_desde,
+                        estado_json = EXCLUDED.estado_json,
+                        atualizado_em = EXCLUDED.atualizado_em;
+                    """,
+                    (chave, janela_desde_iso, payload, agora_iso),
+                )
+        else:
+            cur = conn.cursor()
+            cur.execute(
+                """
+                INSERT INTO metricas_operacionais_estado (chave, janela_desde, estado_json, atualizado_em)
+                VALUES (?, ?, ?, ?)
+                ON CONFLICT (chave) DO UPDATE SET
+                    janela_desde = excluded.janela_desde,
+                    estado_json = excluded.estado_json,
+                    atualizado_em = excluded.atualizado_em;
+                """,
+                (chave, janela_desde_iso, payload, agora_iso),
+            )
+            conn.commit()
+
+    def apagar(self, chave: str = "global") -> None:
+        chave_limpa = (chave or "global").strip()[:64] or "global"
+        with self._trava:
+            self.cliente.executar_com_reconexao(lambda: self._apagar_sem_trava(chave_limpa))
+
+    def _apagar_sem_trava(self, chave: str) -> None:
+        conn = self.cliente._get_connection()
+        if self.cliente.is_postgres:
+            with conn.cursor() as cur:
+                cur.execute("DELETE FROM metricas_operacionais_estado WHERE chave = %s;", (chave,))
+        else:
+            cur = conn.cursor()
+            cur.execute("DELETE FROM metricas_operacionais_estado WHERE chave = ?;", (chave,))
+            conn.commit()
+
+
 def checar_conexao_supabase() -> Dict[str, Any]:
     """Função utilitária para rotas FastAPI checarem status do Supabase."""
     cliente = SupabaseClient()

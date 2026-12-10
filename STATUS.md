@@ -2,6 +2,7 @@
 
 > Arquivo vivo. Toda sessão (humana ou de agente) lê no início e atualiza no fim.
 > Mantenha curto: o histórico fica em `docs/semanas/` e no `git log`.
+> PR de feature não edita este arquivo direto: registra um fragmento em `docs/status/` e a consolidação aqui é semanal (ver `docs/status/README.md`).
 
 **Atualizado em:** 2026-12-10
 **Semana do roadmap:** 6 — Aplicação Funcional End-to-End (Integração Completa e Auditoria Final)
@@ -12,6 +13,24 @@
   - formalizada no [ADR 0024](docs/decisoes/0024-ssot-base-rag-e-paridade-schema-supabase.md) a fronteira de SSOT já usada em produção: JSON/RAM (`289/289` vetores válidos de 3.072 dims) para o RAG curado 2FA e Supabase (`src/db/schema.sql`) para dados transacionais e base aberta oficial (`lugares`, via `sync-supabase.yaml`);
   - adicionado bloco `DO $$` idempotente em `src/db/schema.sql` removendo as 3 tabelas órfãs legadas (`lugares_rag`, `lugares_rag_historico`, `base_versoes_rag`) e documentando o papel reservado de `lugares.embedding` e `eventos`;
   - adicionada verificação automática de paridade `schema.sql × banco` (`SupabaseClient.verificar_paridade_schema` + `scripts/carregar_base_aberta.py --verificar`) com cobertura em `tests/test_db_schema.py`.
+
+- **Persistência de `/metrics` no scale-to-zero, janela explícita e amostras por SLO (Cauan Soares, 10/12), issue #193, branch `feat/193-metricas-persistentes-janela`:**
+  - **Persistência sem PII no PostgreSQL/Supabase (e SQLite local):** tabela `metricas_operacionais_estado` (com RLS em `src/db/schema.sql`) e `RepositorioMetricasSQL` em `src/db/supabase_client.py`; `ColetorMetricasOperacionais` hidrata na primeira leitura/escrita, persiste imediatamente eventos de IA/LLM e HTTP 5xx (com flush com throttle para 2xx/4xx + `atexit` no encerramento) e usa relógio UTC para que contadores e a janela móvel de 24 h de `custo_diario_usd` sobrevivam a cold starts e redeploys (com fallback gracioso em memória quando `ROLES_REPOSITORIO=memoria` ou banco indisponível);
+  - **Janela e amostras explícitas em `GET /metrics`:** expõe `janela_desde` (UTC), `janela_duracao_s`, `uptime_s`, `persistencia` (`modo`, `persistente`, `sobrevive_reinicio`), `amostras_por_sli` e `slos_status` (com `amostras_atuais`, `min_amostras`, `amostras_pendentes` e `avaliado` por SLO);
+  - **Monitoramento e documentação:** `scripts/checar_producao.py` reporta modo de persistência, janela e SLOs pendentes e calcula `confiavel_para_normalizacao`; `.github/workflows/monitorar-producao.yaml` ajustado para rodar a cada 2 h no horário ativo de Brasília (`08h–00h BRT`, reduzindo ~81% dos cold starts ociosos) sem fechar alertas abertos em janela curta volátil; garantias e limites documentados no `README.md` e na Seção 5 do [ADR 0021](docs/decisoes/0021-serving-producao-custo-e-build-vs-buy.md).
+
+- **Confiabilidade e observabilidade do Juiz LLM (Cauan Soares, 10/12), issue #191, branch `fix/191-confiabilidade-juiz`:**
+  - **Causa raiz de 09/12 registrada** ([src/orquestracao/README.md](src/orquestracao/README.md) e [análise pós-otimização](docs/experimentos/2026-12-09-analise-observabilidade-langfuse-pos-otimizacao.md)): `JSONDecodeError` às 16h29 UTC foi causado pelo experimento `ROLE-EEEJ` (`max_tokens=1800` no `z-ai/glm-5.3-flash` com reasoning obrigatório, corrigido no PR `#180` para `3500`); os 4 `HTTP 404` entre 17h10–17h27 UTC vieram dos testes de troca de `JUIZ_LLM_MODELO` no Azure contra modelos incompatíveis com os filtros ZDR/quantização de `config.toml`, estabilizado em `JUIZ_LLM_MODELO=qwen/qwen3-32b` (agora também declarado em `infra/azure-containerapp.yaml`);
+  - **Métricas e alerta em `/metrics`:** `src/telemetria/metricas_operacionais.py` e `scripts/checar_producao.py` passam a expor `juiz` (`avaliacoes_total`, `sucessos_total`, `erros_total`, `taxa_erro_juiz`, `erros_por_tipo` canônico sem PII), `slis.taxa_erro_juiz` / `slis.erros_juiz_total` e alerta `slo_erro_juiz` (`SLO_MAX_TAXA_ERRO_JUIZ`, padrão `0.20`);
+  - **Hardening e testes:** `src/agentes/juiz.py` normaliza espaços em `JUIZ_LLM_MODELO`, registra falhas categorizadas sem PII e aciona fallback determinístico; `tests/test_juiz_agentes.py` e `tests/test_metricas_operacionais.py` cobrem HTTP 404 (sem retry), `JSONDecodeError` truncado, rota `POST /api/salas/{codigo}/gerar-sugestoes` sem 5xx e alerta `slo_erro_juiz`.
+
+- **Divergência dos 719 lugares OSM corrigida no README (10/12), mesma branch `fix/coletor-langfuse-v2` (issue #202):** a base de runtime versionada é **289 curados 2FA** (`banco_aprovado_2fa.json` + embeddings 3.072d conferidos) **+ 79 oficiais DF** (GDF/SECEC/IBRAM em `data/base_aberta/lugares_oficiais_df.json`), 368 no total; a coleta OSM de 719 lugares aprovados (branch `feat/coleta-dados-abertos-df`, 03/12) foi removida na auditoria de 09–10/12 e não é runtime — o registro histórico dela permanece no `STATUS.md` de 03/12, sem editá-lo. Teste novo trava contagens e a ausência de `lugares_osm.json`.
+
+- **Correção pós-merge do PR #186 (10/12), branch `fix/coletor-langfuse-v2`:**
+  - `eval/coletar_langfuse_validacao.py` migrado da API v1 de traces (removida pelo Langfuse Cloud em 16/11/2026) para **v2 observations + v3 scores**, com paginação por cursor, filtro da observação raiz `grafo_sala_multiagente` e scores booleanos (`convergiu: true`) convertidos — sem escrever de novo os dados do piloto, só a ferramenta;
+  - smoke real contra o trace da R1 (`99be144f…`) reproduz a linha colhida à mão em `langfuse.csv`: 35,075 s, 8 chamadas, US$ 0,010439, 1 cartão, motor `multiagente_langgraph`, `privacidade_rnf02` 1,0 e `clareza_tom_cartoes` 0,8;
+  - página do experimento incluída na navegação do MkDocs; os 37 testes do piloto seguem verdes. A anomalia da R1 (grafo com 2 membros e 3 confirmações) continua em investigação na #189.
+>>>>>>> origin/main
 
 - **Correções da revisão técnica do PR #199 (Cauan, 10/12) na branch `feat/melhorias-feedbacks-piloto`:**
   - trava por sala (`_gerando` + lock por código em `GerenciadorSalas`) impede geração concorrente manual/automática; falha da automática grava aviso no painel e libera o botão manual (sem estado preso em "gerando"); front desabilita o botão enquanto `gerando_sugestoes`/`gerar_automaticamente`;

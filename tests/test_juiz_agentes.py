@@ -513,3 +513,232 @@ def test_obter_max_tokens_juiz_e_envio_padrao(monkeypatch, base_docs_mock):
     assert obter_max_tokens_juiz("juiz_comunicacao") == 6000
 
 
+def test_obter_modelo_juiz_remove_espacos_em_branco(monkeypatch):
+    """Issue #191: env só com espaços volta ao padrão; espaços nas bordas são removidos."""
+    from src.orquestracao.llm import MODELO_JUIZ
+
+    monkeypatch.setenv("JUIZ_LLM_MODELO", "   ")
+    assert obter_modelo_juiz() == MODELO_JUIZ
+
+    monkeypatch.setenv("JUIZ_LLM_MODELO", "  qwen/qwen3-32b  ")
+    assert obter_modelo_juiz() == "qwen/qwen3-32b"
+
+
+def test_juiz_comunicacao_http_404_sem_retry_fallback_e_metrica(base_docs_mock):
+    """Issue #191: HTTP 404 do provedor não faz retry, ativa fallback determinístico e registra métrica."""
+    from src.telemetria.metricas_operacionais import metricas_operacionais
+
+    metricas_operacionais.resetar()
+    try:
+        chamadas = []
+
+        class _Resp404:
+            status_code = 404
+
+            def json(self):
+                return {"error": {"message": "No endpoints found that can handle the requested parameters"}}
+
+        class _Sessao404:
+            def post(self, url, **kwargs):
+                chamadas.append(kwargs.get("json"))
+                return _Resp404()
+
+        cliente = ClienteLLM(sessao=_Sessao404(), chave="sk-teste-191", offline=False)
+        cartoes = [
+            CartaoTexto(
+                id="A",
+                titulo="Café da Manhã na Asa Norte",
+                resumo_acesso="Acesso prático para todo o grupo.",
+                por_que_combina="Ambiente calmo e agradável para conversar.",
+            )
+        ]
+        fatos = [{"id": "A", "lugar_id": "lugar_01"}]
+
+        resultado, usou_llm = julgar_cartoes_comunicacao(
+            cartoes,
+            fatos=fatos,
+            documentos=base_docs_mock,
+            llm=cliente,
+            devolver_status=True,
+            tentativas=2,
+        )
+
+        # HTTP 404 interrompe sem retry desperdiçado
+        assert len(chamadas) == 1
+        assert usou_llm is False
+        assert isinstance(resultado, SaidaJuizCartoes)
+        assert len(resultado.afirmacoes) == 1
+        assert resultado.afirmacoes[0].veredito == "confere"
+        assert resultado.exposicoes == []
+
+        snap = metricas_operacionais.snapshot()
+        assert snap["juiz"]["avaliacoes_total"] == 1
+        assert snap["juiz"]["sucessos_total"] == 0
+        assert snap["juiz"]["erros_total"] == 1
+        assert snap["juiz"]["erros_por_tipo"]["http_404"] == 1
+        assert snap["slis"]["taxa_erro_juiz"] == 1.0
+    finally:
+        metricas_operacionais.resetar()
+
+
+def test_juiz_comunicacao_json_invalido_fallback_e_metrica(base_docs_mock):
+    """Issue #191: JSON truncado (JSONDecodeError) cai no fallback determinístico (mantendo RNF-02) e soma erro."""
+    from src.telemetria.metricas_operacionais import metricas_operacionais
+
+    metricas_operacionais.resetar()
+    try:
+        class _RespJsonTruncado:
+            status_code = 200
+
+            def json(self):
+                return {
+                    "choices": [{"message": {"content": '{"afirmacoes": [{"cartao": "A", "veredito": '}}],
+                    "usage": {"prompt_tokens": 100, "completion_tokens": 1800, "total_tokens": 1900},
+                }
+
+        class _SessaoJsonTruncado:
+            def post(self, url, **kwargs):
+                return _RespJsonTruncado()
+
+        cliente = ClienteLLM(sessao=_SessaoJsonTruncado(), chave="sk-teste-191", offline=False)
+        cartoes = [
+            CartaoTexto(
+                id="A",
+                titulo="Café da Manhã",
+                resumo_acesso="Fácil acesso para quem vem de Taguatinga.",
+                por_que_combina="Combina com o grupo.",
+            )
+        ]
+        fatos = [{"id": "A", "lugar_id": "lugar_01"}]
+
+        resultado, usou_llm = julgar_cartoes_comunicacao(
+            cartoes,
+            fatos=fatos,
+            documentos=base_docs_mock,
+            llm=cliente,
+            devolver_status=True,
+            tentativas=1,
+        )
+
+        assert usou_llm is False
+        # Fallback determinístico continua pegando vazamento de origem (RNF-02)
+        assert any(e.o_que_expoe == "origem" for e in resultado.exposicoes)
+
+        snap = metricas_operacionais.snapshot()
+        assert snap["juiz"]["avaliacoes_total"] == 1
+        assert snap["juiz"]["erros_total"] == 1
+        assert snap["juiz"]["erros_por_tipo"]["json_invalido"] == 1
+    finally:
+        metricas_operacionais.resetar()
+
+
+@pytest.mark.parametrize(
+    "modo_falha,tipo_esperado",
+    [
+        ("http_404", "http_404"),
+        ("json_invalido", "json_invalido"),
+    ],
+)
+def test_rota_gerar_sugestoes_sem_5xx_quando_juiz_falha(monkeypatch, modo_falha, tipo_esperado):
+    """Issue #191: falha HTTP 404 ou JSON inválido no Juiz entrega cartões válidos sem 5xx e incrementa /metrics."""
+    from datetime import datetime
+    from fastapi.testclient import TestClient
+
+    from src.main import app
+    from src.salas.gerenciador_salas import GerenciadorSalas
+    from src.salas.repositorio import RepositorioMemoria
+    from src.salas.rotas import obter_gerenciador
+    from src.telemetria.metricas_operacionais import metricas_operacionais
+
+    monkeypatch.delenv("OFFLINE", raising=False)
+    monkeypatch.setenv("ROLES_USAR_MULTIAGENTE", "1")
+    monkeypatch.setenv("SLO_MIN_AMOSTRAS_TAXA", "1")
+    monkeypatch.setenv("SLO_MAX_TAXA_ERRO_JUIZ", "0.20")
+    metricas_operacionais.resetar()
+
+    chamadas_juiz = {"n": 0}
+
+    class _Resp:
+        def __init__(self, status_code: int, payload: dict):
+            self.status_code = status_code
+            self._payload = payload
+
+        def json(self):
+            return self._payload
+
+    class _SessaoSimulada:
+        def post(self, url, **kwargs):
+            corpo = kwargs.get("json") or {}
+            nome_schema = ((corpo.get("response_format") or {}).get("json_schema") or {}).get("name")
+            if nome_schema == "juiz_comunicacao":
+                chamadas_juiz["n"] += 1
+                if modo_falha == "http_404":
+                    return _Resp(404, {"error": {"message": "No endpoints found"}})
+                return _Resp(200, {"choices": [{"message": {"content": '{"afirmacoes": ['}}]})
+            # Demais agentes usam fallback determinístico rápido (pesquisa léxica / texto reserva)
+            return _Resp(503, {"error": {"message": "simulated"}})
+
+    cliente_llm = ClienteLLM(sessao=_SessaoSimulada(), chave="sk-teste-191", offline=False)
+    g = GerenciadorSalas(
+        repo=RepositorioMemoria(),
+        relogio=lambda: datetime(2026, 11, 10, 14, 0),
+        cliente_llm=cliente_llm,
+        usar_multiagente=True,
+        busca="lexica",
+        incluir_base_aberta=False,
+    )
+    app.dependency_overrides[obter_gerenciador] = lambda: g
+    try:
+        client = TestClient(app)
+        r_sala = client.post(
+            "/api/salas",
+            json={"nome_role": "Rolê Resiliente", "organizador": "Ana", "maior_de_idade": True},
+        )
+        assert r_sala.status_code == 201
+        codigo = r_sala.json()["codigo"]
+        tok_org = r_sala.json()["token_organizador"]
+
+        for nome, origem in (("Ana", "Asa Norte 408"), ("Bia", "Asa Sul 308")):
+            r_ent = client.post(
+                f"/api/salas/{codigo}/participantes",
+                json={
+                    "nome": nome,
+                    "maior_de_idade": True,
+                    "origem": origem,
+                    "horarios": "Sexta à noite e sábado o dia todo",
+                    "teto": "120",
+                    "preferencias": "Barzinho ou restaurante calmo, vou de carro",
+                },
+            )
+            assert r_ent.status_code == 201
+            pid = r_ent.json()["participante_id"]
+            tok = r_ent.json()["token"]
+            r_conf = client.post(
+                f"/api/salas/{codigo}/participantes/{pid}/confirmar",
+                headers={"X-Token": tok},
+            )
+            assert r_conf.status_code == 200
+
+        r_gen = client.post(
+            f"/api/salas/{codigo}/gerar-sugestoes",
+            headers={"X-Token": tok_org},
+        )
+        assert r_gen.status_code == 200, r_gen.text
+        painel = r_gen.json()
+        assert painel["sugestoes"], "Fallback determinístico do Juiz deve preservar cartões válidos"
+        assert chamadas_juiz["n"] >= 1
+
+        r_metrics = client.get("/metrics")
+        assert r_metrics.status_code == 200
+        metrics = r_metrics.json()
+        assert metrics["http"]["status_5xx"] == 0
+        assert metrics["juiz"]["erros_total"] >= 1
+        assert metrics["juiz"]["erros_por_tipo"][tipo_esperado] >= 1
+        assert metrics["slis"]["taxa_erro_juiz"] == 1.0
+        assert any(a["codigo"] == "slo_erro_juiz" for a in metrics["alertas"])
+    finally:
+        app.dependency_overrides.clear()
+        metricas_operacionais.resetar()
+
+
+

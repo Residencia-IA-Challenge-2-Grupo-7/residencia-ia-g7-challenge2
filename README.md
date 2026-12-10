@@ -12,7 +12,7 @@ Desenvolvido no **Programa de Residência em IA** (Instituto Eldorado + Universi
 - **Documentação da API (Swagger):** https://orquestrador-roles.livelymushroom-c97826bd.northcentralus.azurecontainerapps.io/docs
 - **Status da API:** https://orquestrador-roles.livelymushroom-c97826bd.northcentralus.azurecontainerapps.io/status
 - **Health Check:** https://orquestrador-roles.livelymushroom-c97826bd.northcentralus.azurecontainerapps.io/health
-- **Métricas (A/B e saúde):** https://orquestrador-roles.livelymushroom-c97826bd.northcentralus.azurecontainerapps.io/metrics
+- **Métricas (A/B e saúde):** https://orquestrador-roles.livelymushroom-c97826bd.northcentralus.azurecontainerapps.io/metrics *(sem PII; expõe `janela_desde`, `persistencia`, `amostras_por_sli` e `slos_status` — com `ROLES_REPOSITORIO=supabase` + `DATABASE_URL` persiste no PostgreSQL entre cold starts/redeploys; detalhes e limites no [ADR 0021](docs/decisoes/0021-serving-producao-custo-e-build-vs-buy.md#5-garantias-e-limites-de-metrics-no-scale-to-zero-issue-193))*
 
 ---
 
@@ -47,7 +47,7 @@ flowchart LR
 ```
 
 - **Privacidade por construção (RNF-02):** tetos individuais de gasto e dados pessoais ficam no cofre privado no servidor; nenhum prompt, resposta da API ou log expõe quanto cada participante pode gastar.
-- **RAG híbrido com base curada do DF:** combina busca léxica + busca vetorial (`pgvector` / embeddings Gemini) sobre a base curada 2FA (289 locais) e base aberta OSM/GDF (719 locais).
+- **RAG híbrido com base curada do DF:** combina busca léxica + busca vetorial (embeddings Gemini) sobre 289 lugares curados 2FA do TikTok (`data/banco_aprovado_2fa.json` + embeddings de 3.072 dimensões conferidos) e 79 lugares oficiais do DF (GDF/SECEC/IBRAM) versionados e integrados à busca (`data/base_aberta/lugares_oficiais_df.json`) — 368 locais no total. **Nota:** uma coleta OSM com 719 lugares aprovados existiu na branch `feat/coleta-dados-abertos-df` (03/12) e foi removida na auditoria de 09–10/12; ela **não** é a base de runtime nem está versionada na `main`.
 - **Resiliência e LLMOps:** fallback determinístico automático em caso de indisponibilidade de LLM, teste A/B determinístico por sala (`ADR 0020`), detecção automatizada de drift (`eval/checar_drift.py`) e pipeline de retreino RAG (`scripts/atualizar_e_validar_indice.py`).
 
 ---
