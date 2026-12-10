@@ -553,6 +553,9 @@ def test_persistencia_sqlite_sobrevive_reinicio_cold_start_e_janela_24h(tmp_path
         c1 = ColetorMetricasOperacionais(persistencia=repo1, relogio_wall=lambda: t0)
         c1.registrar_requisicao_http(200, 35.0)
         c1.registrar_requisicao_http(500, 120.0)
+        # Em produção, eventos do Juiz ocorrem antes de registrar_geracao_sugestoes, que faz o flush do lote
+        for _ in range(3):
+            c1.registrar_avaliacao_juiz(sucesso=False, tipo_erro="http_404")
         c1.registrar_geracao_sugestoes(
             duracao_ms=22000.0, tentou_multiagente=True, houve_fallback=False, qtd_sugestoes=3, custo_usd=0.002
         )
@@ -562,8 +565,6 @@ def test_persistencia_sqlite_sobrevive_reinicio_cold_start_e_janela_24h(tmp_path
         c1.registrar_geracao_sugestoes(
             duracao_ms=28000.0, tentou_multiagente=True, houve_fallback=True, qtd_sugestoes=0, custo_usd=0.005
         )
-        for _ in range(3):
-            c1.registrar_avaliacao_juiz(sucesso=False, tipo_erro="http_404")
         snap1 = c1.snapshot()
         assert snap1["persistencia"] == {
             "modo": "sqlite",
@@ -592,10 +593,10 @@ def test_persistencia_sqlite_sobrevive_reinicio_cold_start_e_janela_24h(tmp_path
 
         # Completa 5 amostras no processo 2 -> alertas disparam mesmo após reinício
         for _ in range(2):
+            c2.registrar_avaliacao_juiz(sucesso=False, tipo_erro="json_invalido")
             c2.registrar_geracao_sugestoes(
                 duracao_ms=24000.0, tentou_multiagente=True, houve_fallback=True, qtd_sugestoes=1, custo_usd=0.004
             )
-            c2.registrar_avaliacao_juiz(sucesso=False, tipo_erro="json_invalido")
 
         snap2 = c2.snapshot()
         assert snap2["status"] == "alerta"
@@ -620,6 +621,103 @@ def test_persistencia_sqlite_sobrevive_reinicio_cold_start_e_janela_24h(tmp_path
         assert snap3["custo_llm"]["custo_diario_usd"] == pytest.approx(0.0025, rel=1e-4)
     finally:
         cli3.fechar()
+
+
+def test_falha_hidratacao_inicial_nao_sobrescreve_historico_e_recupera_no_flush():
+    """Revisão PR #201: falha transitória na leitura inicial não pode sobrescrever o banco com zeros."""
+    relogio = [100.0]
+
+    class _RepoIntermitente:
+        modo = "sqlite"
+
+        def __init__(self) -> None:
+            self.falhar_leitura = True
+            self.salvos: list[dict] = []
+            self.registro_salvo = {
+                "janela_desde": "2026-12-10T10:00:00+00:00",
+                "estado": {
+                    "http_total": 10,
+                    "http_2xx": 10,
+                    "geracao_total": 4,
+                    "geracao_multiagente": 4,
+                    "custo_total_usd": 0.05,
+                },
+            }
+
+        def carregar(self, chave: str):
+            if self.falhar_leitura:
+                raise RuntimeError("transient db timeout")
+            return self.registro_salvo
+
+        def salvar(self, chave: str, janela_desde: str, estado: dict) -> None:
+            self.salvos.append(dict(estado))
+            self.registro_salvo = {"janela_desde": janela_desde, "estado": dict(estado)}
+
+    repo = _RepoIntermitente()
+    c = ColetorMetricasOperacionais(persistencia=repo, relogio_monotonico=lambda: relogio[0])
+
+    # Leitura inicial falha; eventos acumulam localmente sem sobrescrever o banco
+    c.registrar_requisicao_http(500, 120.0)
+    c.registrar_geracao_sugestoes(
+        duracao_ms=12000.0, tentou_multiagente=True, houve_fallback=False, qtd_sugestoes=2, custo_usd=0.01
+    )
+    assert repo.salvos == []
+    assert repo.registro_salvo["estado"]["geracao_total"] == 4
+
+    # Banco volta a responder -> próximo flush hidrata, soma histórico + local e só então persiste
+    repo.falhar_leitura = False
+    assert c.persistir(forcar=True) is True
+    assert len(repo.salvos) == 1
+    assert repo.salvos[0]["http_total"] == 11
+    assert repo.salvos[0]["http_5xx"] == 1
+    assert repo.salvos[0]["geracao_total"] == 5
+    assert repo.salvos[0]["custo_total_usd"] == pytest.approx(0.06, rel=1e-4)
+
+
+def test_eventos_intermediarios_de_ia_usam_throttle_ate_flush_da_geracao(monkeypatch):
+    """Revisão PR #201: evita N upserts síncronos numa mesma geração; flush ocorre no fechamento."""
+    monkeypatch.setenv("METRICAS_FLUSH_INTERVALO_S", "30")
+    relogio = [100.0]
+
+    class _RepoContador:
+        modo = "sqlite"
+
+        def __init__(self) -> None:
+            self.chamadas_salvar = 0
+            self.ultimo_estado: dict = {}
+
+        def carregar(self, chave: str):
+            return None
+
+        def salvar(self, chave: str, janela_desde: str, estado: dict) -> None:
+            self.chamadas_salvar += 1
+            self.ultimo_estado = dict(estado)
+
+    repo = _RepoContador()
+    c = ColetorMetricasOperacionais(persistencia=repo, relogio_monotonico=lambda: relogio[0])
+
+    # Primeiro evento intermediário grava (janela desde 0.0 >= 30s), mas os demais dentro de 30s não disparam novos upserts
+    c.registrar_busca_rag(busca_solicitada="vetorial", busca_executada="vetorial", custo_usd=0.0005)
+    assert repo.chamadas_salvar == 1
+
+    relogio[0] += 2.0
+    c.registrar_validacao_agente3(candidatos_avaliados=5, vetos_por_motivo={"orcamento": 1})
+    c.registrar_reprovacao_texto(1)
+    c.registrar_avaliacao_juiz(sucesso=True)
+    c.registrar_custo_llm(0.001)
+    assert repo.chamadas_salvar == 1
+
+    # Ao concluir a geração, um único flush persiste todo o lote acumulado
+    relogio[0] += 1.0
+    c.registrar_geracao_sugestoes(
+        duracao_ms=15000.0, tentou_multiagente=True, houve_fallback=False, qtd_sugestoes=3, custo_usd=0.002
+    )
+    assert repo.chamadas_salvar == 2
+    assert repo.ultimo_estado["rag_total"] == 1
+    assert repo.ultimo_estado["agente3_vetos"] == 1
+    assert repo.ultimo_estado["juiz_avaliacoes_total"] == 1
+    assert repo.ultimo_estado["geracao_total"] == 1
+    assert repo.ultimo_estado["custo_total_usd"] == pytest.approx(0.0035, rel=1e-4)
 
 
 def test_checar_producao_interpreta_janela_curta_volatil_e_slos_pendentes():

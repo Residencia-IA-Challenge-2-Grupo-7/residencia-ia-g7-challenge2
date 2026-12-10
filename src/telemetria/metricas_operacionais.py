@@ -188,6 +188,7 @@ class ColetorMetricasOperacionais:
         self._sujo = False
         self._ultimo_flush_mono = 0.0
         self._proxima_tentativa_db_mono = 0.0
+        self._proxima_tentativa_hidratacao_mono = 0.0
 
         self.resetar()
 
@@ -204,6 +205,7 @@ class ColetorMetricasOperacionais:
             self._persistencia = persistencia
             self._hidratado = False
             self._proxima_tentativa_db_mono = 0.0
+            self._proxima_tentativa_hidratacao_mono = 0.0
         if hidratar and persistencia is not None:
             self._garantir_hidratado()
 
@@ -233,24 +235,28 @@ class ColetorMetricasOperacionais:
                 )
                 return None
 
-    def _garantir_hidratado(self) -> None:
+    def _garantir_hidratado(self, *, ignorar_cooldown: bool = False) -> bool:
         if self._hidratado:
-            return
+            return True
         persistencia = self._obter_persistencia()
         if persistencia is None:
-            return
+            return False
+        if not ignorar_cooldown and self._relogio() < self._proxima_tentativa_hidratacao_mono:
+            return False
         with self._persist_lock:
             if self._hidratado:
-                return
+                return True
+            if not ignorar_cooldown and self._relogio() < self._proxima_tentativa_hidratacao_mono:
+                return False
             try:
                 registro = persistencia.carregar(self._chave_estado)
             except Exception as exc:
+                self._proxima_tentativa_hidratacao_mono = self._relogio() + _COOLDOWN_RECONEXAO_DB_S
                 logger.warning(
-                    "Falha ao hidratar /metrics do banco (%s); seguindo com estado local.",
+                    "Falha ao hidratar /metrics do banco (%s); adiando flush até nova tentativa de leitura.",
                     type(exc).__name__,
                 )
-                self._hidratado = True
-                return
+                return False
 
             with self._lock:
                 if not self._hidratado:
@@ -260,6 +266,8 @@ class ColetorMetricasOperacionais:
                             registro.get("estado") or {},
                         )
                     self._hidratado = True
+                    self._proxima_tentativa_hidratacao_mono = 0.0
+            return True
 
     def _aplicar_estado_persistido_unlocked(
         self, janela_desde_iso: str | None, estado: Mapping[str, Any]
@@ -419,6 +427,17 @@ class ColetorMetricasOperacionais:
             agora_mono = self._relogio()
             if not forcar and (agora_mono - self._ultimo_flush_mono) < intervalo:
                 return False
+
+        # Nunca sobrescreve histórico persistido antes de hidratar com sucesso
+        if not self._hidratado and not self._garantir_hidratado(ignorar_cooldown=forcar):
+            return False
+
+        with self._lock:
+            if not self._sujo:
+                return False
+            agora_mono = self._relogio()
+            if not forcar and (agora_mono - self._ultimo_flush_mono) < intervalo:
+                return False
             janela_iso, estado = self._exportar_estado_unlocked()
             self._sujo = False
             self._ultimo_flush_mono = agora_mono
@@ -448,6 +467,7 @@ class ColetorMetricasOperacionais:
             self._hidratado = False
             self._sujo = False
             self._ultimo_flush_mono = 0.0
+            self._proxima_tentativa_hidratacao_mono = 0.0
 
             # HTTP
             self._http_total = 0
@@ -588,7 +608,7 @@ class ColetorMetricasOperacionais:
                 self._rag_lexica_direta += 1
             self._adicionar_custo_unlocked(custo_usd)
             self._sujo = True
-        self.persistir(forcar=True)
+        self.persistir(forcar=False)
 
     def registrar_validacao_agente3(
         self,
@@ -615,7 +635,7 @@ class ColetorMetricasOperacionais:
                 total_vetos += juiz_qtd
             self._agente3_vetos += total_vetos
             self._sujo = True
-        self.persistir(forcar=True)
+        self.persistir(forcar=False)
 
     def registrar_reprovacao_texto(self, quantidade: int) -> None:
         """Registra quantidade de cartões reprovados na validação de textos (RNF-02/RNF-03).
@@ -630,7 +650,7 @@ class ColetorMetricasOperacionais:
         with self._lock:
             self._agente3_reprovacoes_texto += n
             self._sujo = True
-        self.persistir(forcar=True)
+        self.persistir(forcar=False)
 
     def registrar_avaliacao_juiz(
         self,
@@ -649,7 +669,7 @@ class ColetorMetricasOperacionais:
                 self._juiz_erros_total += 1
                 self._juiz_erros_por_tipo[chave] += 1
             self._sujo = True
-        self.persistir(forcar=True)
+        self.persistir(forcar=False)
 
     def registrar_custo_llm(self, custo_usd: float) -> None:
         """Registra custo estimado USD avulso de chamada LLM/embedding."""
@@ -657,7 +677,7 @@ class ColetorMetricasOperacionais:
         with self._lock:
             self._adicionar_custo_unlocked(custo_usd)
             self._sujo = True
-        self.persistir(forcar=True)
+        self.persistir(forcar=False)
 
     def snapshot(self) -> dict[str, Any]:
         """Retorna fotografia completa e sem PII de SLIs, SLOs, janela e amostras por SLI."""
