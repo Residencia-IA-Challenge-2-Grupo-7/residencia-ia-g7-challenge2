@@ -125,7 +125,6 @@ export function ResultadoPage({
   });
   const [activeTab, setActiveTab] = useState<'resultado' | 'pos-role'>('resultado');
   const [splitDecision, setSplitDecision] = useState<'sim' | 'nao' | null>(null);
-  const [feedbackUnlocked, setFeedbackUnlocked] = useState(false);
 
   useEffect(() => {
     if (isDemo) {
@@ -139,7 +138,6 @@ export function ResultadoPage({
     }
     setActiveTab('resultado');
     setSplitDecision(null);
-    setFeedbackUnlocked(false);
   }, [isDemo, storageKey]);
 
   const handleFinalizarRole = () => {
@@ -556,89 +554,72 @@ export function ResultadoPage({
             )}
 
             {splitDecision === 'nao' && (
-              <>
-                <section className="panel-card pos-role-prompt-card" aria-label="Rolê finalizado sem divisão">
-                  <h3>Tudo certo! Rolê finalizado sem conta para dividir</h3>
-                  <p className="card-sub">
-                    Se alguém lembrar de alguma despesa depois, você pode abrir a divisão de conta a
-                    qualquer momento.
-                  </p>
-                  <div className="btn-row">
-                    <button
-                      type="button"
-                      className="btn-primary"
-                      onClick={() => setSplitDecision('sim')}
-                    >
-                      Quero dividir uma conta
-                    </button>
-                    <button
-                      type="button"
-                      className="btn-secondary"
-                      onClick={() => setActiveTab('resultado')}
-                    >
-                      Voltar ao resultado
-                    </button>
-                  </div>
-                </section>
-
-                <PosRoleFeedbackCard
-                  roomCode={isDemo ? roomCode : (panel?.codigo ?? roomCode)}
-                  isDemo={isDemo}
-                  activeToken={participantToken ?? organizerToken ?? null}
-                  onToast={onToast}
-                />
-              </>
+              <section className="panel-card pos-role-prompt-card" aria-label="Rolê finalizado sem divisão">
+                <h3>Tudo certo! Rolê finalizado sem conta para dividir</h3>
+                <p className="card-sub">
+                  Se alguém lembrar de alguma despesa depois, você pode abrir a divisão de conta a
+                  qualquer momento. Aproveite para deixar sua avaliação do rolê ao lado!
+                </p>
+                <div className="btn-row">
+                  <button
+                    type="button"
+                    className="btn-primary"
+                    onClick={() => setSplitDecision('sim')}
+                  >
+                    Quero dividir uma conta
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-secondary"
+                    onClick={() => setActiveTab('resultado')}
+                  >
+                    Voltar ao resultado
+                  </button>
+                </div>
+              </section>
             )}
 
             {splitDecision === 'sim' && (
-              <>
-                <PosRoleSection
-                  roomCode={isDemo ? roomCode : (panel?.codigo ?? roomCode)}
-                  isDemo={isDemo}
-                  participants={panel?.participantes ?? []}
-                  myParticipantId={myView?.participante_id}
-                  participantToken={participantToken}
-                  organizerToken={organizerToken}
-                  onPaymentAction={() => setFeedbackUnlocked(true)}
-                  onToast={onToast}
-                />
-
-                {feedbackUnlocked ? (
-                  <PosRoleFeedbackCard
-                    roomCode={isDemo ? roomCode : (panel?.codigo ?? roomCode)}
-                    isDemo={isDemo}
-                    activeToken={participantToken ?? organizerToken ?? null}
-                    onToast={onToast}
-                  />
-                ) : (
-                  <div style={{ marginTop: '12px', textAlign: 'right' }}>
-                    <button
-                      type="button"
-                      className="btn-compact"
-                      onClick={() => setFeedbackUnlocked(true)}
-                    >
-                      💬 Já paguei ou quero deixar minha opinião sobre o rolê →
-                    </button>
-                  </div>
-                )}
-              </>
+              <PosRoleSection
+                roomCode={isDemo ? roomCode : (panel?.codigo ?? roomCode)}
+                isDemo={isDemo}
+                participants={panel?.participantes ?? []}
+                myParticipantId={myView?.participante_id}
+                participantToken={participantToken}
+                organizerToken={organizerToken}
+                onToast={onToast}
+              />
             )}
           </div>
         )}
       </main>
 
-      <aside className="right-panel" aria-label="Turma confirmada e progresso">
-        <TurmaPanel
-          title="Turma confirmada"
-          members={isDemo ? CONFIRMED_MEMBERS : realMembers}
-          rightBadge={isDemo ? '4/4 dentro' : panel?.votaram}
-        />
+      <aside
+        className="right-panel"
+        aria-label={activeTab === 'pos-role' ? 'Avaliação do rolê' : 'Turma confirmada e progresso'}
+      >
+        {activeTab === 'pos-role' ? (
+          <PosRoleFeedbackCard
+            roomCode={isDemo ? roomCode : (panel?.codigo ?? roomCode)}
+            isDemo={isDemo}
+            activeToken={participantToken ?? organizerToken ?? null}
+            onToast={onToast}
+          />
+        ) : (
+          <>
+            <TurmaPanel
+              title="Turma confirmada"
+              members={isDemo ? CONFIRMED_MEMBERS : realMembers}
+              rightBadge={isDemo ? '4/4 dentro' : panel?.votaram}
+            />
 
-        <BrasiliaProgress
-          title="Votos da turma"
-          label={isDemo ? '4 de 4 votaram' : `${panel?.votaram ?? ''} votaram`}
-          percentage={100}
-        />
+            <BrasiliaProgress
+              title="Votos da turma"
+              label={isDemo ? '4 de 4 votaram' : `${panel?.votaram ?? ''} votaram`}
+              percentage={100}
+            />
+          </>
+        )}
       </aside>
     </div>
   );
