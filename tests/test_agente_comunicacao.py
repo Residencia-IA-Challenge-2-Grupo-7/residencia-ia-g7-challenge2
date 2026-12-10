@@ -302,3 +302,39 @@ def test_cartao_sugestao_validado_rejeita_campos_extras():
 
     with pytest.raises(ValidationError):
         CartaoSugestaoValidado.model_validate({**dados_validos, "origem_membro_1": "Ceilândia"})
+
+
+# ----------------------------------------------------------------------------- telemetria (#188)
+
+def test_escrever_registra_so_fatos_publicos_na_telemetria():
+    """A entrada do span llm:comunicacao leva os fatos públicos dos lugares.
+
+    Antes, o prompt inteiro (chaves sistema/usuario) era mascarado no
+    Langfuse e o avaliador fidelidade_rag pontuava no escuro (~0,49);
+    o pedido do grupo (com trechos livres) continua fora da telemetria.
+    """
+    class _CapturaKwargs(MockLLMSucesso):
+        def __init__(self):
+            super().__init__(cartoes_resposta=[
+                {"id": "A", "titulo": "Café no Guará", "resumo_acesso": "Perto para o grupo.",
+                 "por_que_combina": "Ambiente tranquilo para conversar."},
+                {"id": "B", "titulo": "Bar animado", "resumo_acesso": "Perto para o grupo.",
+                 "por_que_combina": "Ambiente animado para a turma."},
+            ])
+            self.kwargs_recebidos = {}
+
+        def json(self, agente, prompt_sistema, prompt_usuario, esquema, **kwargs):
+            self.kwargs_recebidos = kwargs
+            return super().json(agente, prompt_sistema, prompt_usuario, esquema, **kwargs)
+
+    ranking, candidatos, documentos = _ranking_e_docs(2)
+    aprovados = [f"loc_{i}" for i in range(1, 3)]
+    fatos = montar_fatos(aprovados, ranking, candidatos, documentos, teto_aplicado=True)
+    mock = _CapturaKwargs()
+    res = escrever(fatos, {"tipos": ["Café"], "trechos_pedido": ["TRECHO-LIVRE-NAO-REGISTRAR"]}, mock)
+    assert res["usou_llm"] is True
+
+    entrada = mock.kwargs_recebidos.get("entrada_telemetria") or {}
+    assert "fatos_publicos" in entrada
+    assert [f["nome"] for f in entrada["fatos_publicos"]] == ["Lugar 1", "Lugar 2"]
+    assert "TRECHO-LIVRE-NAO-REGISTRAR" not in str(entrada)

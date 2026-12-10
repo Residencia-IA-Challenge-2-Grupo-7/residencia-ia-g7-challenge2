@@ -184,6 +184,11 @@ def escrever(
                 esquema_estrito(SaidaComunicacao),
                 max_tokens=1500,
                 prompt_obj=prompt_comunicacao,
+                # Telemetria (#188): só os fatos públicos dos lugares. O prompt
+                # completo mistura o pedido do grupo (com trechos livres) e é
+                # mascarado por inteiro no Langfuse, deixando o avaliador
+                # fidelidade_rag sem a evidência para conferir os cartões.
+                entrada_telemetria={"fatos_publicos": fatos_llm},
             )
             saida = SaidaComunicacao.model_validate(bruto)
             por_letra = {c.id: c.model_dump() for c in saida.cartoes}

@@ -335,6 +335,10 @@ def test_grafo_root_span_inclui_cartoes_publicos_sem_pii(monkeypatch):
     if out["cartoes_publicos"]:
         primeiro = out["cartoes_publicos"][0]
         assert "nome" in primeiro and "regiao_administrativa" in primeiro
+        # Evidência (#188): sem os trechos-fonte da base, o avaliador
+        # fidelidade_rag não tem como conferir as afirmações do cartão.
+        assert primeiro.get("evidencia"), "span raiz sem evidencia para o avaliador de fidelidade"
+        assert all(isinstance(t, str) and t for t in primeiro["evidencia"])
     texto = str(out)
     assert "FernandaSecreta" not in texto
     assert "GustavoSecreto" not in texto
