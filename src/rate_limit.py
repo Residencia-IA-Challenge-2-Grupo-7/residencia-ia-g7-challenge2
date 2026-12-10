@@ -131,8 +131,14 @@ limitador_comparativo = LimitadorTaxa(
     janela_segundos=_ler_int_env("RATE_LIMIT_COMPARATIVO_JANELA_S", 60),
 )
 
+limitador_pos_role = LimitadorTaxa(
+    max_requisicoes=_ler_int_env("RATE_LIMIT_POS_ROLE_MAX", 10),
+    janela_segundos=_ler_int_env("RATE_LIMIT_POS_ROLE_JANELA_S", 60),
+)
+
 
 def limpar_limitadores() -> None:
     """Limpa todos os limitadores globais (usado entre testes automatizados)."""
     limitador_login.limpar()
     limitador_comparativo.limpar()
+    limitador_pos_role.limpar()

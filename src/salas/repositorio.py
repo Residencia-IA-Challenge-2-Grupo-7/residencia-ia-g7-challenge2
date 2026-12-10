@@ -99,3 +99,70 @@ def trocar_repositorio(repo: Repositorio | None) -> None:
     global _repositorio
     with _trava_global:
         _repositorio = repo
+
+
+# ------------------------------------------------------------ log pessoal (issue #183)
+
+class ItemLogPessoal:
+    """Envelope compatível com o retorno de `BaseStore.get(...)` do LangGraph (atributo `.value`)."""
+
+    __slots__ = ("value",)
+
+    def __init__(self, value: dict):
+        self.value = value
+
+
+class StoreLogPessoal(ABC):
+    """Armazenamento persistente do log pessoal do Agente Pessoal (compatível com `ler_log` / `gravar_no_log`)."""
+
+    @abstractmethod
+    def get(self, namespace: tuple[str, ...], key: str) -> ItemLogPessoal | None: ...
+
+    @abstractmethod
+    def put(self, namespace: tuple[str, ...], key: str, value: dict) -> None: ...
+
+
+class StoreLogPessoalMemoria(StoreLogPessoal):
+    """Store em memória (thread-safe) para testes e desenvolvimento local (`ROLES_REPOSITORIO=memoria`)."""
+
+    def __init__(self):
+        self._dados: dict[tuple[tuple[str, ...], str], dict] = {}
+        self._trava = threading.Lock()
+
+    def get(self, namespace: tuple[str, ...], key: str) -> ItemLogPessoal | None:
+        with self._trava:
+            val = self._dados.get((tuple(namespace), key))
+            return ItemLogPessoal(copy.deepcopy(val)) if val is not None else None
+
+    def put(self, namespace: tuple[str, ...], key: str, value: dict) -> None:
+        with self._trava:
+            self._dados[(tuple(namespace), key)] = copy.deepcopy(value)
+
+
+_store_log_pessoal: StoreLogPessoal | None = None
+_trava_store = threading.Lock()
+
+
+def obter_store_log_pessoal() -> StoreLogPessoal:
+    """Store do log pessoal do processo, seguindo `ROLES_REPOSITORIO` (padrão: memoria)."""
+    global _store_log_pessoal
+    with _trava_store:
+        if _store_log_pessoal is None:
+            tipo = os.environ.get("ROLES_REPOSITORIO", "memoria").lower()
+            if tipo == "memoria":
+                _store_log_pessoal = StoreLogPessoalMemoria()
+            elif tipo == "supabase":
+                from src.db.supabase_client import StoreLogPessoalSupabase
+                _store_log_pessoal = StoreLogPessoalSupabase()
+            else:
+                raise RuntimeError(
+                    f"ROLES_REPOSITORIO={tipo!r} ainda não suporta StoreLogPessoal."
+                )
+        return _store_log_pessoal
+
+
+def trocar_store_log_pessoal(store: StoreLogPessoal | None) -> None:
+    """Para testes: usa outro store do log pessoal (ou volta ao padrão com None)."""
+    global _store_log_pessoal
+    with _trava_store:
+        _store_log_pessoal = store

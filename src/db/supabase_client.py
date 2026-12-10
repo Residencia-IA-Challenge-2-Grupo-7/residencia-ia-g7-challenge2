@@ -46,7 +46,7 @@ from src.salas.modelos import (
     Sala,
     Sugestao,
 )
-from src.salas.repositorio import Repositorio
+from src.salas.repositorio import ItemLogPessoal, Repositorio, StoreLogPessoal
 
 # Tenta importar psycopg para PostgreSQL real
 try:
@@ -1655,7 +1655,7 @@ class RepositorioSupabase(Repositorio):
                         teto_val = quantizar_decimal(pf.teto) if (pf and pf.teto is not None) else None
                         vibe_str = ", ".join(pf.preferencias.tipos + pf.preferencias.vibes)[:200] if pf else None
                         transp_str = "/".join(pf.preferencias.transporte)[:40] if pf else None
-                        perfil_str = self._serializar_perfil(pf) if pf else None
+                        perfil_str = self._serializar_perfil(pf, usuario_chave=p.usuario_chave) if pf else None
                         resp_iso = _iso_com_fuso(p.criado_em or sala.criado_em)
 
                         cur.execute(
@@ -1884,7 +1884,7 @@ class RepositorioSupabase(Repositorio):
                     teto_val = str(quantizar_decimal(pf.teto)) if (pf and pf.teto is not None) else None
                     vibe_str = ", ".join(pf.preferencias.tipos + pf.preferencias.vibes)[:200] if pf else None
                     transp_str = "/".join(pf.preferencias.transporte)[:40] if pf else None
-                    perfil_str = self._serializar_perfil(pf) if pf else None
+                    perfil_str = self._serializar_perfil(pf, usuario_chave=p.usuario_chave) if pf else None
                     resp_iso = _iso_com_fuso(p.criado_em or sala.criado_em)
 
                     cur.execute(
@@ -2203,6 +2203,12 @@ class RepositorioSupabase(Repositorio):
 
             janelas_db = janelas_por_part.get(p_uuid, [])
             perfil = self._deserializar_perfil(rp, janelas_db)
+            meta_perfil = _decodificar_json(rp.get("perfil_json"), None)
+            usuario_chave = (
+                str(meta_perfil.get("usuario_chave"))
+                if isinstance(meta_perfil, dict) and meta_perfil.get("usuario_chave")
+                else None
+            )
             participantes[pid] = Participante(
                 id=pid,
                 nome=rp["nome"],
@@ -2210,6 +2216,7 @@ class RepositorioSupabase(Repositorio):
                 perfil=perfil,
                 confirmado=bool(rp["confirmado"]),
                 criado_em=_para_datetime_local(rp.get("respondeu_em")),
+                usuario_chave=usuario_chave,
             )
 
         # 2. Reconstrói sugestões e mapa UUID -> letra_card
@@ -2403,25 +2410,25 @@ class RepositorioSupabase(Repositorio):
         return itens, meta
 
     @staticmethod
-    def _serializar_perfil(pf: PerfilInterpretado) -> str:
+    def _serializar_perfil(pf: PerfilInterpretado, *, usuario_chave: str | None = None) -> str:
         p = pf.preferencias
-        return json.dumps(
-            {
-                "ra": pf.ra,
-                "regiao": pf.regiao,
-                "preferencias": {
-                    "tipos": p.tipos,
-                    "vibes": p.vibes,
-                    "restricoes": p.restricoes,
-                    "transporte": p.transporte,
-                    "pet": p.pet,
-                    "texto_busca": p.texto_busca,
-                },
-                "pendencias": pf.pendencias,
-                "resumo": pf.resumo,
+        payload: Dict[str, Any] = {
+            "ra": pf.ra,
+            "regiao": pf.regiao,
+            "preferencias": {
+                "tipos": p.tipos,
+                "vibes": p.vibes,
+                "restricoes": p.restricoes,
+                "transporte": p.transporte,
+                "pet": p.pet,
+                "texto_busca": p.texto_busca,
             },
-            ensure_ascii=False,
-        )
+            "pendencias": pf.pendencias,
+            "resumo": pf.resumo,
+        }
+        if usuario_chave:
+            payload["usuario_chave"] = usuario_chave
+        return json.dumps(payload, ensure_ascii=False)
 
     @staticmethod
     def _deserializar_perfil(rp: Dict[str, Any], janelas_db: List[Dict[str, Any]]) -> PerfilInterpretado:
@@ -2474,6 +2481,88 @@ class RepositorioSupabase(Repositorio):
             pendencias={},
             resumo=str(rp.get("vibe_hoje") or ""),
         )
+
+
+class StoreLogPessoalSupabase(StoreLogPessoal):
+    """Store persistente do log pessoal em PostgreSQL/Supabase (ou SQLite em testes), compatível com LangGraph BaseStore."""
+
+    def __init__(self, cliente: Optional[SupabaseClient] = None):
+        self.cliente = cliente or SupabaseClient()
+        self.cliente.garantir_schema()
+        self._trava = threading.RLock()
+
+    @staticmethod
+    def _chave_composta(namespace: tuple[str, ...], key: str) -> str:
+        # Ex.: (("log_pessoal", "u:abc123"), "perfil") -> "log_pessoal:u:abc123:perfil"
+        partes = [str(p) for p in namespace if p]
+        if key:
+            partes.append(str(key))
+        return ":".join(partes)[:128]
+
+    def get(self, namespace: tuple[str, ...], key: str) -> ItemLogPessoal | None:
+        chave = self._chave_composta(namespace, key)
+        if not chave:
+            return None
+        with self._trava:
+            return self.cliente.executar_com_reconexao(lambda: self._get_sem_trava(chave))
+
+    def _get_sem_trava(self, chave: str) -> ItemLogPessoal | None:
+        conn = self.cliente._get_connection()
+        if self.cliente.is_postgres:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "SELECT log_json FROM usuario_log_pessoal WHERE usuario_chave = %s;",
+                    (chave,),
+                )
+                row = cur.fetchone()
+        else:
+            cur = conn.cursor()
+            cur.execute(
+                "SELECT log_json FROM usuario_log_pessoal WHERE usuario_chave = ?;",
+                (chave,),
+            )
+            row = cur.fetchone()
+        if not row:
+            return None
+        dados = _decodificar_json(row["log_json"], None)
+        return ItemLogPessoal(dados) if isinstance(dados, dict) else None
+
+    def put(self, namespace: tuple[str, ...], key: str, value: dict) -> None:
+        chave = self._chave_composta(namespace, key)
+        if not chave:
+            return
+        payload = json.dumps(value, ensure_ascii=False)
+        agora_iso = datetime.now(FUSO_BRASILIA).isoformat()
+        with self._trava:
+            self.cliente.executar_com_reconexao(lambda: self._put_sem_trava(chave, payload, agora_iso))
+
+    def _put_sem_trava(self, chave: str, payload: str, agora_iso: str) -> None:
+        conn = self.cliente._get_connection()
+        if self.cliente.is_postgres:
+            with conn.cursor() as cur:
+                cur.execute(
+                    """
+                    INSERT INTO usuario_log_pessoal (usuario_chave, log_json, atualizado_em)
+                    VALUES (%s, %s, %s)
+                    ON CONFLICT (usuario_chave) DO UPDATE SET
+                        log_json = EXCLUDED.log_json,
+                        atualizado_em = EXCLUDED.atualizado_em;
+                    """,
+                    (chave, payload, agora_iso),
+                )
+        else:
+            cur = conn.cursor()
+            cur.execute(
+                """
+                INSERT INTO usuario_log_pessoal (usuario_chave, log_json, atualizado_em)
+                VALUES (?, ?, ?)
+                ON CONFLICT (usuario_chave) DO UPDATE SET
+                    log_json = excluded.log_json,
+                    atualizado_em = excluded.atualizado_em;
+                """,
+                (chave, payload, agora_iso),
+            )
+            conn.commit()
 
 
 def checar_conexao_supabase() -> Dict[str, Any]:

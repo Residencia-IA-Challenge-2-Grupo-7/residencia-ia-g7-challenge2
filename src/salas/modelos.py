@@ -34,6 +34,7 @@ class Participante:
     perfil: PerfilInterpretado | None     # segredo: tem o teto e a origem
     confirmado: bool = False
     criado_em: datetime | None = None
+    usuario_chave: str | None = None      # id pseudonimizado para o log pessoal (RNF-02)
 
 
 @dataclass

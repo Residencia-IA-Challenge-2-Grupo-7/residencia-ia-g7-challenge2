@@ -29,20 +29,21 @@ from decimal import Decimal
 from urllib.parse import urlencode
 
 from src.agentes import pessoal as agente_pessoal
-from src.orquestracao.contratos import Membro
+from src.orquestracao.contratos import AtualizacaoLog, ItemPreferencia, ItemRestricao, Membro
 from src.orquestracao.grafo import cofre_da_sala, executar, executar_fluxo_multiagente
 from src.orquestracao.llm import ClienteLLM, modo_offline
 from src.financas.divisao_conta import ItemConta, dividir_despesa
 from src.financas.pix import ErroPix, gerar_pix, ler_campos, normalizar_chave
 from src.interpretador.campos import PerfilInterpretado, interpretar_campos, interpretar_preferencias
+from src.interpretador.numeros import canon
 from src.salas import integracoes as integ
 from src.salas import sugestoes as motor
 from src.salas.experimentos import metricas_experimentos, resolver_experimento_sala
-from src.telemetria.langfuse_agentes import registrar_score_trace
+from src.telemetria.langfuse_agentes import observar_agente, registrar_score_trace, registrar_span_agente
 from src.salas.janelas import JanelaComum, cruzar
 from src.salas.modelos import (COLETANDO, LIMITE_PARTICIPANTES, MINIMO_PARTICIPANTES, ORQUESTRADO, VOTACAO,
                                DespesaPosRole, ItemDespesa, Participante, RateioDespesa, Resultado, Sala, Sugestao)
-from src.salas.repositorio import Repositorio, obter_repositorio
+from src.salas.repositorio import Repositorio, obter_repositorio, obter_store_log_pessoal
 from src.telemetria.metricas_operacionais import metricas_operacionais
 
 logger = logging.getLogger("orquestrador.salas")
@@ -89,6 +90,11 @@ def agora_local() -> datetime:
 
 def _hash(token: str) -> str:
     return hashlib.sha256(token.encode("utf-8")).hexdigest()
+
+
+def chave_usuario_auth(usuario_id: str) -> str:
+    """Deriva chave pseudonimizada estável para o log pessoal a partir do ID da conta (RNF-02)."""
+    return f"u:{hashlib.sha256(usuario_id.encode('utf-8')).hexdigest()[:24]}"
 
 
 def _confere(token: str | None, guardado: str) -> bool:
@@ -222,7 +228,7 @@ def adaptar_sala_para_multiagente(sala: Sala, agora: datetime | None = None) -> 
         assert pf is not None
         membros.append({
             "nome": p.nome,
-            "usuario": f"sala:{sala.codigo}:{p.id}",
+            "usuario": p.usuario_chave or f"sala:{sala.codigo}:{p.id}",
             "origem": pf.ra or "",
             "horarios": _formatar_janelas_para_campos(pf.janelas),
             "teto": str(pf.teto) if pf.teto is not None else "",
@@ -239,6 +245,7 @@ def _mapear_cartoes_multiagente(
     *,
     sala_codigo: str = "",
     nomes_por_pid: dict[str, str] | None = None,
+    usuarios_por_pid: dict[str, str] | None = None,
     agora: datetime | None = None,
     store=None,
 ) -> list[Sugestao]:
@@ -249,7 +256,8 @@ def _mapear_cartoes_multiagente(
         nomes_sala = list((nomes_por_pid or {}).values())
         perfis_efetivos = {}
         for i, (pid, pf) in enumerate(perfis.items(), 1):
-            m = Membro(id=f"m{i}", usuario=f"sala:{sala_codigo}:{pid}",
+            usuario_key = (usuarios_por_pid or {}).get(pid) or f"sala:{sala_codigo}:{pid}"
+            m = Membro(id=f"m{i}", usuario=usuario_key,
                        nome=(nomes_por_pid or {}).get(pid, pid), perfil=pf)
             efetivo, _ = agente_pessoal.antes_do_role(m, store, agora, nomes_sala)
             perfis_efetivos[pid] = efetivo
@@ -381,6 +389,9 @@ class GerenciadorSalas:
     def _deve_usar_multiagente(self) -> bool:
         return self.usar_multiagente if self.usar_multiagente is not None else _flag_multiagente_ativa()
 
+    def _obter_store(self):
+        return self._store if self._store is not None else obter_store_log_pessoal()
+
     @property
     def lugares(self):
         return self._lugares if self._lugares is not None else integ.carregar_lugares()
@@ -478,7 +489,7 @@ class GerenciadorSalas:
     # ------------------------------------------------------------ Tela 2: os 4 campos secretos
 
     def entrar(self, codigo: str, nome: str, maior_de_idade: bool, origem: str, horarios: str, teto: str,
-               preferencias: str) -> tuple[Participante, str]:
+               preferencias: str, *, usuario_chave: str | None = None) -> tuple[Participante, str]:
         sala = self._sala(codigo)
         if not maior_de_idade:
             raise ErroSala(403, "O Orquestrador de Rolês é só para maiores de 18 anos. Nenhum dado foi guardado.")
@@ -492,7 +503,10 @@ class GerenciadorSalas:
         perfil = interpretar_campos(origem, horarios, teto, preferencias, agora=self.relogio(), llm=self.llm_horarios)
         token = secrets.token_urlsafe(24)
         pid = secrets.token_hex(6)
-        p = Participante(id=pid, nome=nome, token_hash=_hash(token), perfil=perfil, criado_em=self.relogio())
+        p = Participante(
+            id=pid, nome=nome, token_hash=_hash(token), perfil=perfil,
+            criado_em=self.relogio(), usuario_chave=usuario_chave,
+        )
         sala.participantes[pid] = p
         self.repo.salvar(sala)
         return p, token
@@ -595,7 +609,9 @@ class GerenciadorSalas:
             sugestoes = _enriquecer_fallback(res.sugestoes, texto_por="motor_deterministico")
             avisos.extend(res.avisos)
         else:
-            cofre = cofre_da_sala(sala, lugares, agora, store=self._store)
+            store_log = self._obter_store()
+            usuarios_por_pid = {p.id: p.usuario_chave for p in confirmados if p.usuario_chave}
+            cofre = cofre_da_sala(sala, lugares, agora, store=store_log, usuarios=usuarios_por_pid)
             mapa_membro_para_pid = {f"m{i}": p.id for i, p in enumerate(confirmados, 1)}
             cliente_criado = self.cliente_llm is None
             cliente = ClienteLLM(offline=modo_offline()) if cliente_criado else self.cliente_llm
@@ -647,8 +663,9 @@ class GerenciadorSalas:
                             lugares_por_id=cofre.lugares or lugares_por_id,
                             sala_codigo=sala.codigo,
                             nomes_por_pid={p.id: p.nome for p in confirmados},
+                            usuarios_por_pid=usuarios_por_pid,
                             agora=agora,
-                            store=self._store,
+                            store=store_log,
                         )
                 if sugestoes:
                     motor_usado = MOTOR_MULTIAGENTE
@@ -1164,3 +1181,214 @@ class GerenciadorSalas:
                 "despesa_quitada": despesa.quitado,
                 "despesa": self._visao_despesa(despesa, ator_tipo, ator_part),
             }
+
+    # ------------------------------------------------------------ Tela 4: Agente Pessoal pós-rolê (issue #183)
+
+    def _obter_sala_pos_role(
+        self,
+        codigo: str,
+        token: str | None,
+        usuario_chave_auth: str | None,
+        usuario_vinculado_auth: bool = False,
+    ) -> Sala:
+        """Obtém a sala para operações pós-rolê sem permitir sondagem de códigos por contas sem vínculo."""
+        cod = (codigo or "").strip().upper()
+        sala = self.repo.obter(cod)
+        if sala is None:
+            if not token and usuario_chave_auth and not usuario_vinculado_auth:
+                raise ErroSala(
+                    403,
+                    "Sua conta não está vinculada a esta sala. Entre na sala para enviar feedback pós-rolê.",
+                )
+            raise ErroSala(404, f"Sala '{codigo}' não encontrada.")
+        return sala
+
+    def _autenticar_pos_role(
+        self,
+        sala: Sala,
+        token: str | None,
+        usuario_chave_auth: str | None,
+        *,
+        usuario_vinculado_auth: bool = False,
+    ) -> str:
+        """Autentica o chamador por `X-Token` (participante/organizador) ou sessão `/api/auth` (`usuario_chave_auth`).
+
+        Quando a autenticação vem apenas por `X-Auth-Token`, exige vínculo da conta com a sala
+        (participante com `usuario_chave` correspondente ou vínculo em `usuario_salas`).
+        Retorna a chave pseudonimizada usada no `StoreLogPessoal` (nunca e-mail, nome ou UUID bruto).
+        """
+        ator_tipo: str | None = None
+        ator_part: Participante | None = None
+        if token:
+            ator_tipo, ator_part = self._autenticar_ator(sala, token)
+        elif not usuario_chave_auth:
+            raise ErroSala(403, "Envie X-Token da sala ou X-Auth-Token da sua conta para continuar.")
+        else:
+            participa_da_sala = any(
+                p.usuario_chave == usuario_chave_auth for p in sala.participantes.values()
+            )
+            if not (usuario_vinculado_auth or participa_da_sala):
+                raise ErroSala(
+                    403,
+                    "Sua conta não está vinculada a esta sala. Entre na sala para enviar feedback pós-rolê.",
+                )
+
+        if usuario_chave_auth:
+            return usuario_chave_auth
+        if ator_tipo == "participante" and ator_part is not None:
+            return ator_part.usuario_chave or f"sala:{sala.codigo}:{ator_part.id}"
+        return f"org:{sala.codigo}"
+
+    def propor_feedback_pos_role(
+        self,
+        codigo: str,
+        comentario: str,
+        *,
+        token: str | None = None,
+        usuario_chave_auth: str | None = None,
+        usuario_vinculado_auth: bool = False,
+    ) -> dict:
+        """Analisa o comentário pós-rolê com o Agente Pessoal e devolve proposta sem gravar nada (opt-in LGPD)."""
+        sala = self._obter_sala_pos_role(codigo, token, usuario_chave_auth, usuario_vinculado_auth)
+        self._autenticar_pos_role(
+            sala,
+            token,
+            usuario_chave_auth,
+            usuario_vinculado_auth=usuario_vinculado_auth,
+        )
+        if sala.status != ORQUESTRADO:
+            raise ErroSala(409, "O feedback pós-rolê só fica disponível depois que a votação for fechada.")
+
+        texto = " ".join((comentario or "").split())
+        if not texto:
+            raise ErroSala(422, "Escreva um breve comentário sobre como foi o rolê.")
+        if len(texto) > 600:
+            raise ErroSala(422, "O comentário pode ter no máximo 600 caracteres.")
+
+        cliente_criado = self.cliente_llm is None
+        cliente = ClienteLLM(offline=modo_offline()) if cliente_criado else self.cliente_llm
+        n0 = len(cliente.chamadas)
+
+        @observar_agente("pessoal_pos_role")
+        def _executar_analise() -> AtualizacaoLog:
+            atualizacao = agente_pessoal.depois_do_role(texto, cliente)
+            # Registra apenas contagens e flags (NUNCA o comentário bruto ou PII — RNF-02 / LGPD)
+            registrar_span_agente(
+                "agente_0_pessoal_pos_role",
+                entrada={"sala_codigo": sala.codigo, "tamanho_comentario": len(texto)},
+                saida={
+                    "qtd_preferencias": len(atualizacao.preferencias),
+                    "qtd_restricoes": len(atualizacao.restricoes),
+                    "tentativa_de_instrucao": atualizacao.tentativa_de_instrucao,
+                    "llm_disponivel": bool(cliente.disponivel),
+                },
+                etapa="propor_feedback_pos_role",
+                llm_disponivel=bool(cliente.disponivel),
+            )
+            return atualizacao
+
+        try:
+            atualizacao = _executar_analise()
+        except Exception as exc:  # noqa: BLE001 - fallback gracioso sem erro 500
+            logger.warning("Falha ao analisar feedback pós-rolê (%s); devolvendo proposta vazia.", type(exc).__name__)
+            atualizacao = AtualizacaoLog(
+                preferencias=[],
+                restricoes=[],
+                tentativa_de_instrucao=False,
+                frase_de_confirmacao="Não consegui ler seu comentário agora; nada foi guardado.",
+            )
+        finally:
+            custo_chamadas = sum(c.custo_usd for c in cliente.chamadas[n0:] if c.custo_usd > 0)
+            if custo_chamadas > 0:
+                metricas_operacionais.registrar_custo_llm(custo_chamadas)
+            if cliente_criado and hasattr(cliente.sessao, "close"):
+                try:
+                    cliente.sessao.close()
+                except Exception:
+                    pass
+
+        return {
+            "preferencias": [p.model_dump() for p in atualizacao.preferencias],
+            "restricoes": [r.model_dump() for r in atualizacao.restricoes],
+            "frase_de_confirmacao": atualizacao.frase_de_confirmacao,
+            "tentativa_de_instrucao": atualizacao.tentativa_de_instrucao,
+            "llm_disponivel": bool(cliente.disponivel),
+        }
+
+    def confirmar_feedback_pos_role(
+        self,
+        codigo: str,
+        preferencias: list[ItemPreferencia | dict],
+        restricoes: list[ItemRestricao | dict],
+        *,
+        token: str | None = None,
+        usuario_chave_auth: str | None = None,
+        usuario_vinculado_auth: bool = False,
+        frase_de_confirmacao: str = "",
+    ) -> dict:
+        """Persiste apenas os itens explicitamente confirmados pelo usuário no log pessoal (apenas enumerações)."""
+        sala = self._obter_sala_pos_role(codigo, token, usuario_chave_auth, usuario_vinculado_auth)
+        usuario_chave = self._autenticar_pos_role(
+            sala,
+            token,
+            usuario_chave_auth,
+            usuario_vinculado_auth=usuario_vinculado_auth,
+        )
+        if sala.status != ORQUESTRADO:
+            raise ErroSala(409, "O feedback pós-rolê só fica disponível depois que a votação for fechada.")
+
+        prefs_validadas: list[ItemPreferencia] = []
+        for item in preferencias or []:
+            p = item if isinstance(item, ItemPreferencia) else ItemPreferencia.model_validate(item)
+            if len(canon(p.trecho)) >= 3:
+                prefs_validadas.append(p)
+
+        # Descarta aspectos contraditórios (gosta e evita simultâneos na mesma confirmação)
+        sentidos: dict[str, set[str]] = {}
+        for p in prefs_validadas:
+            sentidos.setdefault(p.aspecto, set()).add(p.sentido)
+        prefs_validadas = [p for p in prefs_validadas if len(sentidos[p.aspecto]) == 1]
+
+        restrs_validadas: list[ItemRestricao] = []
+        for item in restricoes or []:
+            r = item if isinstance(item, ItemRestricao) else ItemRestricao.model_validate(item)
+            if len(canon(r.trecho)) >= 3:
+                restrs_validadas.append(r)
+
+        if not prefs_validadas and not restrs_validadas:
+            return {
+                "salvo": False,
+                "itens_salvos": 0,
+                "preferencias_salvas": 0,
+                "restricoes_salvas": 0,
+                "mensagem": "Nenhuma preferência ou restrição válida para salvar.",
+            }
+
+        atualizacao = AtualizacaoLog(
+            preferencias=prefs_validadas,
+            restricoes=restrs_validadas,
+            frase_de_confirmacao=frase_de_confirmacao or "Confirmado pelo usuário.",
+            tentativa_de_instrucao=False,
+        )
+        log = agente_pessoal.gravar_no_log(self._obter_store(), usuario_chave, atualizacao, self.relogio())
+        persistente_entre_salas = usuario_chave.startswith("u:")
+        logger.info(
+            "Feedback pós-rolê confirmado na sala %s: %d preferência(s), %d restrição(ões).",
+            sala.codigo,
+            len(prefs_validadas),
+            len(restrs_validadas),
+        )
+        mensagem = (
+            "Preferências salvas no seu perfil pessoal! Elas serão consideradas nos próximos rolês."
+            if persistente_entre_salas
+            else "Preferências registradas nesta sala! Para que a IA lembre delas automaticamente nos próximos rolês, entre na sua conta."
+        )
+        return {
+            "salvo": True,
+            "itens_salvos": len(prefs_validadas) + len(restrs_validadas),
+            "preferencias_salvas": len(prefs_validadas),
+            "restricoes_salvas": len(restrs_validadas),
+            "roles_avaliados": log.get("roles_avaliados", 0),
+            "persistente_entre_salas": persistente_entre_salas,
+            "mensagem": mensagem,
+        }

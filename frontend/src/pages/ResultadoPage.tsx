@@ -7,6 +7,7 @@ import {
 import { BrasiliaProgress } from '../components/BrasiliaProgress';
 import { ConfettiBurst } from '../components/ConfettiBurst';
 import { ParticipantSwitcher } from '../components/ParticipantSwitcher';
+import { PosRoleFeedbackCard } from '../components/PosRoleFeedbackCard';
 import { PosRoleSection } from '../components/PosRoleSection';
 import { Stepper } from '../components/Stepper';
 import { TurmaPanel } from '../components/TurmaPanel';
@@ -308,7 +309,13 @@ export function ResultadoPage({
       <main id="conteudo-principal" className="main-col">
         <header className="stage-header">
           <div className="stage-header-title">
-            <h1>{isDemo ? 'Rolê fechado!' : resultado?.mensagem || '🎉 Rolê orquestrado com sucesso!'}</h1>
+            <h1>
+              {activeTab === 'pos-role'
+                ? 'Pós-Rolê'
+                : isDemo
+                  ? 'Rolê fechado!'
+                  : resultado?.mensagem || '🎉 Rolê orquestrado com sucesso!'}
+            </h1>
             <span className="info-tag">Sala {isDemo ? `#${roomCode}` : panel?.codigo}</span>
             <button
               type="button"
@@ -318,7 +325,15 @@ export function ResultadoPage({
               {isDemo ? 'Reabrir votação' : 'Ver votos da rodada'}
             </button>
           </div>
-          <Stepper activeStep={4} inline roomStatus={panel?.status} isDemo={isDemo} onNavigate={onNavigate} />
+          <Stepper
+            activeStep={activeTab === 'pos-role' ? 5 : 4}
+            inline
+            roomStatus={panel?.status}
+            isDemo={isDemo}
+            posRoleUnlocked={roleFinalizado}
+            onSelectStep={(step) => setActiveTab(step === 5 ? 'pos-role' : 'resultado')}
+            onNavigate={onNavigate}
+          />
         </header>
 
         {!isDemo && showParticipantSwitcher && onSwitchParticipant && onNewParticipant && (
@@ -331,45 +346,8 @@ export function ResultadoPage({
           />
         )}
 
-        {roleFinalizado && (
-          <div
-            className="resultado-tabs"
-            role="tablist"
-            aria-label="Etapas do resultado"
-            onKeyDown={(e) => {
-              if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
-                e.preventDefault();
-                setActiveTab((prev) => (prev === 'resultado' ? 'pos-role' : 'resultado'));
-              }
-            }}
-          >
-            <button
-              type="button"
-              role="tab"
-              id="tab-resultado"
-              aria-selected={activeTab === 'resultado'}
-              aria-controls="panel-resultado"
-              className={`resultado-tab-btn ${activeTab === 'resultado' ? 'is-active' : ''}`}
-              onClick={() => setActiveTab('resultado')}
-            >
-              Resultado do rolê
-            </button>
-            <button
-              type="button"
-              role="tab"
-              id="tab-pos-role"
-              aria-selected={activeTab === 'pos-role'}
-              aria-controls="panel-pos-role"
-              className={`resultado-tab-btn ${activeTab === 'pos-role' ? 'is-active' : ''}`}
-              onClick={() => setActiveTab('pos-role')}
-            >
-              ✓ Rolê finalizado · Pós-Rolê
-            </button>
-          </div>
-        )}
-
         {activeTab === 'resultado' ? (
-          <div id="panel-resultado" role="tabpanel" aria-labelledby={roleFinalizado ? 'tab-resultado' : undefined} className="resultado-tab-panel">
+          <div id="panel-resultado" className="resultado-tab-panel">
             <section className="winner-card" aria-label="Destino vencedor">
               <div className="winner-head">
                 <div>
@@ -466,9 +444,7 @@ export function ResultadoPage({
                   className="btn-secondary on-dark pos-role-finish-btn"
                   onClick={handleFinalizarRole}
                 >
-                  {roleFinalizado
-                    ? 'Abrir Pós-Rolê (dividir conta & Pix) →'
-                    : '💸 Finalizar rolê e dividir conta (Pix)'}
+                  {roleFinalizado ? 'Abrir Pós-Rolê →' : '✓ Finalizar rolê'}
                 </button>
               </div>
 
@@ -534,7 +510,7 @@ export function ResultadoPage({
             </section>
           </div>
         ) : (
-          <div id="panel-pos-role" role="tabpanel" aria-labelledby="tab-pos-role" className="resultado-tab-panel">
+          <div id="panel-pos-role" className="resultado-tab-panel">
             <div className="pos-role-banner">
               <div className="pos-role-banner-info">
                 <span className="info-tag ok">Rolê finalizado ✓</span>
@@ -582,7 +558,7 @@ export function ResultadoPage({
                 <h3>Tudo certo! Rolê finalizado sem conta para dividir</h3>
                 <p className="card-sub">
                   Se alguém lembrar de alguma despesa depois, você pode abrir a divisão de conta a
-                  qualquer momento.
+                  qualquer momento. Aproveite para deixar sua avaliação do rolê ao lado!
                 </p>
                 <div className="btn-row">
                   <button
@@ -618,18 +594,32 @@ export function ResultadoPage({
         )}
       </main>
 
-      <aside className="right-panel" aria-label="Turma confirmada e progresso">
-        <TurmaPanel
-          title="Turma confirmada"
-          members={isDemo ? CONFIRMED_MEMBERS : realMembers}
-          rightBadge={isDemo ? '4/4 dentro' : panel?.votaram}
-        />
+      <aside
+        className={`right-panel ${activeTab === 'pos-role' ? 'is-feedback-highlight' : ''}`}
+        aria-label={activeTab === 'pos-role' ? 'Avaliação do rolê' : 'Turma confirmada e progresso'}
+      >
+        {activeTab === 'pos-role' ? (
+          <PosRoleFeedbackCard
+            roomCode={isDemo ? roomCode : (panel?.codigo ?? roomCode)}
+            isDemo={isDemo}
+            activeToken={participantToken ?? organizerToken ?? null}
+            onToast={onToast}
+          />
+        ) : (
+          <>
+            <TurmaPanel
+              title="Turma confirmada"
+              members={isDemo ? CONFIRMED_MEMBERS : realMembers}
+              rightBadge={isDemo ? '4/4 dentro' : panel?.votaram}
+            />
 
-        <BrasiliaProgress
-          title="Votos da turma"
-          label={isDemo ? '4 de 4 votaram' : `${panel?.votaram ?? ''} votaram`}
-          percentage={100}
-        />
+            <BrasiliaProgress
+              title="Votos da turma"
+              label={isDemo ? '4 de 4 votaram' : `${panel?.votaram ?? ''} votaram`}
+              percentage={100}
+            />
+          </>
+        )}
       </aside>
     </div>
   );

@@ -318,3 +318,52 @@ export interface DarBaixaRateioResposta {
   despesa_quitada: boolean;
   despesa: DespesaPosRole;
 }
+
+export type AspectoPosRole =
+  | 'barulho'
+  | 'lotacao'
+  | 'preco'
+  | 'distancia'
+  | 'transporte_publico'
+  | 'transporte_app'
+  | 'ar_livre'
+  | 'comida'
+  | 'musica_ao_vivo'
+  | 'lugar_calmo'
+  | 'atendimento';
+
+export type RestricaoPosRole =
+  | 'alim_vegetariano'
+  | 'alim_vegano'
+  | 'alim_sem_gluten'
+  | 'alim_sem_lactose'
+  | 'acess_entrada_sem_degrau';
+
+export interface ItemPreferenciaPosRole {
+  aspecto: AspectoPosRole;
+  sentido: 'gosta' | 'evita';
+  trecho: string;
+}
+
+export interface ItemRestricaoPosRole {
+  tipo: RestricaoPosRole;
+  trecho: string;
+}
+
+export interface AtualizacaoLogPosRole {
+  preferencias: ItemPreferenciaPosRole[];
+  restricoes: ItemRestricaoPosRole[];
+  frase_de_confirmacao: string;
+  tentativa_de_instrucao: boolean;
+  llm_disponivel?: boolean;
+}
+
+export interface ConfirmarFeedbackPosRoleResposta {
+  salvo: boolean;
+  itens_salvos: number;
+  preferencias_salvas: number;
+  restricoes_salvas: number;
+  roles_avaliados?: number;
+  persistente_entre_salas?: boolean;
+  mensagem: string;
+}
