@@ -25,6 +25,8 @@ frontend/dist/
 data/raw/
 data/processed/
 data/telemetria/
+data/banco_aprovado_2fa.csv
+data/banco_vetorial_embeddings.csv
 *.db
 *.faiss
 chroma*/

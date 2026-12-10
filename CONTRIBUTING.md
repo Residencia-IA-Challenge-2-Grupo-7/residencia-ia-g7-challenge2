@@ -21,6 +21,10 @@ git checkout -b <prefixo>/<nome-da-tarefa>
 - `fix/`: Correções de bugs ou falhas (ex: `fix/latencia-gemini-cache`).
 - `docs/`: Documentações, relatórios e manuais (ex: `docs/relatorio-semana-2`).
 - `ci/`: Alterações em pipelines, Docker ou infraestrutura (ex: `ci/adiciona-linter`).
+- `refactor/`: Refatorações sem alterar comportamento externo (ex: `refactor/130-separar-busca-lexica`).
+- `perf/`: Otimizações de latência, custo ou uso de recursos (ex: `perf/llmops-juiz-latencia`).
+- `eval/`: Experimentos, benchmarks e revalidações de IA (ex: `eval/163-revalidacao-base-expandida`).
+- `chore/`: Manutenção rotineira, limpeza e ajustes de build/dependências (ex: `chore/139-polimento-mobile-a11y`).
 
 ---
 

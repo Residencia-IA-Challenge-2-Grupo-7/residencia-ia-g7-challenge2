@@ -34,13 +34,12 @@ services:
     environment:
       ROLES_REPOSITORIO: ${ROLES_REPOSITORIO:-supabase}
       DATABASE_URL: postgresql://base:${BASE_PG_SENHA:-base_local}@base-pg:5432/base
+      PYTEST_ADDOPTS: "-o cache_dir=/tmp/orquestrador-pytest-cache"
     volumes:
       - ./src:/app/src
       - ./data:/app/data
       - ./tests:/app/tests
-      - hf-cache:/cache/huggingface
     command: uvicorn src.main:app --host 0.0.0.0 --port 8000
 
 volumes:
   base-pg-data:
-  hf-cache:

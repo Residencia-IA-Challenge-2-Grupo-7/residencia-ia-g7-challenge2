@@ -498,7 +498,7 @@ const CARDS = [
  faz:'Repositório com quatro operações (existe, obter, salvar e apagar vencidas), trava de concorrência, suporte ao pooler 6543 e reconexão resiliente. Validado em PostgreSQL real no Supabase e sincronizado via GitHub Actions (sync-supabase.yaml). Do texto dos 4 campos só fica a interpretação. Cada sala sai do banco 30 dias depois de criada (expira_em indexado + ON DELETE CASCADE); o expurgo roda em background ao criar sala (1x/hora).',
  pq:['Retenção limitada: guardar só pelo tempo necessário (RNF-01).'],
  fora:['Padrão local/testes continua memória; produção usa ROLES_REPOSITORIO=supabase.','Região São Paulo: proposta do ADR 0008. O prazo de 30 dias conta da criação da sala, não do rolê: falta o grupo confirmar.'],
- rq:['RNF-01, RNF-11','ADRs 0008 e 0019','src/state.py, src/db/']},
+ rq:['RNF-01, RNF-11','ADRs 0008 e 0019','src/salas/repositorio.py, src/db/']},
 {id:'b-log',k:'dados',z:'servidor',x:1635,y:905,w:245,eb:'Registro',t:'Eventos para métricas',far:'Registro',st:'plan',
  tx:'Cada etapa do rolê vira um evento pseudonimizado, com tempos e número de interações.',ch:['sem conversas','sem orçamentos'],
  faz:'Registra pedido, respostas, planos gerados, escolha, confirmações, se o encontro aconteceu, avaliação e gastos lançados e quitados, com o tempo entre as etapas. Não registra o conteúdo das conversas privadas nem valores de orçamento.',

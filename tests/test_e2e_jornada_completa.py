@@ -24,10 +24,11 @@ import pytest
 from fastapi.testclient import TestClient
 
 from scripts import medir_sla_multiagente as sla_mod
-from src.agentes import grafo as grafo_mod, pessoal, validacao
-from src.agentes.contratos import Cofre, Membro
-from src.agentes.estado import dados_privados_no_estado, serializar_estado
-from src.agentes.llm import ClienteLLM
+from src.agentes import pessoal, validacao
+from src.orquestracao import grafo as grafo_mod
+from src.orquestracao.contratos import Cofre, Membro
+from src.orquestracao.estado import dados_privados_no_estado, serializar_estado
+from src.orquestracao.llm import ClienteLLM
 from src.auth import rotas as auth_rotas
 from src.auth.rotas import GerenciadorAuth
 from src.db.repositorio_auth import RepositorioAuthSQL
@@ -40,7 +41,7 @@ from src.salas import rotas as salas_rotas
 from src.salas.gerenciador_salas import GerenciadorSalas
 from src.salas.sugestoes import _explicacao
 from src.salas.janelas import JanelaComum
-from src.state import RepositorioMemoria, trocar_repositorio
+from src.salas.repositorio import RepositorioMemoria, trocar_repositorio
 from src.voz import rotas as voz_rotas
 from src.voz.limites import Cotas
 from src.voz.transcrever import Transcricao

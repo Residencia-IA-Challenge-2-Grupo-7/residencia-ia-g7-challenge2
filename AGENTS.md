@@ -31,18 +31,22 @@ Programa de Residência em IA (Instituto Eldorado + UnB), metodologia CBL (Chall
 | `docs/semanas/` | Registro semanal alinhado ao roadmap (alimenta o relatório final) |
 | `docs/experimentos/` | Relatos de experimentos (o que foi medido, resultados, impactos), um por data e tema (`AAAA-MM-DD-tema.md`) |
 | `docs/atas/` | Atas das reuniões do grupo, uma por data (`AAAA-MM-DD.md`) |
-| `GUIA_OFICIAL_PROJETO.md` | Guia oficial do grupo (10/11): o que é o app, as 4 telas e as tarefas da semana de cada um. Em dúvida sobre o app, ele vale |
-| `data/` | Base oficial de 93 lugares (`banco_aprovado_2fa.json`, ADR 0008), vetores, quarentena e catálogo de vídeos; `data/raw/` e `data/processed/` ficam fora do git |
-| `src/rag/`, `src/telemetria/` | Coleta 2FA do TikTok, busca vetorial e telemetria Langfuse (semana 2) |
+| `GUIA_OFICIAL_PROJETO.md` | Marco histórico do grupo (10/11, Semana 3): definição inicial do app e das 4 telas; evoluções posteriores vivem em `README.md`, `STATUS.md` e `docs/decisoes/` |
+| `data/` | Base curada 2FA de 289 lugares (`banco_aprovado_2fa.json`), vetores (`banco_vetorial_embeddings.json`), base aberta DF (`base_aberta/` — OSM + GDF), `regioes_df_gps.json`, golden dataset e cenários multiagente; `data/raw/` e `data/processed/` ficam fora do git |
+| `src/agentes/` | Agentes especialistas e prompts (`pessoal`, `pesquisa`, `logistica`, `validacao`, `comunicacao`, `juiz`) |
+| `src/orquestracao/` | Grafo LangGraph (`grafo.py`), `estado.py`, `contratos.py` (`Cofre` privado `RNF-02`), `ferramentas.py`, `llm.py` e `cenarios.py` |
+| `src/logistica/` | Cálculo determinístico de distância, tempo e transporte nas 35 RAs do DF e regra da Menor Miséria (ADR 0013) |
+| `src/rag/`, `src/telemetria/` | Coleta 2FA do TikTok, dados abertos, busca léxica/vetorial híbrida, guardrails e telemetria Langfuse |
 | `src/interpretador/` | Os 4 campos da Tela 2 (`campos.py`, ADR 0009) e o interpretador de mensagens livres (ADR 0007), com o contrato da busca em `contrato.py` |
-| `src/main.py`, `src/state.py` | API FastAPI (SPA React, rotas de salas, auth, voz, RAG e comparativo) e onde as salas ficam guardadas |
+| `src/main.py`, `src/rate_limit.py` | API FastAPI (SPA React, rotas de salas, auth, voz, RAG e comparativo) e limitador de taxa em memória |
 | `src/auth/` | Cadastro, login, perfil e histórico de salas da conta (`/api/auth`); regras no `rotas.py`, armazenamento no `repositorio.py` (ADR 0019) |
 | `src/db/` | Banco (Supabase/PostgreSQL, SQLite nos testes): `schema.sql`, cliente e repositórios das salas e das contas |
 | `src/financas/` | Orçamento sigiloso, divisão da conta do pós-rolê e código Pix (BR Code), sem LLM; detalhes no `README.md` da pasta |
-| `src/salas/` | Salas, cruzamento de horários, cartões de sugestão e votação; rotas em `/api/salas`; encaixe das peças de finanças, transporte e busca no `README.md` da pasta |
+| `src/salas/` | Salas, cruzamento de horários, cartões de sugestão, votação, experimento A/B e armazenamento (`repositorio.py`); rotas em `/api/salas`; detalhes no `README.md` da pasta |
 | `src/voz/` | Voz no campo de horários da Tela 2 (ADR 0017, proposta): transcrição sem retenção, rota com consentimento e cotas, medição; botão integrado em `frontend/`. Regras no `README.md` da pasta |
 | `frontend/` | Interface definitiva do aplicativo em React + TypeScript + Vite (ADR 0018), compilada no container e servida pelo FastAPI na raiz `/` |
 | `infra/` | Infraestrutura como código reproduzível do Azure Container App (`azure-containerapp.yaml`, `provisionar_azure.sh` e `README.md`, ADR 0021) |
+| `scripts/` | Automações de LLMOps/dados, retreino RAG (`atualizar_e_validar_indice.py`), carga no Supabase, medição de SLA e demos (`demo_multiagente.py`, `demo_multimodal.py`) |
 | `eval/` | Conjuntos de teste com gabarito (50 frases, 24 frases faladas do campo de horários), roteiro de gravação (`voz/README.md`) e resultados das medições; os áudios ficam em `data/raw/voz/` |
 | `tests/` | Testes da API, do interpretador, dos 4 campos e das salas (`python -m pytest tests`; o `conftest.py` ajusta o caminho) |
 | `docs/pesquisa/` | Instrumentos de pesquisa com usuários (questionários, roteiros de entrevista) e o script que gera o Google Forms |

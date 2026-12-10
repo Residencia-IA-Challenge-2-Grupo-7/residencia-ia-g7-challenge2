@@ -238,8 +238,8 @@ def test_registrar_span_com_metricas_tokens_e_custo():
 
 def test_grafo_executar_retorna_trace_url_unificado():
     """O estado final retornado pelo grafo deve conter apenas trace_url (sem langfuse_trace_url duplicado)."""
-    from src.agentes.grafo import executar_fluxo_multiagente
-    from src.agentes.llm import ClienteLLM
+    from src.orquestracao.grafo import executar_fluxo_multiagente
+    from src.orquestracao.llm import ClienteLLM
 
     dados_sala = {
         "codigo": "ROLE-TELEMETRIA",
@@ -269,8 +269,8 @@ def test_grafo_executar_retorna_trace_url_unificado():
 
 def test_grafo_executar_adere_ao_adr_0015_sem_callbacks_duplicados():
     """Garante que executar não injeta callbacks duplicados no LangGraph e roda spans explícitos."""
-    from src.agentes.grafo import cofre_dos_dados, construir_grafo
-    from src.agentes.llm import ClienteLLM
+    from src.orquestracao.grafo import cofre_dos_dados, construir_grafo
+    from src.orquestracao.llm import ClienteLLM
 
     dados_sala = {
         "codigo": "ROLE-ADR0015",

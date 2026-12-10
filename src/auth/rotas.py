@@ -220,7 +220,7 @@ class GerenciadorAuth:
 
 
 def _criar_repositorio_auth() -> RepositorioAuth:
-    """O repositório escolhido por `ROLES_REPOSITORIO`, o mesmo interruptor das salas (`src/state.py`)."""
+    """O repositório escolhido por `ROLES_REPOSITORIO`, o mesmo interruptor das salas (`src/salas/repositorio.py`)."""
     tipo = os.environ.get("ROLES_REPOSITORIO", "memoria").strip().lower()
     if tipo == "memoria":
         return RepositorioAuthMemoria()

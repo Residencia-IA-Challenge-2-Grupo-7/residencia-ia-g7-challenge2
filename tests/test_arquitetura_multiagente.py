@@ -38,7 +38,7 @@ def test_svg_contem_todos_os_nos_canais_e_requisitos_do_grafo():
     svg_path = Path("docs/arquitetura/img/grafo_multiagente.svg")
     content = svg_path.read_text(encoding="utf-8")
 
-    # Nós reais do grafo compilado (src/agentes/grafo.py)
+    # Nós reais do grafo compilado (src/orquestracao/grafo.py)
     assert "0. AGENTE PESSOAL" in content
     assert "no_pessoal" in content
     assert "no_consolidar_grupo" in content
@@ -102,7 +102,7 @@ def test_documento_multiagente_md_existe_e_reflete_grafo_implementado():
     ):
         assert termo in text, f"Termo ausente em multiagente.md: {termo}"
 
-    # Contrato real de MultiAgentState (src/agentes/estado.py) e Cofre fora do estado
+    # Contrato real de MultiAgentState (src/orquestracao/estado.py) e Cofre fora do estado
     assert "MultiAgentState" in text
     assert "Cofre" in text
     assert "serializar_estado" in text

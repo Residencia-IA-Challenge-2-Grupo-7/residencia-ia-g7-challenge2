@@ -21,7 +21,7 @@ import re
 from collections.abc import Mapping
 from datetime import datetime
 
-from src.agentes.estado import CandidatoAvaliado
+from src.orquestracao.estado import CandidatoAvaliado
 from src.interpretador.campos import ROTULOS_TRANSPORTE, PerfilInterpretado
 from src.interpretador.numeros import canon
 from src.logistica.transporte_df import TEMPO_ACEITAVEL_MIN, escolher_meio, nota_menor_miseria

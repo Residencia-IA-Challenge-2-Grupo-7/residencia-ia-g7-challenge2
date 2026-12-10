@@ -1,10 +1,11 @@
 """Avaliador Semântico (LLM-as-a-Judge) em 2 Passagens (ADR 0014, Issue #72).
 
 Audita semântica e factualmente as saídas dos agentes do grafo:
-- Passagem 1 (Auditoria da Pesquisa): Avalia se cada afirmação/candidato confere, contradiz
-  ou não consta na base 2FA de 93 locais curados (RNF-03).
-- Passagem 2 (Auditoria da Comunicação): Avalia os textos gerados pelo Anfitrião para garantir
-  fidelidade factual e ausência absoluta de vazamento de PII e restrições individuais (RNF-02).
+- Passagem 1 (Pesquisa — desligada por padrão em produção via `juiz_parecer=False` em `grafo.py`):
+  checa se os motivos da Pesquisa conferem com a base. Hoje o código de `ferramentas.conferir_trecho`
+  já faz essa validação sem gastar tempo nem chamada de LLM; ligue com `juiz_parecer=True` se quiser auditar.
+- Passagem 2 (Comunicação — sempre ativa em produção):
+  valida os cartões finais antes de exibir ao usuário (fidelidade factual e zero vazamento de dados pessoais).
 - Fallback determinístico offline quando o endpoint LLM estiver indisponível ou desativado.
 
 Requisitos atendidos:
@@ -22,7 +23,7 @@ from typing import Any, Mapping, Sequence
 
 from pydantic import ValidationError
 
-from src.agentes.contratos import (
+from src.orquestracao.contratos import (
     AfirmacaoCartao,
     AfirmacaoParecer,
     Candidato,
@@ -32,7 +33,7 @@ from src.agentes.contratos import (
     SaidaJuizParecer,
     esquema_estrito,
 )
-from src.agentes.llm import MODELO_JUIZ, ClienteLLM, ErroLLM, embrulhar, prompt, prompt_com_cliente
+from src.orquestracao.llm import MODELO_JUIZ, ClienteLLM, ErroLLM, embrulhar, prompt, prompt_com_cliente
 from src.interpretador.numeros import canon
 from src.salas.integracoes import carregar_lugares
 

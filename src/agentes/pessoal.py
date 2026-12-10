@@ -30,8 +30,8 @@ from decimal import Decimal
 from functools import lru_cache
 from zoneinfo import ZoneInfo
 
-from src.agentes.contratos import AtualizacaoLog, Membro, PerfilAnonimoMembro, esquema_estrito
-from src.agentes.llm import ClienteLLM, ErroLLM, embrulhar, prompt_com_cliente
+from src.orquestracao.contratos import AtualizacaoLog, Membro, PerfilAnonimoMembro, esquema_estrito
+from src.orquestracao.llm import ClienteLLM, ErroLLM, embrulhar, prompt_com_cliente
 from src.interpretador.campos import _QUADRAS, RESTRICOES, PerfilInterpretado, interpretar_campos
 from src.interpretador.lugares import _indice
 from src.interpretador.numeros import canon

@@ -1,7 +1,7 @@
 """Onde as contas, as sessões e os vínculos com salas ficam guardados (issue #117).
 
 O `GerenciadorAuth` (em `rotas.py`) valida, gera hashes e decide os erros HTTP; quem guarda é um
-`RepositorioAuth`. É o mesmo desenho de `src/state.py` para as salas: há o de memória, que serve para os
+`RepositorioAuth`. É o mesmo desenho de `src/salas/repositorio.py` para as salas: há o de memória, que serve para os
 testes e para rodar local, e o de banco entra depois com os mesmos métodos.
 
 Regras que todo repositório segue:

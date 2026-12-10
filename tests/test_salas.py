@@ -1,4 +1,4 @@
-"""Testes das salas (src/salas/ e src/state.py): cruzamento de horários, horário dos lugares, cartões,
+"""Testes das salas (src/salas/ e src/salas/repositorio.py): cruzamento de horários, horário dos lugares, cartões,
 votação, rotas e sigilo do orçamento. Sem LLM e sem rede; a base de 93 lugares é lida do repositório."""
 import json
 import re
@@ -8,7 +8,7 @@ from decimal import Decimal
 import pytest
 from fastapi.testclient import TestClient
 
-from src.agentes.llm import ClienteLLM
+from src.orquestracao.llm import ClienteLLM
 from src.interpretador.campos import interpretar_campos
 from src.interpretador.tempo import JanelaResolvida
 from src.main import app
@@ -18,7 +18,7 @@ from src.salas.janelas import cruzar
 from src.salas.modelos import LIMITE_PARTICIPANTES, ORQUESTRADO, VOTACAO
 from src.salas.rotas import obter_gerenciador
 from src.salas import sugestoes as motor
-from src.state import RepositorioMemoria
+from src.salas.repositorio import RepositorioMemoria
 
 TER = datetime(2026, 11, 10, 14, 0)  # terça-feira
 SAB = datetime(2026, 11, 14)

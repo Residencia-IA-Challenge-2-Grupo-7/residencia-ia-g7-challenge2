@@ -37,13 +37,29 @@ nav:
       - Requisitos: produto/requisitos.md
       - Decisões Técnicas (ADRs): decisoes/README.md
   - Dados & RAG:
+      - Visão Geral de Dados: dados/README.md
       - Esquema da Base: dados/esquema-base.md
       - Guia de Curadoria: dados/guia-curadoria.md
       - Golden Dataset (Semana 3): dados/golden-dataset-semana3.md
   - Semanas & Entregas:
       - Semana 01: semanas/semana-01.md
       - Semana 02: semanas/semana-02.md
-      - Relatório Semana 2: entregas/semana-02/RELATORIO_TECNICO_RAG_SEMANA_02.md
+      - Relatório Semana 2 (RAG): entregas/semana-02/RELATORIO_TECNICO_RAG_SEMANA_02.md
+      - Semana 03: semanas/semana-03.md
+      - Relatório Semana 3: entregas/semana-03/RELATORIO_TECNICO_SEMANA_03.md
+      - Semana 04: semanas/semana-04.md
+      - Relatório Semana 4 (Multiagente): entregas/semana-04/RELATORIO_TECNICO_SEMANA_04.md
+      - Semana 05: semanas/semana-05.md
+      - Assistente Multimodal (Semana 5): entregas/semana-05/ASSISTENTE_MULTIMODAL.md
+      - Relatório Semana 5: entregas/semana-05/RELATORIO_TECNICO_SEMANA_05.md
+      - Roteiro de Demo e Release: entregas/roteiro-demo-e-checklist-release.md
+  - Experimentos & Pesquisa:
+      - Avaliação Final Consolidada (289 + 79): experimentos/2026-12-08-avaliacao-final-consolidada.md
+      - E2E, RNF-02 e SLA Multiagente: experimentos/2026-12-08-e2e-rnf02-sla-multiagente.md
+      - Observabilidade Langfuse (Pré): experimentos/2026-12-09-analise-observabilidade-langfuse.md
+      - Observabilidade Langfuse (Pós): experimentos/2026-12-09-analise-observabilidade-langfuse-pos-otimizacao.md
+      - Benchmark Semana 3: experimentos/2026-11-13-benchmark-semana3.md
+      - Questionário de Validação: pesquisa/questionario-validacao.md
 
 markdown_extensions:
   - admonition

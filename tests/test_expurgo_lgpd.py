@@ -17,7 +17,7 @@ from src.db.supabase_client import FUSO_BRASILIA, RepositorioSupabase, SupabaseC
 from src.main import app
 from src.salas import rotas as salas_rotas
 from src.salas.gerenciador_salas import INTERVALO_EXPURGO, GerenciadorSalas
-from src.state import RepositorioMemoria
+from src.salas.repositorio import RepositorioMemoria
 
 # Como em produção (`agora_local`), o gerenciador anota `criado_em` no horário de Brasília, sem fuso.
 CRIACAO = datetime(2026, 11, 1, 10, 0)

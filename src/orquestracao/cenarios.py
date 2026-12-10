@@ -14,7 +14,7 @@ cada um a sua. Dois cuidados que ela garante:
 - nada do gabarito (interpretação esperada, vetos, veredito) nem o marcador m1..m4 entra na entrada: o grafo
   numera os membros sozinho, e o sistema testado não pode ver a resposta.
 
-    from src.agentes.cenarios import carregar_cenario, para_entrada_do_grafo
+    from src.orquestracao.cenarios import carregar_cenario, para_entrada_do_grafo
     dados_sala = para_entrada_do_grafo(carregar_cenario("cenario_controle_viavel"))
 """
 from __future__ import annotations

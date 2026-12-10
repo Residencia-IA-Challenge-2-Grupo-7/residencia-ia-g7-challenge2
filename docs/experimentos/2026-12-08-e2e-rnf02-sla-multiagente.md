@@ -48,7 +48,7 @@
 - **Suíte E2E (`tests/test_e2e_jornada_completa.py`):** cobre Cadastro/Login (`POST /api/auth/cadastro`, `/login`, `/me`), criação e vínculo de sala (`POST /api/salas`, `POST /api/auth/salas`), entrada de 3 participantes (2 em texto + 1 via `POST /api/salas/{codigo}/voz/horarios` mockada com consentimento LGPD), geração multiagente integrando RAG curado + base aberta oficial, votação múltipla e fechamento (manual e automático), Pós-Rolê (`/despesas`, rateio em `Decimal`/`Fraction`, `/pix` BR Code CRC16, baixa individual) e persistência real em SQLite sobrevivendo a reinício do servidor.
 - **Hardening RNF-02 aplicado:**
   - `src/agentes/pessoal.py` (`sanitizar_pedido`): filtro único pré-compilado com fronteira de palavra removendo apelidos de RAs (mesmo com pontuação colada), siglas de quadras do DF (`_QUADRAS`), termos pessoais de restrição alimentar/acessibilidade e frases de aperto financeiro antes de enviar o perfil anônimo à Pesquisa;
-  - `src/salas/sugestoes.py` (`_explicacao`) e `src/agentes/grafo.py` (`no_finalizar`): substituída a listagem explícita da restrição faltante por aviso neutro de grupo, evitando inferência de restrição privada nos cartões públicos;
+  - `src/salas/sugestoes.py` (`_explicacao`) e `src/orquestracao/grafo.py` (`no_finalizar`): substituída a listagem explícita da restrição faltante por aviso neutro de grupo, evitando inferência de restrição privada nos cartões públicos;
   - `src/agentes/validacao.py` (`varrer_cartao`): bloqueio explícito de atribuição de restrição privada a indivíduos nos textos da Comunicação;
   - `src/db/supabase_client.py`: eliminação de consultas N+1 em `participante_janelas` usando `JOIN` único em `listar_participantes_sala` e `RepositorioSupabase._obter_sem_trava`.
 

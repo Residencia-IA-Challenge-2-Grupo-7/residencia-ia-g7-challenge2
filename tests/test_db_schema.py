@@ -12,7 +12,7 @@ from pathlib import Path
 import pytest
 
 from src.db.supabase_client import SupabaseClient, RepositorioSupabase, quantizar_decimal
-from src.state import obter_repositorio, trocar_repositorio
+from src.salas.repositorio import obter_repositorio, trocar_repositorio
 
 
 @pytest.fixture
@@ -349,7 +349,7 @@ def test_integracao_repositorio_supabase_com_gerenciador_salas(db):
     Reproduz exatamente o cenário do item 1 da revisão do PR #50:
     GerenciadorSalas + RepositorioSupabase(db) salvando e reconstruindo Sala completa.
     """
-    from src.agentes.llm import ClienteLLM
+    from src.orquestracao.llm import ClienteLLM
     from src.salas.gerenciador_salas import GerenciadorSalas
     from src.salas.modelos import Sala
 

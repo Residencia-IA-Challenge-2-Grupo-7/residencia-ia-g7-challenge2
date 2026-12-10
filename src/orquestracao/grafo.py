@@ -13,7 +13,7 @@ O estado do grafo (`MultiAgentState`, estado.py) só tem mensagens anônimas. O 
 membro, fica fora do estado, preso ao grafo na construção: só os nós de código o leem (RNF-02). Cada nó é um span
 do Langfuse com entrada e saída escolhidas à mão (`_registrar`), nunca o estado inteiro.
 
-    from src.agentes.grafo import executar_fluxo_multiagente
+    from src.orquestracao.grafo import executar_fluxo_multiagente
     final = executar_fluxo_multiagente({"membros": [{"nome": ..., "origem": ..., "horarios": ..., "teto": ...,
                                                      "preferencias": ...}, ...]})
     final["resultado_final_cartoes"]   # cartões públicos, com o texto dos agentes
@@ -36,9 +36,9 @@ from langgraph.store.memory import InMemoryStore
 from langgraph.types import Send
 
 from src.agentes import comunicacao, juiz, logistica, pesquisa, pessoal, validacao
-from src.agentes.contratos import Cofre, Membro
-from src.agentes.estado import MultiAgentState, PedidoNovaBusca
-from src.agentes.llm import ClienteLLM, versao_prompt
+from src.orquestracao.contratos import Cofre, Membro
+from src.orquestracao.estado import MultiAgentState, PedidoNovaBusca
+from src.orquestracao.llm import ClienteLLM, versao_prompt
 from src.interpretador.campos import interpretar_campos
 from src.salas import integracoes as integ
 from src.salas.horario_lugar import ano_do_lugar, ler_funcionamento

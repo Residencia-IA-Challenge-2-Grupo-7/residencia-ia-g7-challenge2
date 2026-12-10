@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Any
 import pytest
 
-from src.agentes.contratos import (
+from src.orquestracao.contratos import (
     AfirmacaoCartao,
     AfirmacaoParecer,
     Candidato,
@@ -33,7 +33,7 @@ from src.agentes.juiz import (
     obter_max_tokens_juiz,
     obter_modelo_juiz,
 )
-from src.agentes.llm import ClienteLLM, ErroLLM
+from src.orquestracao.llm import ClienteLLM, ErroLLM
 
 
 # -----------------------------------------------------------------------------

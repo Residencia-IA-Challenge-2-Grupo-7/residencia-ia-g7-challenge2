@@ -29,15 +29,15 @@ if str(RAIZ) not in sys.path:
 
 import requests  # noqa: E402
 
-from src.agentes.estado import dados_privados_no_estado  # noqa: E402
-from src.agentes.llm import MODELO_AGENTES, MODELO_JUIZ, ClienteLLM  # noqa: E402
+from src.orquestracao.estado import dados_privados_no_estado  # noqa: E402
+from src.orquestracao.llm import MODELO_AGENTES, MODELO_JUIZ, ClienteLLM  # noqa: E402
 from src.interpretador.lugares import ras_validas  # noqa: E402
 from src.interpretador.numeros import canon  # noqa: E402
 from src.rag import busca_vetorial  # noqa: E402
 from src.rag.llm_pura import COTACAO_USD_BRL  # noqa: E402
 from src.salas import gerenciador_salas as gs_mod  # noqa: E402
 from src.salas.gerenciador_salas import GerenciadorSalas  # noqa: E402
-from src.state import RepositorioMemoria  # noqa: E402
+from src.salas.repositorio import RepositorioMemoria  # noqa: E402
 from src.telemetria.telemetria import flush_telemetria  # noqa: E402
 
 SLA_MAX_SEGUNDOS = 60.0
@@ -353,7 +353,7 @@ def gerar_relatorio_markdown(relatorio: dict) -> str:
         "removendo apelidos de RAs (mesmo com pontuação colada), siglas de quadras do DF (`_QUADRAS`), "
         "termos pessoais de restrição alimentar/acessibilidade e frases de aperto financeiro antes de enviar o "
         "perfil anônimo à Pesquisa;",
-        "  - `src/salas/sugestoes.py` (`_explicacao`) e `src/agentes/grafo.py` (`no_finalizar`): substituída a "
+        "  - `src/salas/sugestoes.py` (`_explicacao`) e `src/orquestracao/grafo.py` (`no_finalizar`): substituída a "
         "listagem explícita da restrição faltante por aviso neutro de grupo, evitando inferência de restrição "
         "privada nos cartões públicos;",
         "  - `src/agentes/validacao.py` (`varrer_cartao`): bloqueio explícito de atribuição de restrição privada "

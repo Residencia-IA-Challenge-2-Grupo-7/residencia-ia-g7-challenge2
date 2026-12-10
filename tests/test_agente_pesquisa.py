@@ -12,9 +12,9 @@ import pytest
 import requests
 from pydantic import ValidationError
 
-from src.agentes import ferramentas
-from src.agentes.contratos import Consulta
-from src.agentes.llm import MODELO_AGENTES, ClienteLLM
+from src.orquestracao import ferramentas
+from src.orquestracao.contratos import Consulta
+from src.orquestracao.llm import MODELO_AGENTES, ClienteLLM
 from src.agentes.pesquisa import (CATEGORIAS, MAX_CANDIDATOS, _consultas_por_regras, buscar_lugares_rag,
                                   executar_agente_pesquisa)
 from src.salas import integracoes as integ

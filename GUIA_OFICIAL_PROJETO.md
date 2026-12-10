@@ -1,7 +1,12 @@
 # 🚀 GUIA OFICIAL DO PROJETO — ORQUESTRADOR DE ROLÊS (GRUPO 7)
 
 **Última atualização:** 10/11/2026 (Semana 3 do Challenge 2)  
-**Status:** Documento Oficial Único na `main` (Substitui versões antigas e unifica toda a equipe)
+**Status:** Marco histórico da Semana 3 (mantido por compatibilidade com links de ADRs e relatórios)
+
+> **Nota de atualização (Semana 6 — Dez/2026):** Este documento registra o alinhamento fechado em 10/11/2026. Desde então, o projeto evoluiu nos seguintes pontos — consulte [`README.md`](README.md), [`STATUS.md`](STATUS.md) e [`docs/decisoes/`](docs/decisoes/) como fontes atuais da verdade:
+> - **Voz na Tela 2:** passou a existir transcrição de áudio opcional no campo de horários (`src/voz/` + botão no React, conforme [ADR 0017](docs/decisoes/0017-voz-no-campo-de-horarios.md), em proposta).
+> - **Base de lugares expandida:** de 93 lugares para **289 locais curados 2FA** (`data/banco_aprovado_2fa.json`) somados à **base aberta OSM/GDF** (`data/base_aberta/`).
+> - **Esquema de banco expandido:** além das tabelas originais, [`src/db/schema.sql`](src/db/schema.sql) passou a incluir `sessoes_auth`, `usuario_salas`, `lugares` e `eventos`.
 
 ---
 

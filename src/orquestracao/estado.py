@@ -13,7 +13,7 @@ Os campos com reducer (`operator.add`) acumulam o que cada nó devolve; os demai
 passa por `EstadoSerializado`, um espelho Pydantic com `extra="forbid"` em todos os níveis com forma fixa: uma chave
 desconhecida (um `teto`, uma `origem` posta ali por engano) faz a serialização falhar em vez de gravar o dado.
 
-    from src.agentes.estado import MultiAgentState, serializar_estado, desserializar_estado
+    from src.orquestracao.estado import MultiAgentState, serializar_estado, desserializar_estado
     texto = serializar_estado(estado)          # JSON validado
     estado = desserializar_estado(texto)       # dict pronto para o grafo
 """
@@ -26,7 +26,7 @@ from typing import Annotated, Any, TypedDict
 
 from pydantic import BaseModel, ConfigDict
 
-from src.agentes.contratos import Candidato, CartaoTexto, Cofre, MotivoVeto, PerfilAnonimoMembro
+from src.orquestracao.contratos import Candidato, CartaoTexto, Cofre, MotivoVeto, PerfilAnonimoMembro
 from src.interpretador.numeros import canon
 
 # Chaves que só existem no cofre. Aparecer uma delas em qualquer nível do estado é vazamento (RNF-02).

@@ -18,8 +18,8 @@ from datetime import datetime
 from decimal import Decimal
 from typing import Any, Iterable, Mapping
 
-from src.agentes.contratos import Cofre, MotivoVeto
-from src.agentes.estado import PedidoNovaBusca, RelatorioValidacao, Veto, _contem_palavra, _partes_do_nome
+from src.orquestracao.contratos import Cofre, MotivoVeto
+from src.orquestracao.estado import PedidoNovaBusca, RelatorioValidacao, Veto, _contem_palavra, _partes_do_nome
 from src.interpretador.lugares import _indice
 from src.interpretador.numeros import canon
 from src.salas.horario_lugar import ano_do_lugar, ler_funcionamento

@@ -1,4 +1,4 @@
-"""Testes do estado compartilhado do grafo multiagente (issue #64, src/agentes/estado.py), sem rede.
+"""Testes do estado compartilhado do grafo multiagente (issue #64, src/orquestracao/estado.py), sem rede.
 
 Conferem os campos que a issue pede, os reducers, a ida e volta em JSON e que a serialização recusa dado do cofre
 (nome, id de usuário, teto, origem) em qualquer nível (RNF-02). O estado de exemplo tem a forma do que o grafo produz
@@ -15,8 +15,8 @@ from typing import get_type_hints
 import pytest
 from pydantic import ValidationError
 
-from src.agentes.contratos import Cofre, Membro
-from src.agentes.estado import (CHAVES_PRIVADAS, EstadoSerializado, MultiAgentState, VazamentoNoEstado,
+from src.orquestracao.contratos import Cofre, Membro
+from src.orquestracao.estado import (CHAVES_PRIVADAS, EstadoSerializado, MultiAgentState, VazamentoNoEstado,
                                 dados_privados_no_estado, desserializar_estado, serializar_estado)
 
 CAMPOS_DA_ISSUE = ("sala_id", "membros_anonimos", "preferencias_grupo", "candidatos_pesquisa", "candidatos_avaliados",
