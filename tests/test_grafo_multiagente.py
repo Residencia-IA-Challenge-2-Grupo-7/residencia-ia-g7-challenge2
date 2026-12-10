@@ -129,13 +129,19 @@ def test_volta_da_validacao_para_a_pesquisa_tem_limite(sala_e_lugares):
     assert 1 <= len(_mensagens_de(final, "Pesquisa")) == len(pedidos) + 1 <= MAX_VOLTAS_PESQUISA + 1
 
 
-@pytest.mark.parametrize("validados, iteracao, destino", [
-    (0, 0, "no_pesquisa"), (2, 0, "no_pesquisa"), (2, 1, "no_pesquisa"),
-    (2, 2, "no_comunicacao"),          # sem voltas: segue com o que passou
-    (3, 0, "no_comunicacao"), (4, 1, "no_comunicacao"),
+@pytest.mark.parametrize("completos, parciais, iteracao, destino", [
+    (0, 0, 0, "no_pesquisa"), (2, 0, 0, "no_pesquisa"), (2, 0, 1, "no_pesquisa"),
+    (2, 0, 2, "no_comunicacao"),       # sem voltas: segue com o que passou
+    (3, 0, 0, "no_comunicacao"), (4, 0, 1, "no_comunicacao"),
+    (2, 2, 0, "no_pesquisa"),          # #189: cartão de janela parcial não encerra a busca...
+    (0, 3, 1, "no_pesquisa"),
+    (2, 2, 2, "no_comunicacao"),       # ... só completa as vagas quando as voltas acabam
+    (0, 2, 2, "no_comunicacao"), (0, 0, 2, "no_finalizar"),
 ])
-def test_avaliar_convergencia(validados, iteracao, destino):
-    estado = {"candidatos_validados": [{"id": f"l{i}"} for i in range(validados)], "iteracao_pesquisa": iteracao}
+def test_avaliar_convergencia(completos, parciais, iteracao, destino):
+    validados = ([{"id": f"c{i}", "quantos_podem": "4 de 4 podem"} for i in range(completos)]
+                 + [{"id": f"p{i}", "quantos_podem": "3 de 4 podem"} for i in range(parciais)])
+    estado = {"candidatos_validados": validados, "iteracao_pesquisa": iteracao}
     assert avaliar_convergencia(estado) == destino
     assert MAX_VOLTAS_PESQUISA == 2 and validacao.MINIMO_CARTOES == 3
 

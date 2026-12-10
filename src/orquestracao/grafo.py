@@ -57,13 +57,21 @@ NOMES = {"no_pessoal": "Agente Pessoal", "no_consolidar_grupo": "Orquestrador", 
 
 def avaliar_convergencia(estado: MultiAgentState) -> str:
     """Aresta condicional depois da Validação (issue #71): volta para a Pesquisa enquanto houver menos de
-    `validacao.MINIMO_CARTOES` (3) candidatos validados e `iteracao_pesquisa` < `MAX_VOLTAS_PESQUISA` (2); senão segue
-    para a Comunicação com o que passou, ou direto para o fim se nada passou (não há cartão para escrever).
-    A Pesquisa conta a volta ao receber o pedido, então o laço tem fim."""
-    validados = len(estado.get("candidatos_validados") or [])
-    if validados < validacao.MINIMO_CARTOES and estado.get("iteracao_pesquisa", 0) < MAX_VOLTAS_PESQUISA:
+    `validacao.MINIMO_CARTOES` (3) candidatos validados **em que o grupo inteiro pode ir** e `iteracao_pesquisa` <
+    `MAX_VOLTAS_PESQUISA` (2); senão segue para a Comunicação com o que passou, ou direto para o fim se nada passou
+    (não há cartão para escrever). A Pesquisa conta a volta ao receber o pedido, então o laço tem fim.
+
+    Cartão em janela parcial ("3 de 4 podem") não encerra a busca: ele só completa as vagas quando as voltas
+    acabam (issue #189). Sem isso, a primeira volta parava com cartões que deixam alguém de fora."""
+    validados = estado.get("candidatos_validados") or []
+    if _completos(validados) < validacao.MINIMO_CARTOES and estado.get("iteracao_pesquisa", 0) < MAX_VOLTAS_PESQUISA:
         return "no_pesquisa"
     return "no_comunicacao" if validados else "no_finalizar"
+
+
+def _completos(validados: list[dict]) -> int:
+    """Quantos candidatos validados cabem numa janela em que o grupo inteiro pode."""
+    return sum(_todos(c.get("quantos_podem", "")) for c in validados)
 
 
 def _todos(contagem: str) -> bool:
@@ -280,10 +288,12 @@ def construir_grafo(cofre: Cofre, cliente: ClienteLLM, *, busca: str | None = No
         destino = avaliar_convergencia({"candidatos_validados": validados, "iteracao_pesquisa": voltas})
         pedido = None
         if destino == "no_pesquisa":
-            pedido = PedidoNovaBusca(faltam=validacao.MINIMO_CARTOES - len(validados), vetos=res["contagem"],
+            completos = _completos(validados)
+            pedido = PedidoNovaBusca(faltam=validacao.MINIMO_CARTOES - completos, vetos=res["contagem"],
                                      ja_vistos=len(estado.get("vistos", []))).model_dump()
-            texto = (f"Só {len(validados)} {'lugar passou' if len(validados) == 1 else 'lugares passaram'} "
-                     f"(vetos: {vetos}{'; ' + str(len(derrubados)) + ' derrubados pelo juiz' if derrubados else ''}). "
+            texto = (f"Só {completos} {'lugar passou' if completos == 1 else 'lugares passaram'} para o grupo inteiro"
+                     + (f" (mais {parciais} numa janela em que nem todos podem)" if parciais else "")
+                     + f" (vetos: {vetos}{'; ' + str(len(derrubados)) + ' derrubados pelo juiz' if derrubados else ''}). "
                      f"Pesquisa, preciso de mais {pedido['faltam']} candidatos.")
             para = "Pesquisa"
         elif destino == "no_finalizar":
