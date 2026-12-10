@@ -18,6 +18,7 @@ from datetime import datetime
 from decimal import Decimal
 from typing import Any, Iterable, Mapping
 
+from src.agentes.logistica import janela_avaliada
 from src.orquestracao.contratos import Cofre, MotivoVeto
 from src.orquestracao.estado import PedidoNovaBusca, RelatorioValidacao, Veto, _contem_palavra, _partes_do_nome
 from src.interpretador.lugares import _indice
@@ -304,6 +305,41 @@ def gerar_pedido_nova_busca(
         vetos=dict(relatorio.contagem),
         ja_vistos=total_vistos,
     )
+
+
+# ------------------------------------------------------------------ triagem antes da Pesquisa (issue #189)
+
+def triagem_sem_deslocamento(cofre: Cofre) -> dict[str, MotivoVeto]:
+    """{id do lugar: motivo} dos lugares da base que esta Validação vetaria **com certeza**, sem calcular deslocamento.
+
+    Roda antes da Pesquisa, para a busca não gastar vagas de candidato com eles: em produção, 30 das 82 ocorrências
+    de veto eram de horário (issue #189). Usa as mesmas funções dos vetos de horário/evento e de restrição e, para o
+    orçamento, só o consumo: o transporte nunca é negativo, então se o consumo sozinho passa do teto de alguém
+    presente na janela que a Logística vai usar (`janela_avaliada`), consumo + transporte também passa.
+
+    O deslocamento fica de fora de propósito: depende do meio e do dia, e quem calcula é a Logística. Por isso a
+    triagem nunca tira um lugar que passaria em todos os vetos; ela só antecipa vetos certos. O motivo devolvido é o
+    primeiro na ordem desta Validação. Nada daqui vai ao LLM: a Pesquisa recebe a base sem esses lugares (RNF-02).
+    """
+    if not cofre.janelas:
+        return {}
+    perfis = cofre.perfis_efetivos or {m.id: m.perfil for m in cofre.membros.values()}
+    restricoes = sorted({r for p in perfis.values() for r in p.preferencias.restricoes})
+    inviaveis: dict[str, MotivoVeto] = {}
+    for lid, lugar in cofre.lugares.items():
+        horario_ok, motivo, _ = validar_horario_e_evento(lugar, cofre.janelas, cofre.agora)
+        if not horario_ok:
+            inviaveis[lid] = motivo or "horario"
+            continue
+        restr_ok, motivo = atende_restricoes_duras(lugar, restricoes)
+        if not restr_ok:
+            inviaveis[lid] = motivo or "restricao"
+            continue
+        jc, _, _ = janela_avaliada(lugar, cofre.janelas, cofre.agora)
+        consumo = Decimal(str(lugar.get("custo_medio_rs") or 0))
+        if any(perfis[m].teto is not None and consumo > perfis[m].teto for m in jc.presentes if m in perfis):
+            inviaveis[lid] = "orcamento"
+    return inviaveis
 
 
 # ------------------------------------------------------------------ seleção e varredura dos cartões (issue #71)

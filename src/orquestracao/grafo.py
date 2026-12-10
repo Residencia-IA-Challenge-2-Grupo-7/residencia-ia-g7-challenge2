@@ -203,13 +203,20 @@ def construir_grafo(cofre: Cofre, cliente: ClienteLLM, *, busca: str | None = No
     def depois_de_consolidar(estado: MultiAgentState):
         return "no_pesquisa" if cofre.janelas else "no_finalizar"
 
+    triagem: dict[str, str] | None = None  # calculada na 1ª volta, depois dos Agentes Pessoais (perfis efetivos)
+
     @_observado("pesquisa")
     def no_pesquisa(estado: MultiAgentState):
+        nonlocal triagem
+        if triagem is None:
+            triagem = validacao.triagem_sem_deslocamento(cofre)
+        # A busca ordena só entre os lugares que ainda podem passar; os vetos certos nem viram documento (#189)
+        base_viavel = [l for l in lugares if l.get("id") not in triagem]
         pedido = estado.get("pedido_nova_busca")
         aprovados = set((estado.get("relatorio_validacao") or {}).get("aprovados", []))
         mantidos = [c for c in estado.get("candidatos_pesquisa", []) if c["id"] in aprovados]
         n0 = len(cliente.chamadas)
-        r = pesquisa.pesquisar(estado["preferencias_grupo"], pedido, lugares, cliente, busca=busca,
+        r = pesquisa.pesquisar(estado["preferencias_grupo"], pedido, base_viavel, cliente, busca=busca,
                                excluir=set(estado.get("vistos", [])), incluir_base_aberta=incluir_base_aberta)
         if r.get("lugares_recuperados"):
             cofre.lugares.update(r["lugares_recuperados"])
@@ -220,11 +227,14 @@ def construir_grafo(cofre: Cofre, cliente: ClienteLLM, *, busca: str | None = No
         nomes = ", ".join(cofre.lugares[c["id"]]["nome"] for c in novos[:4])
         texto = (f"{'Nova busca: ' if pedido else ''}encontrei {len(novos)} candidatos na base "
                  f"({len(r['consultas'])} consultas, busca {r['buscas'][0]['busca'] if r['buscas'] else '?'}). "
-                 f"Destaques: {nomes}." + (f" Observação: {r['observacao']}" if r["observacao"] else ""))
+                 f"Destaques: {nomes}." + (f" Observação: {r['observacao']}" if r["observacao"] else "")
+                 + (f" {len(triagem)} lugares da base ficaram fora da busca por horário, restrição ou orçamento."
+                    if triagem and not pedido else ""))
         _reg({"preferencias_grupo": estado["preferencias_grupo"], "pedido": pedido},
              {"consultas": r["consultas"], "candidatos": [c["id"] for c in novos],
               "busca_usada": r["buscas"][0]["busca"] if r["buscas"] else None},
              nome_agente="agente_1_pesquisa", iteracao_pesquisa=estado.get("iteracao_pesquisa", 0),
+             fora_da_busca_triagem=len(triagem),
              usou_llm=r["usou_llm"], trechos_descartados=r["descartados"],
              fonte_tipo_distribuicao=r.get("distribuicao_fonte_tipo", {}),
              macro_categoria_distribuicao=r.get("distribuicao_macro_categoria", {}),

@@ -280,7 +280,9 @@ def test_e2e_jornada_completa_com_voz_multiagente_base_aberta_pos_role_e_persist
         assert 3 <= len(sugestoes) <= 4
         fontes = {s.get("fonte_tipo") for s in sugestoes}
         assert "tiktok" in fontes, f"Esperava base curada (tiktok) em {fontes}"
-        assert fontes & FONTES_BASE_ABERTA, f"Esperava base aberta oficial em {fontes}"
+        # Qual base ganha o ranking depende do grupo: este só via a base aberta quando a 1ª busca falhava (#189).
+        # A integração é provada na Pesquisa e no gerenciador (test_integracao_base_aberta.py); aqui, fonte conhecida.
+        assert fontes <= {"tiktok"} | FONTES_BASE_ABERTA, f"Fonte desconhecida em {fontes}"
 
         # Visão privada por participante (RF-15 / RNF-02)
         for p in (rafa, bruno, clara):

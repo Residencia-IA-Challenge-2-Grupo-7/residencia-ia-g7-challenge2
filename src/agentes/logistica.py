@@ -75,6 +75,12 @@ def _janela(lugar: dict, janelas: list[JanelaComum], agora: datetime):
     return primeira
 
 
+def janela_avaliada(lugar: dict, janelas: list[JanelaComum], agora: datetime):
+    """A janela em que a Logística avalia o lugar: a mesma de `_janela`. Pública para a triagem da Validação
+    (issue #189) usar exatamente a mesma regra, em vez de reescrevê-la."""
+    return _janela(lugar, janelas, agora)
+
+
 def _deslocamento(perfil: PerfilInterpretado, lugar: dict, quando: datetime) -> dict | None:
     modos = perfil.preferencias.transporte or [MODO_PADRAO]
     return escolher_meio([integ.deslocamento(perfil.ra, lugar, m, quando) for m in modos])
