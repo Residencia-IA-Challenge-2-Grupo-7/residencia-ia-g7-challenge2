@@ -2,7 +2,8 @@
 
 Senhas usam PBKDF2-HMAC-SHA256 com salt aleatório por usuário (nunca em texto puro), em `src/auth/senhas.py`.
 Sessões usam `secrets.token_urlsafe(24)` enviado no cabeçalho `X-Auth-Token` (nunca na URL), valem
-`AUTH_SESSAO_DIAS` dias (padrão 30) e o logout as revoga.
+`AUTH_SESSAO_DIAS` dias (padrão 7, issue #195) contados do login, inclusive as abertas quando o prazo era maior,
+e o logout as revoga.
 Onde tudo fica guardado segue o mesmo interruptor das salas: `ROLES_REPOSITORIO=memoria` (padrão) ou `supabase`.
 Convidados continuam podendo entrar em qualquer sala por código sem criar conta.
 Vincular uma sala como `organizador` exige também o `X-Token` de organizador daquela sala (issue #131).
@@ -49,7 +50,7 @@ def _token_hash(token: str) -> str:
     return hashlib.sha256(token.encode("utf-8")).hexdigest()
 
 
-DIAS_SESSAO_PADRAO = 30
+DIAS_SESSAO_PADRAO = 7  # era 30 até a issue #195
 # Mínimo para senhas novas (OWASP, issue #195). Só o cadastro confere: contas antigas com 6 ou 7 caracteres
 # continuam entrando. Se mudar, mude também SENHA_MINIMA em frontend/src/pages/AuthPage.tsx.
 SENHA_MINIMA = 8
@@ -177,7 +178,7 @@ class GerenciadorAuth:
             raise HTTPException(status_code=401, detail={"mensagem": "Sessão não informada. Faça login."})
         sessao = self._repo.obter_sessao(_token_hash(token))
         usuario = None
-        if sessao is not None and sessao.valida_em(self._relogio()):
+        if sessao is not None and sessao.valida_em(self._relogio(), timedelta(days=self._dias_sessao)):
             usuario = self._repo.obter_por_id(sessao.usuario_id)
         # Mesma resposta para token inexistente, vencido ou revogado: não contamos qual foi o caso.
         if usuario is None:

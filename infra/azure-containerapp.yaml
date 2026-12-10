@@ -70,7 +70,7 @@ properties:
           - name: JUIZ_LLM_MODELO
             value: qwen/qwen3-32b
           - name: AUTH_SESSAO_DIAS
-            value: "30"
+            value: "7"
           - name: LANGFUSE_BASE_URL
             value: https://cloud.langfuse.com
           - name: LANGFUSE_TRACING_ENVIRONMENT

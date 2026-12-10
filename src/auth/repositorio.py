@@ -20,7 +20,7 @@ import copy
 import threading
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 BAIRRO_PADRAO = "Asa Norte (SQN 208)"
 TRANSPORTE_PADRAO = "Uber / 99"
@@ -63,9 +63,16 @@ class Sessao:
     expira_em: datetime
     revogada_em: datetime | None = None
 
-    def valida_em(self, agora: datetime) -> bool:
-        """Vale se ninguém fez logout com ela e o prazo ainda não venceu."""
-        return self.revogada_em is None and agora < self.expira_em
+    def valida_em(self, agora: datetime, prazo_maximo: timedelta | None = None) -> bool:
+        """Vale se ninguém fez logout com ela e o prazo ainda não venceu.
+
+        `prazo_maximo` é o prazo de hoje, contado de `criada_em`. Sessões gravadas quando o prazo era maior
+        (`expira_em` mais longe) passam a valer só até `criada_em + prazo_maximo`: encurtar `AUTH_SESSAO_DIAS`
+        vale também para quem já estava logado, sem precisar mexer nas linhas do banco (issue #195).
+        """
+        if self.revogada_em is not None or agora >= self.expira_em:
+            return False
+        return prazo_maximo is None or agora < self.criada_em + prazo_maximo
 
 
 class RepositorioAuth(ABC):
