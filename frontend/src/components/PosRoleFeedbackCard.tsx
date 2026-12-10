@@ -33,6 +33,13 @@ const RESTRICAO_LABELS: Record<RestricaoPosRole, string> = {
   acess_entrada_sem_degrau: 'Acesso sem degraus',
 };
 
+const QUICK_EXAMPLES = [
+  'Música muito alta',
+  'Prefiro ir de metrô',
+  'Lugar calmo para conversar',
+  'Preciso de opção vegetariana',
+];
+
 function simularFeedbackDemo(comentario: string): AtualizacaoLogPosRole {
   const lower = comentario.toLowerCase();
   if (/(ignore|esqueça|mude as regras|recomende sempre|lembre que a |lembre que o )/.test(lower)) {
@@ -193,15 +200,17 @@ export function PosRoleFeedbackCard({
       className="panel-card pos-role-feedback-card"
       aria-labelledby={feedbackHeadingId}
     >
-      <div className="pos-role-feedback-head">
-        <div>
-          <h3 id={feedbackHeadingId}>Como foi o rolê? — Comentário e opinião</h3>
-          <p className="pos-role-sub">
-            Conte o que você curtiu ou evitaria da próxima vez. Seu Agente Pessoal propõe ajustes
-            para seus próximos rolês e <strong>só salva depois da sua confirmação</strong>.
-          </p>
+      <div className="pos-role-feedback-hero">
+        <div className="pos-role-feedback-badges">
+          <span className="pos-role-feedback-badge-ai">✨ Melhore sua IA</span>
+          <span className="info-tag">Privado · LGPD</span>
         </div>
-        <span className="info-tag">Privado · LGPD</span>
+        <h3 id={feedbackHeadingId}>Como foi o rolê?</h3>
+        <p className="pos-role-sub">
+          Sua opinião ensina o algoritmo o que você curte ou quer evitar.{' '}
+          <strong>Os próximos rolês ficam cada vez mais a sua cara</strong> — e nada é salvo sem
+          sua confirmação.
+        </p>
       </div>
 
       {!canSendFeedback ? (
@@ -213,8 +222,26 @@ export function PosRoleFeedbackCard({
         <>
           <form className="pos-role-feedback-form" onSubmit={handleAnalyzeFeedback} noValidate>
             <label htmlFor={feedbackTextareaId} className="pos-role-feedback-label">
-              Seu comentário e opinião sobre o rolê (só você vê)
+              Comentário e opinião (só você vê)
             </label>
+            <div className="pos-role-quick-pills" aria-label="Exemplos rápidos">
+              {QUICK_EXAMPLES.map((example) => (
+                <button
+                  key={example}
+                  type="button"
+                  className="pos-role-quick-pill"
+                  disabled={feedbackLoading || feedbackConfirming}
+                  onClick={() => {
+                    setFeedbackComment((prev) =>
+                      prev.trim() ? `${prev.trim()}. ${example}` : example,
+                    );
+                    setFeedbackError(null);
+                  }}
+                >
+                  + {example}
+                </button>
+              ))}
+            </div>
             <textarea
               id={feedbackTextareaId}
               className="pos-role-feedback-textarea"
@@ -230,15 +257,14 @@ export function PosRoleFeedbackCard({
             />
             <div className="pos-role-feedback-footer">
               <span className="pos-role-feedback-hint">
-                Não guardamos valores em R$, nomes de amigos, endereços ou chaves Pix (
-                {feedbackComment.length}/600).
+                Sem valores, nomes ou Pix ({feedbackComment.length}/600)
               </span>
               <button
                 type="submit"
-                className="btn-primary"
+                className="btn-primary pos-role-feedback-submit"
                 disabled={feedbackLoading || feedbackConfirming || !feedbackComment.trim()}
               >
-                {feedbackLoading ? 'Analisando…' : 'Analisar comentário'}
+                {feedbackLoading ? 'Analisando…' : '✨ Analisar e melhorar minha IA'}
               </button>
             </div>
           </form>

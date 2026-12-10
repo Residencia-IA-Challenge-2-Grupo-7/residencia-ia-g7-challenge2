@@ -595,7 +595,7 @@ export function ResultadoPage({
       </main>
 
       <aside
-        className="right-panel"
+        className={`right-panel ${activeTab === 'pos-role' ? 'is-feedback-highlight' : ''}`}
         aria-label={activeTab === 'pos-role' ? 'Avaliação do rolê' : 'Turma confirmada e progresso'}
       >
         {activeTab === 'pos-role' ? (
