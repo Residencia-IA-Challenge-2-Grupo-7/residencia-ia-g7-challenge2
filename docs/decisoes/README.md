@@ -31,6 +31,7 @@ Não apague nem reescreva uma decisão antiga: se ela mudar, crie uma nova e mar
 | [0021](0021-serving-producao-custo-e-build-vs-buy.md) | Serving em produção (batch × online), análise de custo (TCO) e construir × comprar | proposta |
 | [0022](0022-estrategia-retreino-rag-llmops.md) | Estratégia de retreino contínuo em LLMOps / RAGOps com gate de regressão e rollback | aceita |
 | [0023](0023-separacao-orquestracao-e-consolidacao-rag.md) | Separação da camada de orquestração, repositório de salas e consolidação do RAG próprio | aceita |
+| [0024](0024-funil-de-cartoes-triagem-grupo-inteiro-e-fallback.md) | Funil de cartões: triagem antes da busca, grupo inteiro primeiro e fallback com o veto de distância | proposta |
 
 
 A pasta [revisoes/](revisoes/) guarda as críticas feitas por outros agentes ou pessoas a um ADR (`NNNN-critica.md`), as respostas do autor e o prompt usado para pedir a crítica.

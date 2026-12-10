@@ -1,6 +1,6 @@
 # Experimento de 10/12: rendimento de cartões do multiagente em salas reais
 
-- **Status:** protocolo + linha de base dos cenários (salas do piloto pendentes)
+- **Status:** antes e depois nos cenários; salas do piloto pendentes (acesso ao Supabase)
 - **Issue:** #189
 - **Semana do roadmap:** 6 — Aplicação funcional
 - **Requisitos envolvidos:** RF-13, RF-17, RF-18, RNF-02, RNF-04; [ADR 0013](../decisoes/0013-deslocamento-e-menor-miseria.md) (Menor Miséria)
@@ -74,6 +74,48 @@ Commit `201e134` sobre a `main` `26df533`; resultado completo em [`eval/resultad
 - **H3 se confirma no controle:** dos 91 lugares vetados por um único motivo, 60 caíram por orçamento.
 - **Salas do piloto:** pendentes.
 
+## O que mudou (commits da #189)
+
+| Commit | Mudança | Por quê |
+|---|---|---|
+| `201e134` | Instrumento de diagnóstico | Medir antes de mudar |
+| `91bb845` | Triagem: a Validação tira da busca o que vetaria com certeza (horário ou evento, restrição, consumo acima do teto de alguém) | H4: vagas da Pesquisa gastas com vetos certos |
+| `bc9a2fd` | Ranking em dois blocos (grupo inteiro primeiro) e convergência só com 3 cartões do grupo inteiro | A triagem expôs um defeito antigo: a pontuação mede só quem vai, e um cartão "3 de 4" passava na frente de um "4 de 4" |
+| `82d4ae6` | Reserva da Pesquisa até `MAX_CANDIDATOS` (10) | Mais vagas sem outra volta (efeito só sem LLM ou quando ele falha) |
+| `1afa335` | Explicação agregada e acionável quando saem menos de 3 cartões | Segunda metade do critério de aceite (M1) |
+| `3b60374` | Fallback do multiagente com o veto de 75 min dos agentes | O fallback mostrava os lugares que os agentes vetaram por distância |
+| `ce3f99b` | `/metrics`: causa do fallback, fallback sem cartão e gerações com 3 ou mais cartões | Medir M3 em produção |
+
+As decisões estão no [ADR 0024](../decisoes/0024-funil-de-cartoes-triagem-grupo-inteiro-e-fallback.md).
+
+## Resultado ("depois")
+
+Mesmo instrumento, mesma base (`main` `26df533` + os commits acima); resultado em [`eval/resultados/funil/depois.json`](../../eval/resultados/funil/depois.json). As voltas e os trajetos vieram de execuções offline pelo grafo e pelo `GerenciadorSalas` (o caminho da API), com os scripts de sonda descritos em [Como reproduzir](#como-reproduzir).
+
+**Pelo grafo, só com a base curada:**
+
+| Cenário | Antes | Depois |
+|---|---|---|
+| Controle | 3 cartões, todos com o grupo inteiro, em 3 voltas da Pesquisa | **4 cartões, todos com o grupo inteiro, em 2 voltas** |
+| Padrão | 0 cartões | 0 cartões |
+
+**Pelo gerenciador (base curada + base aberta, como na produção):**
+
+| Sala | Antes | Depois |
+|---|---|---|
+| Controle | 4 cartões do multiagente, todos com o grupo inteiro, 1 volta extra | igual |
+| Padrão | **4 cartões do motor de regras, todos "3 de 4", com o pior trajeto de 148 a 182 min** | **0 cartões e a explicação** ("o que mais pesou: a distância até os lugares e o que o grupo pediu…") |
+| Grupo com pessoa vegetariana (`tests/test_salas_backend.py`) | 4 cartões do motor de regras, pior trajeto de 54 a 55 min | igual, agora com a explicação e "confirme no local o que o grupo pediu" |
+
+**Métricas:**
+
+- **M1 (cenários): 2 de 2.** O controle tem 4 cartões; o padrão, sem lugar viável por construção, recebe a explicação acionável. **Salas do piloto: pendentes.**
+- **M2 (cenários): 50% → 50%.** A sala sem cartão é o padrão, que deve continuar assim.
+- **M3:** depende do deploy; o `/metrics` agora separa `fallback_por_causa` (`erro_grafo`, `sem_lugar_viavel`) e `fallback_sem_cartoes`.
+- **Guarda-corpos:** todos mantidos. O limite de 75 min, o orçamento pessoa a pessoa e o veto de restrição na Validação não mudaram; o cenário padrão continua sem cartão, agora também pelo caminho da API; os testes de RNF-02 passam (suíte com 1391 testes).
+
+**Leitura honesta:** nos cenários, o ganho que o grupo vê é principalmente **não receber lugares a 2–3 h e saber o que mudar**. O ganho de cartões e voltas aparece no grafo com a base curada, e no gerenciador a base aberta já compensava. Se o mesmo vale em salas reais, com o LLM escolhendo os candidatos, só as salas do piloto e o `/metrics` em produção vão dizer.
+
 ## Limitações
 
 - O log pessoal (Agente Pessoal) não entra: só os 4 campos. Vale igual para o antes e o depois.
@@ -83,4 +125,26 @@ Commit `201e134` sobre a `main` `26df533`; resultado completo em [`eval/resultad
 
 ## Desvios do protocolo
 
-Nenhum até aqui.
+1. **H1 descartada antes de virar código.** A linha de base não achou nenhum lugar resgatável em outra janela nos cenários, então a mudança da janela da Logística não foi feita. Reabrir só se as salas do piloto mostrarem `resgataveis_outra_janela` > 0.
+2. **Dois commits fora do plano inicial**, motivados por medição durante o trabalho: a prioridade ao grupo inteiro (`bc9a2fd`), depois que a triagem trocou um cartão "4 de 4" por um "3 de 4", e o veto de distância no fallback (`3b60374`), depois que a explicação apareceu ao lado de cartões a 148–182 min.
+3. **Política do fallback.** A primeira proposta era o fallback só para erro do grafo. Ela deixaria quase todo grupo com alguém vegetariano sem cartão (nenhum dos 289 lugares passa para o grupo de `tests/test_salas_backend.py`; para 47, o único veto é a restrição). Ficou o fallback com o veto de 75 min, e a restrição continua como aviso no motor de regras.
+4. **Os vetos do `/metrics` deixam de ser comparáveis com os de antes:** a triagem tira os lugares fechados da busca, então os vetos de horário no Agente 3 caem sem que a base tenha mudado.
+5. **Voltas e trajetos** não estão no `depois.json`: o instrumento mede cartões e vetos. Eles vieram das sondas descritas abaixo.
+
+## Como reproduzir
+
+```bash
+OFFLINE=1 PYTHONPATH=. python eval/diagnosticar_funil.py --saida eval/resultados/funil/depois.json
+OFFLINE=1 PYTHONPATH=. python scripts/demo_multiagente.py --offline --cenario todos   # voltas e "N de M podem"
+OFFLINE=1 python -m pytest tests/test_explicacao_poucas_opcoes.py -v                 # sala sem lugar e grupo vegetariano
+```
+
+Para o "antes", o mesmo em `git checkout 26df533` (o diagnóstico entra com `git checkout 201e134 -- eval/diagnosticar_funil.py`).
+
+## Pendências
+
+- **Salas do piloto (R1 e R2):** reprocessar com `--sala R1=… --sala R2=…` e `DATABASE_URL`, antes do expurgo (~08/01). É o que fecha M1.
+- **H2, estimador de ônibus/metrô:** comparar os tempos de `transporte_df` com uma fonte oficial (por exemplo, os tempos do Metrô-DF entre estações) antes de qualquer calibração.
+- **Motor de regras sozinho** (multiagente desligado) ainda ordena só pela pontuação e não prioriza o grupo inteiro.
+- **R1 do piloto:** o grafo recebeu 2 membros com 3 confirmações (issue à parte).
+- **Frontend:** conferir como a explicação aparece no painel (`avisos` e `motivo_sem_sugestoes`).

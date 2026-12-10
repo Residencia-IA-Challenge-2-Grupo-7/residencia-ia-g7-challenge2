@@ -1,0 +1,77 @@
+{
+  "gerado_em": "2026-12-10T15:25:52",
+  "resumo": {
+    "salas": 2,
+    "pct_salas_3_cartoes": 0.5,
+    "pct_salas_0_cartoes": 0.5,
+    "vetos_por_motivo": {
+      "horario": 106,
+      "encerrado": 40,
+      "restricao": 274,
+      "deslocamento": 452,
+      "orcamento": 428
+    },
+    "vetado_so_por": {
+      "horario": 12,
+      "encerrado": 4,
+      "restricao": 0,
+      "deslocamento": 16,
+      "orcamento": 60
+    },
+    "resgataveis_outra_janela": 0
+  },
+  "salas": [
+    {
+      "rotulo": "cenario:cenario_padrao_4_amigos",
+      "membros": 4,
+      "janelas": 2,
+      "lugares_avaliados": 289,
+      "aprovados": 0,
+      "cartoes_possiveis": 0,
+      "vetos_por_motivo": {
+        "horario": 53,
+        "encerrado": 20,
+        "restricao": 274,
+        "deslocamento": 289,
+        "orcamento": 214
+      },
+      "vetado_so_por": {
+        "horario": 0,
+        "encerrado": 0,
+        "restricao": 0,
+        "deslocamento": 1,
+        "orcamento": 0
+      },
+      "resgataveis_outra_janela": 0,
+      "resgataveis_com_todos": 0,
+      "cartoes_possiveis_qualquer_janela": 0,
+      "cartoes_grafo_offline": 0
+    },
+    {
+      "rotulo": "cenario:cenario_controle_viavel",
+      "membros": 4,
+      "janelas": 2,
+      "lugares_avaliados": 289,
+      "aprovados": 30,
+      "cartoes_possiveis": 4,
+      "vetos_por_motivo": {
+        "horario": 53,
+        "encerrado": 20,
+        "restricao": 0,
+        "deslocamento": 163,
+        "orcamento": 214
+      },
+      "vetado_so_por": {
+        "horario": 12,
+        "encerrado": 4,
+        "restricao": 0,
+        "deslocamento": 15,
+        "orcamento": 60
+      },
+      "resgataveis_outra_janela": 0,
+      "resgataveis_com_todos": 0,
+      "cartoes_possiveis_qualquer_janela": 4,
+      "cartoes_grafo_offline": 4
+    }
+  ]
+}

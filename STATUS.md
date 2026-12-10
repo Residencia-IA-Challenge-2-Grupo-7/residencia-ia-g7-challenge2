@@ -8,6 +8,13 @@
 
 ## Agora
 
+- **Rendimento de cartões do multiagente (Samara Letícia, 10/12), issue #189, branch `feat/189-rendimento-cartoes`:**
+  - diagnóstico agregado do funil (`eval/diagnosticar_funil.py`, só contagens) e experimento com metas fixadas antes das mudanças, em [2026-12-10-rendimento-cartoes.md](docs/experimentos/2026-12-10-rendimento-cartoes.md);
+  - triagem dos vetos certos antes da busca, cartões com o grupo inteiro antes dos de janela parcial, reserva da Pesquisa até 10 candidatos, explicação agregada quando saem menos de 3 cartões e fallback com o veto de 75 min ([ADR 0024](docs/decisoes/0024-funil-de-cartoes-triagem-grupo-inteiro-e-fallback.md), proposta);
+  - `/metrics` com `fallback_por_causa`, `fallback_sem_cartoes` e `taxa_3_ou_mais_cartoes`; suíte com **1391 passed**;
+  - nos cenários, o cenário padrão deixou de receber 4 cartões a 148–182 min e passou a receber a explicação; no grafo só com a base curada, o controle foi de 3 para 4 cartões com o grupo inteiro;
+  - **pendente:** reprocessar as salas do piloto (precisa do `DATABASE_URL`, antes do expurgo, ~08/01), conferir o estimador de ônibus/metrô contra uma fonte oficial e ver como a explicação aparece no frontend.
+
 - **Correções da revisão técnica do PR #199 (Cauan, 10/12) na branch `feat/melhorias-feedbacks-piloto`:**
   - trava por sala (`_gerando` + lock por código em `GerenciadorSalas`) impede geração concorrente manual/automática; falha da automática grava aviso no painel e libera o botão manual (sem estado preso em "gerando"); front desabilita o botão enquanto `gerando_sugestoes`/`gerar_automaticamente`;
   - filtro de gratuitos também no multiagente: com pedido explícito ou teto do grupo = 0, os lugares são filtrados antes do cofre e a saída do grafo é pós-filtrada por consumo 0 (a Pesquisa não reintroduz pago); registro com `custo_medio_rs` ausente não conta como gratuito;
