@@ -31,6 +31,7 @@ Não apague nem reescreva uma decisão antiga: se ela mudar, crie uma nova e mar
 | [0021](0021-serving-producao-custo-e-build-vs-buy.md) | Serving em produção (batch × online), análise de custo (TCO) e construir × comprar | aceita |
 | [0022](0022-estrategia-retreino-rag-llmops.md) | Estratégia de retreino contínuo em LLMOps / RAGOps com gate de regressão e rollback | aceita |
 | [0023](0023-separacao-orquestracao-e-consolidacao-rag.md) | Separação da camada de orquestração, repositório de salas e consolidação do RAG próprio | aceita |
+| [0024](0024-ambiente-e-credenciais-de-conta.md) | Trava de banco remoto fora de produção e credenciais no baseline OWASP (PBKDF2 600 mil, senha de 8, sessão de 7 dias) | proposta |
 | [0024](0024-ssot-base-rag-e-paridade-schema-supabase.md) | SSOT da base curada RAG em JSON/RAM e paridade do schema Supabase | aceita |
 | [0025](0025-fechamento-escopo-mvp-e-backlog-pos-entrega.md) | Fechamento de escopo do MVP, decisões sobre requisitos pendentes e backlog pós-entrega | aceita |
 | [0025](0026-funil-de-cartoes-triagem-grupo-inteiro-e-fallback.md) | Funil de cartões: triagem antes da busca, grupo inteiro primeiro e fallback com o veto de distância | aceita |
