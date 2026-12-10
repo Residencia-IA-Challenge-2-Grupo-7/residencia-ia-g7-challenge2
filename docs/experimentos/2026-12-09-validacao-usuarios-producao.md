@@ -39,11 +39,23 @@ Cada métrica tem uma fonte principal. Quando houver uma segunda fonte, ela serv
 | Início | O organizador toca em "Criar sala" |
 | Fim | O aviso "Rolê orquestrado com sucesso!" aparece |
 | Fonte principal | Cronômetro do facilitador |
-| Conferência | `salas.criado_em` e o último `votos.votado_em` da sala no Supabase, consultados só como datas, sem outras colunas |
+| Conferência | `salas.criado_em` e `resultado_json->>'fechado_em'` da sala no Supabase, consultados só como datas, sem outras colunas (consulta abaixo). O `fechado_em` é gravado tanto quando todos votam quanto quando o organizador fecha a votação; o último `votos.votado_em` não mostra quando o organizador fechou a votação |
 | Partes | **Coleta** (criar sala → último "Confirmar em Segredo"), **Geração** (tocar em gerar → cartões na tela) e **Votação** (cartões → aviso final) |
 | Meta | Só a **geração** tem meta: **≤ 60 s** (RNF-14). O tempo total é descritivo e é comparado com o tempo que o grupo diz ter levado para combinar o último rolê pelo WhatsApp (pergunta do questionário) |
 
 O tempo total depende de quanto o grupo conversa, então fixar uma meta para ele mediria o grupo, e não o app.
+
+Consulta de conferência, que lê só as duas datas (o `resultado_json` também guarda o resumo do WhatsApp, com o nome do rolê):
+
+```sql
+SELECT criado_em,
+       (resultado_json->>'fechado_em')::timestamptz AS fechado_em,
+       (resultado_json->>'fechado_em')::timestamptz - criado_em AS total
+FROM salas
+WHERE codigo_sala = 'ROLE-XXXX';
+```
+
+Esse total começa quando o servidor grava a sala, alguns segundos depois do toque em "Criar sala", então fica um pouco abaixo do cronômetro. Uma diferença de mais de 1 minuto indica erro de anotação.
 
 ### M2. Sucesso da transcrição de voz
 
