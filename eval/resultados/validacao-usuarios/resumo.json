@@ -1,12 +1,13 @@
 {
   "rodadas": [
-    "R1"
+    "R1",
+    "R2"
   ],
-  "participantes": 3,
+  "participantes": 6,
   "avisos": [
     "langfuse.csv não existe: M5 e o sigilo pelo Langfuse ficam pendentes.",
-    "Só 1 rodada(s): o protocolo pede pelo menos 2.",
-    "R1: ninguém usou o microfone; o protocolo pede pelo menos 1 pessoa."
+    "R1: ninguém usou o microfone; o protocolo pede pelo menos 1 pessoa.",
+    "R2: ninguém usou o microfone; o protocolo pede pelo menos 1 pessoa."
   ],
   "M1_tempo": {
     "por_rodada": {
@@ -20,9 +21,20 @@
         "meta_geracao_atingida": true,
         "role_real": true,
         "cold_start": false
+      },
+      "R2": {
+        "total_s": 586,
+        "coleta_s": 456,
+        "espera_s": 27,
+        "geracao_s": 27,
+        "votacao_s": 76,
+        "geracao_trace_s": null,
+        "meta_geracao_atingida": true,
+        "role_real": true,
+        "cold_start": false
       }
     },
-    "mediana_total_s": 277,
+    "mediana_total_s": 431.5,
     "meta_geracao_s": 60,
     "meta_geracao_atingida_em_todas": true
   },
@@ -42,31 +54,31 @@
     "meta_erro_silencioso_atingida": null
   },
   "M3_compreensao": {
-    "certas": 6,
-    "respostas": 6,
+    "certas": 12,
+    "respostas": 12,
     "proporcao": 1.0,
     "meta": 0.8,
     "meta_atingida": true
   },
   "M3_M4_questionario": {
-    "respostas": 3,
-    "suspeitas": 1,
+    "respostas": 6,
+    "suspeitas": 2,
     "ja_usaram": 0,
     "microfone": {
-      "nao_viu": 2,
-      "digitou": 1
+      "nao_viu": 4,
+      "digitou": 2
     },
     "ultimo_role_por_mensagens": {
       "menos de 15 minutos": 0,
       "de 15 a 60 minutos": 0,
       "de 1 a 3 horas": 0,
       "de 3 a 24 horas": 0,
-      "mais de 1 dia": 3,
-      "nao lembro": 0
+      "mais de 1 dia": 5,
+      "nao lembro": 1
     },
     "abertas_respondidas": {
-      "6.2": 1,
-      "6.3": 1
+      "6.2": 2,
+      "6.3": 3
     },
     "blocos": {
       "M3_clareza": {
@@ -80,19 +92,19 @@
         "meta": 0.8,
         "meta_atingida": false,
         "todos": {
-          "concordam": 11,
-          "respostas": 15,
-          "proporcao": 0.7333
+          "concordam": 21,
+          "respostas": 30,
+          "proporcao": 0.7
         },
         "sem_suspeitas": {
-          "concordam": 6,
-          "respostas": 10,
-          "proporcao": 0.6
+          "concordam": 13,
+          "respostas": 20,
+          "proporcao": 0.65
         },
         "sem_quem_ja_usou": {
-          "concordam": 11,
-          "respostas": 15,
-          "proporcao": 0.7333
+          "concordam": 21,
+          "respostas": 30,
+          "proporcao": 0.7
         }
       },
       "M4_privacidade": {
@@ -104,19 +116,19 @@
         "meta": 0.8,
         "meta_atingida": false,
         "todos": {
-          "concordam": 1,
-          "respostas": 9,
-          "proporcao": 0.1111
+          "concordam": 8,
+          "respostas": 18,
+          "proporcao": 0.4444
         },
         "sem_suspeitas": {
-          "concordam": 0,
-          "respostas": 6,
-          "proporcao": 0.0
+          "concordam": 6,
+          "respostas": 12,
+          "proporcao": 0.5
         },
         "sem_quem_ja_usou": {
-          "concordam": 1,
-          "respostas": 9,
-          "proporcao": 0.1111
+          "concordam": 8,
+          "respostas": 18,
+          "proporcao": 0.4444
         }
       },
       "M4_satisfacao": {
@@ -127,19 +139,19 @@
         "meta": 0.8,
         "meta_atingida": false,
         "todos": {
-          "concordam": 4,
-          "respostas": 6,
-          "proporcao": 0.6667
+          "concordam": 9,
+          "respostas": 12,
+          "proporcao": 0.75
         },
         "sem_suspeitas": {
-          "concordam": 2,
-          "respostas": 4,
-          "proporcao": 0.5
+          "concordam": 5,
+          "respostas": 8,
+          "proporcao": 0.625
         },
         "sem_quem_ja_usou": {
-          "concordam": 4,
-          "respostas": 6,
-          "proporcao": 0.6667
+          "concordam": 9,
+          "respostas": 12,
+          "proporcao": 0.75
         }
       },
       "facilidade": {
@@ -149,8 +161,8 @@
         "meta": null,
         "todos": {
           "concordam": 2,
-          "respostas": 3,
-          "proporcao": 0.6667
+          "respostas": 6,
+          "proporcao": 0.3333
         }
       },
       "justica": {
@@ -160,9 +172,9 @@
         ],
         "meta": null,
         "todos": {
-          "concordam": 4,
-          "respostas": 6,
-          "proporcao": 0.6667
+          "concordam": 6,
+          "respostas": 12,
+          "proporcao": 0.5
         }
       },
       "voz_percebida": {
@@ -184,26 +196,26 @@
         "invertido": false,
         "distribuicao": {
           "1": 0,
-          "2": 1,
-          "3": 0,
+          "2": 2,
+          "3": 1,
           "4": 1,
-          "5": 1
+          "5": 2
         },
-        "concordam": 2,
-        "respostas": 3,
-        "proporcao": 0.6667
+        "concordam": 3,
+        "respostas": 6,
+        "proporcao": 0.5
       },
       "2.1b": {
         "invertido": false,
         "distribuicao": {
           "1": 0,
           "2": 0,
-          "3": 1,
-          "4": 0,
+          "3": 2,
+          "4": 2,
           "5": 2
         },
-        "concordam": 2,
-        "respostas": 3,
+        "concordam": 4,
+        "respostas": 6,
         "proporcao": 0.6667
       },
       "2.1c": {
@@ -212,37 +224,37 @@
           "1": 0,
           "2": 0,
           "3": 0,
-          "4": 2,
-          "5": 1
+          "4": 4,
+          "5": 2
         },
-        "concordam": 3,
-        "respostas": 3,
+        "concordam": 6,
+        "respostas": 6,
         "proporcao": 1.0
       },
       "2.1d": {
         "invertido": true,
         "distribuicao": {
-          "1": 0,
-          "2": 2,
+          "1": 1,
+          "2": 3,
           "3": 1,
-          "4": 0,
+          "4": 1,
           "5": 0
         },
-        "concordam": 2,
-        "respostas": 3,
+        "concordam": 4,
+        "respostas": 6,
         "proporcao": 0.6667
       },
       "2.1e": {
         "invertido": false,
         "distribuicao": {
           "1": 1,
-          "2": 0,
+          "2": 1,
           "3": 0,
-          "4": 0,
+          "4": 2,
           "5": 2
         },
-        "concordam": 2,
-        "respostas": 3,
+        "concordam": 4,
+        "respostas": 6,
         "proporcao": 0.6667
       },
       "3.1a": {
@@ -251,38 +263,38 @@
           "1": 0,
           "2": 1,
           "3": 1,
-          "4": 0,
-          "5": 1
+          "4": 2,
+          "5": 2
         },
-        "concordam": 1,
-        "respostas": 3,
-        "proporcao": 0.3333
+        "concordam": 4,
+        "respostas": 6,
+        "proporcao": 0.6667
       },
       "3.1b": {
         "invertido": true,
         "distribuicao": {
-          "1": 0,
-          "2": 0,
+          "1": 1,
+          "2": 1,
           "3": 0,
-          "4": 2,
+          "4": 3,
           "5": 1
         },
-        "concordam": 0,
-        "respostas": 3,
-        "proporcao": 0.0
+        "concordam": 2,
+        "respostas": 6,
+        "proporcao": 0.3333
       },
       "3.1c": {
         "invertido": true,
         "distribuicao": {
-          "1": 0,
-          "2": 0,
+          "1": 1,
+          "2": 1,
           "3": 1,
-          "4": 2,
+          "4": 3,
           "5": 0
         },
-        "concordam": 0,
-        "respostas": 3,
-        "proporcao": 0.0
+        "concordam": 2,
+        "respostas": 6,
+        "proporcao": 0.3333
       },
       "4.1a": {
         "invertido": false,
@@ -290,24 +302,24 @@
           "1": 0,
           "2": 0,
           "3": 1,
-          "4": 2,
-          "5": 0
+          "4": 4,
+          "5": 1
         },
-        "concordam": 2,
-        "respostas": 3,
-        "proporcao": 0.6667
+        "concordam": 5,
+        "respostas": 6,
+        "proporcao": 0.8333
       },
       "4.1b": {
         "invertido": false,
         "distribuicao": {
           "1": 0,
           "2": 0,
-          "3": 1,
-          "4": 1,
-          "5": 1
+          "3": 2,
+          "4": 2,
+          "5": 2
         },
-        "concordam": 2,
-        "respostas": 3,
+        "concordam": 4,
+        "respostas": 6,
         "proporcao": 0.6667
       },
       "4.1c": {
@@ -315,39 +327,39 @@
         "distribuicao": {
           "1": 0,
           "2": 2,
-          "3": 1,
-          "4": 0,
+          "3": 2,
+          "4": 2,
           "5": 0
         },
         "concordam": 2,
-        "respostas": 3,
-        "proporcao": 0.6667
+        "respostas": 6,
+        "proporcao": 0.3333
       },
       "4.1d": {
         "invertido": false,
         "distribuicao": {
           "1": 0,
-          "2": 0,
-          "3": 1,
-          "4": 0,
+          "2": 1,
+          "3": 2,
+          "4": 1,
           "5": 2
         },
-        "concordam": 2,
-        "respostas": 3,
-        "proporcao": 0.6667
+        "concordam": 3,
+        "respostas": 6,
+        "proporcao": 0.5
       },
       "4.1e": {
         "invertido": true,
         "distribuicao": {
           "1": 1,
-          "2": 1,
+          "2": 2,
           "3": 1,
-          "4": 0,
-          "5": 0
+          "4": 1,
+          "5": 1
         },
-        "concordam": 2,
-        "respostas": 3,
-        "proporcao": 0.6667
+        "concordam": 3,
+        "respostas": 6,
+        "proporcao": 0.5
       },
       "5.1a": {
         "invertido": false,
@@ -393,11 +405,13 @@
   "M4_sigilo": {
     "telas_com_dado_alheio": 0,
     "privacidade_rnf02_por_rodada": {
-      "R1": null
+      "R1": null,
+      "R2": null
     },
     "rodadas_com_nota_abaixo_de_1": [],
     "rodadas_sem_nota": [
-      "R1"
+      "R1",
+      "R2"
     ],
     "meta_atingida": null
   },

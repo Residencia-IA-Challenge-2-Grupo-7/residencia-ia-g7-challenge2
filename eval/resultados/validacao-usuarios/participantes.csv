@@ -2,3 +2,6 @@ rodada,pessoa,papel,usou_voz,compreensao_gasto,compreensao_tempo,ajudas,viu_dado
 R1,P1,organizador,nao,certa,certa,1,nao
 R1,P2,convidado,nao,certa,certa,0,nao
 R1,P3,convidado,nao,certa,certa,0,nao
+R2,P1,organizador,nao,certa,certa,0,nao
+R2,P2,convidado,nao,certa,certa,0,nao
+R2,P3,convidado,nao,certa,certa,0,nao

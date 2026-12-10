@@ -1,6 +1,6 @@
 # Experimento de 09/12: validação com usuários reais em produção (Azure)
 
-- **Status:** coleta em andamento (R1 registrada em 10/12); resultados pendentes
+- **Status:** coleta concluída (R1 e R2 em 10/12, com grupos diferentes); resultados pendentes
 - **Issue:** #137
 - **Semana do roadmap:** 6 — Aplicação funcional (alimenta o relatório final da semana 7)
 - **Requisitos medidos:** RNF-02, RNF-07, RNF-10, RNF-14, RF-47 (voz no campo de horários)
@@ -164,3 +164,12 @@ Registrados na ordem em que aconteceram. O texto do protocolo acima continua com
 3. **Ninguém usou o microfone.** O protocolo pedia pelo menos 1 uso por rodada. No questionário, 2 das 3 pessoas responderam que não viram a opção. A M2 fica sem dados nesta rodada.
 4. **Versão e experimento A/B não anotados** no início da rodada (`nao_anotado` no CSV).
 5. **Langfuse e Supabase não consultados.** A equipe ficou sem acesso ao Langfuse durante a coleta. A M5, a nota `privacidade_rnf02` e a conferência do tempo pelo `fechado_em` ficam pendentes. O sigilo foi conferido só pela observação nas telas (M4).
+
+### Rodada 2 (10/12)
+
+Outro grupo de 3 pessoas, diferente do da R1, no mesmo dia.
+
+1. **Respostas recodificadas de R1 para R2.** As 3 respostas da R2 chegaram com o código R1, porque o link pré-preenchido da R1 foi usado de novo. Elas foram recodificadas pelo horário de envio (10:25, 10:30 e 10:32, todos depois do fim da R1), e a facilitadora confirmou a divisão.
+2. **Tempo corrigido pela facilitadora.** O toque em gerar foi anotado aos 08:25, o que dava 5 s de geração. A facilitadora corrigiu a marca para 08:03, e a geração ficou em 27 s.
+3. **Ninguém usou o microfone.** No questionário, 2 das 3 pessoas responderam que não viram a opção. Somando as duas rodadas, a M2 não tem nenhum uso.
+4. **Os desvios 4 e 5 da R1 se repetem:** versão e experimento A/B não anotados; Langfuse e Supabase não consultados.
