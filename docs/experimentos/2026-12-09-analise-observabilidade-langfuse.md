@@ -69,7 +69,7 @@ flowchart LR
 > [!CAUTION]
 > ### Crítico 1 (Severidade Alta) — Gargalo de Latência no Juiz GLM (`35,63 s` = 58,4% do tempo total)
 > Uma única chamada (`llm:juiz_comunicacao` em `z-ai/glm-5.3-flash` via `BaseTen`) consumiu **35,63 s** e gerou **3.247 tokens de saída** (47% de todos os tokens de saída do trace!), empurrando a sala para **60,99 s** (acima da meta de 60 s do RNF-14).
-> - **Causa raiz:** o modelo `z-ai/glm-5.3-flash` exige *reasoning* ligado (`RACIOCINIO_OBRIGATORIO` em [`src/agentes/llm.py`](../../src/agentes/llm.py)) e recebe `max_tokens=4000`, gastando ~30 s em cadeia de pensamento interna antes de devolver o JSON final.
+> - **Causa raiz:** o modelo `z-ai/glm-5.3-flash` exige *reasoning* ligado (`RACIOCINIO_OBRIGATORIO` em [`src/orquestracao/llm.py`](../../src/orquestracao/llm.py)) e recebe `max_tokens=4000`, gastando ~30 s em cadeia de pensamento interna antes de devolver o JSON final.
 
 > [!WARNING]
 > ### Crítico 2 (Severidade Média) — Alta Taxa de Vetos nas Voltas 1 e 2 (17 vetos → +2 voltas de LLM)

@@ -18,8 +18,8 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from src.agentes.contratos import SaidaComunicacao, esquema_estrito
-from src.agentes.llm import ClienteLLM, ErroLLM, embrulhar, prompt_com_cliente
+from src.orquestracao.contratos import SaidaComunicacao, esquema_estrito
+from src.orquestracao.llm import ClienteLLM, ErroLLM, embrulhar, prompt_com_cliente
 
 LIMITE_MAXIMO_CARTOES = 4
 PIOR_TRAJETO_EQUILIBRADO_MIN = 45

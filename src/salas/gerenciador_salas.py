@@ -29,9 +29,9 @@ from decimal import Decimal
 from urllib.parse import urlencode
 
 from src.agentes import pessoal as agente_pessoal
-from src.agentes.contratos import Membro
-from src.agentes.grafo import cofre_da_sala, executar, executar_fluxo_multiagente
-from src.agentes.llm import ClienteLLM, modo_offline
+from src.orquestracao.contratos import Membro
+from src.orquestracao.grafo import cofre_da_sala, executar, executar_fluxo_multiagente
+from src.orquestracao.llm import ClienteLLM, modo_offline
 from src.financas.divisao_conta import ItemConta, dividir_despesa
 from src.financas.pix import ErroPix, gerar_pix, ler_campos, normalizar_chave
 from src.interpretador.campos import PerfilInterpretado, interpretar_campos, interpretar_preferencias
@@ -42,7 +42,7 @@ from src.telemetria.langfuse_agentes import registrar_score_trace
 from src.salas.janelas import JanelaComum, cruzar
 from src.salas.modelos import (COLETANDO, LIMITE_PARTICIPANTES, MINIMO_PARTICIPANTES, ORQUESTRADO, VOTACAO,
                                DespesaPosRole, ItemDespesa, Participante, RateioDespesa, Resultado, Sala, Sugestao)
-from src.state import Repositorio, obter_repositorio
+from src.salas.repositorio import Repositorio, obter_repositorio
 
 logger = logging.getLogger("orquestrador.salas")
 
@@ -204,7 +204,7 @@ def _formatar_preferencias_para_campos(perfil: PerfilInterpretado) -> str:
 
 def adaptar_sala_para_multiagente(sala: Sala, agora: datetime | None = None) -> dict:
     """Adaptador dos participantes confirmados da `Sala` para o contrato `dados_sala` de
-    `executar_fluxo_multiagente` (`src/agentes/grafo.py`, issue #94).
+    `executar_fluxo_multiagente` (`src/orquestracao/grafo.py`, issue #94).
 
     Constrói a entrada estritamente a partir do `PerfilInterpretado` já confirmado (RA, janelas
     com datas resolvidas, teto e preferências — sem persistir endereços ou textos brutos, ADR 0008).

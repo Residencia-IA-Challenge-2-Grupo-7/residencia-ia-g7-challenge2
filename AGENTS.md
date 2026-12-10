@@ -33,15 +33,16 @@ Programa de Residência em IA (Instituto Eldorado + UnB), metodologia CBL (Chall
 | `docs/atas/` | Atas das reuniões do grupo, uma por data (`AAAA-MM-DD.md`) |
 | `GUIA_OFICIAL_PROJETO.md` | Marco histórico do grupo (10/11, Semana 3): definição inicial do app e das 4 telas; evoluções posteriores vivem em `README.md`, `STATUS.md` e `docs/decisoes/` |
 | `data/` | Base curada 2FA de 289 lugares (`banco_aprovado_2fa.json`), vetores (`banco_vetorial_embeddings.json`), base aberta DF (`base_aberta/` — OSM + GDF), `regioes_df_gps.json`, golden dataset e cenários multiagente; `data/raw/` e `data/processed/` ficam fora do git |
-| `src/agentes/` | Grafo multiagente LangGraph (ADR 0015/0016): Agente Pessoal, Pesquisa RAG, Logística determinística, Comunicação, Juiz e Cofre privado (`RNF-02`) |
+| `src/agentes/` | Agentes especialistas e prompts (`pessoal`, `pesquisa`, `logistica`, `validacao`, `comunicacao`, `juiz`) |
+| `src/orquestracao/` | Grafo LangGraph (`grafo.py`), `estado.py`, `contratos.py` (`Cofre` privado `RNF-02`), `ferramentas.py`, `llm.py` e `cenarios.py` |
 | `src/logistica/` | Cálculo determinístico de distância, tempo e transporte nas 35 RAs do DF e regra da Menor Miséria (ADR 0013) |
 | `src/rag/`, `src/telemetria/` | Coleta 2FA do TikTok, dados abertos, busca léxica/vetorial híbrida, guardrails e telemetria Langfuse |
 | `src/interpretador/` | Os 4 campos da Tela 2 (`campos.py`, ADR 0009) e o interpretador de mensagens livres (ADR 0007), com o contrato da busca em `contrato.py` |
-| `src/main.py`, `src/state.py` | API FastAPI (SPA React, rotas de salas, auth, voz, RAG e comparativo) e onde as salas ficam guardadas |
+| `src/main.py`, `src/rate_limit.py` | API FastAPI (SPA React, rotas de salas, auth, voz, RAG e comparativo) e limitador de taxa em memória |
 | `src/auth/` | Cadastro, login, perfil e histórico de salas da conta (`/api/auth`); regras no `rotas.py`, armazenamento no `repositorio.py` (ADR 0019) |
 | `src/db/` | Banco (Supabase/PostgreSQL, SQLite nos testes): `schema.sql`, cliente e repositórios das salas e das contas |
 | `src/financas/` | Orçamento sigiloso, divisão da conta do pós-rolê e código Pix (BR Code), sem LLM; detalhes no `README.md` da pasta |
-| `src/salas/` | Salas, cruzamento de horários, cartões de sugestão e votação; rotas em `/api/salas`; encaixe das peças de finanças, transporte e busca no `README.md` da pasta |
+| `src/salas/` | Salas, cruzamento de horários, cartões de sugestão, votação, experimento A/B e armazenamento (`repositorio.py`); rotas em `/api/salas`; detalhes no `README.md` da pasta |
 | `src/voz/` | Voz no campo de horários da Tela 2 (ADR 0017, proposta): transcrição sem retenção, rota com consentimento e cotas, medição; botão integrado em `frontend/`. Regras no `README.md` da pasta |
 | `frontend/` | Interface definitiva do aplicativo em React + TypeScript + Vite (ADR 0018), compilada no container e servida pelo FastAPI na raiz `/` |
 | `infra/` | Infraestrutura como código reproduzível do Azure Container App (`azure-containerapp.yaml`, `provisionar_azure.sh` e `README.md`, ADR 0021) |

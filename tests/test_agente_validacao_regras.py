@@ -16,8 +16,8 @@ from decimal import Decimal
 from pathlib import Path
 import pytest
 
-from src.agentes.cenarios import carregar_cenario
-from src.agentes.contratos import Cofre, Membro
+from src.orquestracao.cenarios import carregar_cenario
+from src.orquestracao.contratos import Cofre, Membro
 from src.agentes.validacao import (
     dentro_do_orcamento_individual,
     validar_horario_e_evento,

@@ -13,7 +13,8 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-from src.agentes import ferramentas, pesquisa
+from src.agentes import pesquisa
+from src.orquestracao import ferramentas
 from src.db.supabase_client import SupabaseClient
 from src.interpretador.campos import TIPOS, interpretar_campos, interpretar_preferencias
 from src.rag.banco_vetorial import montar_texto_para_vetorizacao

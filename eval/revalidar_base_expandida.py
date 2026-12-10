@@ -34,8 +34,8 @@ if hasattr(sys.stdout, "reconfigure"):
 
 from eval.gate_base_oficial import avaliar_gate_amostral  # noqa: E402
 from scripts.executar_benchmark_semana3 import _adaptar_rag_sem_llm  # noqa: E402
-from src.agentes.contratos import Consulta  # noqa: E402
-from src.agentes.ferramentas import buscar_base_aberta  # noqa: E402
+from src.orquestracao.contratos import Consulta  # noqa: E402
+from src.orquestracao.ferramentas import buscar_base_aberta  # noqa: E402
 from src.rag import busca_vetorial, llm_pura  # noqa: E402
 from src.rag.busca_lexica import carregar_base_oficial_leticia, simular_recuperacao_rag  # noqa: E402
 from src.rag.comparador_ab import TOP_K, _executar_modo_b, _gabarito, carregar_golden  # noqa: E402

@@ -32,12 +32,12 @@ sys.stdout.reconfigure(encoding="utf-8")
 from fastapi.testclient import TestClient  # noqa: E402
 from langgraph.store.memory import InMemoryStore  # noqa: E402
 
-from src.agentes.grafo import cofre_da_sala, executar  # noqa: E402
-from src.agentes.llm import MODELO_AGENTES, MODELO_JUIZ, ClienteLLM  # noqa: E402
+from src.orquestracao.grafo import cofre_da_sala, executar  # noqa: E402
+from src.orquestracao.llm import MODELO_AGENTES, MODELO_JUIZ, ClienteLLM  # noqa: E402
 from src.main import app  # noqa: E402
 from src.salas.gerenciador_salas import GerenciadorSalas  # noqa: E402
 from src.salas.rotas import obter_gerenciador  # noqa: E402
-from src.state import RepositorioMemoria  # noqa: E402
+from src.salas.repositorio import RepositorioMemoria  # noqa: E402
 from src.telemetria.logger_metricas import ARQUIVO_METRICAS_PADRAO  # noqa: E402
 from src.voz import rotas as voz_rotas  # noqa: E402
 from src.voz import transcrever as tr  # noqa: E402

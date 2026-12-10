@@ -17,7 +17,7 @@ from src.main import app
 from src.salas.gerenciador_salas import GerenciadorSalas
 from src.salas.modelos import ORQUESTRADO
 from src.salas.rotas import obter_gerenciador
-from src.state import RepositorioMemoria
+from src.salas.repositorio import RepositorioMemoria
 from src.voz import limites, rotas
 from src.voz import transcrever as tr
 

@@ -15,9 +15,9 @@ from functools import lru_cache
 
 import pytest
 
-from src.agentes.cenarios import CAMPOS_TELA2, carregar_cenario, carregar_cenarios
-from src.agentes.contratos import Cofre, Membro
-from src.agentes.estado import CandidatoAvaliado, dados_privados_no_estado
+from src.orquestracao.cenarios import CAMPOS_TELA2, carregar_cenario, carregar_cenarios
+from src.orquestracao.contratos import Cofre, Membro
+from src.orquestracao.estado import CandidatoAvaliado, dados_privados_no_estado
 from src.agentes.logistica import PESOS_ADERENCIA, executar_agente_logistica, gerar_parecer
 from src.interpretador.campos import ROTULOS_TRANSPORTE, PerfilInterpretado, Preferencias, interpretar_campos
 from src.logistica.transporte_df import TEMPO_ACEITAVEL_MIN, ponto_da_ra

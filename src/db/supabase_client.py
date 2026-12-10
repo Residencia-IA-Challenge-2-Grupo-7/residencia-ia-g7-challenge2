@@ -46,7 +46,7 @@ from src.salas.modelos import (
     Sala,
     Sugestao,
 )
-from src.state import Repositorio
+from src.salas.repositorio import Repositorio
 
 # Tenta importar psycopg para PostgreSQL real
 try:
@@ -1509,13 +1509,13 @@ def filtrar_lugares_abertos_local(
 
 
 # ==============================================================================
-# IMPLEMENTAÇÃO DA INTERFACE REPOSITÓRIO (COMPATÍVEL COM src/state.py - PR #48)
+# IMPLEMENTAÇÃO DA INTERFACE REPOSITÓRIO (COMPATÍVEL COM src/salas/repositorio.py - PR #48)
 # ==============================================================================
 
 class RepositorioSupabase(Repositorio):
     """
     Adaptador de persistência de salas para o Supabase / PostgreSQL,
-    implementando integralmente a interface Repositorio de src/state.py:
+    implementando integralmente a interface Repositorio de src/salas/repositorio.py:
     - existe(codigo: str) -> bool
     - obter(codigo: str) -> Sala | None
     - salvar(sala: Sala) -> None

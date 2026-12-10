@@ -10,13 +10,13 @@ from datetime import datetime
 import pytest
 from fastapi.testclient import TestClient
 
-from src.agentes.llm import ClienteLLM
+from src.orquestracao.llm import ClienteLLM
 from src.db.supabase_client import RepositorioSupabase, SupabaseClient
 from src.main import app
 from src.salas.gerenciador_salas import MENSAGEM_SUCESSO, GerenciadorSalas
 from src.salas.integracoes import carregar_lugares
 from src.salas.rotas import obter_gerenciador
-from src.state import RepositorioMemoria
+from src.salas.repositorio import RepositorioMemoria
 
 TER = datetime(2026, 11, 10, 14, 0)  # terça-feira, 14h
 

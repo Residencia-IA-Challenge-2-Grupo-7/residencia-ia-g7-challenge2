@@ -14,8 +14,8 @@ import pytest
 from langgraph.store.memory import InMemoryStore
 
 from src.agentes import pessoal
-from src.agentes.contratos import AtualizacaoLog, ItemPreferencia, ItemRestricao, Membro
-from src.agentes.llm import ClienteLLM
+from src.orquestracao.contratos import AtualizacaoLog, ItemPreferencia, ItemRestricao, Membro
+from src.orquestracao.llm import ClienteLLM
 from src.interpretador.campos import interpretar_campos
 
 AGORA = datetime(2026, 11, 17, 10, 0)

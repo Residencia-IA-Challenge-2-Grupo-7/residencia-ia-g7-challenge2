@@ -33,10 +33,10 @@ import os
 
 import requests
 
-from src.agentes import ferramentas
-from src.agentes.contratos import Candidato, Consulta, SaidaPlanejar, SaidaSelecionar, TipoRole, esquema_estrito
-from src.agentes.estado import PedidoNovaBusca, PreferenciasGrupo
-from src.agentes.llm import ClienteLLM, ErroLLM, embrulhar, modo_offline, prompt_com_cliente
+from src.orquestracao import ferramentas
+from src.orquestracao.contratos import Candidato, Consulta, SaidaPlanejar, SaidaSelecionar, TipoRole, esquema_estrito
+from src.orquestracao.estado import PedidoNovaBusca, PreferenciasGrupo
+from src.orquestracao.llm import ClienteLLM, ErroLLM, embrulhar, modo_offline, prompt_com_cliente
 from src.db.supabase_client import SupabaseClient
 from src.interpretador.lugares import ras_validas
 from src.rag.taxonomia import PARA_TIPO_ROLE, classificar_taxonomia

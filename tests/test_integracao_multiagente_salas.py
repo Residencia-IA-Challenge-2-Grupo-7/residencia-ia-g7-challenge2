@@ -22,9 +22,10 @@ import pytest
 import requests
 from fastapi.testclient import TestClient
 
-from src.agentes import ferramentas, grafo as grafo_mod, pesquisa
-from src.agentes.contratos import Consulta
-from src.agentes.llm import ClienteLLM
+from src.agentes import pesquisa
+from src.orquestracao import ferramentas, grafo as grafo_mod
+from src.orquestracao.contratos import Consulta
+from src.orquestracao.llm import ClienteLLM
 from src.db.supabase_client import RepositorioSupabase, SupabaseClient
 from src.main import app
 from src.rag import busca_vetorial
@@ -32,7 +33,7 @@ from src.salas import gerenciador_salas as gs_mod, rotas as salas_rotas
 from src.salas.gerenciador_salas import GerenciadorSalas, adaptar_sala_para_multiagente
 from src.salas.integracoes import carregar_lugares
 from src.salas.rotas import obter_gerenciador
-from src.state import RepositorioMemoria
+from src.salas.repositorio import RepositorioMemoria
 
 AGORA = datetime(2026, 11, 17, 10, 0)
 RAIZ = Path(__file__).resolve().parent.parent

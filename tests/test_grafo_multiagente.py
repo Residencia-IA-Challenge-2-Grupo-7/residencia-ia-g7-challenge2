@@ -1,4 +1,4 @@
-"""Testes de integração do grafo multiagente (issue #71, src/agentes/grafo.py), sem rede: os nós e as arestas, a
+"""Testes de integração do grafo multiagente (issue #71, src/orquestracao/grafo.py), sem rede: os nós e as arestas, a
 aresta condicional `avaliar_convergencia`, o limite das voltas, a entrada por dicionário (`executar_fluxo_multiagente`)
 e o fluxo inteiro com a Logística, a Validação e a Comunicação. Os testes de cada agente isolado estão em
 test_agente_pessoal.py e test_agente_pesquisa.py; os do estado, em test_multiagent_state.py.
@@ -14,14 +14,14 @@ from datetime import datetime
 
 import pytest
 
-from src.agentes.contratos import SaidaJuizCartoes, esquema_estrito
-from src.agentes.estado import Veto, desserializar_estado, serializar_estado
+from src.orquestracao.contratos import SaidaJuizCartoes, esquema_estrito
+from src.orquestracao.estado import Veto, desserializar_estado, serializar_estado
 from src.agentes import validacao
-from src.agentes.grafo import (MAX_VOLTAS_PESQUISA, avaliar_convergencia, construir_grafo, cofre_da_sala,
+from src.orquestracao.grafo import (MAX_VOLTAS_PESQUISA, avaliar_convergencia, construir_grafo, cofre_da_sala,
                                cofre_dos_dados, executar, executar_fluxo_multiagente)
-from src.agentes.llm import ClienteLLM, MODELO_JUIZ
+from src.orquestracao.llm import ClienteLLM, MODELO_JUIZ
 from src.salas.gerenciador_salas import GerenciadorSalas
-from src.state import RepositorioMemoria
+from src.salas.repositorio import RepositorioMemoria
 
 AGORA = datetime(2026, 11, 17, 10, 0)
 MEMBROS = [
@@ -343,7 +343,7 @@ def test_esquema_estrito_sem_ref_e_fechado():
 
 # ------------------------------------------------------------------ os dois cenários da #66 pelo grafo inteiro
 
-from src.agentes.cenarios import carregar_cenario, para_entrada_do_grafo  # noqa: E402
+from src.orquestracao.cenarios import carregar_cenario, para_entrada_do_grafo  # noqa: E402
 from src.agentes.validacao import selecionar_cartoes  # noqa: E402
 
 

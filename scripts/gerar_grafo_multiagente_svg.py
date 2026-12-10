@@ -1,6 +1,6 @@
 """Gera o diagrama do grafo multiagente em SVG (issue #75).
 
-O desenho segue as arestas do grafo compilado em `src/agentes/grafo.py` (as mesmas que o LangGraph desenha em
+O desenho segue as arestas do grafo compilado em `src/orquestracao/grafo.py` (as mesmas que o LangGraph desenha em
 `docs/entregas/semana-04/grafo_agentes.mmd`):
 
     __start__ -.-> no_pessoal (um por membro)      no_pessoal --> no_consolidar_grupo
@@ -163,7 +163,7 @@ def _cabecalho() -> str:
     return f"""<g transform="translate(50, 30)">
     <rect x="0" y="0" width="1200" height="116" rx="16" fill="#1e293b" stroke="#334155" stroke-width="1.5" filter="url(#cardShadow)"/>
     <text x="30" y="40" font-size="24" font-weight="700" fill="url(#headerGrad)" letter-spacing="0.5">Arquitetura do Grafo Multiagente (LangGraph)</text>
-    <text x="30" y="63" font-size="13" fill="#94a3b8">Grafo implementado em src/agentes/grafo.py, desenhado a partir das arestas do grafo compilado · Orquestrador de Rolês · Semana 4</text>
+    <text x="30" y="63" font-size="13" fill="#94a3b8">Grafo implementado em src/orquestracao/grafo.py, desenhado a partir das arestas do grafo compilado · Orquestrador de Rolês · Semana 4</text>
     {itens}
   </g>"""
 

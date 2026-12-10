@@ -42,13 +42,13 @@ sys.stdout.reconfigure(encoding="utf-8")
 from langgraph.store.memory import InMemoryStore  # noqa: E402
 
 from src.agentes import pessoal  # noqa: E402
-from src.agentes.cenarios import CAMPOS_TELA2, carregar_cenario  # noqa: E402
-from src.agentes.grafo import construir_grafo, cofre_da_sala, executar  # noqa: E402
-from src.agentes.llm import MODELO_AGENTES, MODELO_JUIZ, ClienteLLM, versao_prompt  # noqa: E402
+from src.orquestracao.cenarios import CAMPOS_TELA2, carregar_cenario  # noqa: E402
+from src.orquestracao.grafo import construir_grafo, cofre_da_sala, executar  # noqa: E402
+from src.orquestracao.llm import MODELO_AGENTES, MODELO_JUIZ, ClienteLLM, versao_prompt  # noqa: E402
 from src.agentes.validacao import varrer_cartao  # noqa: E402
 from src.interpretador.campos import ROTULOS_TRANSPORTE  # noqa: E402
 from src.salas.gerenciador_salas import GerenciadorSalas  # noqa: E402
-from src.state import RepositorioMemoria  # noqa: E402
+from src.salas.repositorio import RepositorioMemoria  # noqa: E402
 
 PASTA = Path("docs/entregas/semana-04")
 DOLAR = 5.80

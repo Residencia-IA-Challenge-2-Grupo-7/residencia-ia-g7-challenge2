@@ -6,8 +6,9 @@ from decimal import Decimal
 import json
 from pathlib import Path
 
-from src.agentes import comunicacao, ferramentas, pesquisa
-from src.agentes.llm import ClienteLLM
+from src.agentes import comunicacao, pesquisa
+from src.orquestracao import ferramentas
+from src.orquestracao.llm import ClienteLLM
 from src.db.supabase_client import BASE_ABERTA_JSON_PATH, SupabaseClient
 from src.interpretador.campos import PerfilInterpretado, Preferencias
 from src.interpretador.tempo import JanelaResolvida
@@ -462,7 +463,7 @@ def test_roundtrip_db_preserva_horarios_uso_livre_cop():
 
 
 def test_gatilho_texto_evita_falsos_positivos_de_endereco_em_brasilia():
-    from src.agentes.contratos import Consulta
+    from src.orquestracao.contratos import Consulta
 
     amostra = _amostra_aberta()
     # "quadra 204" e "pista de dança" não devem acionar a base aberta
@@ -522,7 +523,7 @@ def test_telemetria_classifica_macro_categoria_de_registros_tiktok_legados():
 
 
 def test_comunicacao_resolve_lugar_oficial_sem_lugares_base_explicito():
-    from src.agentes.grafo import executar_fluxo_multiagente
+    from src.orquestracao.grafo import executar_fluxo_multiagente
 
     dados_sala = {
         "codigo": "SALA-IBRAM",
@@ -552,7 +553,7 @@ def test_comunicacao_resolve_lugar_oficial_sem_lugares_base_explicito():
 
 
 def test_busca_aberta_nao_quebra_em_producao_sem_database_url(monkeypatch):
-    from src.agentes.contratos import Consulta
+    from src.orquestracao.contratos import Consulta
 
     monkeypatch.setenv("ENVIRONMENT", "producao")
     monkeypatch.delenv("DATABASE_URL", raising=False)
@@ -574,7 +575,7 @@ def test_busca_aberta_nao_quebra_em_producao_sem_database_url(monkeypatch):
 
 
 def test_consulta_explicitamente_comer_beber_nao_mistura_base_aberta():
-    from src.agentes.contratos import Consulta
+    from src.orquestracao.contratos import Consulta
 
     consulta = Consulta(texto="hamburgueria artesanal", tipos_role=["comer_beber"], exigir=[], ras=[])
     grupo_misto = {"tipos": ["Restaurante / Gastronomia", "Ao Ar Livre / Parque"], "vibes": []}
@@ -583,7 +584,7 @@ def test_consulta_explicitamente_comer_beber_nao_mistura_base_aberta():
 
 
 def test_grafo_no_finalizar_aplica_atribuicao_odbl_e_fonte_tipo_para_osm():
-    from src.agentes.grafo import executar_fluxo_multiagente
+    from src.orquestracao.grafo import executar_fluxo_multiagente
 
     osm_lugar = _amostra_aberta()[4]  # osm_parque_verificado (Samambaia, 6h-18h)
     dados_sala = {
@@ -610,7 +611,7 @@ def test_grafo_no_finalizar_aplica_atribuicao_odbl_e_fonte_tipo_para_osm():
 
 def test_gerenciador_salas_ativa_base_aberta_no_fluxo_real():
     from src.salas.gerenciador_salas import GerenciadorSalas
-    from src.state import RepositorioMemoria
+    from src.salas.repositorio import RepositorioMemoria
 
     ger = GerenciadorSalas(
         repo=RepositorioMemoria(),

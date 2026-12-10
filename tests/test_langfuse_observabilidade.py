@@ -28,11 +28,11 @@ from scripts.sincronizar_langfuse import (
     sincronizar_golden_dataset,
     sincronizar_prompts,
 )
-from src.agentes import grafo
-from src.agentes.llm import ClienteLLM
+from src.orquestracao import grafo
+from src.orquestracao.llm import ClienteLLM
 from src.interpretador.llm import OpenRouter
 from src.salas.gerenciador_salas import GerenciadorSalas
-from src.state import RepositorioMemoria
+from src.salas.repositorio import RepositorioMemoria
 from src.telemetria.langfuse_agentes import (
     observar_geracao_llm,
     obter_prompt_langfuse,

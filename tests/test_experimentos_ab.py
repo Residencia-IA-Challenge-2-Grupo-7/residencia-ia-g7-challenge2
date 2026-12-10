@@ -22,7 +22,7 @@ from src.salas.experimentos import (
     resolver_experimento_sala,
 )
 from src.salas.gerenciador_salas import GerenciadorSalas
-from src.state import RepositorioMemoria
+from src.salas.repositorio import RepositorioMemoria
 
 
 @pytest.fixture(autouse=True)
@@ -300,8 +300,8 @@ def test_registrar_span_agente_usa_apenas_api_valida_do_langfuse_v5():
 
 def test_executar_grafo_propaga_metadados_e_tags_via_propagate_attributes():
     from contextlib import nullcontext
-    from src.agentes.grafo import cofre_dos_dados, executar
-    from src.agentes.llm import ClienteLLM
+    from src.orquestracao.grafo import cofre_dos_dados, executar
+    from src.orquestracao.llm import ClienteLLM
 
     cofre = cofre_dos_dados(
         {

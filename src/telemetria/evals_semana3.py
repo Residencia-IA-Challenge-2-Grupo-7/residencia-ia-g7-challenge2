@@ -1,4 +1,8 @@
-"""Motor de Avaliação Automatizada Híbrida da Semana 3 (issue #36).
+"""Motor de Avaliação Automatizada Híbrida (issue #36 — módulo ativo em LLMOps).
+
+Nota: apesar do nome histórico `evals_semana3`, este módulo continua ativo e em uso
+por `POST /api/comparativo/avaliar`, `eval/checar_drift.py`,
+`eval/revalidar_base_expandida.py` e `scripts/atualizar_e_validar_indice.py`.
 
 Combina:
 1. **Etapa 1 — Verificação Determinística em Código (RNF-04):**

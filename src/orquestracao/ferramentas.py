@@ -10,7 +10,7 @@ from __future__ import annotations
 import os
 import re
 
-from src.agentes.contratos import Consulta
+from src.orquestracao.contratos import Consulta
 from src.db.supabase_client import SupabaseClient, filtrar_lugares_abertos_local
 from src.interpretador.numeros import canon
 from src.rag.taxonomia import TIPOS_DA_BASE, deduplicar_lugares

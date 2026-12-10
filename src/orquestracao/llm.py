@@ -30,7 +30,7 @@ MODELO_JUIZ = "z-ai/glm-5.3-flash"          # ADR 0014
 # A OpenRouter recusa `reasoning.enabled=false` para estes modelos (HTTP 400 em 17/11/2026); o raciocínio conta
 # no `max_tokens`, por isso o juiz recebe 4.000 tokens, como no avaliador da semana 3.
 RACIOCINIO_OBRIGATORIO = {MODELO_JUIZ}
-PROMPTS = Path(__file__).with_name("prompts")
+PROMPTS = Path(__file__).resolve().parent.parent / "agentes" / "prompts"
 
 
 class ErroLLM(RuntimeError):
