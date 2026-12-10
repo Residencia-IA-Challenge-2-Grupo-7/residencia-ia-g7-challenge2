@@ -4134,6 +4134,12 @@ dialog.confirm-dialog {
   cursor: pointer;
   padding: 2px 4px;
   border-radius: 6px;
+  /* Alvo de toque WCAG 2.5.8 (mín. 24px) — auditoria da #139 achou 20px. */
+  min-height: 44px;
+  min-width: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .password-toggle-btn:hover {
