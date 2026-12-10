@@ -12,7 +12,8 @@ As escalas, os itens invertidos **(R)** e a coluna "Não se aplica" seguem o [qu
 
 - Uma seção por bloco. Não ativar "Coletar e-mails" nem "Limitar a 1 resposta" (essa opção exige login no Google).
 - Blocos 2, 3, 4 e 5: **"Grade de múltipla escolha"**, com os 5 pontos rotulados e a coluna "Não se aplica". Ativar "Embaralhar ordem das linhas" e não exigir resposta em todas as linhas.
-- A pergunta **1.3** precisa ser do tipo "Múltipla escolha" com **desvio de seção**: "Sim" vai para o bloco 5; as outras respostas pulam para o bloco 6.
+- A pergunta **1.3** fica **no fim da seção do bloco 4**, e não no bloco 1. O Forms só desvia quando a seção termina: no bloco 1, o "Sim" pularia os blocos 2 a 4. Ela é do tipo "Múltipla escolha" com **desvio de seção**: "Sim" vai para o bloco 5; as outras respostas vão para o bloco 6. O código continua 1.3, e o consolidador a reconhece pelo texto.
+- A pergunta **1.1** é obrigatória (sem ela, a resposta não se liga a uma rodada). As demais são opcionais.
 - A marca (R) e os códigos dos itens não aparecem no formulário.
 - Exportar as respostas em CSV pelo Planilhas Google, **sem** a coluna "Carimbo de data/hora" ao salvar no repositório: junto com o código da rodada, o horário exato ajuda a identificar quem respondeu.
 
@@ -34,7 +35,7 @@ R1 · R2 · R3 · R4
 **1.2** Você já tinha usado este app antes de hoje?
 Sim · Não
 
-**1.3** Você usou o microfone para dizer seus horários?
+**1.3** Você usou o microfone para dizer seus horários? *(no Forms, fica no fim do bloco 4: ver "Configuração no Google Forms")*
 Sim · Não, preferi digitar · Não vi essa opção
 
 ## Bloco 2: Os cartões de sugestão (C)
