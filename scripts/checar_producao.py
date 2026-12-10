@@ -140,22 +140,38 @@ def avaliar_producao(
         espera_retry_s=espera_retry_s,
         dormir=dormir,
     )
-    res_status = _buscar_json(
-        cliente,
-        f"{base_url}/status",
-        timeout_s=timeout_s,
-        tentativas=1,
-        espera_retry_s=0.0,
-        dormir=dormir,
-    )
-    res_metrics = _buscar_json(
-        cliente,
-        f"{base_url}/metrics",
-        timeout_s=timeout_s,
-        tentativas=1,
-        espera_retry_s=0.0,
-        dormir=dormir,
-    )
+    if res_health["erro"] is not None:
+        res_status = {
+            "url": f"{base_url}/status",
+            "status_code": None,
+            "latencia_ms": 0.0,
+            "erro": "ignorado_apos_falha_health",
+            "dados": None,
+        }
+        res_metrics = {
+            "url": f"{base_url}/metrics",
+            "status_code": None,
+            "latencia_ms": 0.0,
+            "erro": "ignorado_apos_falha_health",
+            "dados": None,
+        }
+    else:
+        res_status = _buscar_json(
+            cliente,
+            f"{base_url}/status",
+            timeout_s=timeout_s,
+            tentativas=1,
+            espera_retry_s=0.0,
+            dormir=dormir,
+        )
+        res_metrics = _buscar_json(
+            cliente,
+            f"{base_url}/metrics",
+            timeout_s=timeout_s,
+            tentativas=1,
+            espera_retry_s=0.0,
+            dormir=dormir,
+        )
 
     # 1. Avaliação de /health
     if res_health["erro"] is not None:
@@ -213,8 +229,20 @@ def avaliar_producao(
             )
         )
 
-    # 3. Avaliação de /metrics (SLIs e SLOs)
+    # 3. Avaliação de /metrics (SLIs, SLOs, janela e amostras — Issues #159 e #193)
     slis: dict[str, Any] = {}
+    amostras_por_sli: dict[str, Any] = {}
+    slos_status: dict[str, Any] = {}
+    slos_pendentes: list[dict[str, Any]] = []
+    janela_metricas: dict[str, Any] = {
+        "janela_desde": None,
+        "janela_duracao_s": None,
+        "uptime_s": None,
+        "persistencia": {"modo": "desconhecido", "persistente": False, "sobrevive_reinicio": False},
+        "slos_pendentes": [],
+        "janela_curta_volatil": False,
+        "confiavel_para_normalizacao": True,
+    }
     if res_metrics["erro"] is not None or res_metrics["status_code"] != 200 or res_metrics["dados"] is None:
         alertas.append(
             _alerta(
@@ -228,6 +256,49 @@ def avaliar_producao(
     else:
         payload = res_metrics["dados"]
         slis = dict(payload.get("slis") or {})
+        amostras_por_sli = dict(payload.get("amostras_por_sli") or {})
+        slos_status = dict(payload.get("slos_status") or {})
+        persistencia_remota = payload.get("persistencia")
+        if isinstance(persistencia_remota, dict):
+            persistencia_info = {
+                "modo": str(persistencia_remota.get("modo") or "desconhecido"),
+                "persistente": bool(persistencia_remota.get("persistente")),
+                "sobrevive_reinicio": bool(persistencia_remota.get("sobrevive_reinicio")),
+            }
+        else:
+            persistencia_info = {"modo": "desconhecido", "persistente": False, "sobrevive_reinicio": False}
+
+        for cod_slo, st in slos_status.items():
+            if isinstance(st, dict) and st.get("avaliado") is False:
+                slos_pendentes.append(
+                    {
+                        "codigo": str(cod_slo),
+                        "metrica": st.get("metrica"),
+                        "amostras_atuais": st.get("amostras_atuais", 0),
+                        "min_amostras": st.get("min_amostras", 0),
+                        "amostras_pendentes": st.get("amostras_pendentes", 0),
+                        "valor_atual": st.get("valor_atual"),
+                        "limiar": st.get("limiar"),
+                    }
+                )
+
+        uptime_val = _numero_valido(payload.get("uptime_s"))
+        janela_curta_volatil = bool(
+            isinstance(persistencia_remota, dict)
+            and not persistencia_info["sobrevive_reinicio"]
+            and uptime_val is not None
+            and uptime_val < 300.0
+        )
+        confiavel_para_normalizacao = not (janela_curta_volatil and bool(slos_pendentes))
+        janela_metricas = {
+            "janela_desde": payload.get("janela_desde"),
+            "janela_duracao_s": _numero_valido(payload.get("janela_duracao_s")),
+            "uptime_s": uptime_val,
+            "persistencia": persistencia_info,
+            "slos_pendentes": slos_pendentes,
+            "janela_curta_volatil": janela_curta_volatil,
+            "confiavel_para_normalizacao": confiavel_para_normalizacao,
+        }
         slos_remotos = payload.get("slos")
         if isinstance(slos_remotos, dict):
             for chave in LIMIARES_PADRAO:
@@ -371,6 +442,9 @@ def avaliar_producao(
             },
         },
         "slis": slis,
+        "amostras_por_sli": amostras_por_sli,
+        "slos_status": slos_status,
+        "janela_metricas": janela_metricas,
         "limiares": tetos,
     }
 
@@ -420,17 +494,55 @@ def formatar_markdown(relatorio: dict[str, Any]) -> str:
         linhas.append("")
 
     slis = relatorio.get("slis") or {}
+    amostras = relatorio.get("amostras_por_sli") or {}
+    janela = relatorio.get("janela_metricas") or {}
+    if janela.get("janela_desde") or janela.get("uptime_s") is not None:
+        pers = janela.get("persistencia") or {}
+        linhas.extend(
+            [
+                "## Janela de Métricas e Persistência (`/metrics`)",
+                "",
+                f"- **Modo de persistência:** `{pers.get('modo', 'desconhecido')}` (`sobrevive_reinicio={pers.get('sobrevive_reinicio', False)}`)",
+                f"- **Janela desde (UTC):** `{janela.get('janela_desde') or 'não informado'}` (`janela_duracao_s={janela.get('janela_duracao_s')}`, `uptime_s={janela.get('uptime_s')}`)",
+                f"- **Confiável para normalização automática:** `{janela.get('confiavel_para_normalizacao', True)}`",
+                "",
+            ]
+        )
+        if janela.get("janela_curta_volatil"):
+            linhas.extend(
+                [
+                    "> Aviso: réplica recém-iniciada sem persistência ativa (`uptime_s < 300 s`); SLOs com amostra insuficiente não encerram alertas abertos automaticamente.",
+                    "",
+                ]
+            )
+        pendentes = janela.get("slos_pendentes") or []
+        if pendentes:
+            linhas.extend(
+                [
+                    "### SLOs com amostra ainda insuficiente",
+                    "",
+                    "| SLO | Métrica | Amostras | Mínimo | Pendentes | Valor Atual | Limiar |",
+                    "|---|---|---:|---:|---:|---:|---:|",
+                ]
+            )
+            for p in pendentes:
+                linhas.append(
+                    f"| `{p['codigo']}` | `{p.get('metrica')}` | `{p.get('amostras_atuais')}` | `{p.get('min_amostras')}` | `{p.get('amostras_pendentes')}` | `{p.get('valor_atual')}` | `{p.get('limiar')}` |"
+                )
+            linhas.append("")
+
     if slis:
         linhas.extend(
             [
                 "## SLIs Operacionais (`/metrics` — Zero PII)",
                 "",
-                "| Indicador | Valor |",
-                "|---|---:|",
+                "| Indicador | Valor | Amostras |",
+                "|---|---:|---:|",
             ]
         )
         for chave, valor in slis.items():
-            linhas.append(f"| `{chave}` | `{valor}` |")
+            qtd_amostras = amostras.get(chave, "—")
+            linhas.append(f"| `{chave}` | `{valor}` | `{qtd_amostras}` |")
         linhas.append("")
 
     return "\n".join(linhas)

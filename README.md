@@ -12,7 +12,7 @@ Desenvolvido no **Programa de Residência em IA** (Instituto Eldorado + Universi
 - **Documentação da API (Swagger):** https://orquestrador-roles.livelymushroom-c97826bd.northcentralus.azurecontainerapps.io/docs
 - **Status da API:** https://orquestrador-roles.livelymushroom-c97826bd.northcentralus.azurecontainerapps.io/status
 - **Health Check:** https://orquestrador-roles.livelymushroom-c97826bd.northcentralus.azurecontainerapps.io/health
-- **Métricas (A/B e saúde):** https://orquestrador-roles.livelymushroom-c97826bd.northcentralus.azurecontainerapps.io/metrics
+- **Métricas (A/B e saúde):** https://orquestrador-roles.livelymushroom-c97826bd.northcentralus.azurecontainerapps.io/metrics *(sem PII; expõe `janela_desde`, `persistencia`, `amostras_por_sli` e `slos_status` — com `ROLES_REPOSITORIO=supabase` + `DATABASE_URL` persiste no PostgreSQL entre cold starts/redeploys; detalhes e limites no [ADR 0021](docs/decisoes/0021-serving-producao-custo-e-build-vs-buy.md#5-garantias-e-limites-de-metrics-no-scale-to-zero-issue-193))*
 
 ---
 
