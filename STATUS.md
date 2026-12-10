@@ -3,10 +3,16 @@
 > Arquivo vivo. Toda sessão (humana ou de agente) lê no início e atualiza no fim.
 > Mantenha curto: o histórico fica em `docs/semanas/` e no `git log`.
 
-**Atualizado em:** 2026-12-08
-**Semana do roadmap:** 6 — Aplicação Funcional End-to-End (Integração Completa)
+**Atualizado em:** 2026-12-10
+**Semana do roadmap:** 6 — Aplicação Funcional End-to-End (Integração Completa e Auditoria Final)
 
 ## Agora
+
+- **Auditoria completa do repositório, refatoração estrutural e limpeza de legados (Maria Eduarda, 09–10/12), branch `chore/auditoria-limpeza-repositorio` (PR #184):**
+  - **Separação arquitetural no `src/`:** extraída a camada `src/orquestracao/` (`grafo.py`, `estado.py`, `contratos.py`, `llm.py`, `ferramentas.py`, `cenarios.py`, `README.md`) de `src/agentes/`, mantendo `src/agentes/` restrito aos 5 agentes especialistas + `juiz.py` (Passagem 1 `juiz_parecer=False` documentada como substituída pela conferência determinística de trechos; Passagem 2 ativa); extraído `src/salas/repositorio.py` de `src/salas/rotas.py`;
+  - **Remoção de legados e enxugamento de container/CI:** removidos `src/rag/pipeline_haystack.py`, `tests/test_pipeline_haystack.py`, `haystack-ai==3.5.0` de `requirements.txt`, `frontend/src/components/MapAndHistoryAccordions.tsx`, `.github/CODEOWNERS`, 4 scripts obsoletos em `scripts/`, arquivos não-runtime de `data/` e 3 suítes legadas em `tests/`; criados `pytest.ini` (eliminando `PytestCacheWarning`) e `.dockerignore` enxuto; corrigidos `.github/workflows/retreino-rag.yaml` (PR automático `chore/retreino-rag-auto`) e `infra/provisionar_azure.sh` (`LANGFUSE_*`);
+  - **Documentação, decisões e pendência mapeada:** criado [ADR 0023](docs/decisoes/0023-separacao-orquestracao-e-consolidacao-rag.md), atualizados `docs/arquitetura/` (`checar.mjs`: 59 cards, 52 setas, 0 erros), `AGENTS.md`, `CONTRIBUTING.md`, `Makefile`, `mkdocs.yml`, `.env.example`, `.gitignore` e publicada a auditoria completa em [docs/auditoria_repositorio.md](docs/auditoria_repositorio.md); aberta a **Issue #183** para expor o fluxo do Agente Pessoal pós-rolê (`depois_do_role`) na API e em `PosRoleSection.tsx` após a auditoria;
+  - **Validação:** `1274 passed in 32.13s` (`ROLES_REPOSITORIO=memoria OFFLINE=1 LANGFUSE_TRACING_ENABLED=false`) + `frontend` (`npm run typecheck && npm run build` OK).
 
 - **Pipeline automatizado de retreino RAG com gate de regressão e rollback (Maria Eduarda, 08/12), issue #162, branch `feat/162-pipeline-retreino-rag`:**
   - `scripts/atualizar_e_validar_indice.py`: opera em diretório isolado de staging validando higiene temporal (`expira_em < hoje` + auditoria de `horario_funcionamento` via `funcionamento_do_lugar`), esquema/taxonomia (`src/rag/taxonomia.py`), gate amostral da base oficial (`eval/gate_base_oficial.py`), invariantes completos (`dentro_do_df`, `resolver_ra` com tratamento de `ValueError`, paridade exata `ids_aprovados == ids_vetoriais`, vetores 3.072 dims com norma unitária e detecção de degeneração, `min_lugares` com margem de 15% sobre `knowledge.total_2fa`) e gate de regressão usando os retrievers reais de produção (`src/rag/busca_lexica.simular_recuperacao_rag` offline e `busca_vetorial` opcional via `--online`) sobre o contrato canônico de `eval/baseline_drift.json`; promove atomicamente `.json` e `.csv` em aprovação ou aborta com `exit 1` e rollback completo em reprovação;
