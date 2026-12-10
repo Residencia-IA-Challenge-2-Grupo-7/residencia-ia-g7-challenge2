@@ -22,6 +22,11 @@ from src.orquestracao.contratos import SaidaComunicacao, esquema_estrito
 from src.orquestracao.llm import ClienteLLM, ErroLLM, embrulhar, prompt_com_cliente
 
 LIMITE_MAXIMO_CARTOES = 4
+# Campos de `montar_fatos` que podem ir à telemetria (#188): só evidência
+# pública da base — sem motivo_da_pesquisa (texto livre de LLM) nem sinais.
+_CAMPOS_TELEMETRIA_FATOS = (
+    "id", "nome", "tipo", "ra_do_lugar", "trechos_do_documento", "vibes", "horario_situacao",
+)
 PIOR_TRAJETO_EQUILIBRADO_MIN = 45
 DIFERENCA_EQUILIBRADA_MIN = 30
 
@@ -116,7 +121,9 @@ def montar_fatos(
             "nome": r["nome"],
             "tipo": d.get("tipo", ""),
             "ra_do_lugar": r["ra_do_lugar"],
-            "trechos_do_documento": [t for t in (c.get("trecho"), d.get("descricao", "")[:240]) if t],
+            "trechos_do_documento": [
+                t[:240] for t in dict.fromkeys((c.get("trecho"), d.get("descricao", "")[:240])) if t
+            ],
             "motivo_da_pesquisa": c.get("motivo", ""),
             "vibes": d.get("vibes", []),
             "horario_situacao": r["horario_situacao"],
@@ -184,6 +191,15 @@ def escrever(
                 esquema_estrito(SaidaComunicacao),
                 max_tokens=1500,
                 prompt_obj=prompt_comunicacao,
+                # Telemetria (#188): whitelist só com campos da base. O prompt
+                # completo mistura o pedido do grupo (com trechos livres) e é
+                # mascarado por inteiro no Langfuse; e o motivo_da_pesquisa é
+                # texto livre de outro LLM — evidência é o trecho da base,
+                # não a afirmação da Pesquisa. Ficam fora também os sinais.
+                entrada_telemetria={"fatos_publicos": [
+                    {k: f[k] for k in _CAMPOS_TELEMETRIA_FATOS if f.get(k) not in (None, "")}
+                    for f in fatos_llm
+                ]},
             )
             saida = SaidaComunicacao.model_validate(bruto)
             por_letra = {c.id: c.model_dump() for c in saida.cartoes}
