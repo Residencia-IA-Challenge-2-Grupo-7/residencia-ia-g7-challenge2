@@ -1,8 +1,18 @@
 # Requisitos do MVP: Orquestrador de Rolês
 
-- **Versão:** 0.5 (proposta), 2026-11-24 (voz no campo de horários, na seção [Mudanças da v0.5](#mudanças-da-v05)); 0.4, 2026-11-10 (mudanças do [guia oficial](../../GUIA_OFICIAL_PROJETO.md) na seção [Mudanças da v0.4](#mudanças-da-v04))
-- **Status:** para revisão do grupo. As escolhas de comportamento foram feitas na sessão de requisitos de 29/10 e ainda precisam ser validadas com o grupo, as personas e o resultado do formulário. O fechamento do MVP estava previsto para 30/10/2026 (premissa P04).
-- **Base:** [visão do produto](visao.md) · recorte do MVP no [ADR 0002](../decisoes/0002-recorte-do-mvp.md) · canal no [ADR 0003](../decisoes/0003-canal-app-web.md)
+- **Versão:** 1.0 (fechamento do MVP), 2026-12-10 (conferência produto × requisitos e decisões do [ADR 0024](../decisoes/0024-fechamento-escopo-mvp-e-backlog-pos-entrega.md) na seção [Mudanças da v1.0](#mudanças-da-v10)); 0.5, 2026-11-24 (voz no campo de horários); 0.4, 2026-11-10 ([guia oficial](../../GUIA_OFICIAL_PROJETO.md))
+- **Status:** consolidado para entrega do MVP (Issue #198 / Relatório Técnico Final #138). Nenhum requisito `Must` fica silenciosamente ausente: cada item está explicitamente marcado como implementado, parcial/reenquadrado, adiado com onda de priorização ou formalmente removido (sem reutilizar IDs).
+- **Base:** [visão do produto](visao.md) · recorte do MVP no [ADR 0002](../decisoes/0002-recorte-do-mvp.md) · canal no [ADR 0003](../decisoes/0003-canal-app-web.md) · fechamento do escopo no [ADR 0024](../decisoes/0024-fechamento-escopo-mvp-e-backlog-pos-entrega.md)
+
+## Mudanças da v1.0
+
+Fechamento formal de escopo do MVP após auditoria produto × requisitos (10/12/2026, Issue #198, [ADR 0024](../decisoes/0024-fechamento-escopo-mvp-e-backlog-pos-entrega.md)):
+
+- **Status explícito na tabela resumo (Seção 4):** todos os 47 RFs agora trazem o status oficial da entrega (`Implementado`, `Parcial`, `Reenquadrado`, `Adiado` ou `Removido`), preservando 100% dos IDs originais.
+- **Reenquadrados / consolidados no MVP:** **RF-42** mantém e-mail + senha (ADR 0019 + baseline OWASP na Issue #195) somado ao acesso convidado sem conta (`X-Token`), adiando OTP/Google OAuth para a Onda 1; **RF-45** consolida a exibição do status de preenchimento por nome na Tela 3 sem expor conteúdo dos 4 campos; **RF-47** (voz no campo de horários, ADR 0017) confirmado como entregue.
+- **Adiados para backlog pós-entrega:** **RF-02** (parcela de exportação de dados e exclusão autônoma de conta — **Onda 1 · P0 LGPD**); **RF-26**, **RF-36** e **RF-24** (**Onda 1 · P1**); **RF-18**, **RF-14**, **RF-12**, **RF-41** e **RF-06** (**Onda 2 · P2**).
+- **Removido formalmente do MVP:** **RF-31** (foto da nota fiscal / OCR) — multimodalidade entregue é texto + voz (`RF-47`); divisão pós-rolê opera por lançamento determinístico de gastos + Pix BR Code (#133/#134).
+- **Seção 6 reconciliada:** questões 3 (Menor Miséria, ADR 0013) e 5 (visibilidade de votos/dívidas, #133) fechadas como implementadas; questões 1, 2, 6 (`RF-23`), 7 (`RF-20`), 8 (GTFS real) e 9 (`RF-46`) formalmente adiadas para extensões pós-MVP.
 
 ## Mudanças da v0.5
 
@@ -35,10 +45,10 @@ O grupo fechou em 10/11 o [guia oficial](../../GUIA_OFICIAL_PROJETO.md), que pas
 **Dentro**
 
 - Organização de rolês entre amigos que já se conhecem, em salas de 2 a 20 pessoas.
-- App web, pensado primeiro para o celular. A exportação do plano fechado para o WhatsApp e para a agenda entra se couber (Should, RF-27 e RF-28).
-- Distrito Federal inteiro; adultos (18+) de qualquer idade.
-- Quatro tipos de rolê: comer e beber fora, eventos com data marcada, ao ar livre ou gratuitos e, se couber, em casa de alguém (Should, RF-20).
-- Entrada por texto, nos 4 campos secretos da Tela 2, e por foto da nota fiscal depois do rolê. Voz só no campo de dias e horários (v0.5, ADR 0017, proposta).
+- App web, pensado primeiro para o celular, com exportação do plano fechado para o WhatsApp e para a agenda (`RF-27` e `RF-28`).
+- Distrito Federal inteiro (35 RAs); adultos (18+) de qualquer idade.
+- Três tipos de rolê no MVP: comer e beber fora, eventos com data marcada e ao ar livre/gratuitos (`RF-20`, rolê em casa, formalmente adiado no [ADR 0024](../decisoes/0024-fechamento-escopo-mvp-e-backlog-pos-entrega.md)).
+- Entrada por texto nos 4 campos secretos da Tela 2 e por voz no campo de dias e horários (`RF-47`, [ADR 0017](../decisoes/0017-voz-no-campo-de-horarios.md)). A foto da nota fiscal (`RF-31`) foi removida formalmente do escopo do MVP ([ADR 0024](../decisoes/0024-fechamento-escopo-mvp-e-backlog-pos-entrega.md)).
 
 **Fora** (ver [Extensões futuras](#7-extensões-futuras))
 
@@ -77,55 +87,55 @@ O grupo fechou em 10/11 o [guia oficial](../../GUIA_OFICIAL_PROJETO.md), que pas
 
 ### Resumo
 
-| ID | Requisito | Prioridade | Riscos | Persona | Métrica |
-|---|---|---|---|---|---|
-| RF-01 | Cadastro e perfil | Must | R-01 | Todas | |
-| RF-02 | Consentimento e controle dos dados | Must | R-01, R-09 | Márcio, Cadu | |
-| RF-03 | Sala e convites (2 a 20 membros) | Must | | Rafaela | |
-| RF-04 | Gestão da sala pelo organizador | Must | | Rafaela | |
-| RF-05 | Pedido de rolê por qualquer membro | Must | | Rafaela | |
-| RF-06 | Iniciativa da IA | Must | R-04 | Rafaela | |
-| RF-07 | Conversa privada com cada participante | Must | R-01 | Cadu, Rafaela | |
-| RF-08 | Disponibilidade por conversa livre | Must | | Cadu, Márcio | |
-| RF-09 | Disponibilidade por grade de horários | Should | | Cadu, Márcio | |
-| RF-10 | Disponibilidade pelo Google Agenda | Could | R-01 | | |
-| RF-11 | Orçamento sigiloso | Must | R-01, R-02 | Cadu, Rafaela | |
-| RF-12 | Prazo de resposta e ação padrão | Must | R-04 | Rafaela | |
-| RF-13 | Cruzamento de disponibilidades | Must | | Cadu, Rafaela | |
-| RF-14 | Regra de preferência de datas do organizador | Must | | Rafaela | |
-| RF-15 | Planos completos com custo por pessoa | Must | R-03 | Rafaela, Cadu | |
-| RF-16 | Fundamentação na base de conhecimento | Must | R-03 | Rafaela | |
-| RF-17 | Filtro de restrições duras | Must | R-02 | Cadu, Bia | |
-| RF-18 | Negociação privada de orçamento | Must | R-02 | Cadu | |
-| RF-19 | Ranqueamento justo e explicação | Must | R-02 | Cadu | |
-| RF-20 | Rolê em casa de alguém | Should | | Márcio | |
-| RF-21 | Deslocamento por pessoa | Must | R-05 | Cadu | |
-| RF-22 | Aviso de volta para casa | Should | R-05 | Cadu, Rafaela | |
-| RF-23 | Caronas otimizadas | Should | R-05 | Rafaela, Márcio | |
-| RF-24 | Modo de decisão da sala | Must | | Rafaela | |
-| RF-25 | Votação | Must | | Rafaela, Márcio | |
-| RF-26 | Confirmação de presença | Must | | Cadu, Bia | |
-| RF-27 | Compartilhar no WhatsApp | Should | R-01 | Márcio | |
-| RF-28 | Adicionar à agenda | Should | | Cadu | |
-| RF-29 | Lembretes antes do encontro | Should | | Márcio | |
-| RF-30 | Lançamento de gastos no chat | Must | | Rafaela | |
-| RF-31 | Lançamento por foto da nota fiscal | Should | R-09 | | |
-| RF-32 | Divisão dos gastos | Must | R-02 | Cadu | |
-| RF-33 | Código Pix de quem pagou | Should | R-01 | Rafaela | |
-| RF-34 | Quitação e lembretes discretos | Should | R-02 | Rafaela | |
-| RF-35 | Saldo entre rolês | Could | | | |
-| RF-36 | Confirmação de que o encontro aconteceu | Must | R-06 | | |
-| RF-37 | Avaliação opcional por item | Should | | Rafaela | |
-| RF-38 | Aprendizado com as avaliações | Should | | | |
-| RF-39 | ~~Entrada por voz~~ (removido na v0.4) | — | R-09 | Márcio | |
-| RF-40 | ~~Resposta em voz~~ (removido na v0.4) | — | R-09 | Márcio | |
-| RF-47 | Voz no campo de dias e horários (v0.5, proposta) | Should | R-09 | Márcio | |
-| RF-41 | Notificações agrupadas | Must | R-04 | Márcio, Rafaela | |
-| RF-42 | Login sem senha | Must | R-01 | Márcio | |
-| RF-43 | Disponibilidade recorrente | Should | | Cadu | |
-| RF-44 | Preferências de ambiente e informações do local | Should | R-01 | Bia | |
-| RF-45 | Status de preenchimento | Should | R-04 | Rafaela | |
-| RF-46 | Imprevistos no dia do rolê | Could | R-05 | Cadu, Bia | |
+| ID | Requisito | Prioridade | Status (v1.0) | Riscos | Persona | Métrica |
+|---|---|---|---|---|---|---|
+| RF-01 | Cadastro e perfil | Must | Implementado | R-01 | Todas | |
+| RF-02 | Consentimento e controle dos dados | Must | Parcial (exportar/apagar conta: Onda 1 · P0) | R-01, R-09 | Márcio, Cadu | |
+| RF-03 | Sala e convites (2 a 20 membros) | Must | Implementado | | Rafaela | |
+| RF-04 | Gestão da sala pelo organizador | Must | Parcial (criação, esperado, fechamento; transferência/configs: Onda 2) | | Rafaela | |
+| RF-05 | Pedido de rolê por qualquer membro | Must | Implementado (via criação/entrada em sala) | | Rafaela | |
+| RF-06 | Iniciativa da IA | Must | Adiado (Onda 2 · P2 — ADR 0024) | R-04 | Rafaela | |
+| RF-07 | Conversa privada com cada participante | Must | Implementado (4 campos secretos, ADR 0009) | R-01 | Cadu, Rafaela | |
+| RF-08 | Disponibilidade por conversa livre | Must | Implementado (regras + fallback LLM) | | Cadu, Márcio | |
+| RF-09 | Disponibilidade por grade de horários | Should | Implementado (`ScheduleGrid`) | | Cadu, Márcio | |
+| RF-10 | Disponibilidade pelo Google Agenda | Could | Adiado (extensão futura) | R-01 | | |
+| RF-11 | Orçamento sigiloso | Must | Implementado (`Cofre` privado, RNF-02) | R-01, R-02 | Cadu, Rafaela | |
+| RF-12 | Prazo de resposta e ação padrão | Must | Adiado (Onda 2 · P2 — ADR 0024) | R-04 | Rafaela | |
+| RF-13 | Cruzamento de disponibilidades | Must | Implementado (`janelas.cruzar`) | | Cadu, Rafaela | |
+| RF-14 | Regra de preferência de datas do organizador | Must | Adiado (Onda 2 · P2 — ADR 0024) | | Rafaela | |
+| RF-15 | Planos completos com custo por pessoa | Must | Implementado (3–4 cartões + `meu_custo_e_tempo`) | R-03 | Rafaela, Cadu | |
+| RF-16 | Fundamentação na base de conhecimento | Must | Implementado (289 2FA + 79 oficiais DF) | R-03 | Rafaela | |
+| RF-17 | Filtro de restrições duras | Must | Implementado (Agente 3 + motor determinístico) | R-02 | Cadu, Bia | |
+| RF-18 | Negociação privada de orçamento | Must | Adiado (Onda 2 · P2 — ADR 0024) | R-02 | Cadu | |
+| RF-19 | Ranqueamento justo e explicação | Must | Implementado (Menor Miséria, ADR 0013) | R-02 | Cadu | |
+| RF-20 | Rolê em casa de alguém | Should | Adiado (extensão futura — ADR 0024) | | Márcio | |
+| RF-21 | Deslocamento por pessoa | Must | Implementado (35 RAs Haversine, ADR 0013; GTFS adiado) | R-05 | Cadu | |
+| RF-22 | Aviso de volta para casa | Should | Adiado (extensão futura / GTFS — ADR 0024) | R-05 | Cadu, Rafaela | |
+| RF-23 | Caronas otimizadas | Should | Adiado (extensão futura — ADR 0024) | R-05 | Rafaela, Márcio | |
+| RF-24 | Modo de decisão da sala | Must | Adiado (Onda 1 · P1 — ADR 0024; votação ativa) | | Rafaela | |
+| RF-25 | Votação | Must | Implementado (votação múltipla + desempate por justiça) | | Rafaela, Márcio | |
+| RF-26 | Confirmação de presença | Must | Adiado (Onda 1 · P1 — ADR 0024) | | Cadu, Bia | |
+| RF-27 | Compartilhar no WhatsApp | Should | Implementado (resumo sem PII na Tela 4) | R-01 | Márcio | |
+| RF-28 | Adicionar à agenda | Should | Implementado (`link_agenda` na Tela 4) | | Cadu | |
+| RF-29 | Lembretes antes do encontro | Should | Adiado (Onda 2, acoplado ao RF-41) | | Márcio | |
+| RF-30 | Lançamento de gastos no chat | Must | Implementado (rotas/UI Pós-Rolê, #133/#134) | | Rafaela | |
+| RF-31 | ~~Lançamento por foto da nota fiscal~~ (removido na v1.0) | — | Removido do MVP (ADR 0024) | R-09 | | |
+| RF-32 | Divisão dos gastos | Must | Implementado (`Decimal`/`Fraction`, #133) | R-02 | Cadu | |
+| RF-33 | Código Pix de quem pagou | Should | Implementado (BR Code CRC16 determinístico, #133) | R-01 | Rafaela | |
+| RF-34 | Quitação e lembretes discretos | Should | Parcial (quitação implementada; lembretes na Onda 2) | R-02 | Rafaela | |
+| RF-35 | Saldo entre rolês | Could | Adiado (extensão futura) | | | |
+| RF-36 | Confirmação de que o encontro aconteceu | Must | Adiado (Onda 1 · P1 — ADR 0024) | R-06 | | |
+| RF-37 | Avaliação opcional por item | Should | Implementado (feedback pós-rolê opt-in, #183) | | Rafaela | |
+| RF-38 | Aprendizado com as avaliações | Should | Implementado (`usuario_log_pessoal` + Agente Pessoal, #183) | | | |
+| RF-39 | ~~Entrada por voz~~ (removido na v0.4) | — | Removido (v0.4, ADR 0009) | R-09 | Márcio | |
+| RF-40 | ~~Resposta em voz~~ (removido na v0.4) | — | Removido (v0.4, ADR 0009) | R-09 | Márcio | |
+| RF-47 | Voz no campo de dias e horários (v0.5) | Should | Implementado (Whisper via OpenRouter ZDR, ADR 0017) | R-09 | Márcio | |
+| RF-41 | Notificações agrupadas | Must | Adiado (Onda 2 · P2 — ADR 0024) | R-04 | Márcio, Rafaela | |
+| RF-42 | Login sem senha | Must | Reenquadrado no MVP (senha + convidado; OTP/Google: Onda 1 · P1 — ADR 0024) | R-01 | Márcio | |
+| RF-43 | Disponibilidade recorrente | Should | Adiado (extensão futura) | | Cadu | |
+| RF-44 | Preferências de ambiente e informações do local | Should | Implementado (vibes + dados públicos sem PII) | R-01 | Bia | |
+| RF-45 | Status de preenchimento | Should | Implementado (alinhado ao guia oficial — ADR 0024) | R-04 | Rafaela | |
+| RF-46 | Imprevistos no dia do rolê | Could | Adiado (extensão futura — ADR 0024) | R-05 | Cadu, Bia | |
 
 ### 4.1 Conta e sala
 
@@ -141,7 +151,9 @@ O sistema DEVE permitir criar uma conta e um perfil com nome de exibição, regi
 - **QUANDO** a pessoa pula os campos opcionais
 - **ENTÃO** ela consegue entrar em salas, e a IA pergunta o que faltar na conversa privada do primeiro rolê
 
-#### RF-02 · Consentimento e controle dos dados (Must)
+#### RF-02 · Consentimento e controle dos dados (Must — Parcial no MVP; exportar/apagar conta na Onda 1 · P0)
+
+> **v1.0 ([ADR 0024](../decisoes/0024-fechamento-escopo-mvp-e-backlog-pos-entrega.md)):** consentimento granular de voz (`X-Consentimento-Voz`), opt-in explícito no pós-rolê (#183/#194) e expurgo automático LGPD de 30 dias (#131) estão implementados. As rotas de exportação dos próprios dados e exclusão autônoma da conta ficam priorizadas como **Onda 1 · P0 pós-entrega** (conformidade plena com o art. 18 da LGPD).
 
 O sistema DEVE pedir consentimento separado para cada finalidade sensível (localização, agenda, voz, foto da nota fiscal, chave Pix) e permitir que a pessoa veja, corrija, exporte e apague os próprios dados e a conta.
 
@@ -173,7 +185,9 @@ O sistema DEVE permitir que o organizador transfira o papel para outro membro, r
 - **QUANDO** o organizador tenta sair sem transferir o papel
 - **ENTÃO** o app pede que ele escolha um sucessor; se ele não escolher, o papel passa ao membro mais antigo
 
-#### RF-42 · Login sem senha (Must)
+#### RF-42 · Login sem senha (Must — Reenquadrado no MVP; OTP/Google adiado para Onda 1 · P1)
+
+> **v1.0 ([ADR 0024](../decisoes/0024-fechamento-escopo-mvp-e-backlog-pos-entrega.md)):** no MVP, a entrada sem fricção ocorre como **convidado sem conta por link/token (`X-Token`)**, enquanto contas persistentes usam **e-mail + senha** ([ADR 0019](../decisoes/0019-persistencia-de-contas-e-sessoes.md), endurecimento OWASP PBKDF2 na Issue #195). Login sem senha (OTP por e-mail / Google OAuth) fica adiado para a **Onda 1 · P1 pós-entrega**.
 
 O sistema DEVE permitir entrar sem criar senha, com um código de uso único enviado ao telefone ou ao e-mail, ou com uma conta Google. O método do MVP está em aberto, porque SMS e WhatsApp têm custo.
 
@@ -199,7 +213,9 @@ O sistema DEVE permitir que qualquer membro peça um rolê em linguagem natural,
 - **QUANDO** o pedido cita só alguns membros
 - **ENTÃO** apenas eles recebem o convite para aquele rolê
 
-#### RF-06 · Iniciativa da IA (Must)
+#### RF-06 · Iniciativa da IA (Must — Adiado: Onda 2 · P2)
+
+> **v1.0 ([ADR 0024](../decisoes/0024-fechamento-escopo-mvp-e-backlog-pos-entrega.md)):** adiado para a **Onda 2 · P2 pós-entrega**; depende de salas fixas recorrentes, worker agendado fora do *scale-to-zero* e canal de notificações (`RF-41`).
 
 O sistema DEVE sugerir um rolê no chat da sala quando ela passar um período configurável sem encontro realizado, respeitando um limite de frequência. O organizador pode ajustar o período ou desligar a iniciativa.
 
@@ -281,7 +297,9 @@ O sistema DEVE coletar em particular quanto cada participante quer gastar no rol
 - **QUANDO** o participante não informa o orçamento até o prazo
 - **ENTÃO** a IA usa o orçamento padrão do perfil ou, se não houver, o menor orçamento informado no grupo
 
-#### RF-12 · Prazo de resposta e ação padrão (Must)
+#### RF-12 · Prazo de resposta e ação padrão (Must — Adiado: Onda 2 · P2)
+
+> **v1.0 ([ADR 0024](../decisoes/0024-fechamento-escopo-mvp-e-backlog-pos-entrega.md)):** adiado para a **Onda 2 · P2 pós-entrega** (depende de agendador persistente e `RF-41`). No MVP, o organizador dispara manualmente ou configura `participantes_esperados` para geração automática ao completar as confirmações (PR #199).
 
 O sistema DEVE associar a cada pergunta que trava o rolê (disponibilidade, orçamento, voto, presença, lançamento de gastos) um prazo e uma ação padrão, para que o rolê avance sem depender de todos e sem que a pessoa precise voltar ao app várias vezes. O organizador pode ajustar os prazos da sala; os valores padrão estão em aberto.
 
@@ -293,7 +311,9 @@ O sistema DEVE associar a cada pergunta que trava o rolê (disponibilidade, orç
 - **QUANDO** o prazo está perto do fim
 - **ENTÃO** a IA manda um único lembrete
 
-#### RF-45 · Status de preenchimento (Should)
+#### RF-45 · Status de preenchimento (Should — Implementado, alinhado ao guia oficial)
+
+> **v1.0 ([ADR 0024](../decisoes/0024-fechamento-escopo-mvp-e-backlog-pos-entrega.md)):** consolidada a regra de [GUIA_OFICIAL_PROJETO.md](../../GUIA_OFICIAL_PROJETO.md) implementada na Tela 3: o painel exibe quem confirmou (`Já preencheu` / `Falta preencher`) para destravar o grupo (`R-04`), sem nunca revelar o conteúdo dos 4 campos secretos (`RNF-02`).
 
 O sistema DEVE mostrar aos participantes, e em destaque ao organizador, quantas pessoas já responderam cada etapa do rolê (disponibilidade, orçamento, voto, presença) e quanto falta para o prazo, sem mostrar o conteúdo das respostas nem quem ainda não respondeu.
 
@@ -311,7 +331,9 @@ O sistema DEVE encontrar as janelas em que todos os participantes estão livres 
 - **QUANDO** nenhuma janela reúne todos
 - **ENTÃO** a IA usa as melhores janelas parciais ("sábado à noite: 6 de 7 podem") e, se nenhuma reunir pelo menos 2 participantes, propõe ampliar o período
 
-#### RF-14 · Regra de preferência de datas do organizador (Must)
+#### RF-14 · Regra de preferência de datas do organizador (Must — Adiado: Onda 2 · P2)
+
+> **v1.0 ([ADR 0024](../decisoes/0024-fechamento-escopo-mvp-e-backlog-pos-entrega.md)):** adiado para a **Onda 2 · P2 pós-entrega**. No MVP, `janelas.cruzar` (`RF-13`) já prioriza automaticamente maior quórum e data mais próxima.
 
 O sistema DEVE permitir que o organizador defina, em ordem de prioridade, critérios para escolher entre várias janelas livres: fim de semana, à noite e mais próxima da data atual (lista extensível, por exemplo feriados ou à tarde). Sem regra definida, vale a mais próxima da data atual.
 
@@ -361,7 +383,9 @@ O sistema DEVE descartar planos que violem o orçamento de algum participante, a
 - **QUANDO** o restaurante fecha às 22h e o plano vai até as 23h
 - **ENTÃO** o plano é descartado ou tem o horário ajustado
 
-#### RF-18 · Negociação privada de orçamento (Must)
+#### RF-18 · Negociação privada de orçamento (Must — Adiado: Onda 2 · P2)
+
+> **v1.0 ([ADR 0024](../decisoes/0024-fechamento-escopo-mvp-e-backlog-pos-entrega.md)):** adiado para a **Onda 2 · P2 pós-entrega** pelo alto risco de inferência social e constrangimento (`R-02`/`RNF-02`), exigindo protocolo dedicado. No MVP, o painel exibe apenas o motivo agregado sem atribuição individual (`motivo_sem_sugestoes`, PR #199).
 
 O sistema DEVE, quando o orçamento de algum participante deixar menos de 2 planos viáveis, perguntar em particular a essa pessoa se aceita gastar mais, mostrando quanto a mais e o que ganharia. Se ela recusar ou não responder no prazo, a IA segue automaticamente com os planos dentro do menor orçamento.
 
@@ -433,7 +457,9 @@ O sistema DEVE, quando há participantes de carro dispostos a dar carona, distri
 
 ### 4.7 Decisão
 
-#### RF-24 · Modo de decisão da sala (Must)
+#### RF-24 · Modo de decisão da sala (Must — Adiado: Onda 1 · P1)
+
+> **v1.0 ([ADR 0024](../decisoes/0024-fechamento-escopo-mvp-e-backlog-pos-entrega.md)):** no MVP opera o modo padrão de **votação múltipla** (`RF-25`); o modo opcional "palavra final do organizador" fica adiado para a **Onda 1 · P1 pós-entrega**.
 
 O sistema DEVE oferecer dois modos de decisão, escolhidos pelo organizador: votação dos participantes (padrão) ou palavra final do organizador, que vê o ranking e a recomendação da IA.
 
@@ -451,7 +477,9 @@ O sistema DEVE permitir que cada participante vote em um plano até o prazo. Ven
 - **QUANDO** 3 votam no plano A, 3 no plano B, 1 não vota, e B está acima no ranking
 - **ENTÃO** B vence, e o resultado informa que o desempate foi pelo ranking
 
-#### RF-26 · Confirmação de presença (Must)
+#### RF-26 · Confirmação de presença (Must — Adiado: Onda 1 · P1)
+
+> **v1.0 ([ADR 0024](../decisoes/0024-fechamento-escopo-mvp-e-backlog-pos-entrega.md)):** o `/confirmar` do MVP confirma os 4 campos da Tela 2 (`RF-07`/`RF-08`); a confirmação de presença no plano escolhido após a votação fica adiada para a **Onda 1 · P1 pós-entrega**.
 
 O sistema DEVE pedir que cada participante confirme presença no plano escolhido. Se menos de 2 confirmarem, o rolê é cancelado e a IA oferece reabrir com outra janela.
 
@@ -515,7 +543,9 @@ O sistema DEVE, ao fim do rolê, perguntar no chat da sala se alguém pagou algo
 - **QUANDO** ninguém lança gastos até o prazo
 - **ENTÃO** o rolê é encerrado sem divisão
 
-#### RF-31 · Lançamento por foto da nota fiscal (Should)
+#### RF-31 · Lançamento por foto da nota fiscal (removido do MVP na v1.0)
+
+> **Removido formalmente do MVP em 2026-12-10 ([ADR 0024](../decisoes/0024-fechamento-escopo-mvp-e-backlog-pos-entrega.md)):** a multimodalidade entregue é **texto + voz no campo de horários** (`RF-47`, [ADR 0017](../decisoes/0017-voz-no-campo-de-horarios.md)), e a divisão pós-rolê funciona via lançamento determinístico de itens (`Decimal`/`Fraction`) + Pix BR Code (#133/#134). O texto abaixo fica apenas como registro (ID preservado, nunca reutilizado).
 
 O sistema DEVE aceitar a foto da nota fiscal como forma de lançar um gasto, extraindo o total (e os itens, quando possível) e pedindo confirmação.
 
@@ -565,7 +595,9 @@ O sistema DEVE manter o saldo de cada membro na sala, somando os rolês, e cobra
 
 ### 4.10 Avaliação
 
-#### RF-36 · Confirmação de que o encontro aconteceu (Must)
+#### RF-36 · Confirmação de que o encontro aconteceu (Must — Adiado: Onda 1 · P1)
+
+> **v1.0 ([ADR 0024](../decisoes/0024-fechamento-escopo-mvp-e-backlog-pos-entrega.md)):** o feedback pós-rolê entregue (#183) cobre preferências do Agente Pessoal (`RF-37`/`RF-38`); a pergunta de um toque confirmando se o encontro presencial aconteceu fica adiada para a **Onda 1 · P1 pós-entrega**.
 
 O sistema DEVE perguntar a cada participante, depois do horário previsto, se o encontro aconteceu e se a pessoa foi, com resposta de um toque.
 
@@ -635,7 +667,9 @@ O sistema DEVE permitir que a pessoa fale os dias e horários em que pode, trans
 - **QUANDO** a pessoa recusa, o navegador não grava ou a transcrição falha
 - **ENTÃO** o campo continua funcionando por texto, com uma mensagem clara
 
-#### RF-41 · Notificações agrupadas (Must)
+#### RF-41 · Notificações agrupadas (Must — Adiado: Onda 2 · P2)
+
+> **v1.0 ([ADR 0024](../decisoes/0024-fechamento-escopo-mvp-e-backlog-pos-entrega.md)):** adiado para a **Onda 2 · P2 pós-entrega** por depender de Web Push / SMTP e worker contínuo fora do modelo *scale-to-zero* ([ADR 0021](../decisoes/0021-serving-producao-custo-e-build-vs-buy.md)). No MVP, a coordenação usa link de convite e resumo para WhatsApp (`RF-27`).
 
 O sistema DEVE notificar (push no app instalado ou e-mail) só quando há algo que exige ação ou um lembrete, agrupando pedidos pendentes em uma única notificação.
 
@@ -809,17 +843,17 @@ O sistema DEVE evitar incentivar o consumo de álcool, incluir uma opção sem f
 **Como verificar**
 - Revisão de uma amostra de planos gerados em cenários de teste.
 
-## 6. Questões em aberto
+## 6. Questões em aberto (reconciliadas na v1.0 · ADR 0024)
 
-1. **Prazos de resposta:** valores para disponibilidade, orçamento, voto, presença e lançamento de gastos (RF-12, RF-18, RF-25, RF-30).
-2. **Iniciativa da IA:** período padrão sem encontro e limite de frequência (RF-06).
-3. **Regra de justiça do ranqueamento:** "menor miséria" é a proposta; precisa de ADR (RF-19, RNF-13).
-4. ~~**Fonte de lugares, eventos e preços.**~~ Decidida nos ADRs [0004](../decisoes/0004-fonte-e-manutencao-da-base.md) e [0005](../decisoes/0005-coleta-automatica-e-base-vetorial.md) (proposta): candidatos da Overture, extração automática dos sites oficiais com evidência literal, Google Places só para conferir os finalistas, limites de "aproximado" por tipo de dado e base vetorial em PostgreSQL com pgvector (RF-16, RNF-03).
-5. **Visibilidade de votos e dívidas:** sugestão de contagem de votos visível com voto individual secreto, e de cada devedor ver só o próprio valor enquanto quem pagou vê quem já pagou (RF-25, RF-34).
-6. **Caronas:** escolhidas para o MVP, mas marcadas como Should porque dependem de um otimizador de rotas. Confirmar a prioridade (RF-23).
-7. **Rolê em casa:** como dividir compras feitas antes do encontro por quem é anfitrião (RF-20, RF-32).
-8. **Transporte público do DF:** confirmar se os dados abertos (GTFS) estão disponíveis e atualizados (RF-21, RF-22).
-9. **Imprevistos:** fontes de previsão do tempo e de alertas de transporte do DF (RF-46).
+1. ~~**Prazos de resposta:**~~ adiados para a Onda 2 pós-entrega junto com `RF-12` e `RF-41` ([ADR 0024](../decisoes/0024-fechamento-escopo-mvp-e-backlog-pos-entrega.md)).
+2. ~~**Iniciativa da IA:**~~ adiada para a Onda 2 pós-entrega junto com `RF-06` ([ADR 0024](../decisoes/0024-fechamento-escopo-mvp-e-backlog-pos-entrega.md)).
+3. ~~**Regra de justiça do ranqueamento:**~~ decidida e implementada com o algoritmo determinístico da **Menor Miséria** no [ADR 0013](../decisoes/0013-deslocamento-e-menor-miseria.md) (`RF-19`, `RNF-13`).
+4. ~~**Fonte de lugares, eventos e preços.**~~ Decidida nos ADRs [0004](../decisoes/0004-fonte-e-manutencao-da-base.md) e [0008](../decisoes/0008-base-2fa-de-93-lugares-e-lgpd.md) (base curada 2FA expandida para 289 locais + 79 equipamentos públicos oficiais do DF — `RF-16`, `RNF-03`).
+5. ~~**Visibilidade de votos e dívidas:**~~ implementada no MVP: contagem agregada de votos visível com voto individual secreto (`RF-25`) e rateio/Pix individualizados sem exposição no painel público (`RF-32`–`RF-34`, Issue #133).
+6. ~~**Caronas (`RF-23`):**~~ formalmente adiadas para extensão futura (exigem otimizador VRP/capacidade — [ADR 0024](../decisoes/0024-fechamento-escopo-mvp-e-backlog-pos-entrega.md)).
+7. ~~**Rolê em casa (`RF-20`):**~~ formalmente adiado para extensão futura (fora do catálogo 2FA — [ADR 0024](../decisoes/0024-fechamento-escopo-mvp-e-backlog-pos-entrega.md)).
+8. ~~**Transporte público do DF (GTFS real):**~~ substituído no MVP pelo motor determinístico Haversine calibrado nas 35 RAs ([ADR 0013](../decisoes/0013-deslocamento-e-menor-miseria.md)); integração GTFS SEMOB-DF adiada para evolução pós-entrega ([ADR 0024](../decisoes/0024-fechamento-escopo-mvp-e-backlog-pos-entrega.md)).
+9. ~~**Imprevistos (`RF-46`):**~~ formalmente adiado para extensão futura (`Could`, depende de APIs de clima e trânsito — [ADR 0024](../decisoes/0024-fechamento-escopo-mvp-e-backlog-pos-entrega.md)).
 
 ## 7. Extensões futuras
 
@@ -866,3 +900,4 @@ IDs da guia Riscos do documento da equipe, usados nas colunas Riscos acima.
 | 0.3 | 2026-10-29 | RF-46 (imprevistos, Could); coluna Riscos com os IDs R-NN da guia Riscos; consistência com as outras guias: sala de 2 a 20, adultos 18+, créditos gratuitos de API, testes do MVP sem piloto, itens Should marcados no escopo, ajustes no glossário e nos RF-02, 03, 04, 12, 15, 17 e 25. Trazida do documento da equipe para o repositório em 2026-11-03 |
 | 0.3.1 | 2026-11-03 | Consequências do ADR 0004: RNF-15 com cache só do que os termos permitem; RF-37 com a pergunta opcional sobre lugar aberto e preço; questão em aberto 4 fechada |
 | 0.5 (proposta) | 2026-11-24 | RF-47 (voz no campo de dias e horários, ADR 0017); voz retirada dos RF-30 e RF-31 |
+| 1.0 | 2026-12-10 | Fechamento formal do escopo do MVP (Issue #198, ADR 0024): status explícito para todos os 47 RFs, remoção formal do RF-31 (OCR), priorização em Ondas 1/2 pós-entrega (RF-02 parcial P0; RF-24/26/36/42 P1; RF-06/12/14/18/41 P2) e reconciliação da Seção 6 |

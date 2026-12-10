@@ -8,6 +8,10 @@
 
 ## Agora
 
+- **Fechamento formal de escopo do MVP e backlog priorizado de requisitos (Cauan Soares, 10/12), issue #198, branch `docs/198-backlog-requisitos-mvp`:**
+  - [ADR 0024](docs/decisoes/0024-fechamento-escopo-mvp-e-backlog-pos-entrega.md) (indexado em `docs/decisoes/README.md`): formaliza o fechamento de escopo do MVP e prioriza os requisitos pendentes por Valor × Esforço × Risco/LGPD para alimentar o Relatório Técnico Final (#138);
+  - [docs/produto/requisitos.md](docs/produto/requisitos.md) atualizado para **v1.0**: todos os 47 RFs com status explícito (sem reutilizar IDs e sem `Must` silenciosamente ausente) — `RF-42` reenquadrado no MVP (e-mail + senha com baseline OWASP na #195 + acesso convidado `X-Token`; OTP/Google na Onda 1), `RF-02` parcial (`exportar/apagar conta` como **Onda 1 · P0 LGPD**), `RF-24/26/36` na **Onda 1 · P1**, `RF-06/12/14/18/41` na **Onda 2 · P2**, `RF-31` (OCR) removido formalmente do MVP, `RF-45` alinhado ao guia oficial e Seção 6 totalmente reconciliada.
+
 - **Correções da revisão técnica do PR #199 (Cauan, 10/12) na branch `feat/melhorias-feedbacks-piloto`:**
   - trava por sala (`_gerando` + lock por código em `GerenciadorSalas`) impede geração concorrente manual/automática; falha da automática grava aviso no painel e libera o botão manual (sem estado preso em "gerando"); front desabilita o botão enquanto `gerando_sugestoes`/`gerar_automaticamente`;
   - filtro de gratuitos também no multiagente: com pedido explícito ou teto do grupo = 0, os lugares são filtrados antes do cofre e a saída do grafo é pós-filtrada por consumo 0 (a Pesquisa não reintroduz pago); registro com `custo_medio_rs` ausente não conta como gratuito;
