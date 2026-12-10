@@ -11,7 +11,8 @@ Os dois vão no cabeçalho `X-Token` das rotas que pedem. Nenhum token vai na UR
 | `PUT  /api/salas/{codigo}/participantes/{id}`                              | o participante         | 2    |
 | `POST /api/salas/{codigo}/participantes/{id}/confirmar`                    | o participante         | 2    |
 | `GET  /api/salas/{codigo}/participantes/{id}`                              | o participante         | 2 e 3 |
-| `POST /api/salas/{codigo}/gerar-sugestoes`                                 | o organizador          | 3    |
+| `PUT  /api/salas/{codigo}/participantes-esperados`                         | o organizador          | 1 e 3 |
+| `POST /api/salas/{codigo}/gerar-sugestoes`                                 | o organizador (ou automático ao completar) | 3    |
 | `POST /api/salas/{codigo}/votar`                                           | o participante         | 3    |
 | `POST /api/salas/{codigo}/fechar-votacao`                                  | o organizador          | 3    |
 | `POST /api/salas/{codigo}/despesas`                                        | pagador ou organizador | 4    |
@@ -19,16 +20,20 @@ Os dois vão no cabeçalho `X-Token` das rotas que pedem. Nenhum token vai na UR
 | `GET  /api/salas/{codigo}/despesas/{despesa_id}`                           | participante/organizador | 4  |
 | `GET  /api/salas/{codigo}/despesas/{despesa_id}/pix`                       | o devedor              | 4    |
 | `POST /api/salas/{codigo}/despesas/{despesa_id}/rateios/{devedor_id}/pagar`| pagador ou organizador | 4    |
+| `POST /api/salas/{codigo}/pos-role/feedback`                               | participante ou conta  | 4    |
+| `POST /api/salas/{codigo}/pos-role/feedback/confirmar`                     | participante ou conta  | 4    |
 """
 from __future__ import annotations
 
 from decimal import Decimal
 from typing import Literal
 
-from fastapi import APIRouter, BackgroundTasks, Depends, Header, HTTPException
+from fastapi import APIRouter, BackgroundTasks, Depends, Header, HTTPException, Request
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from src.salas.gerenciador_salas import ErroSala, GerenciadorSalas
+from src.orquestracao.contratos import ItemPreferencia, ItemRestricao
+from src.rate_limit import limitador_pos_role, verificar_rate_limit
+from src.salas.gerenciador_salas import ErroSala, GerenciadorSalas, chave_usuario_auth
 from src.telemetria.telemetria import flush_telemetria
 
 router = APIRouter(prefix="/api/salas", tags=["Salas"])
@@ -50,6 +55,19 @@ class CriarSala(_Base):
     nome_role: str = Field(min_length=1, max_length=80, examples=["Aniversário da Galera"])
     organizador: str = Field(min_length=1, max_length=40, examples=["Rafaela"])
     maior_de_idade: bool = Field(description="Declaração de que tem 18 anos ou mais (RF-01)")
+    participantes_esperados: int | None = Field(
+        default=None, ge=2, le=20,
+        description=(
+            "Quantas pessoas vão participar (incluindo o organizador); com ele definido, as sugestões "
+            "são geradas automaticamente quando essas pessoas confirmarem. Vazio = sem disparo "
+            "automático (geração manual pelo organizador)"
+        ),
+        examples=[4],
+    )
+
+
+class DefinirParticipantesEsperados(_Base):
+    quantidade: int = Field(ge=2, le=20, description="Novo número esperado de pessoas na sala", examples=[6])
 
 
 class Campos(_Base):
@@ -109,8 +127,61 @@ class LancarDespesa(_Base):
         return _rejeitar_bool_monetario(v)
 
 
+class FeedbackPosRoleReq(_Base):
+    comentario: str = Field(
+        min_length=1,
+        max_length=600,
+        examples=["O lugar era ótimo, mas a música alta atrapalhou. Da próxima vou de metrô."],
+    )
+
+
+class ConfirmarFeedbackPosRoleReq(_Base):
+    preferencias: list[ItemPreferencia] = Field(default_factory=list, max_length=20)
+    restricoes: list[ItemRestricao] = Field(default_factory=list, max_length=10)
+    frase_de_confirmacao: str = Field("", max_length=400)
+
+
 def _erro(e: ErroSala) -> HTTPException:
     return HTTPException(status_code=e.status, detail={"mensagem": e.mensagem, **e.extra})
+
+
+def _resolver_auth_pos_role(
+    x_auth_token: str | None,
+    codigo: str,
+    *,
+    opcional: bool = False,
+) -> tuple[str | None, bool]:
+    """Resolve `(usuario_chave_auth, vinculado_na_conta)` via `X-Auth-Token` (`/api/auth`)."""
+    if not x_auth_token:
+        return None, False
+    from src.auth.rotas import obter_auth
+
+    auth = obter_auth()
+    try:
+        usuario = auth.autenticar(x_auth_token)
+    except HTTPException:
+        if opcional:
+            return None, False
+        raise
+    cod = (codigo or "").strip().upper()
+    salas = auth.salas_do_usuario(usuario.id, limite=None)
+    vinculado = any((item.get("codigo") or "").strip().upper() == cod for item in salas)
+    return chave_usuario_auth(usuario.id), vinculado
+
+
+def _resolver_usuario_chave_auth(x_auth_token: str | None, *, opcional: bool = False) -> str | None:
+    """Resolve a chave pseudonimizada do usuário autenticado via `X-Auth-Token` (`/api/auth`)."""
+    if not x_auth_token:
+        return None
+    from src.auth.rotas import obter_auth
+
+    try:
+        usuario = obter_auth().autenticar(x_auth_token)
+    except HTTPException:
+        if opcional:
+            return None
+        raise
+    return chave_usuario_auth(usuario.id)
 
 
 @router.post("", status_code=201)
@@ -120,7 +191,10 @@ def criar_sala(req: CriarSala, tarefas: BackgroundTasks, g: GerenciadorSalas = D
     Depois de responder, apaga as salas vencidas há mais de 30 dias (ADR 0008), no máximo uma vez por hora.
     """
     try:
-        sala, token = g.criar_sala(req.nome_role, req.organizador, req.maior_de_idade)
+        sala, token = g.criar_sala(
+            req.nome_role, req.organizador, req.maior_de_idade,
+            participantes_esperados=req.participantes_esperados,
+        )
     except ErroSala as e:
         raise _erro(e)
     tarefas.add_task(g.expurgar_se_preciso)
@@ -138,11 +212,19 @@ def painel(codigo: str, g: GerenciadorSalas = Depends(obter_gerenciador)):
 
 
 @router.post("/{codigo}/participantes", status_code=201)
-def entrar(codigo: str, req: Entrar, g: GerenciadorSalas = Depends(obter_gerenciador)):
+def entrar(
+    codigo: str,
+    req: Entrar,
+    x_auth_token: str | None = Header(None),
+    g: GerenciadorSalas = Depends(obter_gerenciador),
+):
     """Tela 2: recebe os 4 campos, interpreta e devolve o resumo para a pessoa confirmar em segredo."""
+    usuario_chave = _resolver_usuario_chave_auth(x_auth_token, opcional=True)
     try:
-        p, token = g.entrar(codigo, req.nome, req.maior_de_idade, req.origem, req.horarios, req.teto,
-                            req.preferencias)
+        p, token = g.entrar(
+            codigo, req.nome, req.maior_de_idade, req.origem, req.horarios, req.teto,
+            req.preferencias, usuario_chave=usuario_chave,
+        )
     except ErroSala as e:
         raise _erro(e)
     return {"participante_id": p.id, "token": token, "confirmado": False, "perfil": p.perfil.para_dono()}
@@ -160,12 +242,38 @@ def corrigir(codigo: str, pid: str, req: Campos, x_token: str | None = Header(No
 
 
 @router.post("/{codigo}/participantes/{pid}/confirmar")
-def confirmar(codigo: str, pid: str, x_token: str | None = Header(None),
+def confirmar(codigo: str, pid: str, tarefas: BackgroundTasks,
+              x_token: str | None = Header(None),
               g: GerenciadorSalas = Depends(obter_gerenciador)):
-    """Tela 2: botão "Confirmar em Segredo"."""
+    """Tela 2: botão "Confirmar em Segredo".
+
+    Se esta confirmação atinge o número esperado de pessoas da sala, agenda a geração
+    automática das sugestões — sem esperar o organizador clicar. Sem esperado definido,
+    não há disparo automático (a geração é manual pelo organizador na Tela 3).
+    """
     try:
         g.confirmar(codigo, pid, x_token)
+        if g.deve_gerar_automatico(codigo):
+            tarefas.add_task(g.gerar_automatico_se_completo, codigo)
         return {"participante_id": pid, "confirmado": True, "sala": g.painel(codigo)}
+    except ErroSala as e:
+        raise _erro(e)
+
+
+@router.put("/{codigo}/participantes-esperados")
+def definir_participantes_esperados(codigo: str, req: DefinirParticipantesEsperados,
+                                    tarefas: BackgroundTasks,
+                                    x_token: str | None = Header(None),
+                                    g: GerenciadorSalas = Depends(obter_gerenciador)):
+    """Telas 1 e 3: o criador define ou aumenta quantas pessoas vão participar.
+
+    Se o novo número já estiver completo, agenda a geração automática das sugestões.
+    """
+    try:
+        painel = g.definir_participantes_esperados(codigo, x_token, req.quantidade)
+        if g.deve_gerar_automatico(codigo):
+            tarefas.add_task(g.gerar_automatico_se_completo, codigo)
+        return painel
     except ErroSala as e:
         raise _erro(e)
 
@@ -183,7 +291,11 @@ def minha_visao(codigo: str, pid: str, x_token: str | None = Header(None),
 @router.post("/{codigo}/gerar-sugestoes")
 def gerar_sugestoes(codigo: str, x_token: str | None = Header(None),
                     g: GerenciadorSalas = Depends(obter_gerenciador)):
-    """Tela 3: cruza horários, aplica o teto do grupo e o deslocamento e devolve 3 a 4 cartões."""
+    """Tela 3: cruza horários, aplica o teto do grupo e o deslocamento e devolve 3 a 4 cartões.
+
+    Manual (organizador) ou regeneração: a primeira geração é automática quando todos
+    confirmam (ver `confirmar`). Se nenhum lugar atender, o painel traz `motivo_sem_sugestoes`.
+    """
     try:
         return g.gerar_sugestoes(codigo, x_token)
     except ErroSala as e:
@@ -271,5 +383,61 @@ def dar_baixa_rateio(codigo: str, despesa_id: str, devedor_id: str, x_token: str
     """Tela 4 (pós-rolê): pagador ou organizador marca o rateio individual de um devedor como pago (RF-34)."""
     try:
         return g.dar_baixa_rateio(codigo, despesa_id, devedor_id, x_token)
+    except ErroSala as e:
+        raise _erro(e)
+
+
+@router.post("/{codigo}/pos-role/feedback")
+def propor_feedback_pos_role(
+    codigo: str,
+    req: FeedbackPosRoleReq,
+    request: Request,
+    x_token: str | None = Header(None),
+    x_auth_token: str | None = Header(None),
+    g: GerenciadorSalas = Depends(obter_gerenciador),
+):
+    """Tela 4 (pós-rolê): analisa o comentário com o Agente Pessoal e devolve proposta para revisão (sem gravar)."""
+    verificar_rate_limit(limitador_pos_role, request, escopo="pos_role_feedback")
+    usuario_chave_auth, usuario_vinculado_auth = _resolver_auth_pos_role(
+        x_auth_token, codigo, opcional=bool(x_token)
+    )
+    try:
+        return g.propor_feedback_pos_role(
+            codigo,
+            req.comentario,
+            token=x_token,
+            usuario_chave_auth=usuario_chave_auth,
+            usuario_vinculado_auth=usuario_vinculado_auth,
+        )
+    except ErroSala as e:
+        raise _erro(e)
+    finally:
+        flush_telemetria()
+
+
+@router.post("/{codigo}/pos-role/feedback/confirmar")
+def confirmar_feedback_pos_role(
+    codigo: str,
+    req: ConfirmarFeedbackPosRoleReq,
+    request: Request,
+    x_token: str | None = Header(None),
+    x_auth_token: str | None = Header(None),
+    g: GerenciadorSalas = Depends(obter_gerenciador),
+):
+    """Tela 4 (pós-rolê): grava no log pessoal apenas os itens explicitamente confirmados pelo usuário (opt-in)."""
+    verificar_rate_limit(limitador_pos_role, request, escopo="pos_role_confirmar")
+    usuario_chave_auth, usuario_vinculado_auth = _resolver_auth_pos_role(
+        x_auth_token, codigo, opcional=bool(x_token)
+    )
+    try:
+        return g.confirmar_feedback_pos_role(
+            codigo,
+            req.preferencias,
+            req.restricoes,
+            token=x_token,
+            usuario_chave_auth=usuario_chave_auth,
+            usuario_vinculado_auth=usuario_vinculado_auth,
+            frase_de_confirmacao=req.frase_de_confirmacao,
+        )
     except ErroSala as e:
         raise _erro(e)

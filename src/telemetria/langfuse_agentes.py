@@ -33,6 +33,8 @@ SPANS_AGENTES: Mapping[str, str] = {
     "pessoal": "agente_0_pessoal",
     "agente_pessoal": "agente_0_pessoal",
     "agente_0_pessoal": "agente_0_pessoal",
+    "pessoal_pos_role": "agente_0_pessoal_pos_role",
+    "agente_0_pessoal_pos_role": "agente_0_pessoal_pos_role",
     "no_consolidar_grupo": "agente_orquestrador_consolidar",
     "consolidar_grupo": "agente_orquestrador_consolidar",
     "agente_orquestrador_consolidar": "agente_orquestrador_consolidar",

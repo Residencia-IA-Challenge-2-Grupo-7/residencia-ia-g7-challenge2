@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import {
   ApiError,
+  definirParticipantesEsperados,
   fecharVotacao,
   formatBrl,
   formatPriceRange,
@@ -131,7 +132,7 @@ export function VotacaoPage({
   const [roundIdx, setRoundIdx] = useState(0);
   const [sortMode, setSortMode] = useState<SortMode>('ia');
   const [selectedChoices, setSelectedChoices] = useState<string[]>([]);
-  const [actionBusy, setActionBusy] = useState<null | 'generate' | 'vote' | 'close'>(null);
+  const [actionBusy, setActionBusy] = useState<null | 'generate' | 'vote' | 'close' | 'expected'>(null);
   const [agentStepIdx, setAgentStepIdx] = useState(0);
   const [actionError, setActionError] = useState<string | null>(null);
   const [closeDialogOpen, setCloseDialogOpen] = useState(false);
@@ -274,6 +275,23 @@ export function VotacaoPage({
     }
   };
 
+  const handleDefinirEsperados = async (quantidade: number) => {
+    if (actionBusy === 'expected') return;
+    const creds = getRoomCredentials(roomCode);
+    if (!creds.token_organizador) return;
+    setActionError(null);
+    setActionBusy('expected');
+    try {
+      const updated = await definirParticipantesEsperados(roomCode, quantidade, creds.token_organizador);
+      onPanelUpdated(updated);
+      onToast(`Rolê para ${quantidade} pessoas. As sugestões saem sozinhas quando todos confirmarem!`);
+    } catch (err) {
+      setActionError(err instanceof ApiError ? err.message : 'Não foi possível ajustar o número de pessoas.');
+    } finally {
+      setActionBusy(null);
+    }
+  };
+
   const handleConfirmVote = async () => {
     const creds = getRoomCredentials(roomCode);
     if (!creds.participante_id || !creds.token || selectedChoices.length === 0) return;
@@ -364,6 +382,9 @@ export function VotacaoPage({
         : `${panel.votaram} votaram`;
 
   const realSuggestions = panel?.sugestoes ?? [];
+  const esperados = panel?.participantes_esperados ?? null;
+  const confirmadosTotal =
+    panel?.confirmados_total ?? panel?.participantes.filter((p) => p.preencheu).length ?? 0;
   const canVoteReal = !isDemo && panel?.status === 'votacao' && Boolean(myView?.confirmado);
   const savedVotes = myView?.meus_votos ?? [];
   const voteChanged =
@@ -585,7 +606,7 @@ export function VotacaoPage({
                             })
                           }
                         >
-                          TikTok
+                          Checar lugar
                         </button>
                       </div>
                     </div>
@@ -632,6 +653,12 @@ export function VotacaoPage({
               </div>
             )}
 
+            {panel?.motivo_sem_sugestoes && (
+              <div className="inline-feedback warn" role="status">
+                <strong>Nenhum lugar encontrado.</strong> {panel.motivo_sem_sugestoes}
+              </div>
+            )}
+
             {realSuggestions.length === 0 ? (
               <section className="panel-card status-state-card">
                 <div className="card-header">
@@ -641,11 +668,15 @@ export function VotacaoPage({
                   </span>
                 </div>
                 <p className="card-sub">
-                  {panel?.pode_gerar_sugestoes
-                    ? isOrganizer
-                      ? 'Já dá para gerar as sugestões! Vamos procurar lugares que cabem no bolso e no trajeto de todo mundo.'
-                      : 'A turma já está pronta. Agora é com quem criou a sala: assim que gerar as sugestões, elas aparecem aqui.'
-                    : 'Faltam pessoas: são necessárias pelo menos 2 pessoas com os dados confirmados para gerar as sugestões.'}
+                  {panel?.gerando_sugestoes
+                    ? 'Gerando sugestões agora — os cartões aparecem aqui em alguns instantes.'
+                    : panel?.gerar_automaticamente
+                    ? 'Todo mundo confirmou! As sugestões serão geradas automaticamente — elas aparecem aqui em alguns instantes.'
+                    : esperados
+                      ? `Faltam ${Math.max(esperados - confirmadosTotal, 0)} de ${esperados} pessoas confirmarem para as sugestões serem geradas automaticamente.`
+                      : panel?.pode_gerar_sugestoes
+                        ? 'Todo mundo que entrou já confirmou. Quem criou a sala pode gerar as sugestões agora — ou definir quantas pessoas vêm no rolê (botões abaixo) para a geração sair sozinha quando todos confirmarem.'
+                        : 'Faltam pessoas: são necessárias pelo menos 2 pessoas com os dados confirmados para gerar as sugestões.'}
                 </p>
 
                 <div className="btn-row">
@@ -663,10 +694,15 @@ export function VotacaoPage({
                     <button
                       type="button"
                       className="btn-primary"
-                      disabled={!panel?.pode_gerar_sugestoes || actionBusy === 'generate'}
+                      disabled={
+                        !panel?.pode_gerar_sugestoes ||
+                        actionBusy === 'generate' ||
+                        panel?.gerando_sugestoes ||
+                        panel?.gerar_automaticamente
+                      }
                       onClick={() => void handleGenerateSuggestions()}
                     >
-                      {actionBusy === 'generate'
+                      {actionBusy === 'generate' || panel?.gerando_sugestoes || panel?.gerar_automaticamente
                         ? 'Gerando sugestões (aguarde)…'
                         : '✨ Gerar sugestões de rolê'}
                     </button>
@@ -676,6 +712,51 @@ export function VotacaoPage({
                     Convidar amigos
                   </button>
                 </div>
+
+                {isOrganizer && panel?.status === 'coletando' && (
+                  <div className="btn-row" style={{ alignItems: 'center' }}>
+                    <span className="card-sub" style={{ margin: 0 }}>
+                      Pessoas no rolê:
+                    </span>
+                    <button
+                      type="button"
+                      className="btn-secondary"
+                      aria-label="Diminuir número de pessoas"
+                      disabled={
+                        actionBusy === 'expected' ||
+                        (esperados ?? confirmadosTotal) <=
+                          Math.max(2, confirmadosTotal, panel?.participantes.length ?? 0)
+                      }
+                      onClick={() =>
+                        void handleDefinirEsperados(
+                          Math.max(
+                            2,
+                            confirmadosTotal,
+                            panel?.participantes.length ?? 0,
+                            (esperados ?? confirmadosTotal) - 1,
+                          ),
+                        )
+                      }
+                    >
+                      −
+                    </button>
+                    <strong aria-live="polite">{esperados ?? confirmadosTotal}</strong>
+                    <button
+                      type="button"
+                      className="btn-secondary"
+                      aria-label="Aumentar número de pessoas"
+                      disabled={actionBusy === 'expected' || (esperados ?? confirmadosTotal) >= 20}
+                      onClick={() =>
+                        void handleDefinirEsperados(Math.min(20, (esperados ?? confirmadosTotal) + 1))
+                      }
+                    >
+                      +
+                    </button>
+                    <span className="card-sub" style={{ margin: 0 }}>
+                      {actionBusy === 'expected' ? 'Salvando…' : 'aumente se mais gente for entrar'}
+                    </span>
+                  </div>
+                )}
 
                 {actionBusy === 'generate' && (
                   <div
@@ -904,7 +985,7 @@ export function VotacaoPage({
                                   })
                                 }
                               >
-                                TikTok
+                                Checar lugar
                               </button>
                             )}
                           </div>

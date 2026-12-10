@@ -691,7 +691,7 @@ VIBES: dict[str, str] = {
     "Calmo / Bom para Conversar": r"calm[oa]|tranquil[oa]|conversar|sossegad[oa]|silencios[oa]|de boa",
     "Animado / Galera": r"animad[oa]|agitad[oa]|galera|musica ao vivo|dancar|balada|festa",
     "Romântico / Date": r"romantic[oa]|date|casal|namorad[oa]",
-    "Baratinho": r"barat(o|a|inho|inha)|economic[oa]|em conta|gastar pouco|gratis|de graca",
+    "Baratinho": r"barat(o|a|inho|inha)|economic[oa]|em conta|gastar pouco|gratuit[oa]s?|gratis|de graca|sem gastar",
     "Cultural / Alternativo": r"cultura(l)?|alternativ[oa]|arte|exposicao|teatro|museu",
     "Kid Friendly": r"criancas?|kids?|filh[oa]s?|familia|brinquedoteca|infantil",
     "Intimista / Aconchegante": r"intimista|aconchegante|aconchego|aconchegad[oa]",

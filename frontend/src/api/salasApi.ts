@@ -1,8 +1,12 @@
 import type {
+  AtualizacaoLogPosRole,
   AuthResponse,
   AuthUser,
+  ConfirmarFeedbackPosRoleResposta,
   DarBaixaRateioResposta,
   DespesaPosRole,
+  ItemPreferenciaPosRole,
+  ItemRestricaoPosRole,
   LinkedSala,
   ListaDespesasResposta,
   PainelSala,
@@ -352,6 +356,7 @@ export interface CriarSalaPayload {
   nome_role: string;
   organizador: string;
   maior_de_idade: boolean;
+  participantes_esperados?: number | null;
 }
 
 export interface CriarSalaResposta {
@@ -389,10 +394,13 @@ export interface EntrarSalaResposta {
 }
 
 export function entrarSala(codigo: string, payload: EntrarSalaPayload): Promise<EntrarSalaResposta> {
+  const authToken = getAuthToken();
   return apiFetch<EntrarSalaResposta>(
     'POST',
     `/api/salas/${encodeURIComponent(codigo)}/participantes`,
     payload,
+    undefined,
+    authToken ? { 'X-Auth-Token': authToken } : undefined,
   );
 }
 
@@ -433,6 +441,19 @@ export function obterMinhaVisao(
     `/api/salas/${encodeURIComponent(codigo)}/participantes/${encodeURIComponent(pid)}`,
     undefined,
     token,
+  );
+}
+
+export function definirParticipantesEsperados(
+  codigo: string,
+  quantidade: number,
+  tokenOrganizador: string,
+): Promise<PainelSala> {
+  return apiFetch<PainelSala>(
+    'PUT',
+    `/api/salas/${encodeURIComponent(codigo)}/participantes-esperados`,
+    { quantidade },
+    tokenOrganizador,
   );
 }
 
@@ -689,5 +710,41 @@ export function darBaixaRateio(
     `/api/salas/${encodeURIComponent(codigo)}/despesas/${encodeURIComponent(despesaId)}/rateios/${encodeURIComponent(devedorId)}/pagar`,
     undefined,
     token,
+  );
+}
+
+export function proporFeedbackPosRole(
+  codigo: string,
+  comentario: string,
+  token?: string | null,
+): Promise<AtualizacaoLogPosRole> {
+  const authToken = getAuthToken();
+  return apiFetch<AtualizacaoLogPosRole>(
+    'POST',
+    `/api/salas/${encodeURIComponent(codigo)}/pos-role/feedback`,
+    { comentario },
+    token ?? undefined,
+    authToken ? { 'X-Auth-Token': authToken } : undefined,
+  );
+}
+
+export interface ConfirmarFeedbackPosRolePayload {
+  preferencias: ItemPreferenciaPosRole[];
+  restricoes: ItemRestricaoPosRole[];
+  frase_de_confirmacao?: string;
+}
+
+export function confirmarFeedbackPosRole(
+  codigo: string,
+  payload: ConfirmarFeedbackPosRolePayload,
+  token?: string | null,
+): Promise<ConfirmarFeedbackPosRoleResposta> {
+  const authToken = getAuthToken();
+  return apiFetch<ConfirmarFeedbackPosRoleResposta>(
+    'POST',
+    `/api/salas/${encodeURIComponent(codigo)}/pos-role/feedback/confirmar`,
+    payload,
+    token ?? undefined,
+    authToken ? { 'X-Auth-Token': authToken } : undefined,
   );
 }

@@ -141,6 +141,11 @@ export interface PainelSala {
   limite_participantes: number;
   participantes: ParticipanteResumo[];
   preencheram: string;
+  participantes_esperados?: number | null;
+  confirmados_total?: number;
+  gerar_automaticamente?: boolean;
+  gerando_sugestoes?: boolean;
+  motivo_sem_sugestoes?: string | null;
   pode_gerar_sugestoes: boolean;
   janela_escolhida: { horario: string; quantos_podem: string } | null;
   sugestoes: SugestaoPublica[];
@@ -317,4 +322,53 @@ export interface DarBaixaRateioResposta {
   ja_estava_pago: boolean;
   despesa_quitada: boolean;
   despesa: DespesaPosRole;
+}
+
+export type AspectoPosRole =
+  | 'barulho'
+  | 'lotacao'
+  | 'preco'
+  | 'distancia'
+  | 'transporte_publico'
+  | 'transporte_app'
+  | 'ar_livre'
+  | 'comida'
+  | 'musica_ao_vivo'
+  | 'lugar_calmo'
+  | 'atendimento';
+
+export type RestricaoPosRole =
+  | 'alim_vegetariano'
+  | 'alim_vegano'
+  | 'alim_sem_gluten'
+  | 'alim_sem_lactose'
+  | 'acess_entrada_sem_degrau';
+
+export interface ItemPreferenciaPosRole {
+  aspecto: AspectoPosRole;
+  sentido: 'gosta' | 'evita';
+  trecho: string;
+}
+
+export interface ItemRestricaoPosRole {
+  tipo: RestricaoPosRole;
+  trecho: string;
+}
+
+export interface AtualizacaoLogPosRole {
+  preferencias: ItemPreferenciaPosRole[];
+  restricoes: ItemRestricaoPosRole[];
+  frase_de_confirmacao: string;
+  tentativa_de_instrucao: boolean;
+  llm_disponivel?: boolean;
+}
+
+export interface ConfirmarFeedbackPosRoleResposta {
+  salvo: boolean;
+  itens_salvos: number;
+  preferencias_salvas: number;
+  restricoes_salvas: number;
+  roles_avaliados?: number;
+  persistente_entre_salas?: boolean;
+  mensagem: string;
 }

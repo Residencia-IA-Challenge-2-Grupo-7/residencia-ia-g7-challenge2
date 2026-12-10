@@ -24,13 +24,14 @@ Criar a sala devolve o `token_organizador`; entrar devolve o `token` do particip
 
 | Rota | Quem | O que faz |
 |---|---|---|
-| `POST /api/salas` | qualquer um | `{nome_role, organizador, maior_de_idade}` → código (`ROLE-7KQ2`), link de convite e token do organizador |
+| `POST /api/salas` | qualquer um | `{nome_role, organizador, maior_de_idade, participantes_esperados?}` → código (`ROLE-7KQ2`), link de convite e token do organizador |
 | `GET /api/salas/{codigo}` | qualquer um | Painel: quem preencheu, "x de y", cartões, placar, resultado. Nunca mostra teto, origem nem horários |
 | `POST /api/salas/{codigo}/participantes` | quem tem o link | `{nome, maior_de_idade, origem, horarios, teto, preferencias}` → token e resumo para confirmar |
 | `PUT /api/salas/{codigo}/participantes/{id}` | o participante | Reenvia os 4 campos (resumo errado ou pergunta pendente) |
 | `POST /api/salas/{codigo}/participantes/{id}/confirmar` | o participante | "Confirmar em Segredo"; recusa se houver pendência |
 | `GET /api/salas/{codigo}/participantes/{id}` | o participante | O próprio perfil (com o teto) e o próprio custo e tempo em cada cartão |
-| `POST /api/salas/{codigo}/gerar-sugestoes` | o organizador | Executa o grafo multiagente LangGraph via `cofre_da_sala` + `executar` + RAG vetorial (controlado por `ROLES_USAR_MULTIAGENTE`, com fallback determinístico e suporte a `OFFLINE=1`) e devolve 3 a 4 cartões com `titulo`, `resumo_acesso`, `por_que_combina`, `custo_medio_rs`, `endereco`, `tiktok_url`, além de `motor` e `trace_url` (precisa de 2 confirmados) |
+| `PUT /api/salas/{codigo}/participantes-esperados` | o organizador | Define/aumenta quantas pessoas vão participar (`{quantidade}`); se o novo número já estiver completo, agenda a geração automática |
+| `POST /api/salas/{codigo}/gerar-sugestoes` | o organizador, ou automático ao completar o esperado | Executa o grafo multiagente LangGraph via `cofre_da_sala` + `executar` + RAG vetorial (controlado por `ROLES_USAR_MULTIAGENTE`, com fallback determinístico e suporte a `OFFLINE=1`) e devolve 3 a 4 cartões com `titulo`, `resumo_acesso`, `por_que_combina`, `custo_medio_rs`, `endereco`, `tiktok_url`, além de `motor` e `trace_url` (precisa de 2 confirmados). A primeira geração é automática quando o número esperado termina de confirmar; sem esperado definido, segue manual pelo organizador. Se nenhum lugar atender, o painel traz `motivo_sem_sugestoes` (razão agregada, sem atribuir a ninguém) |
 | `POST /api/salas/{codigo}/votar` | o participante | `{participante_id, opcoes: ["A", "C"]}`; fecha sozinha quando todos votam |
 | `POST /api/salas/{codigo}/fechar-votacao` | o organizador | Fecha sem esperar quem não votou |
 
@@ -48,7 +49,7 @@ curl -s -X POST localhost:8000/api/salas/ROLE-7KQ2/participantes -H 'content-typ
 1. **Janela:** as melhores janelas comuns (mais gente, depois a mais próxima). O grupo vê só "4 de 5 podem".
 2. **Horário do lugar:** primeira janela em que o lugar não está fechado nem encerrado. Eventos com data passada saem.
 3. **Deslocamento:** para cada pessoa, entre os meios que ela disse que usa, o mais barato que chega em até 75 min.
-4. **Orçamento:** consumo ≤ teto do grupo, e consumo + transporte de cada pessoa ≤ teto dela. O descarte é "fora do orçamento do grupo".
+4. **Orçamento:** consumo ≤ teto do grupo, e consumo + transporte de cada pessoa ≤ teto dela. O descarte é "fora do orçamento do grupo". Se o pedido traz "gratuito/grátis/de graça", só lugares gratuitos (custo 0) entram — no fallback determinístico, a base aberta oficial do DF é somada aos candidatos.
 5. **Pontuação:** 45% aderência ao pedido (tipos, vibes, restrições e a busca da Letícia), 35% nota de justiça (Menor Miséria), 20% certeza do horário. No máximo 2 cartões por RA.
 6. **Desempate da votação:** melhor nota de justiça, depois a posição no ranking (RF-25).
 

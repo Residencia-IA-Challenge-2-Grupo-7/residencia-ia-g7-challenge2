@@ -227,7 +227,8 @@ def depois_do_role(comentario: str, cliente: ClienteLLM) -> AtualizacaoLog:
         sistema_pos_role, prompt_pos_role = prompt_com_cliente("pessoal_pos_role")
         bruto = cliente.json("pessoal_pos_role", sistema_pos_role,
                              embrulhar("comentario_pos_role", comentario), esquema_estrito(AtualizacaoLog),
-                             max_tokens=800, prompt_obj=prompt_pos_role)
+                             max_tokens=800, prompt_obj=prompt_pos_role,
+                             ocultar_conteudo_telemetria=True)
         a = AtualizacaoLog.model_validate(bruto)
     except (ErroLLM, ValueError):
         return vazio

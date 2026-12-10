@@ -81,6 +81,8 @@ CREATE TABLE IF NOT EXISTS salas (
     avisos_json JSONB NULL,                            -- Avisos da orquestração
     motor VARCHAR(40) NULL,                            -- "multiagente_langgraph" | "regras" (Issue #94 / #132)
     trace_url TEXT NULL,                               -- Link público do trace no Langfuse Cloud (Issue #94)
+    participantes_esperados INTEGER NULL CHECK (participantes_esperados IS NULL OR participantes_esperados BETWEEN 2 AND 20),
+    motivo_sem_sugestoes TEXT NOT NULL DEFAULT '',     -- razão agregada quando a geração não encontra lugar
     expira_em TIMESTAMPTZ DEFAULT (NOW() + INTERVAL '30 days'), -- Descarte LGPD (ADR 0008)
     criado_em TIMESTAMPTZ DEFAULT NOW(),
     atualizado_em TIMESTAMPTZ DEFAULT NOW(),
@@ -270,6 +272,8 @@ BEGIN
     ALTER TABLE salas ADD COLUMN IF NOT EXISTS avisos_json JSONB NULL;
     ALTER TABLE salas ADD COLUMN IF NOT EXISTS motor VARCHAR(40) NULL;
     ALTER TABLE salas ADD COLUMN IF NOT EXISTS trace_url TEXT NULL;
+    ALTER TABLE salas ADD COLUMN IF NOT EXISTS participantes_esperados INTEGER NULL;
+    ALTER TABLE salas ADD COLUMN IF NOT EXISTS motivo_sem_sugestoes TEXT NOT NULL DEFAULT '';
     IF EXISTS (
         SELECT 1 FROM information_schema.columns
         WHERE table_schema = 'public' AND table_name = 'salas' AND column_name = 'criador_nome'
@@ -443,6 +447,17 @@ CREATE TABLE IF NOT EXISTS usuario_salas (
 
 CREATE INDEX IF NOT EXISTS idx_usuario_salas_recentes ON usuario_salas(usuario_id, vinculado_em DESC);
 
+-- ------------------------------------------------------------------------------
+-- 12. TABELA: usuario_log_pessoal (issue #183)
+-- Memória de longo prazo do Agente Pessoal (apenas enumerações fechadas e datas;
+-- nunca texto livre, valor em reais, nome de terceiros, endereço ou chave Pix — RNF-02).
+-- ------------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS usuario_log_pessoal (
+    usuario_chave VARCHAR(128) PRIMARY KEY,            -- chave pseudonimizada (ex: 'u:<sha256>' ou 'sala:<cod>:<pid>')
+    log_json JSONB NOT NULL,                           -- {"preferencias": {...}, "restricoes": {...}, "roles_avaliados": N}
+    atualizado_em TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
 -- ==============================================================================
 -- MIGRAÇÃO IDEMPOTENTE DE CONSTRAINTS (PostgreSQL)
 -- Garante aceitação das fontes oficiais (ibram/secec/setur) em bancos já criados
@@ -470,5 +485,6 @@ ALTER TABLE despesas_pos_role ENABLE ROW LEVEL SECURITY;
 ALTER TABLE despesa_rateios ENABLE ROW LEVEL SECURITY;
 ALTER TABLE sessoes_auth ENABLE ROW LEVEL SECURITY;
 ALTER TABLE usuario_salas ENABLE ROW LEVEL SECURITY;
+ALTER TABLE usuario_log_pessoal ENABLE ROW LEVEL SECURITY;
 ALTER TABLE lugares ENABLE ROW LEVEL SECURITY;
 ALTER TABLE eventos ENABLE ROW LEVEL SECURITY;

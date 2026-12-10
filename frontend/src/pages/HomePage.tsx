@@ -7,7 +7,12 @@ interface HomePageProps {
   defaultOrganizer: string;
   createdRoomCode: string | null;
   savedRooms: SavedRoomMeta[];
-  onCreateRoom: (name: string, organizer: string, maiorDeIdade: boolean) => Promise<PainelSala>;
+  onCreateRoom: (
+    name: string,
+    organizer: string,
+    maiorDeIdade: boolean,
+    participantesEsperados?: number | null,
+  ) => Promise<PainelSala>;
   onJoinCode: (code: string) => Promise<PainelSala>;
   onSelectRoom: (code: string, target: AppRoute) => void;
   onNavigate: (route: AppRoute) => void;
@@ -44,6 +49,7 @@ export function HomePage({
   const [modalOpen, setModalOpen] = useState(false);
   const [modalTab, setModalTab] = useState<RoomModalTab>('create');
   const [newRoomName, setNewRoomName] = useState('');
+  const [expectedCount, setExpectedCount] = useState('');
   const [organizerName, setOrganizerName] = useState(defaultOrganizer);
   const [isAdult, setIsAdult] = useState(true);
   const [joinCode, setJoinCode] = useState('');
@@ -82,10 +88,19 @@ export function HomePage({
       setModalError('O Orquestrador de Rolês é exclusivo para maiores de 18 anos.');
       return;
     }
+    const expectedTrimmed = expectedCount.trim();
+    const expectedParsed = expectedTrimmed === '' ? null : Number(expectedTrimmed);
+    if (
+      expectedParsed !== null &&
+      (!Number.isInteger(expectedParsed) || expectedParsed < 2 || expectedParsed > 20)
+    ) {
+      setModalError('Quantas pessoas vão participar? Use um número de 2 a 20 (ou deixe vazio se ainda não souber).');
+      return;
+    }
 
     setSubmitting(true);
     try {
-      const sala = await onCreateRoom(cleanedRoom, cleanedOrg, true);
+      const sala = await onCreateRoom(cleanedRoom, cleanedOrg, true, expectedParsed);
       setNewRoomName('');
       setModalOpen(false);
       onToast(`Sala "${sala.nome_role}" criada! Código ${sala.codigo}`);
@@ -423,6 +438,24 @@ export function HomePage({
                 onChange={(e) => setNewRoomName(e.target.value)}
                 required
               />
+            </div>
+            <div className="field">
+              <label htmlFor="popupExpectedCount">Quantas pessoas vão participar? (incluindo você)</label>
+              <input
+                id="popupExpectedCount"
+                type="number"
+                className="text-input"
+                placeholder="Ex: 4 — deixe vazio se ainda não souber"
+                min={2}
+                max={20}
+                inputMode="numeric"
+                value={expectedCount}
+                onChange={(e) => setExpectedCount(e.target.value)}
+              />
+              <span className="hint">
+                Assim que essas pessoas confirmarem os dados, as sugestões são geradas sozinhas.
+                Você pode aumentar o número depois, na sala.
+              </span>
             </div>
             <label className="checkbox-row">
               <input

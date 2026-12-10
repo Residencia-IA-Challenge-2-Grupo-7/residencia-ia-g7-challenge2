@@ -8,7 +8,8 @@ Quem pode o quê:
 | Criar sala                   | declarar 18+                      | RF-01, RF-03                                     |
 | Entrar com os 4 campos       | código da sala, declarar 18+      | até 20 pessoas; menor de idade não é guardado    |
 | Corrigir, confirmar, ver o próprio perfil | token do participante | o teto só volta para o dono                    |
-| Gerar sugestões, fechar votação | token do organizador           | pelo menos 2 perfis confirmados                  |
+| Gerar sugestões              | token do organizador, ou automático ao completar o esperado | pelo menos 2 perfis confirmados                  |
+| Fechar votação               | token do organizador           | pelo menos 2 perfis confirmados                  |
 | Votar                        | token do participante confirmado  | votação múltipla; pode trocar o voto até fechar  |
 
 Tokens: `secrets.token_urlsafe`, devolvidos uma vez; só o SHA-256 fica guardado.
@@ -29,21 +30,23 @@ from decimal import Decimal
 from urllib.parse import urlencode
 
 from src.agentes import pessoal as agente_pessoal
-from src.orquestracao.contratos import Membro
+from src.orquestracao.contratos import AtualizacaoLog, ItemPreferencia, ItemRestricao, Membro
 from src.orquestracao.grafo import cofre_da_sala, executar, executar_fluxo_multiagente
 from src.orquestracao.llm import ClienteLLM, modo_offline
 from src.financas.divisao_conta import ItemConta, dividir_despesa
 from src.financas.pix import ErroPix, gerar_pix, ler_campos, normalizar_chave
 from src.interpretador.campos import PerfilInterpretado, interpretar_campos, interpretar_preferencias
+from src.interpretador.numeros import canon
 from src.salas import integracoes as integ
 from src.salas import sugestoes as motor
 from src.salas.experimentos import metricas_experimentos, resolver_experimento_sala
-from src.telemetria.langfuse_agentes import registrar_score_trace
+from src.telemetria.langfuse_agentes import observar_agente, registrar_score_trace, registrar_span_agente
 from src.salas.janelas import JanelaComum, cruzar
 from src.salas.modelos import (COLETANDO, LIMITE_PARTICIPANTES, MINIMO_PARTICIPANTES, ORQUESTRADO, VOTACAO,
                                DespesaPosRole, ItemDespesa, Participante, RateioDespesa, Resultado, Sala, Sugestao)
-from src.salas.repositorio import Repositorio, obter_repositorio
+from src.salas.repositorio import Repositorio, obter_repositorio, obter_store_log_pessoal
 from src.telemetria.metricas_operacionais import metricas_operacionais
+from src.telemetria.telemetria import flush_telemetria
 
 logger = logging.getLogger("orquestrador.salas")
 
@@ -52,6 +55,10 @@ FUSO = timezone(timedelta(hours=-3))  # America/Sao_Paulo, sem horário de verã
 ALFABETO_CODIGO = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"  # sem 0/O e 1/I, para ditar o código sem erro
 PREFIXO_CODIGO = "ROLE-"  # formato da issue #43 e do guia: ROLE-7KQ2 (32^4 ≈ 1 milhão de códigos)
 MENSAGEM_SUCESSO = "🎉 Rolê orquestrado com sucesso!"
+AVISO_FALHA_GERACAO_AUTO = (
+    "A geração automática das sugestões falhou agora; nada foi gerado. "
+    "Quem criou a sala pode gerar as sugestões pelo botão."
+)
 AVISO_CONFERENCIA_PIX = "Confira o nome de quem recebe e o valor no app do seu banco antes de confirmar o Pix."
 MAX_VALOR_DESPESA_RS = Decimal("99999999.99")  # compatível com NUMERIC(10, 2) em schema.sql
 MOTOR_MULTIAGENTE = "multiagente_langgraph"
@@ -91,6 +98,11 @@ def _hash(token: str) -> str:
     return hashlib.sha256(token.encode("utf-8")).hexdigest()
 
 
+def chave_usuario_auth(usuario_id: str) -> str:
+    """Deriva chave pseudonimizada estável para o log pessoal a partir do ID da conta (RNF-02)."""
+    return f"u:{hashlib.sha256(usuario_id.encode('utf-8')).hexdigest()[:24]}"
+
+
 def _confere(token: str | None, guardado: str) -> bool:
     return bool(token) and hmac.compare_digest(_hash(token), guardado)
 
@@ -100,6 +112,50 @@ def _nome(nome: str, campo: str) -> str:
     if not 1 <= len(nome) <= 40:
         raise ErroSala(422, f"{campo} precisa ter de 1 a 40 caracteres.")
     return nome
+
+
+def _validar_participantes_esperados(quantidade: object, minimo_atual: int = 0) -> int | None:
+    """None = o criador não definiu; senão entre o mínimo e o limite da sala, nunca abaixo de
+    quem já está dentro dela (participantes já cadastrados, confirmados ou não)."""
+    if quantidade is None:
+        return None
+    if isinstance(quantidade, bool) or not isinstance(quantidade, int):
+        raise ErroSala(422, "O número de pessoas precisa ser um número inteiro.")
+    if not MINIMO_PARTICIPANTES <= quantidade <= LIMITE_PARTICIPANTES:
+        raise ErroSala(
+            422,
+            f"O rolê precisa ter entre {MINIMO_PARTICIPANTES} e {LIMITE_PARTICIPANTES} pessoas.",
+        )
+    if quantidade < minimo_atual:
+        raise ErroSala(422, f"Já há {minimo_atual} pessoas na sala; o mínimo agora é esse número.")
+    return quantidade
+
+
+def _montar_motivo_sem_sugestoes(descartes: Counter, *, sem_janela: bool = False) -> str:
+    """Razão agregada da geração vazia, sem atribuir nada a ninguém (RNF-02)."""
+    if sem_janela:
+        return (
+            "Não encontramos nenhum lugar porque não há um horário em que pelo menos "
+            "2 pessoas possam se encontrar. Que tal ampliar os dias e horários de cada um?"
+        )
+    partes: list[str] = []
+    if descartes.get("nao_gratuito"):
+        partes.append(f"{descartes['nao_gratuito']} lugares não eram gratuitos (o grupo pediu rolê gratuito)")
+    if descartes.get("horario"):
+        partes.append(
+            f"{descartes['horario']} estavam fechados ou encerrados nos horários em que o grupo pode"
+        )
+    if descartes.get("orcamento"):
+        partes.append(f"{descartes['orcamento']} ficaram acima do orçamento do grupo, transporte incluído")
+    if not partes:
+        return (
+            "Nenhum lugar da base atendeu ao mesmo tempo ao horário, ao orçamento e às preferências "
+            "do grupo. Ampliar os horários ou o orçamento pode liberar mais opções."
+        )
+    return (
+        "Nenhum lugar pôde ser sugerido: " + "; ".join(partes) +
+        ". Ampliar os horários ou o orçamento do grupo pode liberar opções."
+    )
 
 
 _ROTULO_TIPO_CAMPO = {
@@ -222,7 +278,7 @@ def adaptar_sala_para_multiagente(sala: Sala, agora: datetime | None = None) -> 
         assert pf is not None
         membros.append({
             "nome": p.nome,
-            "usuario": f"sala:{sala.codigo}:{p.id}",
+            "usuario": p.usuario_chave or f"sala:{sala.codigo}:{p.id}",
             "origem": pf.ra or "",
             "horarios": _formatar_janelas_para_campos(pf.janelas),
             "teto": str(pf.teto) if pf.teto is not None else "",
@@ -239,6 +295,7 @@ def _mapear_cartoes_multiagente(
     *,
     sala_codigo: str = "",
     nomes_por_pid: dict[str, str] | None = None,
+    usuarios_por_pid: dict[str, str] | None = None,
     agora: datetime | None = None,
     store=None,
 ) -> list[Sugestao]:
@@ -249,7 +306,8 @@ def _mapear_cartoes_multiagente(
         nomes_sala = list((nomes_por_pid or {}).values())
         perfis_efetivos = {}
         for i, (pid, pf) in enumerate(perfis.items(), 1):
-            m = Membro(id=f"m{i}", usuario=f"sala:{sala_codigo}:{pid}",
+            usuario_key = (usuarios_por_pid or {}).get(pid) or f"sala:{sala_codigo}:{pid}"
+            m = Membro(id=f"m{i}", usuario=usuario_key,
                        nome=(nomes_por_pid or {}).get(pid, pid), perfil=pf)
             efetivo, _ = agente_pessoal.antes_do_role(m, store, agora, nomes_sala)
             perfis_efetivos[pid] = efetivo
@@ -377,9 +435,26 @@ class GerenciadorSalas:
         self._trava_despesas = threading.RLock()
         self._ultimo_expurgo: datetime | None = None
         self._trava_expurgo = threading.Lock()
+        # Uma geração por sala de cada vez (manual ou automática): sem trava, duplo clique,
+        # confirmação repetida e clique do organizador disparavam o grafo em paralelo.
+        self._travas_geracao: dict[str, threading.Lock] = {}
+        self._travas_lock = threading.Lock()
+        self._gerando: set[str] = set()
 
     def _deve_usar_multiagente(self) -> bool:
         return self.usar_multiagente if self.usar_multiagente is not None else _flag_multiagente_ativa()
+
+    def _obter_store(self):
+        return self._store if self._store is not None else obter_store_log_pessoal()
+
+    def _trava_geracao(self, codigo: str) -> threading.Lock:
+        cod = (codigo or "").strip().upper()
+        with self._travas_lock:
+            return self._travas_geracao.setdefault(cod, threading.Lock())
+
+    def _esta_gerando(self, codigo: str) -> bool:
+        with self._travas_lock:
+            return (codigo or "").strip().upper() in self._gerando
 
     @property
     def lugares(self):
@@ -463,7 +538,8 @@ class GerenciadorSalas:
 
     # ------------------------------------------------------------ Tela 1: criar sala
 
-    def criar_sala(self, nome_role: str, organizador: str, maior_de_idade: bool) -> tuple[Sala, str]:
+    def criar_sala(self, nome_role: str, organizador: str, maior_de_idade: bool,
+                   participantes_esperados: int | None = None) -> tuple[Sala, str]:
         if not maior_de_idade:
             raise ErroSala(403, "O Orquestrador de Rolês é só para maiores de 18 anos. Nenhum dado foi guardado.")
         nome_role = " ".join((nome_role or "").split())
@@ -471,14 +547,77 @@ class GerenciadorSalas:
             raise ErroSala(422, "O nome do rolê precisa ter de 1 a 80 caracteres.")
         token = secrets.token_urlsafe(24)
         sala = Sala(codigo=self._novo_codigo(), nome_role=nome_role, organizador_nome=_nome(organizador, "O nome"),
-                    token_organizador_hash=_hash(token), criado_em=self.relogio())
+                    token_organizador_hash=_hash(token), criado_em=self.relogio(),
+                    participantes_esperados=_validar_participantes_esperados(participantes_esperados))
         self.repo.salvar(sala)
         return sala, token
+
+    def definir_participantes_esperados(self, codigo: str, token_organizador: str | None,
+                                        quantidade: int | None) -> dict:
+        """O criador define (ou aumenta) quantas pessoas vão participar; devolve o painel atualizado."""
+        sala = self._sala(codigo)
+        self._organizador(sala, token_organizador)
+        if sala.status == ORQUESTRADO:
+            raise ErroSala(409, "A votação já foi fechada.")
+        sala.participantes_esperados = _validar_participantes_esperados(
+            quantidade, len(sala.participantes)
+        )
+        self.repo.salvar(sala)
+        return self._painel(sala)
+
+    def _completo_para_gerar(self, sala: Sala) -> bool:
+        """O número esperado terminou de confirmar? Sem esperado definido não há disparo automático:
+        'todos os que entraram até agora' dispararia cedo demais a cada nova confirmação.
+        Nesse caso a geração segue manual pelo organizador (botão na Tela 3)."""
+        if sala.participantes_esperados is None:
+            return False
+        return len(sala.confirmados()) >= sala.participantes_esperados
+
+    def deve_gerar_automatico(self, codigo: str) -> bool:
+        """True quando a sala completou, ainda não houve geração e nenhuma está em andamento."""
+        if self._esta_gerando(codigo):
+            return False
+        sala = self.repo.obter((codigo or "").strip().upper())
+        return bool(
+            sala is not None
+            and sala.status == COLETANDO
+            and not sala.sugestoes
+            and sala.motor is None
+            and self._completo_para_gerar(sala)
+        )
+
+    def _sinalizar_falha_geracao_automatica(self, codigo: str) -> None:
+        """Avisa no painel que a geração automática falhou (libera o botão manual em vez de travar a sala)."""
+        try:
+            sala = self.repo.obter((codigo or "").strip().upper())
+            if sala is None or any(a.startswith(AVISO_FALHA_GERACAO_AUTO) for a in sala.avisos):
+                return
+            sala.avisos.append(AVISO_FALHA_GERACAO_AUTO)
+            self.repo.salvar(sala)
+        except Exception:  # sinalizar é best-effort: nunca derruba a tarefa de fundo
+            pass
+
+    def gerar_automatico_se_completo(self, codigo: str) -> dict | None:
+        """Gera as sugestões em background assim que todos confirmam, sem esperar o organizador clicar."""
+        if not self.deve_gerar_automatico(codigo):
+            return None
+        try:
+            return self._gerar_sugestoes_sala(self._sala(codigo))
+        except ErroSala as erro:
+            if erro.status != 409:  # 409 = outra geração já está rodando; não é falha
+                self._sinalizar_falha_geracao_automatica(codigo)
+            return None
+        except Exception as erro:  # tarefa de fundo: nunca derruba a requisição de quem confirmou
+            logger.warning("Geração automática da sala %s falhou (%s).", codigo, type(erro).__name__)
+            self._sinalizar_falha_geracao_automatica(codigo)
+            return None
+        finally:
+            flush_telemetria()
 
     # ------------------------------------------------------------ Tela 2: os 4 campos secretos
 
     def entrar(self, codigo: str, nome: str, maior_de_idade: bool, origem: str, horarios: str, teto: str,
-               preferencias: str) -> tuple[Participante, str]:
+               preferencias: str, *, usuario_chave: str | None = None) -> tuple[Participante, str]:
         sala = self._sala(codigo)
         if not maior_de_idade:
             raise ErroSala(403, "O Orquestrador de Rolês é só para maiores de 18 anos. Nenhum dado foi guardado.")
@@ -486,13 +625,23 @@ class GerenciadorSalas:
             raise ErroSala(409, "Este rolê já foi orquestrado. Peça ao organizador para criar outra sala.")
         if len(sala.participantes) >= LIMITE_PARTICIPANTES:
             raise ErroSala(409, f"A sala já tem {LIMITE_PARTICIPANTES} pessoas, o máximo permitido.")
+        if (sala.participantes_esperados is not None
+                and len(sala.participantes) >= sala.participantes_esperados):
+            raise ErroSala(
+                409,
+                f"Esta sala foi criada para {sala.participantes_esperados} pessoas e já está completa. "
+                "Peça ao organizador para aumentar o número na sala.",
+            )
         nome = _nome(nome, "O nome")
         if any(p.nome.casefold() == nome.casefold() for p in sala.participantes.values()):
             raise ErroSala(409, "Já tem alguém com esse nome na sala. Use um apelido ou sobrenome.")
         perfil = interpretar_campos(origem, horarios, teto, preferencias, agora=self.relogio(), llm=self.llm_horarios)
         token = secrets.token_urlsafe(24)
         pid = secrets.token_hex(6)
-        p = Participante(id=pid, nome=nome, token_hash=_hash(token), perfil=perfil, criado_em=self.relogio())
+        p = Participante(
+            id=pid, nome=nome, token_hash=_hash(token), perfil=perfil,
+            criado_em=self.relogio(), usuario_chave=usuario_chave,
+        )
         sala.participantes[pid] = p
         self.repo.salvar(sala)
         return p, token
@@ -547,6 +696,16 @@ class GerenciadorSalas:
             "participantes": [{"id": p.id, "nome": p.nome, "preencheu": p.confirmado}
                               for p in sala.participantes.values()],
             "preencheram": f"{len(confirmados)} de {len(sala.participantes)}",
+            "participantes_esperados": sala.participantes_esperados,
+            "confirmados_total": len(confirmados),
+            "gerando_sugestoes": self._esta_gerando(sala.codigo),
+            "gerar_automaticamente": (
+                sala.status == COLETANDO and not sala.sugestoes and sala.motor is None
+                and self._completo_para_gerar(sala)
+                and not self._esta_gerando(sala.codigo)
+                and not any(a.startswith(AVISO_FALHA_GERACAO_AUTO) for a in sala.avisos)
+            ),
+            "motivo_sem_sugestoes": sala.motivo_sem_sugestoes or None,
             "pode_gerar_sugestoes": len(confirmados) >= MINIMO_PARTICIPANTES and sala.status != ORQUESTRADO,
             "janela_escolhida": ({"horario": sala.janelas_comuns[0].texto(), "quantos_podem": sala.janelas_comuns[0].contagem}
                                  if sala.janelas_comuns else None),
@@ -567,13 +726,50 @@ class GerenciadorSalas:
         self._organizador(sala, token_organizador)
         if sala.status == ORQUESTRADO:
             raise ErroSala(409, "A votação já foi fechada.")
+        return self._gerar_sugestoes_sala(sala)
+
+    def _gerar_sugestoes_sala(self, sala: Sala) -> dict:
+        """Garante uma geração por sala de cada vez (manual ou automática), liberando no finally."""
+        cod = sala.codigo.strip().upper()
+        trava = self._trava_geracao(cod)
+        if not trava.acquire(blocking=False):
+            raise ErroSala(409, "As sugestões desta sala já estão sendo geradas. Aguarde um instante.")
+        with self._travas_lock:
+            self._gerando.add(cod)
+        try:
+            return self._executar_geracao_sala(sala)
+        finally:
+            with self._travas_lock:
+                self._gerando.discard(cod)
+            trava.release()
+
+    def _executar_geracao_sala(self, sala: Sala) -> dict:
+        """Núcleo da geração (manual pelo organizador ou automática ao completar a sala)."""
         confirmados = sala.confirmados()
         if len(confirmados) < MINIMO_PARTICIPANTES:
             raise ErroSala(409, "É preciso pelo menos 2 pessoas com os dados confirmados. Convide mais alguém!")
         agora = self.relogio()
         perfis = {p.id: p.perfil for p in confirmados}
         sala.janelas_comuns = cruzar({pid: pf.janelas for pid, pf in perfis.items()}, agora)
+        texto_grupo = " ".join(
+            pf.preferencias.texto_busca for pf in perfis.values() if pf.preferencias.texto_busca
+        )
+        teto_grupo = integ.teto_do_grupo([pf.teto for pf in perfis.values() if pf.teto is not None])
+        # "Só gratuitos" vale para o pedido explícito e para teto do grupo zerado (sem repetir a palavra).
+        pede_gratuito = motor.quer_gratuito(texto_grupo) or teto_grupo == 0
         lugares = list(self.lugares)
+        if pede_gratuito and self._lugares is None:
+            # Os gratuitos moram na base aberta oficial; sem ela a geração deterministicamente não acha nenhum.
+            vistos = {str(l.get("id")) for l in lugares}
+            lugares += [l for l in integ.carregar_lugares_oficiais() if str(l.get("id")) not in vistos]
+        if pede_gratuito:
+            # Filtro antes do cofre: vale para o multiagente e para o fallback, não só para o motor de regras.
+            lugares = [
+                l for l in lugares
+                if motor._eh_gratuito(
+                    l, Decimal(str(l.get("custo_medio_rs") or 0)).quantize(Decimal("0.01"))
+                )
+            ]
         lugares_por_id = {str(l["id"]): l for l in lugares}
 
         usar_grafo = self._deve_usar_multiagente()
@@ -587,15 +783,19 @@ class GerenciadorSalas:
         sugestoes: list[Sugestao] = []
         houve_fallback = False
         custo_usd = 0.0
+        descartes_vazio: Counter = Counter()
 
         if not sala.janelas_comuns:
             avisos.append("Não há horário em que pelo menos 2 pessoas possam. Que tal ampliar os dias?")
         elif not usar_grafo:
             res = motor.gerar(perfis, sala.janelas_comuns, lugares, agora)
+            descartes_vazio = Counter(res.descartes)
             sugestoes = _enriquecer_fallback(res.sugestoes, texto_por="motor_deterministico")
             avisos.extend(res.avisos)
         else:
-            cofre = cofre_da_sala(sala, lugares, agora, store=self._store)
+            store_log = self._obter_store()
+            usuarios_por_pid = {p.id: p.usuario_chave for p in confirmados if p.usuario_chave}
+            cofre = cofre_da_sala(sala, lugares, agora, store=store_log, usuarios=usuarios_por_pid)
             mapa_membro_para_pid = {f"m{i}": p.id for i, p in enumerate(confirmados, 1)}
             cliente_criado = self.cliente_llm is None
             cliente = ClienteLLM(offline=modo_offline()) if cliente_criado else self.cliente_llm
@@ -647,9 +847,13 @@ class GerenciadorSalas:
                             lugares_por_id=cofre.lugares or lugares_por_id,
                             sala_codigo=sala.codigo,
                             nomes_por_pid={p.id: p.nome for p in confirmados},
+                            usuarios_por_pid=usuarios_por_pid,
                             agora=agora,
-                            store=self._store,
+                            store=store_log,
                         )
+                if pede_gratuito and sugestoes:
+                    # A Pesquisa pode reintroduzir pago vindo dos índices; a saída nunca devolve pago ao grupo.
+                    sugestoes = [s for s in sugestoes if s.consumo_rs == 0]
                 if sugestoes:
                     motor_usado = MOTOR_MULTIAGENTE
                     if len(sugestoes) < 3:
@@ -659,6 +863,7 @@ class GerenciadorSalas:
                 houve_fallback = True
                 motor_usado = MOTOR_REGRAS
                 res = motor.gerar(perfis, sala.janelas_comuns, lugares, agora)
+                descartes_vazio = Counter(res.descartes)
                 sugestoes = _enriquecer_fallback(res.sugestoes)
                 avisos.extend(res.avisos)
                 if erro_grafo is not None:
@@ -674,6 +879,10 @@ class GerenciadorSalas:
 
         duracao_ms = (time.perf_counter() - t0) * 1000.0
         sala.sugestoes = sugestoes
+        sala.motivo_sem_sugestoes = (
+            "" if sugestoes
+            else _montar_motivo_sem_sugestoes(descartes_vazio, sem_janela=not sala.janelas_comuns)
+        )
         sala.avisos = avisos
         sala.motor = motor_usado
         sala.trace_url = trace_url
@@ -1164,3 +1373,214 @@ class GerenciadorSalas:
                 "despesa_quitada": despesa.quitado,
                 "despesa": self._visao_despesa(despesa, ator_tipo, ator_part),
             }
+
+    # ------------------------------------------------------------ Tela 4: Agente Pessoal pós-rolê (issue #183)
+
+    def _obter_sala_pos_role(
+        self,
+        codigo: str,
+        token: str | None,
+        usuario_chave_auth: str | None,
+        usuario_vinculado_auth: bool = False,
+    ) -> Sala:
+        """Obtém a sala para operações pós-rolê sem permitir sondagem de códigos por contas sem vínculo."""
+        cod = (codigo or "").strip().upper()
+        sala = self.repo.obter(cod)
+        if sala is None:
+            if not token and usuario_chave_auth and not usuario_vinculado_auth:
+                raise ErroSala(
+                    403,
+                    "Sua conta não está vinculada a esta sala. Entre na sala para enviar feedback pós-rolê.",
+                )
+            raise ErroSala(404, f"Sala '{codigo}' não encontrada.")
+        return sala
+
+    def _autenticar_pos_role(
+        self,
+        sala: Sala,
+        token: str | None,
+        usuario_chave_auth: str | None,
+        *,
+        usuario_vinculado_auth: bool = False,
+    ) -> str:
+        """Autentica o chamador por `X-Token` (participante/organizador) ou sessão `/api/auth` (`usuario_chave_auth`).
+
+        Quando a autenticação vem apenas por `X-Auth-Token`, exige vínculo da conta com a sala
+        (participante com `usuario_chave` correspondente ou vínculo em `usuario_salas`).
+        Retorna a chave pseudonimizada usada no `StoreLogPessoal` (nunca e-mail, nome ou UUID bruto).
+        """
+        ator_tipo: str | None = None
+        ator_part: Participante | None = None
+        if token:
+            ator_tipo, ator_part = self._autenticar_ator(sala, token)
+        elif not usuario_chave_auth:
+            raise ErroSala(403, "Envie X-Token da sala ou X-Auth-Token da sua conta para continuar.")
+        else:
+            participa_da_sala = any(
+                p.usuario_chave == usuario_chave_auth for p in sala.participantes.values()
+            )
+            if not (usuario_vinculado_auth or participa_da_sala):
+                raise ErroSala(
+                    403,
+                    "Sua conta não está vinculada a esta sala. Entre na sala para enviar feedback pós-rolê.",
+                )
+
+        if usuario_chave_auth:
+            return usuario_chave_auth
+        if ator_tipo == "participante" and ator_part is not None:
+            return ator_part.usuario_chave or f"sala:{sala.codigo}:{ator_part.id}"
+        return f"org:{sala.codigo}"
+
+    def propor_feedback_pos_role(
+        self,
+        codigo: str,
+        comentario: str,
+        *,
+        token: str | None = None,
+        usuario_chave_auth: str | None = None,
+        usuario_vinculado_auth: bool = False,
+    ) -> dict:
+        """Analisa o comentário pós-rolê com o Agente Pessoal e devolve proposta sem gravar nada (opt-in LGPD)."""
+        sala = self._obter_sala_pos_role(codigo, token, usuario_chave_auth, usuario_vinculado_auth)
+        self._autenticar_pos_role(
+            sala,
+            token,
+            usuario_chave_auth,
+            usuario_vinculado_auth=usuario_vinculado_auth,
+        )
+        if sala.status != ORQUESTRADO:
+            raise ErroSala(409, "O feedback pós-rolê só fica disponível depois que a votação for fechada.")
+
+        texto = " ".join((comentario or "").split())
+        if not texto:
+            raise ErroSala(422, "Escreva um breve comentário sobre como foi o rolê.")
+        if len(texto) > 600:
+            raise ErroSala(422, "O comentário pode ter no máximo 600 caracteres.")
+
+        cliente_criado = self.cliente_llm is None
+        cliente = ClienteLLM(offline=modo_offline()) if cliente_criado else self.cliente_llm
+        n0 = len(cliente.chamadas)
+
+        @observar_agente("pessoal_pos_role")
+        def _executar_analise() -> AtualizacaoLog:
+            atualizacao = agente_pessoal.depois_do_role(texto, cliente)
+            # Registra apenas contagens e flags (NUNCA o comentário bruto ou PII — RNF-02 / LGPD)
+            registrar_span_agente(
+                "agente_0_pessoal_pos_role",
+                entrada={"sala_codigo": sala.codigo, "tamanho_comentario": len(texto)},
+                saida={
+                    "qtd_preferencias": len(atualizacao.preferencias),
+                    "qtd_restricoes": len(atualizacao.restricoes),
+                    "tentativa_de_instrucao": atualizacao.tentativa_de_instrucao,
+                    "llm_disponivel": bool(cliente.disponivel),
+                },
+                etapa="propor_feedback_pos_role",
+                llm_disponivel=bool(cliente.disponivel),
+            )
+            return atualizacao
+
+        try:
+            atualizacao = _executar_analise()
+        except Exception as exc:  # noqa: BLE001 - fallback gracioso sem erro 500
+            logger.warning("Falha ao analisar feedback pós-rolê (%s); devolvendo proposta vazia.", type(exc).__name__)
+            atualizacao = AtualizacaoLog(
+                preferencias=[],
+                restricoes=[],
+                tentativa_de_instrucao=False,
+                frase_de_confirmacao="Não consegui ler seu comentário agora; nada foi guardado.",
+            )
+        finally:
+            custo_chamadas = sum(c.custo_usd for c in cliente.chamadas[n0:] if c.custo_usd > 0)
+            if custo_chamadas > 0:
+                metricas_operacionais.registrar_custo_llm(custo_chamadas)
+            if cliente_criado and hasattr(cliente.sessao, "close"):
+                try:
+                    cliente.sessao.close()
+                except Exception:
+                    pass
+
+        return {
+            "preferencias": [p.model_dump() for p in atualizacao.preferencias],
+            "restricoes": [r.model_dump() for r in atualizacao.restricoes],
+            "frase_de_confirmacao": atualizacao.frase_de_confirmacao,
+            "tentativa_de_instrucao": atualizacao.tentativa_de_instrucao,
+            "llm_disponivel": bool(cliente.disponivel),
+        }
+
+    def confirmar_feedback_pos_role(
+        self,
+        codigo: str,
+        preferencias: list[ItemPreferencia | dict],
+        restricoes: list[ItemRestricao | dict],
+        *,
+        token: str | None = None,
+        usuario_chave_auth: str | None = None,
+        usuario_vinculado_auth: bool = False,
+        frase_de_confirmacao: str = "",
+    ) -> dict:
+        """Persiste apenas os itens explicitamente confirmados pelo usuário no log pessoal (apenas enumerações)."""
+        sala = self._obter_sala_pos_role(codigo, token, usuario_chave_auth, usuario_vinculado_auth)
+        usuario_chave = self._autenticar_pos_role(
+            sala,
+            token,
+            usuario_chave_auth,
+            usuario_vinculado_auth=usuario_vinculado_auth,
+        )
+        if sala.status != ORQUESTRADO:
+            raise ErroSala(409, "O feedback pós-rolê só fica disponível depois que a votação for fechada.")
+
+        prefs_validadas: list[ItemPreferencia] = []
+        for item in preferencias or []:
+            p = item if isinstance(item, ItemPreferencia) else ItemPreferencia.model_validate(item)
+            if len(canon(p.trecho)) >= 3:
+                prefs_validadas.append(p)
+
+        # Descarta aspectos contraditórios (gosta e evita simultâneos na mesma confirmação)
+        sentidos: dict[str, set[str]] = {}
+        for p in prefs_validadas:
+            sentidos.setdefault(p.aspecto, set()).add(p.sentido)
+        prefs_validadas = [p for p in prefs_validadas if len(sentidos[p.aspecto]) == 1]
+
+        restrs_validadas: list[ItemRestricao] = []
+        for item in restricoes or []:
+            r = item if isinstance(item, ItemRestricao) else ItemRestricao.model_validate(item)
+            if len(canon(r.trecho)) >= 3:
+                restrs_validadas.append(r)
+
+        if not prefs_validadas and not restrs_validadas:
+            return {
+                "salvo": False,
+                "itens_salvos": 0,
+                "preferencias_salvas": 0,
+                "restricoes_salvas": 0,
+                "mensagem": "Nenhuma preferência ou restrição válida para salvar.",
+            }
+
+        atualizacao = AtualizacaoLog(
+            preferencias=prefs_validadas,
+            restricoes=restrs_validadas,
+            frase_de_confirmacao=frase_de_confirmacao or "Confirmado pelo usuário.",
+            tentativa_de_instrucao=False,
+        )
+        log = agente_pessoal.gravar_no_log(self._obter_store(), usuario_chave, atualizacao, self.relogio())
+        persistente_entre_salas = usuario_chave.startswith("u:")
+        logger.info(
+            "Feedback pós-rolê confirmado na sala %s: %d preferência(s), %d restrição(ões).",
+            sala.codigo,
+            len(prefs_validadas),
+            len(restrs_validadas),
+        )
+        mensagem = (
+            "Preferências salvas no seu perfil pessoal! Elas serão consideradas nos próximos rolês."
+            if persistente_entre_salas
+            else "Preferências registradas nesta sala! Para que a IA lembre delas automaticamente nos próximos rolês, entre na sua conta."
+        )
+        return {
+            "salvo": True,
+            "itens_salvos": len(prefs_validadas) + len(restrs_validadas),
+            "preferencias_salvas": len(prefs_validadas),
+            "restricoes_salvas": len(restrs_validadas),
+            "roles_avaliados": log.get("roles_avaliados", 0),
+            "persistente_entre_salas": persistente_entre_salas,
+            "mensagem": mensagem,
+        }
