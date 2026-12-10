@@ -8,6 +8,11 @@
 
 ## Agora
 
+- **Resolução da dessincronia Supabase × JSON e paridade de schema (10/12), issue #192, branch `fix/192-ssot-rag-paridade-schema-supabase`:**
+  - formalizada no [ADR 0024](docs/decisoes/0024-ssot-base-rag-e-paridade-schema-supabase.md) a fronteira de SSOT já usada em produção: JSON/RAM (`289/289` vetores válidos de 3.072 dims) para o RAG curado 2FA e Supabase (`src/db/schema.sql`) para dados transacionais e base aberta oficial (`lugares`, via `sync-supabase.yaml`);
+  - adicionado bloco `DO $$` idempotente em `src/db/schema.sql` removendo as 3 tabelas órfãs legadas (`lugares_rag`, `lugares_rag_historico`, `base_versoes_rag`) e documentando o papel reservado de `lugares.embedding` e `eventos`;
+  - adicionada verificação automática de paridade `schema.sql × banco` (`SupabaseClient.verificar_paridade_schema` + `scripts/carregar_base_aberta.py --verificar`) com cobertura em `tests/test_db_schema.py`.
+
 - **Correções da revisão técnica do PR #199 (Cauan, 10/12) na branch `feat/melhorias-feedbacks-piloto`:**
   - trava por sala (`_gerando` + lock por código em `GerenciadorSalas`) impede geração concorrente manual/automática; falha da automática grava aviso no painel e libera o botão manual (sem estado preso em "gerando"); front desabilita o botão enquanto `gerando_sugestoes`/`gerar_automaticamente`;
   - filtro de gratuitos também no multiagente: com pedido explícito ou teto do grupo = 0, os lugares são filtrados antes do cofre e a saída do grafo é pós-filtrada por consumo 0 (a Pesquisa não reintroduz pago); registro com `custo_medio_rs` ausente não conta como gratuito;
