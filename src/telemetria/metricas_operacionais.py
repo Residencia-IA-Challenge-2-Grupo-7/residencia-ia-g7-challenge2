@@ -9,6 +9,7 @@ operacionais da API e do pipeline multiagente/RAG, expostos em ``GET /metrics``:
 - Busca RAG (``vetorial`` vs fallback ``lexica``);
 - Validação do Agente 3 (total de candidatos avaliados, vetos por motivo canônico e
   reprovações de texto);
+- Confiabilidade do Juiz LLM (avaliações, sucessos, erros por categoria canônica e taxa de erro — Issue #191);
 - Custo estimado USD de chamadas LLM/embeddings (acumulado no processo e janela móvel de 24 h);
 - Avaliação automática contra SLOs configuráveis via variáveis de ambiente, retornando
   ``status: "ok" | "alerta"`` e a lista estruturada de violações.
@@ -33,6 +34,19 @@ _JANELA_CUSTO_S = 86_400.0  # 24 horas
 
 _MOTIVOS_VETO_CANONICOS = frozenset(
     {"orcamento", "horario", "deslocamento", "restricao", "juiz_parecer", "outro"}
+)
+
+_TIPOS_ERRO_JUIZ_CANONICOS = frozenset(
+    {
+        "http_404",
+        "http_4xx",
+        "http_5xx",
+        "json_invalido",
+        "timeout",
+        "esquema_invalido",
+        "erro_rede",
+        "outro",
+    }
 )
 
 
@@ -76,6 +90,13 @@ def _normalizar_motivo_veto(motivo: str) -> str:
     return "outro"
 
 
+def _normalizar_tipo_erro_juiz(tipo: str | None) -> str:
+    chave = (tipo or "").strip().lower()
+    if chave in _TIPOS_ERRO_JUIZ_CANONICOS:
+        return chave
+    return "outro"
+
+
 def obter_slos_configurados() -> dict[str, Any]:
     """Lê limiares de SLO configuráveis por variáveis de ambiente (sem redeploy)."""
     return {
@@ -92,6 +113,7 @@ def obter_slos_configurados() -> dict[str, Any]:
         "max_taxa_zero_sugestoes": _ler_float_env(
             "SLO_MAX_TAXA_ZERO_SUGESTOES", 0.40, minimo=0.0
         ),
+        "max_taxa_erro_juiz": _ler_float_env("SLO_MAX_TAXA_ERRO_JUIZ", 0.20, minimo=0.0),
         "max_custo_diario_usd": _ler_float_env("SLO_MAX_CUSTO_DIARIO_USD", 5.0, minimo=0.0),
         "min_amostras_taxa": _ler_int_env("SLO_MIN_AMOSTRAS_TAXA", 5, minimo=1),
     }
@@ -138,6 +160,14 @@ class ColetorMetricasOperacionais:
             self._agente3_reprovacoes_texto = 0
             self._agente3_vetos_por_motivo: dict[str, int] = {
                 m: 0 for m in sorted(_MOTIVOS_VETO_CANONICOS)
+            }
+
+            # Juiz LLM (Passagem 1 e Passagem 2 — Issue #191)
+            self._juiz_avaliacoes_total = 0
+            self._juiz_sucessos_total = 0
+            self._juiz_erros_total = 0
+            self._juiz_erros_por_tipo: dict[str, int] = {
+                t: 0 for t in sorted(_TIPOS_ERRO_JUIZ_CANONICOS)
             }
 
             # Custo USD (acumulado + janela móvel 24 h)
@@ -263,6 +293,22 @@ class ColetorMetricasOperacionais:
         with self._lock:
             self._agente3_reprovacoes_texto += n
 
+    def registrar_avaliacao_juiz(
+        self,
+        *,
+        sucesso: bool,
+        tipo_erro: str | None = None,
+    ) -> None:
+        """Registra tentativa de chamada LLM do Juiz (sucesso ou erro categorizado sem PII)."""
+        with self._lock:
+            self._juiz_avaliacoes_total += 1
+            if sucesso:
+                self._juiz_sucessos_total += 1
+            else:
+                chave = _normalizar_tipo_erro_juiz(tipo_erro)
+                self._juiz_erros_total += 1
+                self._juiz_erros_por_tipo[chave] += 1
+
     def registrar_custo_llm(self, custo_usd: float) -> None:
         """Registra custo estimado USD avulso de chamada LLM/embedding."""
         with self._lock:
@@ -306,6 +352,12 @@ class ColetorMetricasOperacionais:
             a3_reprov_texto = self._agente3_reprovacoes_texto
             a3_motivos = dict(self._agente3_vetos_por_motivo)
 
+            # Juiz LLM
+            juiz_avaliacoes = self._juiz_avaliacoes_total
+            juiz_sucessos = self._juiz_sucessos_total
+            juiz_erros = self._juiz_erros_total
+            juiz_erros_por_tipo = dict(self._juiz_erros_por_tipo)
+
             # Custo
             custo_total = self._custo_total_usd
 
@@ -325,6 +377,7 @@ class ColetorMetricasOperacionais:
         taxa_fb_lex = round(rag_fb / tentativas_vet, 4) if tentativas_vet > 0 else 0.0
 
         taxa_vetos_a3 = round(a3_vetos / a3_avaliados, 4) if a3_avaliados > 0 else 0.0
+        taxa_erro_juiz = round(juiz_erros / juiz_avaliacoes, 4) if juiz_avaliacoes > 0 else 0.0
 
         custo_total_r = round(custo_total, 6)
         custo_24h_r = round(custo_24h, 6)
@@ -412,6 +465,21 @@ class ColetorMetricasOperacionais:
                 }
             )
 
+        if juiz_avaliacoes >= min_amostras and taxa_erro_juiz > float(slos["max_taxa_erro_juiz"]):
+            alertas.append(
+                {
+                    "codigo": "slo_erro_juiz",
+                    "severidade": "alta",
+                    "metrica": "taxa_erro_juiz",
+                    "valor_atual": taxa_erro_juiz,
+                    "limiar": slos["max_taxa_erro_juiz"],
+                    "mensagem": (
+                        f"Taxa de erro do Juiz LLM em {taxa_erro_juiz * 100:.1f}% "
+                        f"(limite {slos['max_taxa_erro_juiz'] * 100:.1f}%)."
+                    ),
+                }
+            )
+
         if custo_24h_r > float(slos["max_custo_diario_usd"]):
             alertas.append(
                 {
@@ -440,6 +508,8 @@ class ColetorMetricasOperacionais:
             "taxa_zero_sugestoes": taxa_zero,
             "taxa_vetos_agente3": taxa_vetos_a3,
             "vetos_agente3_total": a3_vetos,
+            "taxa_erro_juiz": taxa_erro_juiz,
+            "erros_juiz_total": juiz_erros,
             "custo_total_usd": custo_total_r,
             "custo_diario_usd": custo_24h_r,
         }
@@ -489,6 +559,13 @@ class ColetorMetricasOperacionais:
                 "taxa_vetos_agente3": taxa_vetos_a3,
                 "reprovacoes_texto_total": a3_reprov_texto,
                 "vetos_por_motivo": a3_motivos,
+            },
+            "juiz": {
+                "avaliacoes_total": juiz_avaliacoes,
+                "sucessos_total": juiz_sucessos,
+                "erros_total": juiz_erros,
+                "taxa_erro_juiz": taxa_erro_juiz,
+                "erros_por_tipo": juiz_erros_por_tipo,
             },
             "custo_llm": {
                 "custo_total_usd": custo_total_r,

@@ -52,6 +52,9 @@ properties:
             value: supabase
           - name: ROLES_USAR_MULTIAGENTE
             value: "1"
+          # Modelo independente do Juiz compatível com ZDR + fp8 + structured_outputs (Issue #191 / análise 09/12)
+          - name: JUIZ_LLM_MODELO
+            value: qwen/qwen3-32b
           - name: AUTH_SESSAO_DIAS
             value: "30"
           - name: LANGFUSE_BASE_URL

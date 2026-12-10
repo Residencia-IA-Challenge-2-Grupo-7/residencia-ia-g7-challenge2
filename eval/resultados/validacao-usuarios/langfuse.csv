@@ -1,0 +1,3 @@
+rodada,trace_id,coletado_em,duracao_s,chamadas_llm,erros_llm,custo_usd,cartoes_gerados,motor_inferido,privacidade_rnf02,clareza_tom_cartoes,traces_na_sessao
+R1,99be144f4851e367b44dc6395ee3af6a,2026-12-10T13:58:34Z,35.08,8,0,0.010439,1,multiagente_langgraph,1,0.8,1
+R2,2a2427f3f55fe86f53e8c278101a9e70,2026-12-10T13:58:34Z,16.05,6,0,0.008914,0,regras,1,,1
