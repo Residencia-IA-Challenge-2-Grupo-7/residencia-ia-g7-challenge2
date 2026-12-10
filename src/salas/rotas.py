@@ -131,6 +131,30 @@ def _erro(e: ErroSala) -> HTTPException:
     return HTTPException(status_code=e.status, detail={"mensagem": e.mensagem, **e.extra})
 
 
+def _resolver_auth_pos_role(
+    x_auth_token: str | None,
+    codigo: str,
+    *,
+    opcional: bool = False,
+) -> tuple[str | None, bool]:
+    """Resolve `(usuario_chave_auth, vinculado_na_conta)` via `X-Auth-Token` (`/api/auth`)."""
+    if not x_auth_token:
+        return None, False
+    from src.auth.rotas import obter_auth
+
+    auth = obter_auth()
+    try:
+        usuario = auth.autenticar(x_auth_token)
+    except HTTPException:
+        if opcional:
+            return None, False
+        raise
+    cod = (codigo or "").strip().upper()
+    salas = auth.salas_do_usuario(usuario.id, limite=None)
+    vinculado = any((item.get("codigo") or "").strip().upper() == cod for item in salas)
+    return chave_usuario_auth(usuario.id), vinculado
+
+
 def _resolver_usuario_chave_auth(x_auth_token: str | None, *, opcional: bool = False) -> str | None:
     """Resolve a chave pseudonimizada do usuário autenticado via `X-Auth-Token` (`/api/auth`)."""
     if not x_auth_token:
@@ -327,13 +351,16 @@ def propor_feedback_pos_role(
 ):
     """Tela 4 (pós-rolê): analisa o comentário com o Agente Pessoal e devolve proposta para revisão (sem gravar)."""
     verificar_rate_limit(limitador_pos_role, request, escopo="pos_role_feedback")
-    usuario_chave_auth = _resolver_usuario_chave_auth(x_auth_token, opcional=False)
+    usuario_chave_auth, usuario_vinculado_auth = _resolver_auth_pos_role(
+        x_auth_token, codigo, opcional=bool(x_token)
+    )
     try:
         return g.propor_feedback_pos_role(
             codigo,
             req.comentario,
             token=x_token,
             usuario_chave_auth=usuario_chave_auth,
+            usuario_vinculado_auth=usuario_vinculado_auth,
         )
     except ErroSala as e:
         raise _erro(e)
@@ -352,7 +379,9 @@ def confirmar_feedback_pos_role(
 ):
     """Tela 4 (pós-rolê): grava no log pessoal apenas os itens explicitamente confirmados pelo usuário (opt-in)."""
     verificar_rate_limit(limitador_pos_role, request, escopo="pos_role_confirmar")
-    usuario_chave_auth = _resolver_usuario_chave_auth(x_auth_token, opcional=False)
+    usuario_chave_auth, usuario_vinculado_auth = _resolver_auth_pos_role(
+        x_auth_token, codigo, opcional=bool(x_token)
+    )
     try:
         return g.confirmar_feedback_pos_role(
             codigo,
@@ -360,6 +389,7 @@ def confirmar_feedback_pos_role(
             req.restricoes,
             token=x_token,
             usuario_chave_auth=usuario_chave_auth,
+            usuario_vinculado_auth=usuario_vinculado_auth,
             frase_de_confirmacao=req.frase_de_confirmacao,
         )
     except ErroSala as e:

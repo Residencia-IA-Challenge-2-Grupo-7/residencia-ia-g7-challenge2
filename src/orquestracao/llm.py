@@ -70,7 +70,7 @@ class ClienteLLM:
 
     def json(self, agente: str, sistema: str, usuario: str, esquema: dict, *, modelo: str = MODELO_AGENTES,
              max_tokens: int = 2000, timeout_s: float | None = None, tentativas: int = 2,
-             prompt_obj: object | None = None) -> dict:
+             prompt_obj: object | None = None, ocultar_conteudo_telemetria: bool = False) -> dict:
         if not self.chave:
             raise ErroLLM(f"sem {L['chave_env']}")
         raciocinio_ativo = modelo in RACIOCINIO_OBRIGATORIO
@@ -98,7 +98,7 @@ class ClienteLLM:
             with observar_geracao_llm(
                 f"llm:{agente}",
                 modelo=modelo,
-                entrada={"sistema": sistema, "usuario": usuario},
+                entrada=None if ocultar_conteudo_telemetria else {"sistema": sistema, "usuario": usuario},
                 model_parameters=parametros_modelo,
                 prompt=prompt_obj,
                 metadata={"agente": agente, "tentativa": idx + 1},
@@ -129,7 +129,7 @@ class ClienteLLM:
                                                  tokens_entrada=tok_in, tokens_saida=tok_out))
                     geracao.registrar_sucesso(
                         modelo_real=modelo_real,
-                        saida=saida,
+                        saida=None if ocultar_conteudo_telemetria else saida,
                         tokens_entrada=tok_in,
                         tokens_saida=tok_out,
                         tokens_total=tok_tot,

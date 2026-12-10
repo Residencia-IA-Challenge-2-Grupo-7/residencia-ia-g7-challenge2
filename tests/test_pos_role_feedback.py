@@ -11,6 +11,7 @@ Cobre:
 from __future__ import annotations
 
 import json
+from contextlib import contextmanager
 from datetime import datetime
 from pathlib import Path
 
@@ -22,12 +23,15 @@ from src.auth import rotas as auth_rotas
 from src.auth.repositorio import RepositorioAuthMemoria
 from src.db.supabase_client import StoreLogPessoalSupabase, SupabaseClient
 from src.main import app
+from src.orquestracao import llm as llm_mod
 from src.orquestracao.contratos import AtualizacaoLog, ItemPreferencia, ItemRestricao
 from src.orquestracao.llm import ClienteLLM
 from src.rate_limit import limpar_limitadores
 from src.salas import rotas as salas_rotas
 from src.salas.gerenciador_salas import GerenciadorSalas, chave_usuario_auth
+from src.salas.modelos import ORQUESTRADO, VOTACAO
 from src.salas.repositorio import RepositorioMemoria, StoreLogPessoalMemoria
+from src.telemetria.metricas_operacionais import metricas_operacionais
 
 
 class _RespostaLLM:
@@ -78,7 +82,13 @@ def _restaurar_ambiente(original_auth):
     limpar_limitadores()
 
 
-def _criar_sala_com_participante(client: TestClient, auth_token: str | None = None):
+def _criar_sala_com_participante(
+    client: TestClient,
+    gerenciador: GerenciadorSalas,
+    auth_token: str | None = None,
+    *,
+    orquestrar: bool = True,
+):
     r_sala = client.post(
         "/api/salas",
         json={"nome_role": "Sexta Pós-Prova", "organizador": "Marina", "maior_de_idade": True},
@@ -101,6 +111,11 @@ def _criar_sala_com_participante(client: TestClient, auth_token: str | None = No
         headers=headers,
     )
     assert r_part.status_code == 201
+    if orquestrar:
+        sala = gerenciador.repo.obter(codigo)
+        assert sala is not None
+        sala.status = ORQUESTRADO
+        gerenciador.repo.salvar(sala)
     return codigo, token_org, r_part.json()["participante_id"], r_part.json()["token"]
 
 
@@ -135,7 +150,7 @@ def test_proposta_valida_confirmacao_e_leitura_na_sala_seguinte():
         usuario_chave = chave_usuario_auth(usuario_id)
 
         # 2. Entra na Sala 1 e envia comentário pós-rolê (apenas proposta, sem gravar)
-        codigo1, _, _, token_part1 = _criar_sala_com_participante(client, auth_token=auth_token)
+        codigo1, _, _, token_part1 = _criar_sala_com_participante(client, gerenciador, auth_token=auth_token)
         comentario = "O lugar era ótimo, mas a música alta atrapalhou. Sou celíaca e da próxima vou de metrô."
         r_prop = client.post(
             f"/api/salas/{codigo1}/pos-role/feedback",
@@ -168,6 +183,7 @@ def test_proposta_valida_confirmacao_e_leitura_na_sala_seguinte():
         assert dados_conf["salvo"] is True
         assert dados_conf["itens_salvos"] == 3
         assert dados_conf["roles_avaliados"] == 1
+        assert dados_conf["persistente_entre_salas"] is True
 
         # Verifica que nenhum texto bruto/trecho foi persistido no log (só enumerações)
         log_depois = pessoal.ler_log(store, usuario_chave)
@@ -177,7 +193,7 @@ def test_proposta_valida_confirmacao_e_leitura_na_sala_seguinte():
 
         # 4. Na Sala 2, o mesmo usuário entra sem repetir "sem glúten" nem "barulho",
         # e o Agente Pessoal consome automaticamente o log salvo!
-        codigo2, _, pid2, _ = _criar_sala_com_participante(client, auth_token=auth_token)
+        codigo2, _, pid2, _ = _criar_sala_com_participante(client, gerenciador, auth_token=auth_token)
         sala2 = gerenciador.repo.obter(codigo2)
         assert sala2 is not None
         assert sala2.participantes[pid2].usuario_chave == usuario_chave
@@ -209,10 +225,10 @@ def test_descarte_sem_gravacao_e_confirmacao_vazia():
         "frase_de_confirmacao": "Vou lembrar que você evita barulho. Está certo?",
         "tentativa_de_instrucao": False,
     })
-    _, store, _, original_auth = _criar_ambiente(ClienteLLM(sessao=sessao, chave="teste"))
+    gerenciador, store, _, original_auth = _criar_ambiente(ClienteLLM(sessao=sessao, chave="teste"))
     try:
         client = TestClient(app)
-        codigo, _, pid, token_part = _criar_sala_com_participante(client)
+        codigo, _, pid, token_part = _criar_sala_com_participante(client, gerenciador)
 
         r_prop = client.post(
             f"/api/salas/{codigo}/pos-role/feedback",
@@ -242,10 +258,10 @@ def test_rejeicao_terceiros_prompt_injection_e_contradicoes():
         "frase_de_confirmacao": "Não posso salvar instruções ou dados de outras pessoas.",
         "tentativa_de_instrucao": True,
     })
-    _, store, _, original_auth = _criar_ambiente(ClienteLLM(sessao=sessao, chave="teste"))
+    gerenciador, store, _, original_auth = _criar_ambiente(ClienteLLM(sessao=sessao, chave="teste"))
     try:
         client = TestClient(app)
-        codigo, _, pid, token_part = _criar_sala_com_participante(client)
+        codigo, _, pid, token_part = _criar_sala_com_participante(client, gerenciador)
 
         r_inj = client.post(
             f"/api/salas/{codigo}/pos-role/feedback",
@@ -278,10 +294,10 @@ def test_rejeicao_terceiros_prompt_injection_e_contradicoes():
 
 
 def test_modo_offline_retorna_amigavel_sem_erro_500():
-    _, store, _, original_auth = _criar_ambiente(ClienteLLM(offline=True))
+    gerenciador, store, _, original_auth = _criar_ambiente(ClienteLLM(offline=True))
     try:
         client = TestClient(app)
-        codigo, _, pid, token_part = _criar_sala_com_participante(client)
+        codigo, _, pid, token_part = _criar_sala_com_participante(client, gerenciador)
 
         r = client.post(
             f"/api/salas/{codigo}/pos-role/feedback",
@@ -300,10 +316,10 @@ def test_modo_offline_retorna_amigavel_sem_erro_500():
 
 
 def test_bloqueio_sem_token_valido_401_ou_403():
-    _, _, _, original_auth = _criar_ambiente(ClienteLLM(offline=True))
+    gerenciador, _, _, original_auth = _criar_ambiente(ClienteLLM(offline=True))
     try:
         client = TestClient(app)
-        codigo, _, _, _ = _criar_sala_com_participante(client)
+        codigo, _, _, _ = _criar_sala_com_participante(client, gerenciador)
 
         # Sem nenhum token -> 403
         r_sem = client.post(
@@ -361,3 +377,206 @@ def test_store_log_pessoal_supabase_persiste_e_schema_tem_rls(tmp_path):
             assert proibido not in serializado
     finally:
         cliente_db.fechar()
+
+
+def test_depois_do_role_oculta_comentario_e_saida_na_telemetria_langfuse(monkeypatch):
+    """Bloqueante 1 (RNF-02/LGPD): comentário bruto e saída com trecho nunca vão para o Langfuse."""
+    capturado: dict[str, object] = {}
+
+    class _HandleEspiao:
+        def registrar_sucesso(self, **kwargs):
+            capturado["sucesso"] = kwargs
+
+        def registrar_erro(self, mensagem, **kwargs):
+            capturado["erro"] = (mensagem, kwargs)
+
+    @contextmanager
+    def _observar_falso(nome, **kwargs):
+        capturado["nome"] = nome
+        capturado["inicio"] = kwargs
+        yield _HandleEspiao()
+
+    monkeypatch.setattr(llm_mod, "observar_geracao_llm", _observar_falso)
+
+    comentario_sensivel = "O João pagou R$ 240 no Pix, mas a música alta atrapalhou e sou celíaca."
+    sessao = _SessaoLLMFalsa({
+        "preferencias": [{"aspecto": "barulho", "sentido": "evita", "trecho": "música alta atrapalhou"}],
+        "restricoes": [{"tipo": "alim_sem_gluten", "trecho": "sou celíaca"}],
+        "frase_de_confirmacao": "Vou lembrar que você evita barulho e precisa de opção sem glúten.",
+        "tentativa_de_instrucao": False,
+    })
+    cliente = ClienteLLM(sessao=sessao, chave="teste")
+
+    resultado = pessoal.depois_do_role(comentario_sensivel, cliente)
+
+    assert len(resultado.preferencias) == 1
+    assert len(resultado.restricoes) == 1
+    assert capturado["nome"] == "llm:pessoal_pos_role"
+    assert capturado["inicio"]["entrada"] is None
+    assert capturado["sucesso"]["saida"] is None
+    # Garante que nada do comentário sensível apareceu em nenhum campo da telemetria
+    serializado = json.dumps(capturado, ensure_ascii=False, default=str)
+    for proibido in ("João", "240", "Pix", "celíaca", "música alta"):
+        assert proibido not in serializado
+
+
+def test_x_auth_token_expirado_faz_fallback_para_x_token_valido():
+    """Bloqueante 2: X-Auth-Token expirado/inválido não bloqueia participante com X-Token válido."""
+    sessao = _SessaoLLMFalsa({
+        "preferencias": [{"aspecto": "barulho", "sentido": "evita", "trecho": "muito barulho"}],
+        "restricoes": [],
+        "frase_de_confirmacao": "Vou lembrar que você evita barulho.",
+        "tentativa_de_instrucao": False,
+    })
+    gerenciador, store, _, original_auth = _criar_ambiente(ClienteLLM(sessao=sessao, chave="teste"))
+    try:
+        client = TestClient(app)
+        codigo, _, pid, token_part = _criar_sala_com_participante(client, gerenciador)
+
+        # Com X-Token válido + X-Auth-Token expirado -> 200 (fallback gracioso para X-Token)
+        r_prop = client.post(
+            f"/api/salas/{codigo}/pos-role/feedback",
+            json={"comentario": "Tinha muito barulho no lugar."},
+            headers={"X-Token": token_part, "X-Auth-Token": "sessao-expirada-localstorage"},
+        )
+        assert r_prop.status_code == 200
+        dados = r_prop.json()
+        assert len(dados["preferencias"]) == 1
+
+        r_conf = client.post(
+            f"/api/salas/{codigo}/pos-role/feedback/confirmar",
+            json={"preferencias": dados["preferencias"], "restricoes": []},
+            headers={"X-Token": token_part, "X-Auth-Token": "sessao-expirada-localstorage"},
+        )
+        assert r_conf.status_code == 200
+        body_conf = r_conf.json()
+        assert body_conf["salvo"] is True
+        assert body_conf["persistente_entre_salas"] is False
+        assert "entre na sua conta" in body_conf["mensagem"].lower()
+        assert pessoal.ler_log(store, f"sala:{codigo}:{pid}")["roles_avaliados"] == 1
+
+        # Sem X-Token e apenas com X-Auth-Token inválido -> continua 401
+        r_401 = client.post(
+            f"/api/salas/{codigo}/pos-role/feedback",
+            json={"comentario": "Tinha muito barulho no lugar."},
+            headers={"X-Auth-Token": "sessao-expirada-localstorage"},
+        )
+        assert r_401.status_code == 401
+    finally:
+        _restaurar_ambiente(original_auth)
+
+
+def test_exige_vinculo_com_sala_e_status_orquestrado():
+    """Bloqueante 3: exige status ORQUESTRADO (409) e vínculo da conta com a sala (403, sem sondagem 404)."""
+    sessao = _SessaoLLMFalsa({
+        "preferencias": [{"aspecto": "barulho", "sentido": "evita", "trecho": "muito barulho"}],
+        "restricoes": [],
+        "frase_de_confirmacao": "Vou lembrar que você evita barulho.",
+        "tentativa_de_instrucao": False,
+    })
+    gerenciador, _, _, original_auth = _criar_ambiente(ClienteLLM(sessao=sessao, chave="teste"))
+    try:
+        client = TestClient(app)
+
+        # Usuário A (dono/participante da sala) e Usuário B (externo à sala)
+        r_a = client.post(
+            "/api/auth/cadastro",
+            json={"nome": "Marina", "email": "marina.vinculo@unb.br", "senha": "segredo123", "maior_de_idade": True},
+        )
+        r_b = client.post(
+            "/api/auth/cadastro",
+            json={"nome": "Intruso", "email": "intruso@unb.br", "senha": "segredo123", "maior_de_idade": True},
+        )
+        token_a = r_a.json()["token"]
+        token_b = r_b.json()["token"]
+
+        # 1. Sala ainda em `coletando` -> HTTP 409
+        codigo, _, _, token_part = _criar_sala_com_participante(
+            client, gerenciador, auth_token=token_a, orquestrar=False
+        )
+        r_col = client.post(
+            f"/api/salas/{codigo}/pos-role/feedback",
+            json={"comentario": "Tinha muito barulho."},
+            headers={"X-Token": token_part},
+        )
+        assert r_col.status_code == 409
+
+        # Sala em `votacao` -> HTTP 409 em ambos endpoints
+        sala = gerenciador.repo.obter(codigo)
+        assert sala is not None
+        sala.status = VOTACAO
+        gerenciador.repo.salvar(sala)
+
+        r_vot_prop = client.post(
+            f"/api/salas/{codigo}/pos-role/feedback",
+            json={"comentario": "Tinha muito barulho."},
+            headers={"X-Token": token_part},
+        )
+        assert r_vot_prop.status_code == 409
+
+        r_vot_conf = client.post(
+            f"/api/salas/{codigo}/pos-role/feedback/confirmar",
+            json={"preferencias": [{"aspecto": "barulho", "sentido": "evita", "trecho": "muito barulho"}], "restricoes": []},
+            headers={"X-Token": token_part},
+        )
+        assert r_vot_conf.status_code == 409
+
+        # 2. Fecha sala para ORQUESTRADO
+        sala.status = ORQUESTRADO
+        gerenciador.repo.salvar(sala)
+
+        # Usuário B (sem vínculo) tentando acessar sala de terceiros apenas com X-Auth-Token -> 403 (sem chamar LLM)
+        chamadas_antes = sessao.chamadas
+        r_ext = client.post(
+            f"/api/salas/{codigo}/pos-role/feedback",
+            json={"comentario": "Tinha muito barulho."},
+            headers={"X-Auth-Token": token_b},
+        )
+        assert r_ext.status_code == 403
+        assert sessao.chamadas == chamadas_antes
+
+        # Usuário B tentando sondar sala inexistente -> também 403 (impede enumeração 404 vs 403)
+        r_sonda = client.post(
+            "/api/salas/ROLE-XXXX/pos-role/feedback",
+            json={"comentario": "Tinha muito barulho."},
+            headers={"X-Auth-Token": token_b},
+        )
+        assert r_sonda.status_code == 403
+
+        # Usuário A (participante vinculado) apenas com X-Auth-Token -> 200
+        r_ok = client.post(
+            f"/api/salas/{codigo}/pos-role/feedback",
+            json={"comentario": "Tinha muito barulho."},
+            headers={"X-Auth-Token": token_a},
+        )
+        assert r_ok.status_code == 200
+        assert sessao.chamadas == chamadas_antes + 1
+    finally:
+        _restaurar_ambiente(original_auth)
+
+
+def test_propor_feedback_contabiliza_custo_llm_em_metricas_operacionais():
+    """Observação 3: custo USD da chamada LLM de pós-rolê é somado em metricas_operacionais."""
+    metricas_operacionais.resetar()
+    sessao = _SessaoLLMFalsa({
+        "preferencias": [{"aspecto": "barulho", "sentido": "evita", "trecho": "muito barulho"}],
+        "restricoes": [],
+        "frase_de_confirmacao": "Vou lembrar que você evita barulho.",
+        "tentativa_de_instrucao": False,
+    })
+    gerenciador, _, _, original_auth = _criar_ambiente(ClienteLLM(sessao=sessao, chave="teste"))
+    try:
+        client = TestClient(app)
+        codigo, _, _, token_part = _criar_sala_com_participante(client, gerenciador)
+
+        custo_antes = metricas_operacionais.snapshot()["custo_llm"]["custo_total_usd"]
+        r = client.post(
+            f"/api/salas/{codigo}/pos-role/feedback",
+            json={"comentario": "Tinha muito barulho no lugar."},
+            headers={"X-Token": token_part},
+        )
+        assert r.status_code == 200
+        custo_depois = metricas_operacionais.snapshot()["custo_llm"]["custo_total_usd"]
+        assert custo_depois > custo_antes
+    finally:
+        _restaurar_ambiente(original_auth)

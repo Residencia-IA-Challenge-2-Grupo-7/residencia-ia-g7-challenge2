@@ -175,7 +175,6 @@ interface PosRoleSectionProps {
   myParticipantId?: string;
   participantToken?: string;
   organizerToken?: string;
-  onPaymentAction?: () => void;
   onToast: (message: string) => void;
 }
 
@@ -186,7 +185,6 @@ export function PosRoleSection({
   myParticipantId,
   participantToken,
   organizerToken,
-  onPaymentAction,
   onToast,
 }: PosRoleSectionProps) {
   const sectionHeadingId = useId();
@@ -544,7 +542,6 @@ export function PosRoleSection({
         setCopiedId((curr) => (curr === despesaId ? null : curr));
       }, 2500);
       onToast(`Pix copia e cola (${formatBrl(valorRs)}) copiado!`);
-      onPaymentAction?.();
     } else {
       onToast('Não foi possível copiar automaticamente. Selecione o código abaixo.');
     }
@@ -582,7 +579,6 @@ export function PosRoleSection({
         }),
       );
       onToast(`Pagamento de ${devedorNome} confirmado!`);
-      onPaymentAction?.();
       return;
     }
 
@@ -592,7 +588,6 @@ export function PosRoleSection({
       await darBaixaRateio(roomCode, despesaId, devedorId, activeToken);
       await fetchDespesas();
       onToast(`Pagamento de ${devedorNome} marcado como pago!`);
-      onPaymentAction?.();
     } catch (err) {
       const msg = err instanceof ApiError ? err.message : 'Erro ao confirmar pagamento.';
       onToast(msg);
@@ -1099,7 +1094,6 @@ export function PosRoleSection({
                             target="_blank"
                             rel="noopener noreferrer"
                             className="btn-secondary"
-                            onClick={() => onPaymentAction?.()}
                           >
                             💬 Avisar no WhatsApp que paguei
                           </a>

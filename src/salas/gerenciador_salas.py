@@ -1184,14 +1184,37 @@ class GerenciadorSalas:
 
     # ------------------------------------------------------------ Tela 4: Agente Pessoal pós-rolê (issue #183)
 
+    def _obter_sala_pos_role(
+        self,
+        codigo: str,
+        token: str | None,
+        usuario_chave_auth: str | None,
+        usuario_vinculado_auth: bool = False,
+    ) -> Sala:
+        """Obtém a sala para operações pós-rolê sem permitir sondagem de códigos por contas sem vínculo."""
+        cod = (codigo or "").strip().upper()
+        sala = self.repo.obter(cod)
+        if sala is None:
+            if not token and usuario_chave_auth and not usuario_vinculado_auth:
+                raise ErroSala(
+                    403,
+                    "Sua conta não está vinculada a esta sala. Entre na sala para enviar feedback pós-rolê.",
+                )
+            raise ErroSala(404, f"Sala '{codigo}' não encontrada.")
+        return sala
+
     def _autenticar_pos_role(
         self,
         sala: Sala,
         token: str | None,
         usuario_chave_auth: str | None,
+        *,
+        usuario_vinculado_auth: bool = False,
     ) -> str:
         """Autentica o chamador por `X-Token` (participante/organizador) ou sessão `/api/auth` (`usuario_chave_auth`).
 
+        Quando a autenticação vem apenas por `X-Auth-Token`, exige vínculo da conta com a sala
+        (participante com `usuario_chave` correspondente ou vínculo em `usuario_salas`).
         Retorna a chave pseudonimizada usada no `StoreLogPessoal` (nunca e-mail, nome ou UUID bruto).
         """
         ator_tipo: str | None = None
@@ -1200,6 +1223,15 @@ class GerenciadorSalas:
             ator_tipo, ator_part = self._autenticar_ator(sala, token)
         elif not usuario_chave_auth:
             raise ErroSala(403, "Envie X-Token da sala ou X-Auth-Token da sua conta para continuar.")
+        else:
+            participa_da_sala = any(
+                p.usuario_chave == usuario_chave_auth for p in sala.participantes.values()
+            )
+            if not (usuario_vinculado_auth or participa_da_sala):
+                raise ErroSala(
+                    403,
+                    "Sua conta não está vinculada a esta sala. Entre na sala para enviar feedback pós-rolê.",
+                )
 
         if usuario_chave_auth:
             return usuario_chave_auth
@@ -1214,10 +1246,18 @@ class GerenciadorSalas:
         *,
         token: str | None = None,
         usuario_chave_auth: str | None = None,
+        usuario_vinculado_auth: bool = False,
     ) -> dict:
         """Analisa o comentário pós-rolê com o Agente Pessoal e devolve proposta sem gravar nada (opt-in LGPD)."""
-        sala = self._sala(codigo)
-        self._autenticar_pos_role(sala, token, usuario_chave_auth)
+        sala = self._obter_sala_pos_role(codigo, token, usuario_chave_auth, usuario_vinculado_auth)
+        self._autenticar_pos_role(
+            sala,
+            token,
+            usuario_chave_auth,
+            usuario_vinculado_auth=usuario_vinculado_auth,
+        )
+        if sala.status != ORQUESTRADO:
+            raise ErroSala(409, "O feedback pós-rolê só fica disponível depois que a votação for fechada.")
 
         texto = " ".join((comentario or "").split())
         if not texto:
@@ -1227,6 +1267,7 @@ class GerenciadorSalas:
 
         cliente_criado = self.cliente_llm is None
         cliente = ClienteLLM(offline=modo_offline()) if cliente_criado else self.cliente_llm
+        n0 = len(cliente.chamadas)
 
         @observar_agente("pessoal_pos_role")
         def _executar_analise() -> AtualizacaoLog:
@@ -1257,6 +1298,9 @@ class GerenciadorSalas:
                 frase_de_confirmacao="Não consegui ler seu comentário agora; nada foi guardado.",
             )
         finally:
+            custo_chamadas = sum(c.custo_usd for c in cliente.chamadas[n0:] if c.custo_usd > 0)
+            if custo_chamadas > 0:
+                metricas_operacionais.registrar_custo_llm(custo_chamadas)
             if cliente_criado and hasattr(cliente.sessao, "close"):
                 try:
                     cliente.sessao.close()
@@ -1279,11 +1323,19 @@ class GerenciadorSalas:
         *,
         token: str | None = None,
         usuario_chave_auth: str | None = None,
+        usuario_vinculado_auth: bool = False,
         frase_de_confirmacao: str = "",
     ) -> dict:
         """Persiste apenas os itens explicitamente confirmados pelo usuário no log pessoal (apenas enumerações)."""
-        sala = self._sala(codigo)
-        usuario_chave = self._autenticar_pos_role(sala, token, usuario_chave_auth)
+        sala = self._obter_sala_pos_role(codigo, token, usuario_chave_auth, usuario_vinculado_auth)
+        usuario_chave = self._autenticar_pos_role(
+            sala,
+            token,
+            usuario_chave_auth,
+            usuario_vinculado_auth=usuario_vinculado_auth,
+        )
+        if sala.status != ORQUESTRADO:
+            raise ErroSala(409, "O feedback pós-rolê só fica disponível depois que a votação for fechada.")
 
         prefs_validadas: list[ItemPreferencia] = []
         for item in preferencias or []:
@@ -1319,11 +1371,17 @@ class GerenciadorSalas:
             tentativa_de_instrucao=False,
         )
         log = agente_pessoal.gravar_no_log(self._obter_store(), usuario_chave, atualizacao, self.relogio())
+        persistente_entre_salas = usuario_chave.startswith("u:")
         logger.info(
             "Feedback pós-rolê confirmado na sala %s: %d preferência(s), %d restrição(ões).",
             sala.codigo,
             len(prefs_validadas),
             len(restrs_validadas),
+        )
+        mensagem = (
+            "Preferências salvas no seu perfil pessoal! Elas serão consideradas nos próximos rolês."
+            if persistente_entre_salas
+            else "Preferências registradas nesta sala! Para que a IA lembre delas automaticamente nos próximos rolês, entre na sua conta."
         )
         return {
             "salvo": True,
@@ -1331,5 +1389,6 @@ class GerenciadorSalas:
             "preferencias_salvas": len(prefs_validadas),
             "restricoes_salvas": len(restrs_validadas),
             "roles_avaliados": log.get("roles_avaliados", 0),
-            "mensagem": "Preferências salvas no seu perfil pessoal! Elas serão consideradas nos próximos rolês.",
+            "persistente_entre_salas": persistente_entre_salas,
+            "mensagem": mensagem,
         }

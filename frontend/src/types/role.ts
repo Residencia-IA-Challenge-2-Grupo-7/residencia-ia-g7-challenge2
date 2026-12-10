@@ -364,5 +364,6 @@ export interface ConfirmarFeedbackPosRoleResposta {
   preferencias_salvas: number;
   restricoes_salvas: number;
   roles_avaliados?: number;
+  persistente_entre_salas?: boolean;
   mensagem: string;
 }

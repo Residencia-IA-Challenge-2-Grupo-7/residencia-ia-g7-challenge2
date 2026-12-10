@@ -118,7 +118,8 @@ export function PosRoleFeedbackCard({
   const [feedbackProposal, setFeedbackProposal] = useState<AtualizacaoLogPosRole | null>(null);
   const [feedbackSavedMsg, setFeedbackSavedMsg] = useState<string | null>(null);
 
-  const canSendFeedback = isDemo || Boolean(activeToken) || Boolean(getAuthToken());
+  const hasAuthAccount = Boolean(getAuthToken());
+  const canSendFeedback = isDemo || Boolean(activeToken) || hasAuthAccount;
 
   const handleAnalyzeFeedback = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -208,10 +209,21 @@ export function PosRoleFeedbackCard({
         <h3 id={feedbackHeadingId}>Como foi o rolê?</h3>
         <p className="pos-role-sub">
           Sua opinião ensina o algoritmo o que você curte ou quer evitar.{' '}
-          <strong>Os próximos rolês ficam cada vez mais a sua cara</strong> — e nada é salvo sem
-          sua confirmação.
+          {isDemo || hasAuthAccount ? (
+            <strong>Os próximos rolês ficam cada vez mais a sua cara</strong>
+          ) : (
+            <strong>Entre na sua conta para reutilizar este aprendizado nos próximos rolês</strong>
+          )}{' '}
+          — e nada é salvo sem sua confirmação.
         </p>
       </div>
+
+      {!isDemo && canSendFeedback && !hasAuthAccount && (
+        <div className="inline-feedback warn" role="status">
+          Você está sem conta logada: o feedback será registrado apenas nesta sala. Faça login para
+          ativar a memória pessoal entre rolês.
+        </div>
+      )}
 
       {!canSendFeedback ? (
         <div className="inline-feedback warn" role="status">
