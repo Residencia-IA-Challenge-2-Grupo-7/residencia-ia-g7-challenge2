@@ -4,7 +4,7 @@
 # Ajuda os desenvolvedores a rodar testes, containers e infraestrutura
 # sem precisar decorar comandos longos do Docker.
 
-.PHONY: help up down test test-local logs clean demo-agentes demo-multimodal
+.PHONY: help up down test test-local logs clean demo-agentes demo-multimodal docs-check docs-serve
 
 help:
 	@echo "====================================================================="
@@ -18,6 +18,8 @@ help:
 	@echo "  make clean       - Limpa caches e arquivos temporários do Python"
 	@echo "  make demo-agentes - Roda a demonstração dos agentes nos 2 cenários da #66 (OFFLINE=1: sem LLM)"
 	@echo "  make demo-multimodal - Roda a demonstração de texto e voz da semana 5 (OFFLINE=1: sem rede)"
+	@echo "  make docs-check  - Valida o portal MkDocs (--strict) e o mapa da arquitetura (checar.mjs)"
+	@echo "  make docs-serve  - Sobe o portal MkDocs localmente com live-reload"
 	@echo "====================================================================="
 
 # Detecta automaticamente o pytest do venv caso não esteja no PATH
@@ -55,3 +57,12 @@ logs:
 clean:
 	find . -type d -name "__pycache__" -exec rm -rf {} +
 	find . -type d -name ".pytest_cache" -exec rm -rf {} +
+
+# Valida o portal MkDocs (--strict) e o mapa da arquitetura
+docs-check:
+	mkdocs build --strict -d /tmp/mkdocs-site
+	node docs/arquitetura/checar.mjs
+
+# Sobe o portal MkDocs localmente
+docs-serve:
+	mkdocs serve

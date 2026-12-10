@@ -1,6 +1,6 @@
 # 0021 — Serving em produção (batch × online), análise de custo (TCO) e construir × comprar
 
-- **Status:** proposta (alinhada ao deploy ativo em produção no Azure Container Apps — parâmetros confirmados na revisão ativa)
+- **Status:** aceita (alinhada ao deploy ativo em produção no Azure Container Apps e IaC versionado em `infra/`)
 - **Data:** 2026-12-08
 - **Semana do roadmap:** 7 — Fechamento, operação em produção e defesa técnica (Issue #158)
 - **Requisitos:** RNF-01, RNF-02, RNF-03, RNF-04, RNF-10, RNF-12, RNF-14, RNF-15

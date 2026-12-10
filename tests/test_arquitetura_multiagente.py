@@ -108,6 +108,7 @@ def test_documento_multiagente_md_existe_e_reflete_grafo_implementado():
     assert "serializar_estado" in text
     assert "membros_privados" not in text, "Dados privados ficam no Cofre, nunca em MultiAgentState"
     for campo_real in (
+        "trace_id",
         "membros_anonimos",
         "preferencias_grupo",
         "candidatos_pesquisa",
@@ -121,6 +122,7 @@ def test_documento_multiagente_md_existe_e_reflete_grafo_implementado():
         "historico_erros",
     ):
         assert campo_real in text, f"Campo de estado.py ausente: {campo_real}"
+    assert "289" in text and "79" in text, "Base expandida (289 + 79) deve constar em multiagente.md"
 
     # Spans reais do Langfuse e RNF-14 (60 s para gerar planos)
     for span in (
@@ -202,7 +204,9 @@ def test_documento_multiagente_html_existe_e_e_valido():
     assert "Canal 4: Logística" in html
     assert "membros_privados" not in html
     assert "membros_anonimos" in html
+    assert "trace_id" in html
     assert "resultado_final_cartoes" in html
+    assert "289" in html and "79" in html
     assert "RNF-02" in html
     assert "RNF-03" in html
     assert "RNF-04" in html

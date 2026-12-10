@@ -1,6 +1,6 @@
 # 0009 — Entrada pelos 4 campos de texto, interpretados por regras (sem voz)
 
-- **Status:** o escopo (4 campos de texto, sem voz) é **aceito**, decidido pelo grupo no [guia oficial](../../GUIA_OFICIAL_PROJETO.md) de 10/11. A forma de interpretar (regras primeiro, LLM só de reserva) é **proposta** deste ADR
+- **Status:** aceita (4 campos secretos e interpretação por regras em produção em `src/interpretador/campos.py`; o uso opcional de voz no campo de horários foi incorporado pelo [ADR 0017](0017-voz-no-campo-de-horarios.md))
 - **Data:** 2026-11-10
 - **Semana do roadmap:** 3 (o app real das Telas 1 a 3); multimodal na semana 5 passa a ser a foto da nota fiscal
 - **Substitui:** o [ADR 0006](0006-transcricao-de-fala.md) (voz com Whisper/Groq), cujo código (`src/voz/`) saiu do repositório. Do [ADR 0007](0007-interpretador-e-contrato-de-busca.md), continua valendo o interpretador de mensagens livres e o contrato da busca; a conversa privada por chat (RF-07, RF-08) dá lugar aos 4 campos
