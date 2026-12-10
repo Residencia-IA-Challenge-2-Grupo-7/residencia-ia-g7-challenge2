@@ -194,7 +194,7 @@ export function AuthPage({ onAuthSuccess, onGuestJoinRoom, onToast }: AuthPagePr
               />
             </div>
             <img
-              src="/assets/logos/logo_completa_horizontal_320.png"
+              src="/assets/logos/logo_completa_horizontal_600.png"
               alt="Qual o Plano?"
               className="auth-logo"
             />
