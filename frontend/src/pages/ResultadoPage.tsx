@@ -7,6 +7,7 @@ import {
 import { BrasiliaProgress } from '../components/BrasiliaProgress';
 import { ConfettiBurst } from '../components/ConfettiBurst';
 import { ParticipantSwitcher } from '../components/ParticipantSwitcher';
+import { PosRoleFeedbackCard } from '../components/PosRoleFeedbackCard';
 import { PosRoleSection } from '../components/PosRoleSection';
 import { Stepper } from '../components/Stepper';
 import { TurmaPanel } from '../components/TurmaPanel';
@@ -124,6 +125,7 @@ export function ResultadoPage({
   });
   const [activeTab, setActiveTab] = useState<'resultado' | 'pos-role'>('resultado');
   const [splitDecision, setSplitDecision] = useState<'sim' | 'nao' | null>(null);
+  const [feedbackUnlocked, setFeedbackUnlocked] = useState(false);
 
   useEffect(() => {
     if (isDemo) {
@@ -137,6 +139,7 @@ export function ResultadoPage({
     }
     setActiveTab('resultado');
     setSplitDecision(null);
+    setFeedbackUnlocked(false);
   }, [isDemo, storageKey]);
 
   const handleFinalizarRole = () => {
@@ -363,7 +366,7 @@ export function ResultadoPage({
               className={`resultado-tab-btn ${activeTab === 'pos-role' ? 'is-active' : ''}`}
               onClick={() => setActiveTab('pos-role')}
             >
-              ✓ Rolê finalizado · Pós-Rolê
+              ✓ Pós-Rolê
             </button>
           </div>
         )}
@@ -466,9 +469,7 @@ export function ResultadoPage({
                   className="btn-secondary on-dark pos-role-finish-btn"
                   onClick={handleFinalizarRole}
                 >
-                  {roleFinalizado
-                    ? 'Abrir Pós-Rolê (dividir conta & Pix) →'
-                    : '💸 Finalizar rolê e dividir conta (Pix)'}
+                  {roleFinalizado ? 'Abrir Pós-Rolê →' : '✓ Finalizar rolê'}
                 </button>
               </div>
 
@@ -578,41 +579,72 @@ export function ResultadoPage({
             )}
 
             {splitDecision === 'nao' && (
-              <section className="panel-card pos-role-prompt-card" aria-label="Rolê finalizado sem divisão">
-                <h3>Tudo certo! Rolê finalizado sem conta para dividir</h3>
-                <p className="card-sub">
-                  Se alguém lembrar de alguma despesa depois, você pode abrir a divisão de conta a
-                  qualquer momento.
-                </p>
-                <div className="btn-row">
-                  <button
-                    type="button"
-                    className="btn-primary"
-                    onClick={() => setSplitDecision('sim')}
-                  >
-                    Quero dividir uma conta
-                  </button>
-                  <button
-                    type="button"
-                    className="btn-secondary"
-                    onClick={() => setActiveTab('resultado')}
-                  >
-                    Voltar ao resultado
-                  </button>
-                </div>
-              </section>
+              <>
+                <section className="panel-card pos-role-prompt-card" aria-label="Rolê finalizado sem divisão">
+                  <h3>Tudo certo! Rolê finalizado sem conta para dividir</h3>
+                  <p className="card-sub">
+                    Se alguém lembrar de alguma despesa depois, você pode abrir a divisão de conta a
+                    qualquer momento.
+                  </p>
+                  <div className="btn-row">
+                    <button
+                      type="button"
+                      className="btn-primary"
+                      onClick={() => setSplitDecision('sim')}
+                    >
+                      Quero dividir uma conta
+                    </button>
+                    <button
+                      type="button"
+                      className="btn-secondary"
+                      onClick={() => setActiveTab('resultado')}
+                    >
+                      Voltar ao resultado
+                    </button>
+                  </div>
+                </section>
+
+                <PosRoleFeedbackCard
+                  roomCode={isDemo ? roomCode : (panel?.codigo ?? roomCode)}
+                  isDemo={isDemo}
+                  activeToken={participantToken ?? organizerToken ?? null}
+                  onToast={onToast}
+                />
+              </>
             )}
 
             {splitDecision === 'sim' && (
-              <PosRoleSection
-                roomCode={isDemo ? roomCode : (panel?.codigo ?? roomCode)}
-                isDemo={isDemo}
-                participants={panel?.participantes ?? []}
-                myParticipantId={myView?.participante_id}
-                participantToken={participantToken}
-                organizerToken={organizerToken}
-                onToast={onToast}
-              />
+              <>
+                <PosRoleSection
+                  roomCode={isDemo ? roomCode : (panel?.codigo ?? roomCode)}
+                  isDemo={isDemo}
+                  participants={panel?.participantes ?? []}
+                  myParticipantId={myView?.participante_id}
+                  participantToken={participantToken}
+                  organizerToken={organizerToken}
+                  onPaymentAction={() => setFeedbackUnlocked(true)}
+                  onToast={onToast}
+                />
+
+                {feedbackUnlocked ? (
+                  <PosRoleFeedbackCard
+                    roomCode={isDemo ? roomCode : (panel?.codigo ?? roomCode)}
+                    isDemo={isDemo}
+                    activeToken={participantToken ?? organizerToken ?? null}
+                    onToast={onToast}
+                  />
+                ) : (
+                  <div style={{ marginTop: '12px', textAlign: 'right' }}>
+                    <button
+                      type="button"
+                      className="btn-compact"
+                      onClick={() => setFeedbackUnlocked(true)}
+                    >
+                      💬 Já paguei ou quero deixar minha opinião sobre o rolê →
+                    </button>
+                  </div>
+                )}
+              </>
             )}
           </div>
         )}
