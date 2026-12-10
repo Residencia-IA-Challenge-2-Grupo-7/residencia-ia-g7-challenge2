@@ -85,6 +85,10 @@ class RepositorioAuth(ABC):
     def atualizar_usuario(self, usuario: Usuario) -> None:
         """Grava nome, bairro e transporte padrão da conta."""
 
+    @abstractmethod
+    def atualizar_senha_hash(self, usuario_id: str, senha_hash: str) -> None:
+        """Troca só o `senha_hash` da conta (rehash no login, issue #195). Conta inexistente é ignorada."""
+
     # Sessões
     @abstractmethod
     def criar_sessao(self, token_hash: str, sessao: Sessao) -> None: ...
@@ -165,6 +169,12 @@ class RepositorioAuthMemoria(RepositorioAuth):
             atual.nome = usuario.nome
             atual.bairro_padrao = usuario.bairro_padrao
             atual.transporte_padrao = usuario.transporte_padrao
+
+    def atualizar_senha_hash(self, usuario_id: str, senha_hash: str) -> None:
+        with self._trava:
+            atual = self._por_id.get(usuario_id)
+            if atual is not None:
+                atual.senha_hash = senha_hash
 
     def criar_sessao(self, token_hash: str, sessao: Sessao) -> None:
         with self._trava:

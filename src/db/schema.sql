@@ -25,7 +25,7 @@ CREATE TABLE IF NOT EXISTS usuarios (
     email VARCHAR(120) UNIQUE NULL,
     telefone VARCHAR(30) NULL,
     maior_18_anos BOOLEAN NOT NULL CHECK (maior_18_anos IS TRUE),
-    senha_hash VARCHAR(255) NULL,                      -- PBKDF2-HMAC-SHA256 'salt_hex$hash_hex'; NULL = perfil sem login
+    senha_hash VARCHAR(255) NULL,                      -- PBKDF2-HMAC-SHA256 'pbkdf2_sha256$iter$salt$hash' (legado: 'salt$hash'); NULL = sem login
     bairro_padrao VARCHAR(120) NULL,                   -- ponto de partida padrão da conta (ex: 'Asa Norte (SQN 208)')
     transporte_padrao VARCHAR(40) DEFAULT 'misto',     -- texto livre validado na API (ex: 'Uber / 99', 'Metrô DF')
     restricoes_permanentes TEXT NULL,

@@ -139,11 +139,32 @@ class GerenciadorAuth:
     def login(self, email: str, senha: str) -> tuple[Usuario, str]:
         email_limpo = (email or "").strip().lower()
         usuario = self._repo.obter_por_email(email_limpo)
-        if usuario is None or not senhas.confere(senha or "", usuario.senha_hash):
+        tem_senha = usuario is not None and bool(usuario.senha_hash)
+        # Sem conta (ou conta sem senha), confere contra um hash fictício do mesmo custo: a resposta leva o mesmo
+        # tempo de uma senha errada, e o tempo não revela quais e-mails têm conta.
+        guardado = usuario.senha_hash if tem_senha else senhas.hash_ficticio()
+        if not senhas.confere(senha or "", guardado) or not tem_senha:
             raise HTTPException(status_code=401, detail={"mensagem": "E-mail ou senha incorretos."})
+        self._refazer_hash_se_preciso(usuario, senha)
         # Cada login varre as sessões vencidas ou revogadas de todos (LGPD); com o índice em expira_em é barato.
         self._repo.apagar_sessoes_encerradas(self._relogio())
         return usuario, self._abrir_sessao(usuario.id)
+
+    def _refazer_hash_se_preciso(self, usuario: Usuario, senha: str) -> None:
+        """Hash legado ou abaixo do custo atual vira um hash novo, agora que temos a senha em mãos (issue #195).
+
+        Falhar aqui não pode impedir o login: a senha já conferiu, o hash antigo continua valendo e a migração
+        tenta de novo no próximo login.
+        """
+        if not senhas.precisa_refazer(usuario.senha_hash):
+            return
+        novo = senhas.hash_para_gravar(senha)
+        try:
+            self._repo.atualizar_senha_hash(usuario.id, novo)
+        except Exception as erro:  # noqa: BLE001 - qualquer falha do banco cai aqui; o login segue
+            logger.warning("Rehash da senha falhou (%s); fica para o próximo login.", type(erro).__name__)
+            return
+        usuario.senha_hash = novo
 
     def autenticar(self, token: str | None) -> Usuario:
         if not token:

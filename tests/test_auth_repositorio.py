@@ -73,6 +73,16 @@ def test_mudar_o_objeto_devolvido_nao_grava_sem_atualizar(repo):
     assert repo.obter_por_id(U1).nome == "Outro Nome"
 
 
+def test_atualizar_senha_hash_troca_so_o_hash(repo):
+    repo.criar_usuario(_usuario())
+    repo.atualizar_senha_hash(U1, "pbkdf2_sha256$600000$00$11")
+    u = repo.obter_por_id(U1)
+    assert u.senha_hash == "pbkdf2_sha256$600000$00$11"
+    assert (u.nome, u.email) == ("Marina", "marina@exemplo.com")
+    repo.atualizar_senha_hash(U2, "qualquer")  # conta inexistente: ignora, não levanta
+    assert repo.obter_por_id(U2) is None
+
+
 def test_sessao_guardada_e_devolvida(repo):
     repo.criar_usuario(_usuario())
     repo.criar_sessao("hash-do-token", Sessao(U1, criada_em=AGORA, expira_em=AGORA + timedelta(days=30)))
@@ -204,3 +214,24 @@ def test_banco_guarda_hashes_e_nunca_a_senha_ou_o_token(tmp_path):
     assert "segredo123" not in tudo
     assert token not in tudo
     assert len(sessoes[0]["token_hash"]) == 64
+
+
+def test_rehash_no_login_sobrevive_ao_reinicio(tmp_path):
+    """Conta com hash legado: o login grava o hash novo no banco, e outro processo já lê o novo."""
+    from src.auth import senhas
+
+    caminho = tmp_path / "auth.db"
+    repo = _sql_no_arquivo(caminho)
+    legado = senhas.gerar_hash_legado("segredo123")
+    repo.criar_usuario(Usuario(id=U1, nome="Marina", email="marina@exemplo.com", senha_hash=legado))
+    GerenciadorAuth(repo, dias_sessao=30).login("marina@exemplo.com", "segredo123")
+    repo.cliente.fechar()
+
+    depois = _sql_no_arquivo(caminho)
+    try:
+        guardado = depois.obter_por_id(U1).senha_hash
+        assert guardado != legado
+        assert senhas.iteracoes_do_hash(guardado) == senhas.ITERACOES
+        GerenciadorAuth(depois, dias_sessao=30).login("marina@exemplo.com", "segredo123")
+    finally:
+        depois.cliente.fechar()

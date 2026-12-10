@@ -38,11 +38,37 @@ def test_mesma_senha_mesmo_salt_e_mesmo_custo_dao_o_mesmo_digest_nos_dois_format
     assert versionado.split("$")[-1] == HASH_DA_VERSAO_ANTIGA.split("$")[-1]
 
 
-def test_cadastro_ainda_grava_no_formato_legado():
-    """Quem fizer rollback desta versão continua lendo as senhas criadas por ela. Muda no próximo commit."""
+def test_baseline_owasp():
+    assert senhas.ITERACOES == 600_000
+
+
+def test_cadastro_grava_no_formato_versionado_com_o_custo_atual():
     guardado = senhas.hash_para_gravar("segredo123")
-    assert _RE_LEGADO.match(guardado)
+    assert not _RE_LEGADO.match(guardado)
+    assert guardado.startswith(f"pbkdf2_sha256${senhas.ITERACOES}$")
     assert senhas.confere("segredo123", guardado)
+    assert not senhas.precisa_refazer(guardado)
+
+
+@pytest.mark.parametrize(
+    ("guardado", "refazer"),
+    [
+        (HASH_DA_VERSAO_ANTIGA, True),                               # legado, 120 mil
+        ("pbkdf2_sha256$120000$0011$abcd", True),                    # versionado, abaixo do baseline
+        ("pbkdf2_sha256$599999$0011$abcd", True),
+        ("pbkdf2_sha256$600000$0011$abcd", False),
+        ("pbkdf2_sha256$1000000$0011$abcd", False),                  # acima do baseline: não rebaixa
+    ],
+)
+def test_precisa_refazer(guardado, refazer):
+    assert senhas.precisa_refazer(guardado) is refazer
+
+
+def test_hash_ficticio_tem_o_custo_atual_e_e_reaproveitado():
+    ficticio = senhas.hash_ficticio()
+    assert senhas.iteracoes_do_hash(ficticio) == senhas.ITERACOES
+    assert senhas.hash_ficticio() is ficticio
+    assert not senhas.confere("", ficticio)
 
 
 def test_salt_novo_a_cada_hash():

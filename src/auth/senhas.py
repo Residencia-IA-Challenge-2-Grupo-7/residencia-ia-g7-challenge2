@@ -5,9 +5,10 @@ Dois formatos convivem em `usuarios.senha_hash`:
   subir as iterações sem invalidar as senhas já guardadas: cada hash diz com quantas foi feito;
 - legado: `<salt_hex>$<hash_hex>`, sempre com `ITERACOES_LEGADO` (contas criadas antes da issue #195).
 
-`confere` lê os dois. `hash_para_gravar` é o único ponto que decide o formato e o custo das senhas novas;
-hoje grava no legado, para que um deploy desta versão possa ser desfeito sem travar ninguém (o código anterior
-só lê o legado). A troca para o formato versionado vem num commit à parte.
+`confere` lê os dois. `hash_para_gravar` é o único ponto que decide o formato e o custo das senhas novas:
+formato versionado com `ITERACOES`, o baseline da OWASP para PBKDF2-HMAC-SHA256. Contas antigas migram sozinhas:
+depois de um login certo, `precisa_refazer` diz se o hash guardado está abaixo do baseline e o login grava um novo.
+Para subir o custo no futuro, basta aumentar `ITERACOES`: o mesmo caminho migra todo mundo de novo.
 """
 from __future__ import annotations
 
@@ -16,6 +17,7 @@ import hmac
 import secrets
 
 ALGORITMO = "pbkdf2_sha256"
+ITERACOES = 600_000  # OWASP Password Storage Cheat Sheet, PBKDF2-HMAC-SHA256
 ITERACOES_LEGADO = 120_000
 TAMANHO_SALT = 16  # bytes
 # Teto de sanidade ao ler um hash: um valor absurdo vindo do banco não pode travar o login por minutos.
@@ -41,8 +43,8 @@ def gerar_hash_legado(senha: str, *, salt: bytes | None = None) -> str:
 
 
 def hash_para_gravar(senha: str) -> str:
-    """O hash que o cadastro grava. Por enquanto, o legado (veja a docstring do módulo)."""
-    return gerar_hash_legado(senha)
+    """O hash que o cadastro e o rehash gravam: formato versionado com o custo atual."""
+    return gerar_hash(senha, ITERACOES)
 
 
 def _decompor(guardado: str) -> tuple[int, bytes, str] | None:
@@ -67,6 +69,29 @@ def iteracoes_do_hash(guardado: str) -> int | None:
     """Com quantas iterações o hash foi feito; `None` se o texto não for um hash reconhecido."""
     partes = _decompor(guardado)
     return partes[0] if partes else None
+
+
+def precisa_refazer(guardado: str) -> bool:
+    """O hash guardado está no formato legado ou abaixo de `ITERACOES`? Só chame depois de a senha conferir."""
+    partes = (guardado or "").split("$")
+    if len(partes) != 4 or partes[0] != ALGORITMO:
+        return True
+    iteracoes = iteracoes_do_hash(guardado)
+    return iteracoes is None or iteracoes < ITERACOES
+
+
+_hashes_ficticios: dict[int, str] = {}
+
+
+def hash_ficticio() -> str:
+    """Um hash válido com o custo atual, de uma senha aleatória que ninguém sabe.
+
+    O login confere a senha contra ele quando o e-mail não tem conta: assim "e-mail inexistente" demora o
+    mesmo que "senha errada", e o tempo de resposta não revela quem tem conta. Gerado uma vez por custo.
+    """
+    if ITERACOES not in _hashes_ficticios:
+        _hashes_ficticios[ITERACOES] = gerar_hash(secrets.token_urlsafe(16), ITERACOES)
+    return _hashes_ficticios[ITERACOES]
 
 
 def confere(senha: str, guardado: str) -> bool:
