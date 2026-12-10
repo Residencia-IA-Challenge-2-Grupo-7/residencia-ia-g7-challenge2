@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import hashlib
 import hmac
+import logging
 import os
 import re
 import secrets
@@ -39,6 +40,7 @@ from src.salas.gerenciador_salas import ErroSala, GerenciadorSalas
 from src.salas.rotas import obter_gerenciador
 
 router = APIRouter(prefix="/api/auth", tags=["Autenticação"])
+logger = logging.getLogger(__name__)
 
 _RE_EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
@@ -250,13 +252,17 @@ def _criar_repositorio_auth() -> RepositorioAuth:
         return RepositorioAuthMemoria()
     if tipo == "supabase":
         # Import só aqui: quem roda em memória não precisa carregar o cliente do banco.
+        from src.db.guarda_ambiente import verificar_destino_do_banco
         from src.db.repositorio_auth import RepositorioAuthSQL
 
+        # Banco remoto fora de produção sem confirmação derruba a subida da API (issue #195).
+        logger.info("Contas e sessões em: %s", verificar_destino_do_banco())
         return RepositorioAuthSQL()  # não conecta agora: a conexão abre no primeiro uso
     raise RuntimeError(f"ROLES_REPOSITORIO={tipo!r} não tem repositório de auth. Use 'memoria' ou 'supabase'.")
 
 
-# Criado na importação: um ROLES_REPOSITORIO ou AUTH_SESSAO_DIAS inválido impede a API de subir.
+# Criado na importação: um ROLES_REPOSITORIO ou AUTH_SESSAO_DIAS inválido, ou banco remoto fora de produção sem
+# confirmação (src/db/guarda_ambiente.py), impede a API de subir.
 _auth = GerenciadorAuth(_criar_repositorio_auth())
 
 

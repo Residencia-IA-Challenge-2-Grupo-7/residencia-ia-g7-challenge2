@@ -252,8 +252,12 @@ class ColetorMetricasOperacionais:
             if self._relogio() < self._proxima_tentativa_db_mono:
                 return None
             try:
+                from src.db.guarda_ambiente import verificar_destino_do_banco
                 from src.db.supabase_client import RepositorioMetricasSQL
 
+                # METRICAS_PERSISTIR=1 grava mesmo com ROLES_REPOSITORIO=memoria: também passa pela trava (#195).
+                # Bloqueado, cai no except abaixo e as métricas seguem só em memória.
+                verificar_destino_do_banco()
                 self._persistencia = RepositorioMetricasSQL()
                 return self._persistencia
             except Exception as exc:
