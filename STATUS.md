@@ -8,6 +8,11 @@
 
 ## Agora
 
+- **Confiabilidade e observabilidade do Juiz LLM (Cauan Soares, 10/12), issue #191, branch `fix/191-confiabilidade-juiz`:**
+  - **Causa raiz de 09/12 registrada** ([src/orquestracao/README.md](src/orquestracao/README.md) e [análise pós-otimização](docs/experimentos/2026-12-09-analise-observabilidade-langfuse-pos-otimizacao.md)): `JSONDecodeError` às 16h29 UTC foi causado pelo experimento `ROLE-EEEJ` (`max_tokens=1800` no `z-ai/glm-5.3-flash` com reasoning obrigatório, corrigido no PR `#180` para `3500`); os 4 `HTTP 404` entre 17h10–17h27 UTC vieram dos testes de troca de `JUIZ_LLM_MODELO` no Azure contra modelos incompatíveis com os filtros ZDR/quantização de `config.toml`, estabilizado em `JUIZ_LLM_MODELO=qwen/qwen3-32b` (agora também declarado em `infra/azure-containerapp.yaml`);
+  - **Métricas e alerta em `/metrics`:** `src/telemetria/metricas_operacionais.py` e `scripts/checar_producao.py` passam a expor `juiz` (`avaliacoes_total`, `sucessos_total`, `erros_total`, `taxa_erro_juiz`, `erros_por_tipo` canônico sem PII), `slis.taxa_erro_juiz` / `slis.erros_juiz_total` e alerta `slo_erro_juiz` (`SLO_MAX_TAXA_ERRO_JUIZ`, padrão `0.20`);
+  - **Hardening e testes:** `src/agentes/juiz.py` normaliza espaços em `JUIZ_LLM_MODELO`, registra falhas categorizadas sem PII e aciona fallback determinístico; `tests/test_juiz_agentes.py` e `tests/test_metricas_operacionais.py` cobrem HTTP 404 (sem retry), `JSONDecodeError` truncado, rota `POST /api/salas/{codigo}/gerar-sugestoes` sem 5xx e alerta `slo_erro_juiz`.
+
 - **Divergência dos 719 lugares OSM corrigida no README (10/12), mesma branch `fix/coletor-langfuse-v2` (issue #202):** a base de runtime versionada é **289 curados 2FA** (`banco_aprovado_2fa.json` + embeddings 3.072d conferidos) **+ 79 oficiais DF** (GDF/SECEC/IBRAM em `data/base_aberta/lugares_oficiais_df.json`), 368 no total; a coleta OSM de 719 lugares aprovados (branch `feat/coleta-dados-abertos-df`, 03/12) foi removida na auditoria de 09–10/12 e não é runtime — o registro histórico dela permanece no `STATUS.md` de 03/12, sem editá-lo. Teste novo trava contagens e a ausência de `lugares_osm.json`.
 
 - **Correção pós-merge do PR #186 (10/12), branch `fix/coletor-langfuse-v2`:**

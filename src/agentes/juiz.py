@@ -36,6 +36,7 @@ from src.orquestracao.contratos import (
 from src.orquestracao.llm import MODELO_JUIZ, ClienteLLM, ErroLLM, embrulhar, prompt, prompt_com_cliente
 from src.interpretador.numeros import canon
 from src.salas.integracoes import carregar_lugares
+from src.telemetria.metricas_operacionais import metricas_operacionais
 
 logger = logging.getLogger(__name__)
 
@@ -78,7 +79,28 @@ MAX_TOKENS_JUIZ_COMUNICACAO = 3500
 
 def obter_modelo_juiz() -> str:
     """Retorna o modelo do juiz configurado via env ou o padrão da ADR 0014."""
-    return os.environ.get("JUIZ_LLM_MODELO") or MODELO_JUIZ
+    return (os.environ.get("JUIZ_LLM_MODELO") or "").strip() or MODELO_JUIZ
+
+
+def _classificar_erro_juiz(erro: Exception) -> str:
+    """Classifica exceção do Juiz LLM em categoria canônica sem PII (Issue #191)."""
+    if isinstance(erro, ValidationError):
+        return "esquema_invalido"
+    texto = str(erro or "")
+    baixo = texto.lower()
+    if "http 404" in baixo:
+        return "http_404"
+    if re.search(r"\bhttp 4\d{2}\b", baixo):
+        return "http_4xx"
+    if re.search(r"\bhttp 5\d{2}\b", baixo):
+        return "http_5xx"
+    if "jsondecodeerror" in baixo or "json" in baixo:
+        return "json_invalido"
+    if "timeout" in baixo:
+        return "timeout"
+    if any(tok in baixo for tok in ("requestexception", "connectionerror", "httperror")):
+        return "erro_rede"
+    return "outro"
 
 
 def obter_max_tokens_juiz(agente: str) -> int:
@@ -277,14 +299,22 @@ def julgar_parecer_pesquisa(
                 **kwargs_llm,
             )
             resultado = SaidaJuizParecer.model_validate(saida_bruta)
+            metricas_operacionais.registrar_avaliacao_juiz(sucesso=True)
             usou_llm = True
             return (resultado, usou_llm) if devolver_status else resultado
-        except (ErroLLM, ValidationError):
+        except (ErroLLM, ValidationError) as e:
             # Fallback determinístico caso o endpoint falhe ou esquema seja inválido
-            pass
+            tipo_erro = _classificar_erro_juiz(e)
+            metricas_operacionais.registrar_avaliacao_juiz(sucesso=False, tipo_erro=tipo_erro)
+            logger.warning(
+                "Falha no juiz_pesquisa (tipo=%s, excecao=%s). Ativando fallback determinístico.",
+                tipo_erro,
+                type(e).__name__,
+            )
         except Exception as e:
             # Registra no log erros inesperados de programação para a telemetria antes do fallback
-            logger.warning("Falha inesperada no juiz_pesquisa (%s: %s). Ativando fallback.", type(e).__name__, e)
+            metricas_operacionais.registrar_avaliacao_juiz(sucesso=False, tipo_erro="outro")
+            logger.warning("Falha inesperada no juiz_pesquisa (%s). Ativando fallback determinístico.", type(e).__name__)
 
     # Execução do fallback determinístico
     resultado = _fallback_julgar_parecer(candidatos, base)
@@ -482,14 +512,22 @@ def julgar_cartoes_comunicacao(
                 **kwargs_llm,
             )
             resultado = SaidaJuizCartoes.model_validate(saida_bruta)
+            metricas_operacionais.registrar_avaliacao_juiz(sucesso=True)
             usou_llm = True
             return (resultado, usou_llm) if devolver_status else resultado
-        except (ErroLLM, ValidationError):
+        except (ErroLLM, ValidationError) as e:
             # Fallback determinístico em caso de falha da LLM ou validação
-            pass
+            tipo_erro = _classificar_erro_juiz(e)
+            metricas_operacionais.registrar_avaliacao_juiz(sucesso=False, tipo_erro=tipo_erro)
+            logger.warning(
+                "Falha no juiz_comunicacao (tipo=%s, excecao=%s). Ativando fallback determinístico.",
+                tipo_erro,
+                type(e).__name__,
+            )
         except Exception as e:
             # Registra no log erros inesperados de programação para a telemetria antes do fallback
-            logger.warning("Falha inesperada no juiz_comunicacao (%s: %s). Ativando fallback.", type(e).__name__, e)
+            metricas_operacionais.registrar_avaliacao_juiz(sucesso=False, tipo_erro="outro")
+            logger.warning("Falha inesperada no juiz_comunicacao (%s). Ativando fallback determinístico.", type(e).__name__)
 
     resultado = _fallback_julgar_cartoes(cartoes, fatos, base)
     return (resultado, usou_llm) if devolver_status else resultado

@@ -36,6 +36,7 @@ LIMIARES_PADRAO: dict[str, float] = {
     "max_taxa_fallback_multiagente": 0.30,
     "max_taxa_fallback_lexico": 0.30,
     "max_taxa_zero_sugestoes": 0.40,
+    "max_taxa_erro_juiz": 0.20,
     "max_custo_diario_usd": 5.0,
 }
 
@@ -289,6 +290,13 @@ def avaliar_producao(
                     "Taxa de 0 sugestões acima do teto",
                 ),
                 (
+                    "slo_erro_juiz",
+                    "taxa_erro_juiz",
+                    "max_taxa_erro_juiz",
+                    "alta",
+                    "Taxa de erro do Juiz LLM acima do teto",
+                ),
+                (
                     "slo_custo_diario_usd",
                     "custo_diario_usd",
                     "max_custo_diario_usd",
@@ -451,6 +459,7 @@ def formatar_payload_discord(
             f"5xx=`{slis.get('taxa_erro_5xx')}` | "
             f"p95_geração=`{slis.get('geracao_latencia_p95_ms')}ms` | "
             f"fallback_multi=`{slis.get('taxa_fallback_multiagente')}` | "
+            f"erro_juiz=`{slis.get('taxa_erro_juiz')}` | "
             f"custo_24h=`US${slis.get('custo_diario_usd')}`"
         )
     if issue_url:
