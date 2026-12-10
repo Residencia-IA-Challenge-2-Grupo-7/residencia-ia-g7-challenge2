@@ -173,3 +173,9 @@ Outro grupo de 3 pessoas, diferente do da R1, no mesmo dia.
 2. **Tempo corrigido pela facilitadora.** O toque em gerar foi anotado aos 08:25, o que dava 5 s de geração. A facilitadora corrigiu a marca para 08:03, e a geração ficou em 27 s.
 3. **Ninguém usou o microfone.** No questionário, 2 das 3 pessoas responderam que não viram a opção. Somando as duas rodadas, a M2 não tem nenhum uso.
 4. **Os desvios 4 e 5 da R1 se repetem:** versão e experimento A/B não anotados; Langfuse e Supabase não consultados.
+
+### Langfuse lido depois das rodadas (10/12)
+
+1. **Leitura à mão no painel.** Sem as chaves da API, o coletor não pôde rodar. Os números das duas sessões foram lidos no painel do Langfuse e gravados em `langfuse.csv`, no formato do coletor. Nenhum texto de entrada ou saída foi copiado.
+2. **Pendências resolvidas em parte.** O `trace_id` e o experimento A/B (a tag `exp:desligado` aparece nos dois traces) foram preenchidos em `rodadas.csv`. A versão em produção e a conferência pelo Supabase continuam pendentes.
+3. **As duas fontes de tempo da geração não batem.** Na R1, o cronômetro deu 29 s e o trace, 35,1 s. Na R2, o cronômetro deu 27 s e o trace, 16,1 s: o grafo não convergiu, e o app passou para o motor de regras depois do trace. Os valores ficam lado a lado, sem ajuste.

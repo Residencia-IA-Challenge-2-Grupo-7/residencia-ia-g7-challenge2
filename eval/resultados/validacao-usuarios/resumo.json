@@ -5,7 +5,6 @@
   ],
   "participantes": 6,
   "avisos": [
-    "langfuse.csv não existe: M5 e o sigilo pelo Langfuse ficam pendentes.",
     "R1: ninguém usou o microfone; o protocolo pede pelo menos 1 pessoa.",
     "R2: ninguém usou o microfone; o protocolo pede pelo menos 1 pessoa."
   ],
@@ -17,7 +16,7 @@
         "espera_s": 20,
         "geracao_s": 29,
         "votacao_s": 8,
-        "geracao_trace_s": null,
+        "geracao_trace_s": 35.08,
         "meta_geracao_atingida": true,
         "role_real": true,
         "cold_start": false
@@ -28,7 +27,7 @@
         "espera_s": 27,
         "geracao_s": 27,
         "votacao_s": 76,
-        "geracao_trace_s": null,
+        "geracao_trace_s": 16.05,
         "meta_geracao_atingida": true,
         "role_real": true,
         "cold_start": false
@@ -405,19 +404,37 @@
   "M4_sigilo": {
     "telas_com_dado_alheio": 0,
     "privacidade_rnf02_por_rodada": {
-      "R1": null,
-      "R2": null
+      "R1": 1.0,
+      "R2": 1.0
     },
     "rodadas_com_nota_abaixo_de_1": [],
-    "rodadas_sem_nota": [
-      "R1",
-      "R2"
-    ],
-    "meta_atingida": null
+    "rodadas_sem_nota": [],
+    "meta_atingida": true
   },
   "M5_langfuse": {
-    "por_rodada": {},
-    "custo_total_usd": null
+    "por_rodada": {
+      "R1": {
+        "duracao_s": 35.08,
+        "chamadas_llm": 8,
+        "erros_llm": 0,
+        "custo_usd": 0.010439,
+        "cartoes_gerados": 1,
+        "motor_inferido": "multiagente_langgraph",
+        "clareza_tom_cartoes": 0.8,
+        "traces_na_sessao": 1
+      },
+      "R2": {
+        "duracao_s": 16.05,
+        "chamadas_llm": 6,
+        "erros_llm": 0,
+        "custo_usd": 0.008914,
+        "cartoes_gerados": 0,
+        "motor_inferido": "regras",
+        "clareza_tom_cartoes": null,
+        "traces_na_sessao": 1
+      }
+    },
+    "custo_total_usd": 0.019353
   },
   "ajudas": {
     "total": 1,
