@@ -1,6 +1,6 @@
 # Experimento de 09/12: validação com usuários reais em produção (Azure)
 
-- **Status:** coleta concluída (R1 e R2 em 10/12, com grupos diferentes); resultados pendentes
+- **Status:** concluído (2 rodadas em 10/12, *n* = 6)
 - **Issue:** #137
 - **Semana do roadmap:** 6 — Aplicação funcional (alimenta o relatório final da semana 7)
 - **Requisitos medidos:** RNF-02, RNF-07, RNF-10, RNF-14, RF-47 (voz no campo de horários)
@@ -149,9 +149,81 @@ Também anotamos, no início de cada rodada, a versão em produção (`GET /stat
 
 ## Resultados
 
-*Pendente: preenchido depois das rodadas.*
+A coleta aconteceu em 10/12/2026: 2 rodadas (R1 e R2), cada uma com 3 pessoas de fora da equipe, grupos diferentes entre si, todos com vontade real de sair. Os dados ficam em [`eval/resultados/validacao-usuarios/`](../../eval/resultados/validacao-usuarios/), e `python -m eval.consolidar_validacao` refaz o `resumo.json` e as tabelas abaixo a partir deles. Com *n* = 6, cada pessoa vale cerca de 17 pontos percentuais: os números descrevem estas duas rodadas e não servem para generalizar.
 
-Os dados de cada rodada ficam em [`eval/resultados/validacao-usuarios/`](../../eval/resultados/validacao-usuarios/), e `python -m eval.consolidar_validacao` refaz o `resumo.json` e as tabelas a partir deles.
+### Resumo das metas
+
+| Métrica | Resultado | Meta | Situação |
+|---|---|---|---|
+| M1, geração (cronômetro) | 29 s (R1) e 27 s (R2) | ≤ 60 s | atingida |
+| M1, tempo total | 4:37 (R1) e 9:46 (R2) | descritivo | — |
+| M2, voz | nenhum uso | ≥ 90% de sucesso e 0 erro silencioso | sem dados |
+| M3, compreensão dos cartões | 12 de 12 respostas certas | ≥ 80% | atingida |
+| M3, clareza percebida | 21 de 30 (70%) | ≥ 80% | não atingida |
+| M4, privacidade percebida | 8 de 18 (44%) | ≥ 80% | não atingida |
+| M4, satisfação | 9 de 12 (75%) | ≥ 80% | não atingida |
+| M4, sigilo (RNF-02) | 0 telas com dado de outra pessoa; `privacidade_rnf02` = 1 nas duas rodadas | 0 vazamentos | atingida |
+| M5, Langfuse | 2 traces, 14 chamadas de LLM, 0 erros, US$ 0,019 no total | descritivo | ver M5 |
+
+### M1. Tempo até a decisão
+
+| Rodada | Total | Coleta | Espera | Geração (cronômetro) | Geração (trace) | Votação |
+|---|---|---|---|---|---|---|
+| R1 | 4:37 | 3:40 | 0:20 | 29 s | 35,1 s | 0:08 |
+| R2 | 9:46 | 7:36 | 0:27 | 27 s | 16,1 s | 1:16 |
+
+A maior parte do tempo foi a coleta, quando cada pessoa preenche os 4 campos. Na R1, a votação levou 8 s porque só havia 1 cartão para escolher. As duas fontes da geração não batem, e os valores ficam lado a lado (ver os desvios). Como contexto, e não como comparação direta, 5 das 6 pessoas disseram que o último rolê combinado por mensagens levou mais de 1 dia para ser decidido; a outra não lembrava.
+
+### M2. Voz no campo de horários
+
+Ninguém usou o microfone. No questionário, 4 das 6 pessoas responderam que não viram a opção, e as outras 2 preferiram digitar. A M2 não foi avaliada com usuários em produção. O que esta validação mostra sobre a voz é que a opção passa despercebida.
+
+### M3. Clareza dos cartões
+
+Todas as respostas às 2 perguntas de compreensão bateram com o cartão (12 de 12). Na percepção, a concordância ficou em 70%. O item mais fraco foi "Entendi por que cada lugar foi sugerido para o grupo" (2.1a, 50%), e o mais forte, "Ficou claro quanto tempo eu levaria para chegar" (2.1c, 100%). Ou seja, as pessoas leem bem os números do cartão, mas não entendem bem o motivo da sugestão. O juiz automático deu 0,80 de clareza ao único cartão da R1. Com 1 trace, não dá para dizer se ele concorda com as pessoas.
+
+### M4. Satisfação e privacidade
+
+O sigilo funcionou: nenhuma tela mostrou dado de outra pessoa, e o avaliador `privacidade_rnf02` deu 1 nas duas rodadas. A percepção, porém, foi a mais baixa de todas: 4 das 6 pessoas concordaram que outras pessoas da sala poderiam ver o limite de gasto delas (3.1b), e 3 das 6, que poderiam ver de onde iam sair (3.1c). **O app guarda o segredo, mas não convence as pessoas de que guarda.**
+
+Na satisfação, 5 das 6 pessoas usariam o app no próximo rolê (4.1a). Já "deu menos trabalho do que o WhatsApp" (4.1b) ficou em 4 de 6. Nos itens sem meta, a justiça percebida ficou em 50% (4.1d e 4.1e), e a facilidade (4.1c), em 33%.
+
+**Recortes:** 2 respostas foram marcadas como suspeitas, porque concordaram ao mesmo tempo com 3.1a e 3.1b. Sem elas, a clareza fica em 65%, a privacidade em 50% e a satisfação em 62%. Ninguém tinha usado o app antes.
+
+### M5. Langfuse
+
+| Rodada | Duração | Chamadas de LLM | Erros | Custo (US$) | Cartões do grafo | Motor | `clareza_tom_cartoes` |
+|---|---|---|---|---|---|---|---|
+| R1 | 35,1 s | 8 | 0 | 0,0104 | 1 | multiagente | 0,80 |
+| R2 | 16,1 s | 6 | 0 | 0,0089 | 0 | regras | — |
+
+Nas duas rodadas, o agente de pesquisa rodou 3 ciclos, e o validador vetou 10 lugares. Na R1, o grafo entregou 1 cartão. Na R2, não convergiu, e o app usou o motor de regras. Na R1, o grafo recebeu 2 membros (o agente pessoal rodou 2 vezes), embora a facilitadora tenha anotado as 3 confirmações antes do toque em gerar. Na R2, recebeu 3.
+
+### O que as pessoas disseram
+
+Duas pessoas apontaram problemas. Uma disse que o app "só deu uma opção", e a outra, que o lugar escolhido ficou longe da maioria do grupo. Três pessoas elogiaram a interface simples, as informações concisas e a rapidez para achar opções que cabem no gosto e no orçamento de todos.
+
+### Ajustes priorizados
+
+| # | Ajuste | Evidência | Tipo |
+|---|---|---|---|
+| 1 | Fazer o grafo entregar de 3 a 4 cartões, revendo os 10 vetos por rodada e o caso em que ele não converge | 1 e 0 cartões; R2 no motor de regras; "só deu uma opção"; mesmo sintoma na sala `ROLE-PADR` da [avaliação de 08/12](2026-12-08-avaliacao-final-consolidada.md) | Técnico |
+| 2 | Mostrar na tela que o limite de gasto e o local de saída ficam em segredo, por exemplo um aviso junto aos campos e no painel da sala | Privacidade percebida em 44%, com 0 vazamentos | UX |
+| 3 | Investigar por que o grafo da R1 recebeu 2 membros com 3 confirmações | Trace da R1 e ficha da facilitadora | Técnico (possível falha) |
+| 4 | Deixar visível o botão de voz no campo de horários | 4 de 6 não viram a opção; 0 usos | UX |
+| 5 | Explicar no cartão por que o lugar foi escolhido e como ficou a distância para cada parte do grupo | 2.1a em 50%; justiça em 50%; "longe da maioria" | UX e regra da menor miséria |
+
+### Limitações
+
+- Amostra pequena (*n* = 6) e de conveniência. Os resultados descrevem estas rodadas e não estimam o público em geral.
+- A divisão do questionário entre R1 e R2 é aproximada: as respostas foram recodificadas pelo horário, e duas podem ser de qualquer uma das rodadas. Por isso os blocos somam as duas rodadas, e não comparamos R1 com R2 pelo questionário.
+- Ninguém usou a voz, então a M2 ficou sem dados.
+- O Langfuse foi lido à mão no painel. A versão em produção não foi anotada, e o Supabase não foi consultado.
+- A facilitadora é da equipe. Houve 1 dica pontual ao organizador da R1.
+
+### Trecho para o relatório final
+
+> Validamos o app em produção (Azure Container Apps) com 6 pessoas de fora da equipe, em 2 rodadas de 3, com métricas e metas fixadas antes da coleta. As duas salas chegaram à decisão em menos de 10 minutos, a geração das sugestões ficou dentro do RNF-14 (29 s e 27 s) e todas as perguntas de compreensão dos cartões foram respondidas corretamente. O sigilo do orçamento (RNF-02) foi cumprido nas duas fontes de verificação, mas só 44% das respostas indicaram confiança nesse sigilo, e as metas de clareza (70%) e satisfação (75%) não foram atingidas. Os traces do Langfuse mostram a causa técnica mais provável: o grafo multiagente entregou 1 e 0 cartões, e na segunda sala o app recorreu ao motor de regras. A opção de voz não foi usada: 4 de 6 pessoas não a viram. Os ajustes priorizados são aumentar o número de cartões do grafo, comunicar o sigilo na interface e tornar a voz visível.
 
 ## Desvios do protocolo
 
