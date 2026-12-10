@@ -9,6 +9,7 @@
 | `revalidar_base_expandida.py` | Revalida o Golden Dataset (20 casos, Juiz GLM 5.3 Flash) nas 4 configurações RAG sobre a base expandida (`289` 2FA + `79` oficiais DF) |
 | `gate_base_oficial.py` | Gate amostral de qualidade e cobertura da base aberta oficial do DF (`data/base_aberta/lugares_oficiais_df.json`) |
 | `checar_drift.py` e `baseline_drift.json` | Detector automático de drift (conhecimento, recuperação/qualidade e feedback) usado no workflow `checar-drift.yaml` |
-| `resultados/` | Saída de `python -m voz medir` e `python -m interpretador avaliar` (sem áudio) |
+| `coletar_langfuse_validacao.py` | Grava os números do trace de cada rodada da validação com usuários (duração, chamadas, erros, custo, motor e notas dos avaliadores) em `resultados/validacao-usuarios/langfuse.csv`, sem nenhum texto do trace ([protocolo](../docs/experimentos/2026-12-09-validacao-usuarios-producao.md)) |
+| `resultados/` | Saída de `python -m voz medir` e `python -m interpretador avaliar` (sem áudio) e os CSVs da validação com usuários (`validacao-usuarios/`) |
 
 O gabarito foi escrito em 05/11 e **precisa da revisão do grupo**. Para mudar uma frase, edite a linha e confira as datas pela data de referência. Os áudios nunca entram aqui: ficam em `data/raw/voz/` (fora do git).
