@@ -9,11 +9,6 @@
 
 ## Agora
 
-- **Resolução da dessincronia Supabase × JSON e paridade de schema (10/12), issue #192, branch `fix/192-ssot-rag-paridade-schema-supabase`:**
-  - formalizada no [ADR 0024](docs/decisoes/0024-ssot-base-rag-e-paridade-schema-supabase.md) a fronteira de SSOT já usada em produção: JSON/RAM (`289/289` vetores válidos de 3.072 dims) para o RAG curado 2FA e Supabase (`src/db/schema.sql`) para dados transacionais e base aberta oficial (`lugares`, via `sync-supabase.yaml`);
-  - adicionado bloco `DO $$` idempotente em `src/db/schema.sql` removendo as 3 tabelas órfãs legadas (`lugares_rag`, `lugares_rag_historico`, `base_versoes_rag`) e documentando o papel reservado de `lugares.embedding` e `eventos`;
-  - adicionada verificação automática de paridade `schema.sql × banco` (`SupabaseClient.verificar_paridade_schema` + `scripts/carregar_base_aberta.py --verificar`) com cobertura em `tests/test_db_schema.py`.
-
 - **Persistência de `/metrics` no scale-to-zero, janela explícita e amostras por SLO (Cauan Soares, 10/12), issue #193, branch `feat/193-metricas-persistentes-janela`:**
   - **Persistência sem PII no PostgreSQL/Supabase (e SQLite local):** tabela `metricas_operacionais_estado` (com RLS em `src/db/schema.sql`) e `RepositorioMetricasSQL` em `src/db/supabase_client.py`; `ColetorMetricasOperacionais` hidrata na primeira leitura/escrita, persiste imediatamente eventos de IA/LLM e HTTP 5xx (com flush com throttle para 2xx/4xx + `atexit` no encerramento) e usa relógio UTC para que contadores e a janela móvel de 24 h de `custo_diario_usd` sobrevivam a cold starts e redeploys (com fallback gracioso em memória quando `ROLES_REPOSITORIO=memoria` ou banco indisponível);
   - **Janela e amostras explícitas em `GET /metrics`:** expõe `janela_desde` (UTC), `janela_duracao_s`, `uptime_s`, `persistencia` (`modo`, `persistente`, `sobrevive_reinicio`), `amostras_por_sli` e `slos_status` (com `amostras_atuais`, `min_amostras`, `amostras_pendentes` e `avaliado` por SLO);
