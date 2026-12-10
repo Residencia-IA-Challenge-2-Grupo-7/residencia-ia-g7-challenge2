@@ -51,12 +51,26 @@ LETRAS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
 # aqui para quem já o importava deste módulo (tests/test_cenarios_multiagente.py, da #66): não remover.
 
 
+RE_GRATUITO = re.compile(r"\b(gratis|gratuit[oa]s?|de graca|sem gastar|0800)\b")
+
+
+def quer_gratuito(texto_grupo: str) -> bool:
+    """O grupo pediu explicitamente rolê gratuito ("grátis", "gratuito", "de graça", "sem gastar")."""
+    return bool(RE_GRATUITO.search(canon(texto_grupo or "")))
+
+
+def _eh_gratuito(lugar: dict, consumo: Decimal) -> bool:
+    # Custo ausente (None) não é "grátis": só a marca explícita ou custo informado igual a zero.
+    return bool(lugar.get("gratuito")) or (lugar.get("custo_medio_rs") is not None and consumo == 0)
+
+
 @dataclass
 class ResultadoSugestoes:
     sugestoes: list[Sugestao]
     avisos: list[str] = field(default_factory=list)
     descartes: Counter = field(default_factory=Counter)
     teto_aplicado: bool = False
+    pediu_gratuito: bool = False
 
 
 def _deslocamento(perfil: PerfilInterpretado, lugar: dict, quando: datetime | None = None) -> dict | None:
@@ -134,9 +148,14 @@ def gerar(perfis: dict[str, PerfilInterpretado], janelas: list[JanelaComum], lug
     teto = integ.teto_do_grupo([p.teto for p in perfis.values() if p.teto is not None])
     res.teto_aplicado = teto is not None
     texto_grupo = " ".join(p.preferencias.texto_busca for p in perfis.values() if p.preferencias.texto_busca)
+    res.pediu_gratuito = quer_gratuito(texto_grupo)
     restr = sorted({r for p in perfis.values() for r in p.preferencias.restricoes})
     candidatos = []
     for lugar in lugares:
+        consumo_base = Decimal(str(lugar.get("custo_medio_rs") or 0)).quantize(Decimal("0.01"))
+        if res.pediu_gratuito and not _eh_gratuito(lugar, consumo_base):
+            res.descartes["nao_gratuito"] += 1
+            continue
         func = funcionamento_do_lugar(lugar, agora.year)
         escolha = None
         for jc in janelas:
@@ -216,6 +235,10 @@ def gerar(perfis: dict[str, PerfilInterpretado], janelas: list[JanelaComum], lug
 
     if res.descartes["orcamento"] and len(res.sugestoes) < 3:
         res.avisos.append(f"{res.descartes['orcamento']} lugares ficaram fora do orçamento do grupo.")
+    if res.pediu_gratuito and res.descartes["nao_gratuito"] and len(res.sugestoes) < 3:
+        res.avisos.append(
+            f"{res.descartes['nao_gratuito']} lugares não eram gratuitos (o grupo pediu rolê gratuito)."
+        )
     if len(res.sugestoes) < 3:
         res.avisos.append(f"Só {len(res.sugestoes)} lugar(es) da base atendem ao horário e ao orçamento do grupo.")
     return res

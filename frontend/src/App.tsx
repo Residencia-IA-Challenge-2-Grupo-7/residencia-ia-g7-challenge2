@@ -348,11 +348,13 @@ export function App() {
     name: string,
     organizerName: string,
     maiorDeIdade: boolean,
+    participantesEsperados?: number | null,
   ): Promise<PainelSala> => {
     const res = await criarSala({
       nome_role: name,
       organizador: organizerName,
       maior_de_idade: maiorDeIdade,
+      participantes_esperados: participantesEsperados ?? null,
     });
     saveRoomCredentials(res.codigo, {
       token_organizador: res.token_organizador,

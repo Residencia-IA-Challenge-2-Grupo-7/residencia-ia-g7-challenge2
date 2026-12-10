@@ -81,6 +81,8 @@ CREATE TABLE IF NOT EXISTS salas (
     avisos_json JSONB NULL,                            -- Avisos da orquestração
     motor VARCHAR(40) NULL,                            -- "multiagente_langgraph" | "regras" (Issue #94 / #132)
     trace_url TEXT NULL,                               -- Link público do trace no Langfuse Cloud (Issue #94)
+    participantes_esperados INTEGER NULL CHECK (participantes_esperados IS NULL OR participantes_esperados BETWEEN 2 AND 20),
+    motivo_sem_sugestoes TEXT NOT NULL DEFAULT '',     -- razão agregada quando a geração não encontra lugar
     expira_em TIMESTAMPTZ DEFAULT (NOW() + INTERVAL '30 days'), -- Descarte LGPD (ADR 0008)
     criado_em TIMESTAMPTZ DEFAULT NOW(),
     atualizado_em TIMESTAMPTZ DEFAULT NOW(),
@@ -270,6 +272,8 @@ BEGIN
     ALTER TABLE salas ADD COLUMN IF NOT EXISTS avisos_json JSONB NULL;
     ALTER TABLE salas ADD COLUMN IF NOT EXISTS motor VARCHAR(40) NULL;
     ALTER TABLE salas ADD COLUMN IF NOT EXISTS trace_url TEXT NULL;
+    ALTER TABLE salas ADD COLUMN IF NOT EXISTS participantes_esperados INTEGER NULL;
+    ALTER TABLE salas ADD COLUMN IF NOT EXISTS motivo_sem_sugestoes TEXT NOT NULL DEFAULT '';
     IF EXISTS (
         SELECT 1 FROM information_schema.columns
         WHERE table_schema = 'public' AND table_name = 'salas' AND column_name = 'criador_nome'

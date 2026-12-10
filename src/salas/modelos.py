@@ -152,6 +152,8 @@ class Sala:
     trace_id: str | None = None
     experimento_ativo: str | None = None      # "desligado" | "ab_busca" (Issue #161)
     experimento_variante: str | None = None   # "controle_A" | "tratamento_B" | "padrao"
+    participantes_esperados: int | None = None  # quantas pessoas o criador espera na sala (None = não definido)
+    motivo_sem_sugestoes: str = ""              # razão agregada quando a geração não encontra lugar (sem atribuir a ninguém)
 
     def confirmados(self) -> list[Participante]:
         return [p for p in self.participantes.values() if p.confirmado and p.perfil is not None]

@@ -356,6 +356,7 @@ export interface CriarSalaPayload {
   nome_role: string;
   organizador: string;
   maior_de_idade: boolean;
+  participantes_esperados?: number | null;
 }
 
 export interface CriarSalaResposta {
@@ -440,6 +441,19 @@ export function obterMinhaVisao(
     `/api/salas/${encodeURIComponent(codigo)}/participantes/${encodeURIComponent(pid)}`,
     undefined,
     token,
+  );
+}
+
+export function definirParticipantesEsperados(
+  codigo: string,
+  quantidade: number,
+  tokenOrganizador: string,
+): Promise<PainelSala> {
+  return apiFetch<PainelSala>(
+    'PUT',
+    `/api/salas/${encodeURIComponent(codigo)}/participantes-esperados`,
+    { quantidade },
+    tokenOrganizador,
   );
 }
 
