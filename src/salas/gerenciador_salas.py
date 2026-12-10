@@ -799,6 +799,7 @@ class GerenciadorSalas:
         avisos: list[str] = []
         sugestoes: list[Sugestao] = []
         houve_fallback = False
+        causa_fallback: str | None = None   # /metrics: "erro_grafo" ou "sem_lugar_viavel" (issue #189)
         custo_usd = 0.0
         explicacao_vazia = ""   # o grafo rodou e nenhum lugar fechou: o porquê, agregado (issue #189)
         descartes_vazio: Counter = Counter()
@@ -884,6 +885,7 @@ class GerenciadorSalas:
 
             if not sugestoes:
                 houve_fallback = True
+                causa_fallback = "erro_grafo" if erro_grafo is not None else "sem_lugar_viavel"
                 motor_usado = MOTOR_REGRAS
                 # Fallback com o mesmo veto de distância dos agentes: sem ele, mostraria o lugar que eles vetaram
                 res = motor.gerar(perfis, sala.janelas_comuns, lugares, agora, vetar_deslocamento=True)
@@ -927,6 +929,7 @@ class GerenciadorSalas:
             houve_fallback=houve_fallback,
             qtd_sugestoes=len(sugestoes),
             custo_usd=custo_usd,
+            causa_fallback=causa_fallback,
         )
         if atribuicao_exp is not None:
             metricas_experimentos.registrar_execucao(
