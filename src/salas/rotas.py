@@ -11,7 +11,8 @@ Os dois vão no cabeçalho `X-Token` das rotas que pedem. Nenhum token vai na UR
 | `PUT  /api/salas/{codigo}/participantes/{id}`                              | o participante         | 2    |
 | `POST /api/salas/{codigo}/participantes/{id}/confirmar`                    | o participante         | 2    |
 | `GET  /api/salas/{codigo}/participantes/{id}`                              | o participante         | 2 e 3 |
-| `POST /api/salas/{codigo}/gerar-sugestoes`                                 | o organizador          | 3    |
+| `PUT  /api/salas/{codigo}/participantes-esperados`                         | o organizador          | 1 e 3 |
+| `POST /api/salas/{codigo}/gerar-sugestoes`                                 | o organizador (ou automático ao completar) | 3    |
 | `POST /api/salas/{codigo}/votar`                                           | o participante         | 3    |
 | `POST /api/salas/{codigo}/fechar-votacao`                                  | o organizador          | 3    |
 | `POST /api/salas/{codigo}/despesas`                                        | pagador ou organizador | 4    |
@@ -54,6 +55,15 @@ class CriarSala(_Base):
     nome_role: str = Field(min_length=1, max_length=80, examples=["Aniversário da Galera"])
     organizador: str = Field(min_length=1, max_length=40, examples=["Rafaela"])
     maior_de_idade: bool = Field(description="Declaração de que tem 18 anos ou mais (RF-01)")
+    participantes_esperados: int | None = Field(
+        default=None, ge=2, le=20,
+        description="Quantas pessoas vão participar (incluindo o organizador); vazio = todos que entrarem",
+        examples=[4],
+    )
+
+
+class DefinirParticipantesEsperados(_Base):
+    quantidade: int = Field(ge=2, le=20, description="Novo número esperado de pessoas na sala", examples=[6])
 
 
 class Campos(_Base):
@@ -177,7 +187,10 @@ def criar_sala(req: CriarSala, tarefas: BackgroundTasks, g: GerenciadorSalas = D
     Depois de responder, apaga as salas vencidas há mais de 30 dias (ADR 0008), no máximo uma vez por hora.
     """
     try:
-        sala, token = g.criar_sala(req.nome_role, req.organizador, req.maior_de_idade)
+        sala, token = g.criar_sala(
+            req.nome_role, req.organizador, req.maior_de_idade,
+            participantes_esperados=req.participantes_esperados,
+        )
     except ErroSala as e:
         raise _erro(e)
     tarefas.add_task(g.expurgar_se_preciso)
@@ -225,12 +238,37 @@ def corrigir(codigo: str, pid: str, req: Campos, x_token: str | None = Header(No
 
 
 @router.post("/{codigo}/participantes/{pid}/confirmar")
-def confirmar(codigo: str, pid: str, x_token: str | None = Header(None),
+def confirmar(codigo: str, pid: str, tarefas: BackgroundTasks,
+              x_token: str | None = Header(None),
               g: GerenciadorSalas = Depends(obter_gerenciador)):
-    """Tela 2: botão "Confirmar em Segredo"."""
+    """Tela 2: botão "Confirmar em Segredo".
+
+    Se esta confirmação completa a sala (esperado definido ou todos os que entraram),
+    agenda a geração automática das sugestões — sem esperar o organizador clicar.
+    """
     try:
         g.confirmar(codigo, pid, x_token)
+        if g.deve_gerar_automatico(codigo):
+            tarefas.add_task(g.gerar_automatico_se_completo, codigo)
         return {"participante_id": pid, "confirmado": True, "sala": g.painel(codigo)}
+    except ErroSala as e:
+        raise _erro(e)
+
+
+@router.put("/{codigo}/participantes-esperados")
+def definir_participantes_esperados(codigo: str, req: DefinirParticipantesEsperados,
+                                    tarefas: BackgroundTasks,
+                                    x_token: str | None = Header(None),
+                                    g: GerenciadorSalas = Depends(obter_gerenciador)):
+    """Telas 1 e 3: o criador define ou aumenta quantas pessoas vão participar.
+
+    Se o novo número já estiver completo, agenda a geração automática das sugestões.
+    """
+    try:
+        painel = g.definir_participantes_esperados(codigo, x_token, req.quantidade)
+        if g.deve_gerar_automatico(codigo):
+            tarefas.add_task(g.gerar_automatico_se_completo, codigo)
+        return painel
     except ErroSala as e:
         raise _erro(e)
 
@@ -248,7 +286,11 @@ def minha_visao(codigo: str, pid: str, x_token: str | None = Header(None),
 @router.post("/{codigo}/gerar-sugestoes")
 def gerar_sugestoes(codigo: str, x_token: str | None = Header(None),
                     g: GerenciadorSalas = Depends(obter_gerenciador)):
-    """Tela 3: cruza horários, aplica o teto do grupo e o deslocamento e devolve 3 a 4 cartões."""
+    """Tela 3: cruza horários, aplica o teto do grupo e o deslocamento e devolve 3 a 4 cartões.
+
+    Manual (organizador) ou regeneração: a primeira geração é automática quando todos
+    confirmam (ver `confirmar`). Se nenhum lugar atender, o painel traz `motivo_sem_sugestoes`.
+    """
     try:
         return g.gerar_sugestoes(codigo, x_token)
     except ErroSala as e:

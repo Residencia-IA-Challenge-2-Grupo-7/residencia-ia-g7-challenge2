@@ -50,6 +50,11 @@ function formatGlobalSlot(slotIdx: number): string {
   return `${hh}h${mm}`;
 }
 
+/** Só para exibição: o fim do dia aparece como 00h, nunca 24h. O texto que vai para a API segue com 24h00. */
+function formatGlobalSlotExibicao(slotIdx: number): string {
+  return slotIdx >= 48 ? '00h00' : formatGlobalSlot(slotIdx);
+}
+
 export function summarizeSelectedSlots(selected: string[]): string {
   const set = new Set(selected);
   const byDay: string[] = [];
@@ -67,12 +72,12 @@ export function summarizeSelectedSlots(selected: string[]): string {
         if (slots[i] === prev + 1) {
           prev = slots[i];
         } else {
-          ranges.push(`${formatGlobalSlot(start)}–${formatGlobalSlot(prev + 1)}`);
+          ranges.push(`${formatGlobalSlotExibicao(start)}–${formatGlobalSlotExibicao(prev + 1)}`);
           start = slots[i];
           prev = slots[i];
         }
       }
-      ranges.push(`${formatGlobalSlot(start)}–${formatGlobalSlot(prev + 1)}`);
+      ranges.push(`${formatGlobalSlotExibicao(start)}–${formatGlobalSlotExibicao(prev + 1)}`);
       byDay.push(`${DAYS[d]} ${ranges.join(', ')}`);
     }
   }
@@ -484,7 +489,7 @@ export function ScheduleGrid({
               return (
                 <Fragment key={gSlot}>
                   <div className="cal-time-label">
-                    {r % 2 === 0 ? formatGlobalSlot(gSlot) : ''}
+                    {r % 2 === 0 ? formatGlobalSlotExibicao(gSlot) : ''}
                   </div>
                   {DAYS.map((day, c) => {
                     const key = `${c}-${gSlot}`;
@@ -495,7 +500,7 @@ export function ScheduleGrid({
                         type="button"
                         data-slot-row={r}
                         data-slot-col={c}
-                        aria-label={`${day} ${formatGlobalSlot(gSlot)}`}
+                        aria-label={`${day} ${formatGlobalSlotExibicao(gSlot)}`}
                         aria-pressed={isSelected}
                         className={`cal-slot ${isSelected ? 'selected' : ''}`}
                         onPointerDown={(e) => {

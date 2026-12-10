@@ -141,6 +141,10 @@ export interface PainelSala {
   limite_participantes: number;
   participantes: ParticipanteResumo[];
   preencheram: string;
+  participantes_esperados?: number | null;
+  confirmados_total?: number;
+  gerar_automaticamente?: boolean;
+  motivo_sem_sugestoes?: string | null;
   pode_gerar_sugestoes: boolean;
   janela_escolhida: { horario: string; quantos_podem: string } | null;
   sugestoes: SugestaoPublica[];

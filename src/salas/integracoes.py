@@ -180,6 +180,13 @@ def carregar_lugares() -> tuple[dict, ...]:
     return tuple(json.loads(arq.read_text(encoding="utf-8"))) if arq.exists() else ()
 
 
+@lru_cache(maxsize=1)
+def carregar_lugares_oficiais() -> tuple[dict, ...]:
+    """Base aberta oficial do DF (OSM/GDF): equipamentos públicos gratuitos com coordenadas verificadas."""
+    arq = RAIZ / "data" / "base_aberta" / "lugares_oficiais_df.json"
+    return tuple(json.loads(arq.read_text(encoding="utf-8"))) if arq.exists() else ()
+
+
 def formatar_fonte_lugar(lugar: dict) -> str:
     """Formata a linha de crédito/atribuição da fonte, garantindo ODbL-1.0 para registros OSM."""
     fonte_tipo = str(lugar.get("fonte_tipo") or "").strip().lower()
