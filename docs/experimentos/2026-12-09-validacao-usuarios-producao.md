@@ -66,7 +66,7 @@ Para separar "certo" de "erro silencioso", o facilitador pergunta à pessoa, dep
 Duas medidas, uma objetiva e uma de percepção:
 
 1. **Compreensão (objetiva):** com os cartões na tela, o facilitador faz a cada pessoa 2 perguntas sobre um cartão escolhido por ela: *"Quanto você gastaria indo a esse lugar?"* e *"Quanto tempo levaria para chegar?"*. A resposta conta como certa se bate com o que o cartão mostra. **Meta: ≥ 80%** de respostas certas.
-2. **Percepção:** afirmações na escala de concordância C (1 a 5) do [questionário de validação](../pesquisa/questionario-validacao.md#escalas), com itens invertidos. **Meta: ≥ 80%** de concordância (notas 4 e 5) nos itens de clareza, depois de inverter os itens (R).
+2. **Percepção:** afirmações na escala de concordância C (1 a 5) do [questionário de validação](../pesquisa/questionario-validacao.md#escalas), com itens invertidos. **Meta: ≥ 80%** de concordância (notas 4 e 5) nos itens de clareza, depois de inverter os itens (R). A regra exata está no plano de análise do questionário.
 
 **Comparação com o juiz automático:** o Langfuse já dá uma nota de clareza para os cartões (`clareza_tom_cartoes`). Registramos as duas e comparamos: se as pessoas acharem os cartões confusos e o juiz der nota alta, o juiz não está medindo o que importa.
 
@@ -114,6 +114,7 @@ Também anotamos, no início de cada rodada, a versão em produção (`GET /stat
 - **Pseudônimos:** rodadas como `R1`, `R2`; pessoas como `R1-P1`, `R1-P2`. A tabela que liga pseudônimo e nome não é criada.
 - **O que nunca vai para o repositório:** nomes, telefones, orçamentos, bairros ou endereços de saída, o texto dos 4 campos, áudio ou transcrição, prints com dados de alguém e exportações brutas do Langfuse ou do Supabase.
 - **O que vai:** tempos, classificações, notas da escala, respostas abertas sem identificação, `trace_id` e dados agregados do trace.
+- **Código da sala:** não vai para o repositório. Enquanto a sala existe, qualquer pessoa com o código entra nela como convidado. O vínculo entre rodada e trace fica pelo `trace_id`.
 - **Dados no app:** são salas de produção comuns e seguem as regras já existentes: expurgo em 30 dias ([ADR 0008](../decisoes/0008-base-2fa-de-93-lugares-e-lgpd.md)) e mascaramento de dados pessoais no Langfuse. Cada pessoa pode usar um valor de orçamento fictício, se preferir. O valor real não é necessário para a medição.
 - **Consentimento:** verbal, no início, e repetido na primeira tela do questionário. A pessoa pode parar a qualquer momento.
 
@@ -131,7 +132,8 @@ Também anotamos, no início de cada rodada, a versão em produção (`GET /stat
 
 ## Instrumentos
 
-O questionário pós-rodada e a ficha do facilitador entram no próximo commit desta issue.
+- [Questionário pós-rodada](../pesquisa/questionario-pos-rodada.md): itens da M3 e da M4 e o plano de análise, com a regra exata de cálculo das metas.
+- [Ficha do facilitador](../pesquisa/ficha-facilitador-rodada.md): o que anotar durante a rodada e o formato dos 4 arquivos CSV (`rodadas`, `participantes`, `voz` e `ajudas`).
 
 ## Resultados
 
