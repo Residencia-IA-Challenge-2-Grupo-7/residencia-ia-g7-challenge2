@@ -71,18 +71,24 @@ BASE_ABERTA_JSON_PATH = ROOT_DIR / "data" / "base_aberta" / "lugares_oficiais_df
 FONTES_BASE_ABERTA: tuple[str, ...] = ("gdf", "ibram", "secec", "setur", "osm")
 FUSO_BRASILIA = timezone(timedelta(hours=-3))
 _RE_CREATE_TABLE = re.compile(
-    r"CREATE\s+TABLE\s+IF\s+NOT\s+EXISTS\s+([A-Za-z_][A-Za-z0-9_]*)",
+    r'CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?(?:public\.)?"?([A-Za-z_][A-Za-z0-9_]*)"?',
     re.IGNORECASE,
 )
 
 
 def extrair_tabelas_schema(schema_path: Path = SCHEMA_SQL_PATH) -> set[str]:
-    """Extrai os nomes de tabelas declaradas com CREATE TABLE IF NOT EXISTS no schema.sql."""
+    """Extrai os nomes de tabelas declaradas com CREATE TABLE no schema.sql."""
     if not schema_path.exists():
         return set()
+    sql_sem_blocos = re.sub(
+        r"/\*.*?\*/",
+        "",
+        schema_path.read_text(encoding="utf-8"),
+        flags=re.DOTALL,
+    )
     linhas_sem_comentario = [
         re.sub(r"--.*$", "", linha)
-        for linha in schema_path.read_text(encoding="utf-8").splitlines()
+        for linha in sql_sem_blocos.splitlines()
     ]
     sql_limpo = "\n".join(linhas_sem_comentario)
     return {nome.lower() for nome in _RE_CREATE_TABLE.findall(sql_limpo)}
@@ -377,18 +383,21 @@ class SupabaseClient:
 
     def listar_tabelas_publicas(self) -> set[str]:
         """Lista os nomes (em minúsculas) das tabelas existentes no schema público/SQLite."""
-        conn = self._get_connection()
-        if self.is_postgres:
-            with conn.cursor() as cur:
-                cur.execute(
-                    "SELECT tablename FROM pg_tables WHERE schemaname = 'public';"
-                )
-                return {str(row["tablename"]).lower() for row in cur.fetchall()}
-        cur = conn.cursor()
-        cur.execute(
-            "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%';"
-        )
-        return {str(row["name"]).lower() for row in cur.fetchall()}
+        def _consultar() -> set[str]:
+            conn = self._get_connection()
+            if self.is_postgres:
+                with conn.cursor() as cur:
+                    cur.execute(
+                        "SELECT tablename FROM pg_tables WHERE schemaname = 'public';"
+                    )
+                    return {str(row["tablename"]).lower() for row in cur.fetchall()}
+            cur = conn.cursor()
+            cur.execute(
+                "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%';"
+            )
+            return {str(row["name"]).lower() for row in cur.fetchall()}
+
+        return self.executar_com_reconexao(_consultar)
 
     def verificar_paridade_schema(self, schema_path: Path = SCHEMA_SQL_PATH) -> Dict[str, Any]:
         """Compara tabelas do banco ativo com as declaradas no schema.sql (Issue #192)."""

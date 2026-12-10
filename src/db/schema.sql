@@ -495,9 +495,9 @@ END $$;
 -- ==============================================================================
 DO $$
 BEGIN
-    DROP TABLE IF EXISTS lugares_rag_historico;
-    DROP TABLE IF EXISTS lugares_rag;
-    DROP TABLE IF EXISTS base_versoes_rag;
+    DROP TABLE IF EXISTS lugares_rag_historico CASCADE;
+    DROP TABLE IF EXISTS lugares_rag CASCADE;
+    DROP TABLE IF EXISTS base_versoes_rag CASCADE;
 END $$;
 
 -- ==============================================================================
