@@ -33,10 +33,9 @@ if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")
 
 from eval.gate_base_oficial import avaliar_gate_amostral  # noqa: E402
-from scripts.executar_benchmark_semana3 import _adaptar_rag_sem_llm  # noqa: E402
 from src.orquestracao.contratos import Consulta  # noqa: E402
 from src.orquestracao.ferramentas import buscar_base_aberta  # noqa: E402
-from src.rag import busca_vetorial, llm_pura  # noqa: E402
+from src.rag import busca_vetorial, llm_pura, llm_rag  # noqa: E402
 from src.rag.busca_lexica import carregar_base_oficial_leticia, simular_recuperacao_rag  # noqa: E402
 from src.rag.comparador_ab import TOP_K, _executar_modo_b, _gabarito, carregar_golden  # noqa: E402
 from src.telemetria.evals_semana3 import (  # noqa: E402
@@ -73,6 +72,46 @@ def p90(vals: list[float]) -> float:
 def _media(vals: list[float | None]) -> float | None:
     limpos = [float(v) for v in vals if v is not None]
     return round(sum(limpos) / len(limpos), 4) if limpos else None
+
+
+def _extrair_trace_id(trace_url: str | None, fallback_id: str | None = None) -> str | None:
+    if fallback_id and fallback_id != "trace-2fa-audit":
+        return fallback_id
+    if not trace_url:
+        return None
+    limpo = trace_url.rstrip("/")
+    if "/traces/" in limpo:
+        tid = limpo.rsplit("/", 1)[-1].strip()
+        return tid or None
+    return None
+
+
+def _adaptar_rag_sem_llm(r_rag: dict[str, Any]) -> dict[str, Any]:
+    """Converte a saída de `simular_recuperacao_rag` para o contrato de modo esperado pelo avaliador."""
+    resposta = str(r_rag.get("resposta_ia") or "")
+    roles = r_rag.get("roles_recuperados") or []
+    fontes = llm_rag.formatar_fontes(roles, resposta)
+    for f in fontes:
+        f["citada"] = bool(f.get("nome") and f["nome"].lower() in resposta.lower())
+    trace_url = r_rag.get("trace_url")
+    trace_id = _extrair_trace_id(trace_url, r_rag.get("trace_id"))
+    return {
+        "resposta": resposta,
+        "fontes_utilizadas": fontes,
+        "latencia_ms": float(r_rag.get("latencia_ms") or 0.0),
+        "tokens_total": 0,
+        "tokens_raciocinio": 0,
+        "custo_estimado_brl": 0.0,
+        "modelo": "texto-fixo-sem-llm",
+        "disponivel": True,
+        "cache_hit": False,
+        "erro": None,
+        "raciocinio": None,
+        "busca": "lexica",
+        "guardrails": r_rag.get("guardrails") or {},
+        "trace_id": trace_id,
+        "trace_url": trace_url,
+    }
 
 
 def _rodar_caso(cfg: dict[str, Any], caso: dict[str, Any], base: list[dict[str, Any]]) -> dict[str, Any]:
