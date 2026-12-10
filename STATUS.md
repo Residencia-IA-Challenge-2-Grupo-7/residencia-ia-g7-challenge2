@@ -25,7 +25,6 @@
   - `eval/coletar_langfuse_validacao.py` migrado da API v1 de traces (removida pelo Langfuse Cloud em 16/11/2026) para **v2 observations + v3 scores**, com paginação por cursor, filtro da observação raiz `grafo_sala_multiagente` e scores booleanos (`convergiu: true`) convertidos — sem escrever de novo os dados do piloto, só a ferramenta;
   - smoke real contra o trace da R1 (`99be144f…`) reproduz a linha colhida à mão em `langfuse.csv`: 35,075 s, 8 chamadas, US$ 0,010439, 1 cartão, motor `multiagente_langgraph`, `privacidade_rnf02` 1,0 e `clareza_tom_cartoes` 0,8;
   - página do experimento incluída na navegação do MkDocs; os 37 testes do piloto seguem verdes. A anomalia da R1 (grafo com 2 membros e 3 confirmações) continua em investigação na #189.
->>>>>>> origin/main
 
 - **Correções da revisão técnica do PR #199 (Cauan, 10/12) na branch `feat/melhorias-feedbacks-piloto`:**
   - trava por sala (`_gerando` + lock por código em `GerenciadorSalas`) impede geração concorrente manual/automática; falha da automática grava aviso no painel e libera o botão manual (sem estado preso em "gerando"); front desabilita o botão enquanto `gerando_sugestoes`/`gerar_automaticamente`;
