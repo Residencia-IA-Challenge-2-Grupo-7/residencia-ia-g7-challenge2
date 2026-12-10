@@ -1,0 +1,446 @@
+{
+  "rodadas": [
+    "R1",
+    "R2"
+  ],
+  "participantes": 6,
+  "avisos": [
+    "R1: ninguém usou o microfone; o protocolo pede pelo menos 1 pessoa.",
+    "R2: ninguém usou o microfone; o protocolo pede pelo menos 1 pessoa."
+  ],
+  "M1_tempo": {
+    "por_rodada": {
+      "R1": {
+        "total_s": 277,
+        "coleta_s": 220,
+        "espera_s": 20,
+        "geracao_s": 29,
+        "votacao_s": 8,
+        "geracao_trace_s": 35.08,
+        "meta_geracao_atingida": true,
+        "role_real": true,
+        "cold_start": false
+      },
+      "R2": {
+        "total_s": 586,
+        "coleta_s": 456,
+        "espera_s": 27,
+        "geracao_s": 27,
+        "votacao_s": 76,
+        "geracao_trace_s": 16.05,
+        "meta_geracao_atingida": true,
+        "role_real": true,
+        "cold_start": false
+      }
+    },
+    "mediana_total_s": 431.5,
+    "meta_geracao_s": 60,
+    "meta_geracao_atingida_em_todas": true
+  },
+  "M2_voz": {
+    "usos": 0,
+    "por_resultado": {
+      "certo": 0,
+      "corrigido": 0,
+      "erro_silencioso": 0,
+      "falhou": 0,
+      "perguntou": 0
+    },
+    "sucesso": 0,
+    "proporcao_sucesso": null,
+    "meta_sucesso": 0.9,
+    "meta_sucesso_atingida": null,
+    "meta_erro_silencioso_atingida": null
+  },
+  "M3_compreensao": {
+    "certas": 12,
+    "respostas": 12,
+    "proporcao": 1.0,
+    "meta": 0.8,
+    "meta_atingida": true
+  },
+  "M3_M4_questionario": {
+    "respostas": 6,
+    "suspeitas": 2,
+    "ja_usaram": 0,
+    "microfone": {
+      "nao_viu": 4,
+      "digitou": 2
+    },
+    "ultimo_role_por_mensagens": {
+      "menos de 15 minutos": 0,
+      "de 15 a 60 minutos": 0,
+      "de 1 a 3 horas": 0,
+      "de 3 a 24 horas": 0,
+      "mais de 1 dia": 5,
+      "nao lembro": 1
+    },
+    "abertas_respondidas": {
+      "6.2": 2,
+      "6.3": 3
+    },
+    "blocos": {
+      "M3_clareza": {
+        "itens": [
+          "2.1a",
+          "2.1b",
+          "2.1c",
+          "2.1d",
+          "2.1e"
+        ],
+        "meta": 0.8,
+        "meta_atingida": false,
+        "todos": {
+          "concordam": 21,
+          "respostas": 30,
+          "proporcao": 0.7
+        },
+        "sem_suspeitas": {
+          "concordam": 13,
+          "respostas": 20,
+          "proporcao": 0.65
+        },
+        "sem_quem_ja_usou": {
+          "concordam": 21,
+          "respostas": 30,
+          "proporcao": 0.7
+        }
+      },
+      "M4_privacidade": {
+        "itens": [
+          "3.1a",
+          "3.1b",
+          "3.1c"
+        ],
+        "meta": 0.8,
+        "meta_atingida": false,
+        "todos": {
+          "concordam": 8,
+          "respostas": 18,
+          "proporcao": 0.4444
+        },
+        "sem_suspeitas": {
+          "concordam": 6,
+          "respostas": 12,
+          "proporcao": 0.5
+        },
+        "sem_quem_ja_usou": {
+          "concordam": 8,
+          "respostas": 18,
+          "proporcao": 0.4444
+        }
+      },
+      "M4_satisfacao": {
+        "itens": [
+          "4.1a",
+          "4.1b"
+        ],
+        "meta": 0.8,
+        "meta_atingida": false,
+        "todos": {
+          "concordam": 9,
+          "respostas": 12,
+          "proporcao": 0.75
+        },
+        "sem_suspeitas": {
+          "concordam": 5,
+          "respostas": 8,
+          "proporcao": 0.625
+        },
+        "sem_quem_ja_usou": {
+          "concordam": 9,
+          "respostas": 12,
+          "proporcao": 0.75
+        }
+      },
+      "facilidade": {
+        "itens": [
+          "4.1c"
+        ],
+        "meta": null,
+        "todos": {
+          "concordam": 2,
+          "respostas": 6,
+          "proporcao": 0.3333
+        }
+      },
+      "justica": {
+        "itens": [
+          "4.1d",
+          "4.1e"
+        ],
+        "meta": null,
+        "todos": {
+          "concordam": 6,
+          "respostas": 12,
+          "proporcao": 0.5
+        }
+      },
+      "voz_percebida": {
+        "itens": [
+          "5.1a",
+          "5.1b",
+          "5.1c"
+        ],
+        "meta": null,
+        "todos": {
+          "concordam": 0,
+          "respostas": 0,
+          "proporcao": null
+        }
+      }
+    },
+    "itens": {
+      "2.1a": {
+        "invertido": false,
+        "distribuicao": {
+          "1": 0,
+          "2": 2,
+          "3": 1,
+          "4": 1,
+          "5": 2
+        },
+        "concordam": 3,
+        "respostas": 6,
+        "proporcao": 0.5
+      },
+      "2.1b": {
+        "invertido": false,
+        "distribuicao": {
+          "1": 0,
+          "2": 0,
+          "3": 2,
+          "4": 2,
+          "5": 2
+        },
+        "concordam": 4,
+        "respostas": 6,
+        "proporcao": 0.6667
+      },
+      "2.1c": {
+        "invertido": false,
+        "distribuicao": {
+          "1": 0,
+          "2": 0,
+          "3": 0,
+          "4": 4,
+          "5": 2
+        },
+        "concordam": 6,
+        "respostas": 6,
+        "proporcao": 1.0
+      },
+      "2.1d": {
+        "invertido": true,
+        "distribuicao": {
+          "1": 1,
+          "2": 3,
+          "3": 1,
+          "4": 1,
+          "5": 0
+        },
+        "concordam": 4,
+        "respostas": 6,
+        "proporcao": 0.6667
+      },
+      "2.1e": {
+        "invertido": false,
+        "distribuicao": {
+          "1": 1,
+          "2": 1,
+          "3": 0,
+          "4": 2,
+          "5": 2
+        },
+        "concordam": 4,
+        "respostas": 6,
+        "proporcao": 0.6667
+      },
+      "3.1a": {
+        "invertido": false,
+        "distribuicao": {
+          "1": 0,
+          "2": 1,
+          "3": 1,
+          "4": 2,
+          "5": 2
+        },
+        "concordam": 4,
+        "respostas": 6,
+        "proporcao": 0.6667
+      },
+      "3.1b": {
+        "invertido": true,
+        "distribuicao": {
+          "1": 1,
+          "2": 1,
+          "3": 0,
+          "4": 3,
+          "5": 1
+        },
+        "concordam": 2,
+        "respostas": 6,
+        "proporcao": 0.3333
+      },
+      "3.1c": {
+        "invertido": true,
+        "distribuicao": {
+          "1": 1,
+          "2": 1,
+          "3": 1,
+          "4": 3,
+          "5": 0
+        },
+        "concordam": 2,
+        "respostas": 6,
+        "proporcao": 0.3333
+      },
+      "4.1a": {
+        "invertido": false,
+        "distribuicao": {
+          "1": 0,
+          "2": 0,
+          "3": 1,
+          "4": 4,
+          "5": 1
+        },
+        "concordam": 5,
+        "respostas": 6,
+        "proporcao": 0.8333
+      },
+      "4.1b": {
+        "invertido": false,
+        "distribuicao": {
+          "1": 0,
+          "2": 0,
+          "3": 2,
+          "4": 2,
+          "5": 2
+        },
+        "concordam": 4,
+        "respostas": 6,
+        "proporcao": 0.6667
+      },
+      "4.1c": {
+        "invertido": true,
+        "distribuicao": {
+          "1": 0,
+          "2": 2,
+          "3": 2,
+          "4": 2,
+          "5": 0
+        },
+        "concordam": 2,
+        "respostas": 6,
+        "proporcao": 0.3333
+      },
+      "4.1d": {
+        "invertido": false,
+        "distribuicao": {
+          "1": 0,
+          "2": 1,
+          "3": 2,
+          "4": 1,
+          "5": 2
+        },
+        "concordam": 3,
+        "respostas": 6,
+        "proporcao": 0.5
+      },
+      "4.1e": {
+        "invertido": true,
+        "distribuicao": {
+          "1": 1,
+          "2": 2,
+          "3": 1,
+          "4": 1,
+          "5": 1
+        },
+        "concordam": 3,
+        "respostas": 6,
+        "proporcao": 0.5
+      },
+      "5.1a": {
+        "invertido": false,
+        "distribuicao": {
+          "1": 0,
+          "2": 0,
+          "3": 0,
+          "4": 0,
+          "5": 0
+        },
+        "concordam": 0,
+        "respostas": 0,
+        "proporcao": null
+      },
+      "5.1b": {
+        "invertido": false,
+        "distribuicao": {
+          "1": 0,
+          "2": 0,
+          "3": 0,
+          "4": 0,
+          "5": 0
+        },
+        "concordam": 0,
+        "respostas": 0,
+        "proporcao": null
+      },
+      "5.1c": {
+        "invertido": true,
+        "distribuicao": {
+          "1": 0,
+          "2": 0,
+          "3": 0,
+          "4": 0,
+          "5": 0
+        },
+        "concordam": 0,
+        "respostas": 0,
+        "proporcao": null
+      }
+    }
+  },
+  "M4_sigilo": {
+    "telas_com_dado_alheio": 0,
+    "privacidade_rnf02_por_rodada": {
+      "R1": 1.0,
+      "R2": 1.0
+    },
+    "rodadas_com_nota_abaixo_de_1": [],
+    "rodadas_sem_nota": [],
+    "meta_atingida": true
+  },
+  "M5_langfuse": {
+    "por_rodada": {
+      "R1": {
+        "duracao_s": 35.08,
+        "chamadas_llm": 8,
+        "erros_llm": 0,
+        "custo_usd": 0.010439,
+        "cartoes_gerados": 1,
+        "motor_inferido": "multiagente_langgraph",
+        "clareza_tom_cartoes": 0.8,
+        "traces_na_sessao": 1
+      },
+      "R2": {
+        "duracao_s": 16.05,
+        "chamadas_llm": 6,
+        "erros_llm": 0,
+        "custo_usd": 0.008914,
+        "cartoes_gerados": 0,
+        "motor_inferido": "regras",
+        "clareza_tom_cartoes": null,
+        "traces_na_sessao": 1
+      }
+    },
+    "custo_total_usd": 0.019353
+  },
+  "ajudas": {
+    "total": 1,
+    "por_tela": {
+      "entrada": 1
+    },
+    "pessoas_ajudadas": 1
+  }
+}
