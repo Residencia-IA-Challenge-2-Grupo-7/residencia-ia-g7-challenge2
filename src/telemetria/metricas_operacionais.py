@@ -32,7 +32,7 @@ _MAX_EVENTOS_CUSTO_24H = 10_000
 _JANELA_CUSTO_S = 86_400.0  # 24 horas
 
 _MOTIVOS_VETO_CANONICOS = frozenset(
-    {"orcamento", "horario", "deslocamento", "restricao", "juiz_parecer", "texto", "outro"}
+    {"orcamento", "horario", "deslocamento", "restricao", "juiz_parecer", "outro"}
 )
 
 
@@ -93,7 +93,7 @@ def obter_slos_configurados() -> dict[str, Any]:
             "SLO_MAX_TAXA_ZERO_SUGESTOES", 0.40, minimo=0.0
         ),
         "max_custo_diario_usd": _ler_float_env("SLO_MAX_CUSTO_DIARIO_USD", 5.0, minimo=0.0),
-        "min_amostras_taxa": _ler_int_env("SLO_MIN_AMOSTRAS_TAXA", 1, minimo=1),
+        "min_amostras_taxa": _ler_int_env("SLO_MIN_AMOSTRAS_TAXA", 5, minimo=1),
     }
 
 
@@ -252,13 +252,16 @@ class ColetorMetricasOperacionais:
             self._agente3_vetos += total_vetos
 
     def registrar_reprovacao_texto(self, quantidade: int) -> None:
-        """Registra quantidade de cartões reprovados na validação de textos (RNF-02/RNF-03)."""
+        """Registra quantidade de cartões reprovados na validação de textos (RNF-02/RNF-03).
+
+        Mantida apenas em ``reprovacoes_texto_total`` (fora de ``vetos_por_motivo``)
+        para preservar a invariante ``sum(vetos_por_motivo.values()) == vetos_total``.
+        """
         n = max(0, int(quantidade))
         if n == 0:
             return
         with self._lock:
             self._agente3_reprovacoes_texto += n
-            self._agente3_vetos_por_motivo["texto"] += n
 
     def registrar_custo_llm(self, custo_usd: float) -> None:
         """Registra custo estimado USD avulso de chamada LLM/embedding."""

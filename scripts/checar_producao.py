@@ -227,9 +227,18 @@ def avaliar_producao(
     else:
         payload = res_metrics["dados"]
         slis = dict(payload.get("slis") or {})
+        slos_remotos = payload.get("slos")
+        if isinstance(slos_remotos, dict):
+            for chave in LIMIARES_PADRAO:
+                val_remoto = _numero_valido(slos_remotos.get(chave))
+                if val_remoto is not None and (limiares is None or chave not in limiares):
+                    tetos[chave] = val_remoto
+
+        alertas_remotos = payload.get("alertas")
+        servidor_avaliou_slos = isinstance(alertas_remotos, list)
         codigos_ja_vistos: set[str] = set()
 
-        for alerta_remoto in payload.get("alertas") or []:
+        for alerta_remoto in (alertas_remotos if servidor_avaliou_slos else []):
             if not isinstance(alerta_remoto, dict):
                 continue
             cod = str(alerta_remoto.get("codigo") or "slo_remoto")
@@ -244,51 +253,56 @@ def avaliar_producao(
                 )
             )
 
-        regras_locais = (
-            ("slo_erro_5xx", "taxa_erro_5xx", "max_taxa_erro_5xx", "critica", "Taxa de erro 5xx acima do teto"),
-            (
-                "slo_latencia_p95_geracao",
-                "geracao_latencia_p95_ms",
-                "max_latencia_p95_geracao_ms",
-                "alta",
-                "Latência p95 da geração acima do SLA (RNF-14)",
-            ),
-            (
-                "slo_fallback_multiagente",
-                "taxa_fallback_multiagente",
-                "max_taxa_fallback_multiagente",
-                "alta",
-                "Fallback multiagente → regras acima do teto",
-            ),
-            (
-                "slo_fallback_lexico",
-                "taxa_fallback_lexico",
-                "max_taxa_fallback_lexico",
-                "alta",
-                "Fallback busca vetorial → léxica acima do teto",
-            ),
-            (
-                "slo_zero_sugestoes",
-                "taxa_zero_sugestoes",
-                "max_taxa_zero_sugestoes",
-                "media",
-                "Taxa de 0 sugestões acima do teto",
-            ),
-            (
-                "slo_custo_diario_usd",
-                "custo_diario_usd",
-                "max_custo_diario_usd",
-                "alta",
-                "Custo estimado de LLM em 24 h acima do teto",
-            ),
-        )
-        for codigo, chave_sli, chave_teto, severidade, desc in regras_locais:
-            if codigo in codigos_ja_vistos:
-                continue
-            val = _numero_valido(slis.get(chave_sli))
-            teto = float(tetos[chave_teto])
-            if val is not None and val > teto:
-                alertas.append(_alerta(codigo, severidade, f"{desc}: {val} > {teto}.", val, teto))
+        # Quando o servidor já retorna `alertas` avaliados com seus próprios SLOs e
+        # `min_amostras_taxa` (sem override explícito de `limiares`), confiamos nessa
+        # avaliação; `regras_locais` fica como fallback para payloads legados ou
+        # quando o chamador fornece `limiares` customizados.
+        if not servidor_avaliou_slos or limiares is not None:
+            regras_locais = (
+                ("slo_erro_5xx", "taxa_erro_5xx", "max_taxa_erro_5xx", "critica", "Taxa de erro 5xx acima do teto"),
+                (
+                    "slo_latencia_p95_geracao",
+                    "geracao_latencia_p95_ms",
+                    "max_latencia_p95_geracao_ms",
+                    "alta",
+                    "Latência p95 da geração acima do SLA (RNF-14)",
+                ),
+                (
+                    "slo_fallback_multiagente",
+                    "taxa_fallback_multiagente",
+                    "max_taxa_fallback_multiagente",
+                    "alta",
+                    "Fallback multiagente → regras acima do teto",
+                ),
+                (
+                    "slo_fallback_lexico",
+                    "taxa_fallback_lexico",
+                    "max_taxa_fallback_lexico",
+                    "alta",
+                    "Fallback busca vetorial → léxica acima do teto",
+                ),
+                (
+                    "slo_zero_sugestoes",
+                    "taxa_zero_sugestoes",
+                    "max_taxa_zero_sugestoes",
+                    "media",
+                    "Taxa de 0 sugestões acima do teto",
+                ),
+                (
+                    "slo_custo_diario_usd",
+                    "custo_diario_usd",
+                    "max_custo_diario_usd",
+                    "alta",
+                    "Custo estimado de LLM em 24 h acima do teto",
+                ),
+            )
+            for codigo, chave_sli, chave_teto, severidade, desc in regras_locais:
+                if codigo in codigos_ja_vistos:
+                    continue
+                val = _numero_valido(slis.get(chave_sli))
+                teto = float(tetos[chave_teto])
+                if val is not None and val > teto:
+                    alertas.append(_alerta(codigo, severidade, f"{desc}: {val} > {teto}.", val, teto))
 
         if payload.get("status") == "alerta" and not codigos_ja_vistos and not alertas:
             alertas.append(

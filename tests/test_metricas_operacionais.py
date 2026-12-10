@@ -98,6 +98,8 @@ def test_taxas_fallback_multiagente_rag_vetos_e_custo_janela_24h():
     assert snap["validacao_agente3"]["vetos_total"] == 5
     assert snap["validacao_agente3"]["taxa_vetos_agente3"] == pytest.approx(0.5)
     assert snap["validacao_agente3"]["vetos_por_motivo"]["outro"] == 1
+    assert "texto" not in snap["validacao_agente3"]["vetos_por_motivo"]
+    assert sum(snap["validacao_agente3"]["vetos_por_motivo"].values()) == snap["validacao_agente3"]["vetos_total"]
     assert snap["validacao_agente3"]["reprovacoes_texto_total"] == 2
     assert "joao" not in json.dumps(snap).lower()
 
@@ -120,6 +122,7 @@ def test_avaliacao_slos_e_configuracao_via_env(monkeypatch):
     monkeypatch.setenv("SLO_MAX_TAXA_FALLBACK_LEXICO", "0.30")
     monkeypatch.setenv("SLO_MAX_TAXA_ZERO_SUGESTOES", "0.40")
     monkeypatch.setenv("SLO_MAX_CUSTO_DIARIO_USD", "1.00")
+    monkeypatch.setenv("SLO_MIN_AMOSTRAS_TAXA", "1")
 
     coletor = ColetorMetricasOperacionais()
     coletor.registrar_requisicao_http(500, 120.0)
@@ -139,6 +142,23 @@ def test_avaliacao_slos_e_configuracao_via_env(monkeypatch):
         "slo_zero_sugestoes",
         "slo_custo_diario_usd",
     }
+
+
+def test_default_min_amostras_taxa_evita_falso_positivo_em_cold_start(monkeypatch):
+    monkeypatch.delenv("SLO_MIN_AMOSTRAS_TAXA", raising=False)
+    coletor = ColetorMetricasOperacionais()
+    coletor.registrar_requisicao_http(500, 100.0)
+    coletor.registrar_geracao_sugestoes(
+        duracao_ms=5000.0, tentou_multiagente=True, houve_fallback=True, qtd_sugestoes=0, custo_usd=0.01
+    )
+    coletor.registrar_busca_rag(busca_solicitada="vetorial", busca_executada="lexica")
+
+    snap = coletor.snapshot()
+    assert snap["slos"]["min_amostras_taxa"] == 5
+    # Taxas individuais são 1.0, mas volume < 5 amostras não dispara alerta de taxa
+    assert snap["slis"]["taxa_erro_5xx"] == 1.0
+    assert snap["status"] == "ok"
+    assert snap["alertas"] == []
 
 
 def test_endpoint_metrics_http_retrocompatibilidade_ab_e_zero_pii_rnf02(monkeypatch):
@@ -389,6 +409,61 @@ def test_checar_producao_saudavel_cold_start_alerta_e_simulacao(tmp_path: Path):
     assert "ALERTA" in saida_md.read_text(encoding="utf-8")
 
 
+def test_checar_producao_respeita_slos_do_servidor_e_fallback_legado():
+    class _Resp:
+        def __init__(self, status_code: int, body: dict):
+            self.status_code = status_code
+            self._body = body
+
+        def json(self):
+            return self._body
+
+    # Cenário 1: servidor configurou SLO mais tolerante / min_amostras_taxa=5 e retornou status="ok", alertas=[]
+    class _SessaoServidorAutoritativo:
+        def get(self, url: str, timeout: float = 25.0):
+            if url.endswith("/health"):
+                return _Resp(200, {"status": "healthy"})
+            if url.endswith("/status"):
+                return _Resp(200, {"status": "online", "versao": "abc1234", "ambiente": "producao"})
+            return _Resp(
+                200,
+                {
+                    "status": "ok",
+                    "alertas": [],
+                    "slos": {"max_taxa_erro_5xx": 0.15, "min_amostras_taxa": 5},
+                    "slis": {"taxa_erro_5xx": 1.0, "taxa_fallback_multiagente": 1.0},
+                },
+            )
+
+    rel_srv = checar_producao.avaliar_producao(
+        "https://prod.example",
+        sessao=_SessaoServidorAutoritativo(),
+        tentativas=1,
+        espera_retry_s=0.0,
+    )
+    assert rel_srv["status"] == "ok"
+    assert rel_srv["alertas"] == []
+    assert rel_srv["limiares"]["max_taxa_erro_5xx"] == 0.15
+
+    # Cenário 2: payload legado sem chave `alertas` -> aplica fallback local em `regras_locais`
+    class _SessaoPayloadLegado:
+        def get(self, url: str, timeout: float = 25.0):
+            if url.endswith("/health"):
+                return _Resp(200, {"status": "healthy"})
+            if url.endswith("/status"):
+                return _Resp(200, {"status": "online"})
+            return _Resp(200, {"slis": {"taxa_erro_5xx": 0.25}})
+
+    rel_leg = checar_producao.avaliar_producao(
+        "https://prod.example",
+        sessao=_SessaoPayloadLegado(),
+        tentativas=1,
+        espera_retry_s=0.0,
+    )
+    assert rel_leg["status"] == "alerta"
+    assert any(a["codigo"] == "slo_erro_5xx" for a in rel_leg["alertas"])
+
+
 def test_workflow_monitorar_producao_valido_e_seguro():
     caminho = Path(__file__).resolve().parents[1] / ".github" / "workflows" / "monitorar-producao.yaml"
     texto = caminho.read_text(encoding="utf-8")
@@ -400,6 +475,7 @@ def test_workflow_monitorar_producao_valido_e_seguro():
     assert dados["permissions"]["issues"] == "write"
     assert "alerta:producao" in texto
     assert "DISCORD_ALERT_WEBHOOK_URL" in texto
+    assert "!item.pull_request" in texto
     # Garante que inputs não sejam interpolados diretamente dentro de comandos shell `run:`
     for passo in dados["jobs"]["monitorar"]["steps"]:
         run_cmd = passo.get("run") or ""

@@ -123,13 +123,14 @@ jobs:
               }
             }
 
-            const { data: openIssues } = await github.rest.issues.listForRepo({
+            const { data: openItems } = await github.rest.issues.listForRepo({
               owner: context.repo.owner,
               repo: context.repo.repo,
               state: 'open',
               labels: labelName,
               per_page: 20
             });
+            const openIssues = openItems.filter((item) => !item.pull_request);
 
             if (statusProducao === 'alerta') {
               const md = fs.existsSync('eval/resultados/monitoramento-producao.md')
