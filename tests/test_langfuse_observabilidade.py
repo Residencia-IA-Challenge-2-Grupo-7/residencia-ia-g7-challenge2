@@ -184,6 +184,43 @@ def test_cliente_llm_json_emite_generation_e_registra_tokens_entrada_saida(monke
     assert obs.updates[0]["cost_details"] == {"total": 0.00025}
 
 
+def _cliente_fake_para_entrada():
+    sessao = _FakeSession([
+        _FakeHTTPResponse(200, {
+            "model": "deepseek/deepseek-v4.1-flash-1017",
+            "choices": [{"message": {"content": json.dumps({"ok": True})}}],
+            "usage": {"prompt_tokens": 10, "completion_tokens": 5, "total_tokens": 15, "cost": 0.0001},
+        })
+    ])
+    return ClienteLLM(sessao=sessao, chave="sk-fake-test")
+
+
+@pytest.mark.parametrize(
+    "kwargs, esperado",
+    [
+        # Padrão: prompt completo sob as chaves sistema/usuario (mascarado).
+        ({}, "mascarado"),
+        # entrada_telemetria (#188): grava só o dict fornecido (fatos públicos).
+        ({"entrada_telemetria": {"fatos_publicos": [{"nome": "Lugar X"}]}}, "fatos"),
+        # ocultar vence a entrada_telemetria: telemetria sem conteúdo.
+        ({"entrada_telemetria": {"fatos_publicos": []}, "ocultar_conteudo_telemetria": True}, "nulo"),
+    ],
+)
+def test_cliente_llm_json_escolhe_entrada_da_telemetria(monkeypatch, kwargs, esperado):
+    monkeypatch.setenv("LANGFUSE_TRACING_ENABLED", "true")
+    fake_client = _FakeLangfuseClient()
+    cliente = _cliente_fake_para_entrada()
+    with patch("langfuse.get_client", return_value=fake_client):
+        cliente.json("comunicacao", "sistema", "prompt com fatos", {"type": "object"}, **kwargs)
+    entrada = fake_client.observations[0].init_kwargs["input"]
+    if esperado == "mascarado":
+        assert entrada["usuario"] == "[DADO_PRIVADO_REMOVIDO]"
+    elif esperado == "fatos":
+        assert entrada == {"fatos_publicos": [{"nome": "Lugar X"}]}
+    else:
+        assert entrada is None
+
+
 def test_cliente_llm_json_registra_erro_na_generation(monkeypatch):
     monkeypatch.setenv("LANGFUSE_TRACING_ENABLED", "true")
     fake_client = _FakeLangfuseClient()
@@ -299,23 +336,40 @@ def test_grafo_root_span_inclui_cartoes_publicos_sem_pii(monkeypatch):
         if nome_agente == "grafo_sala_multiagente" and isinstance(saida, dict):
             saidas_raiz.append(saida)
 
+    # Cenário com cartões de verdade (fluxo offline determinístico): a versão
+    # anterior deste teste produzia 0 cartões e as asserções de evidência
+    # nunca executavam (revisão da #188).
     dados_sala = {
         "codigo": "SALA_PUB",
-        "agora": datetime(2026, 12, 11, 14, 0),
+        "agora": datetime(2026, 11, 17, 10, 0),
         "membros": [
             {
                 "nome": "FernandaSecreta",
-                "origem": "Águas Claras Quadra 204",
-                "horarios": "sexta à noite 19h às 23h",
-                "teto": "120 reais",
-                "preferencias": "bar ou hamburgueria",
+                "origem": "Ceilândia Centro",
+                "horarios": "sábado depois das 18h",
+                "teto": "80",
+                "preferencias": "barzinho ou restaurante animado, vou de metrô",
             },
             {
                 "nome": "GustavoSecreto",
-                "origem": "Asa Sul SQS 308",
-                "horarios": "sexta à noite 19h às 23h",
-                "teto": "120 reais",
-                "preferencias": "bar animado",
+                "origem": "Asa Norte 408",
+                "horarios": "sábado à noite",
+                "teto": "150",
+                "preferencias": "restaurante, vou de Uber",
+            },
+            {
+                "nome": "CaioSecreto",
+                "origem": "Samambaia",
+                "horarios": "sábado depois das 17h",
+                "teto": "60",
+                "preferencias": "qualquer coisa, ônibus",
+            },
+            {
+                "nome": "DudaSecreta",
+                "origem": "Águas Claras perto da estação",
+                "horarios": "sábado das 18h às 23h",
+                "teto": "100",
+                "preferencias": "café ou restaurante calmo, metrô",
             },
         ],
     }
@@ -332,17 +386,17 @@ def test_grafo_root_span_inclui_cartoes_publicos_sem_pii(monkeypatch):
     out = saidas_raiz[0]
     assert "cartoes" in out and "cartoes_publicos" in out
     assert len(out["cartoes_publicos"]) == len(out["cartoes"])
-    if out["cartoes_publicos"]:
-        primeiro = out["cartoes_publicos"][0]
-        assert "nome" in primeiro and "regiao_administrativa" in primeiro
+    assert len(out["cartoes_publicos"]) >= 1, "cenário deve produzir cartões"
+    for cartao in out["cartoes_publicos"]:
+        assert "nome" in cartao and "regiao_administrativa" in cartao and "lugar_id" in cartao
         # Evidência (#188): sem os trechos-fonte da base, o avaliador
-        # fidelidade_rag não tem como conferir as afirmações do cartão.
-        assert primeiro.get("evidencia"), "span raiz sem evidencia para o avaliador de fidelidade"
-        assert all(isinstance(t, str) and t for t in primeiro["evidencia"])
+        # fidelidade_rag (regra sobre a observação grafo_sala_multiagente)
+        # não tem como conferir as afirmações do cartão.
+        assert cartao.get("evidencia"), "span raiz sem evidencia para o avaliador de fidelidade"
+        assert all(isinstance(t, str) and t for t in cartao["evidencia"])
     texto = str(out)
-    assert "FernandaSecreta" not in texto
-    assert "GustavoSecreto" not in texto
-    assert "Quadra 204" not in texto
+    for nome_secreto in ("FernandaSecreta", "GustavoSecreto", "CaioSecreto", "DudaSecreta"):
+        assert nome_secreto not in texto
 
 
 def test_fechar_votacao_envia_scores_para_trace_id_da_sala(monkeypatch):

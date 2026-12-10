@@ -338,3 +338,9 @@ def test_escrever_registra_so_fatos_publicos_na_telemetria():
     assert "fatos_publicos" in entrada
     assert [f["nome"] for f in entrada["fatos_publicos"]] == ["Lugar 1", "Lugar 2"]
     assert "TRECHO-LIVRE-NAO-REGISTRAR" not in str(entrada)
+    # Whitelist da revisão (#188): nem motivo_da_pesquisa (texto livre de
+    # LLM) nem sinais vão para a telemetria — só evidência da base.
+    for fato in entrada["fatos_publicos"]:
+        assert "motivo_da_pesquisa" not in fato
+        assert "sinais" not in fato
+        assert "trechos_do_documento" in fato
