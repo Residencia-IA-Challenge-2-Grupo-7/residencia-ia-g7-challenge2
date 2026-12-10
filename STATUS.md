@@ -9,14 +9,13 @@
 ## Agora
 
 - **Auditoria completa do repositório, refatoração estrutural e limpeza de legados (Maria Eduarda, 09–10/12), branch `chore/auditoria-limpeza-repositorio` (PR #184):**
-  - **Separação arquitetural no `src/`:** extraída a camada `src/orquestracao/` (`grafo.py`, `estado.py`, `contratos.py`, `llm.py`, `ferramentas.py`, `cenarios.py`, `README.md`) de `src/agentes/`, mantendo `src/agentes/` restrito aos 5 agentes especialistas + `juiz.py` (Passagem 1 `juiz_parecer=False` documentada como substituída pela conferência determinística de trechos; Passagem 2 ativa); extraído `src/salas/repositorio.py` de `src/salas/rotas.py`;
-  - **Remoção de legados e enxugamento de container/CI:** removidos `src/rag/pipeline_haystack.py`, `tests/test_pipeline_haystack.py`, `haystack-ai==3.5.0` de `requirements.txt`, `frontend/src/components/MapAndHistoryAccordions.tsx`, `.github/CODEOWNERS`, 4 scripts obsoletos em `scripts/`, arquivos não-runtime de `data/` e 3 suítes legadas em `tests/`; criados `pytest.ini` (eliminando `PytestCacheWarning`) e `.dockerignore` enxuto; corrigidos `.github/workflows/retreino-rag.yaml` (PR automático `chore/retreino-rag-auto`) e `infra/provisionar_azure.sh` (`LANGFUSE_*`);
+  - **Separação arquitetural no `src/`:** extraída a camada `src/orquestracao/` (`grafo.py`, `estado.py`, `contratos.py`, `llm.py`, `ferramentas.py`, `cenarios.py`, `README.md`) de `src/agentes/`, mantendo `src/agentes/` restrito aos 5 agentes especialistas + `juiz.py` (Passagem 1 `juiz_parecer=False` documentada como substituída pela conferência determinística de trechos; Passagem 2 ativa); movido `src/state.py` para `src/salas/repositorio.py`;
+  - **Remoção de legados e enxugamento de container/CI:** removidos `src/rag/pipeline_haystack.py`, `tests/test_pipeline_haystack.py`, `haystack-ai==3.5.0` de `requirements.txt`, `frontend/src/components/MapAndHistoryAccordions.tsx`, `.github/CODEOWNERS`, 4 scripts obsoletos em `scripts/`, arquivos não-runtime de `data/` e 3 suítes legadas em `tests/`; criados `pytest.ini` (com `PYTEST_ADDOPTS` no `docker-compose.yml` para evitar `PytestCacheWarning` no container) e `.dockerignore` enxuto (mantendo os 5 JSONs de runtime, incluindo `golden_dataset_semana3.json`); corrigidos `.github/workflows/retreino-rag.yaml` (PR automático `chore/retreino-rag-auto`) e `infra/provisionar_azure.sh` (`LANGFUSE_*`);
   - **Documentação, decisões e pendência mapeada:** criado [ADR 0023](docs/decisoes/0023-separacao-orquestracao-e-consolidacao-rag.md), atualizados `docs/arquitetura/` (`checar.mjs`: 59 cards, 52 setas, 0 erros), `AGENTS.md`, `CONTRIBUTING.md`, `Makefile`, `mkdocs.yml`, `.env.example`, `.gitignore` e publicada a auditoria completa em [docs/auditoria_repositorio.md](docs/auditoria_repositorio.md); aberta a **Issue #183** para expor o fluxo do Agente Pessoal pós-rolê (`depois_do_role`) na API e em `PosRoleSection.tsx` após a auditoria;
   - **Validação:** `1274 passed in 32.13s` (`ROLES_REPOSITORIO=memoria OFFLINE=1 LANGFUSE_TRACING_ENABLED=false`) + `frontend` (`npm run typecheck && npm run build` OK).
 
-- **Entregas de LLMOps, Pós-Rolê UI e Release (Maria Eduarda, 08–09/12), issues #134, #159, #161 e #139:**
-  - **Teste A/B determinístico por sala (#161):** `src/salas/experimentos.py` + [ADR 0020](docs/decisoes/0020-teste-ab-deterministico-por-sala.md) com segmentação determinística entre variantes e telemetria no Langfuse e `/metrics`;
-  - **Métricas operacionais (#159):** endpoint `GET /metrics` em `src/main.py` expondo contadores de fallback, latência, erros e uso por variante para consumo pelo detector de drift;
+- **Entregas de LLMOps, Pós-Rolê UI e Release (Maria Eduarda, 08–09/12), issues #134, #161 e #139:**
+  - **Teste A/B determinístico por sala (#161):** `src/salas/experimentos.py` + [ADR 0020](docs/decisoes/0020-teste-ab-deterministico-por-sala.md) com segmentação determinística entre variantes e contadores iniciais expostos no Langfuse e em `/metrics`;
   - **Frontend Pós-Rolê (#134):** `frontend/src/components/PosRoleSection.tsx` na Tela 4 (`ResultadoPage.tsx`) para lançamento de despesas, rateio por participante e Pix Copia e Cola;
   - **Observabilidade Langfuse e Release (#139):** análises de custo/latência pós-otimização em `docs/experimentos/2026-12-09-analise-observabilidade-langfuse*.md` e roteiro oficial em [docs/entregas/roteiro-demo-e-checklist-release.md](docs/entregas/roteiro-demo-e-checklist-release.md).
 
@@ -268,11 +267,3 @@ Papéis definidos em 29/10 ([ata](docs/atas/2026-10-29.md)); a divisão mais det
 - Maria Carolina: Engenheira de Dados
 - Maria Eduarda: ML/LLMOps
 - Samara Letícia: Engenheira de Dados
-
-### Atuação real consolidada (auditoria 10/12)
-
-- Cauan Soares: Arquiteto de Sistemas Multiagente & IA · Engenheiro de Backend, Voz & NLU · Documentação Técnica (ADRs e Relatórios)
-- Letícia Miti: Engenheira de Ingestão de Dados & Benchmark (base 2FA inicial e benchmark da Semana 3)
-- Maria Carolina: Engenheira de Dados Abertos & Taxonomia · Agentes, Performance & Privacidade · Frontend v1 & QA E2E
-- Maria Eduarda: Tech Lead & Engenheira Full-Stack · DevOps, Cloud & CI/CD · LLMOps & Observabilidade · Qualidade & Segurança
-- Samara Letícia: Engenheira de Algoritmos & Logística Geoespacial · Segurança, LGPD & Persistência · Dados de Avaliação (Golden & Cenários)

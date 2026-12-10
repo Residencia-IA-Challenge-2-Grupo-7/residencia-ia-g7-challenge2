@@ -97,6 +97,9 @@ jobs:
           fi
           python scripts/carregar_base_aberta.py --exigir-postgres --verificar
 
+      # Nota: requer "Allow GitHub Actions to create and approve pull requests" habilitado no repositório.
+      # Por limitação do GitHub Actions, PRs criados com GITHUB_TOKEN não disparam `on: pull_request`
+      # automaticamente (fechar/reabrir ou fazer um push no PR dispara os checks, ou usar PAT/App dedicado).
       - name: 7. Abrir ou Atualizar PR com Alterações Promovidas em data/
         if: ${{ success() && inputs.dry_run != 'true' }}
         env:
