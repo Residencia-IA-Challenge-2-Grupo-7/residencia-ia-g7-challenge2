@@ -249,7 +249,7 @@ Outro grupo de 3 pessoas, diferente do da R1, no mesmo dia.
 ### Langfuse lido depois das rodadas (10/12)
 
 1. **Leitura à mão no painel.** Sem as chaves da API, o coletor não pôde rodar. Os números das duas sessões foram lidos no painel do Langfuse e gravados em `langfuse.csv`, no formato do coletor. Nenhum texto de entrada ou saída foi copiado.
-2. **Pendências resolvidas em parte.** O `trace_id` e o experimento A/B (a tag `exp:desligado` aparece nos dois traces) foram preenchidos em `rodadas.csv`. A versão em produção e a conferência pelo Supabase continuam pendentes.
+2. **Pendências resolvidas em parte.** O `trace_id` e o experimento A/B (a tag `exp:desligado` aparece nos dois traces) foram preenchidos em `rodadas.csv`. A versão em produção e a conferência pelo Supabase continuam pendentes nesta etapa — conferidas depois na issue #202, ver o adendo [Conferência pós-coleta](#conferência-pós-coleta-issue-202-1012) ao final.
 3. **As duas fontes de tempo da geração não batem.** Na R1, o cronômetro deu 29 s e o trace, 35,1 s. Na R2, o cronômetro deu 27 s e o trace, 16,1 s: o grafo não convergiu, e o app passou para o motor de regras depois do trace. Os valores ficam lado a lado, sem ajuste.
 
 ### Conferência pós-coleta (issue #202, 10/12)
