@@ -1,6 +1,6 @@
-# 0024 — Funil de cartões: triagem antes da busca, grupo inteiro primeiro e fallback com o veto de distância
+# 0025 — Funil de cartões: triagem antes da busca, grupo inteiro primeiro e fallback com o veto de distância
 
-- **Status:** proposta
+- **Status:** aceita
 - **Data:** 2026-12-10
 - **Semana do roadmap:** 6
 

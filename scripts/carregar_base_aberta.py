@@ -28,7 +28,12 @@ def _resumo_por_fonte(cliente: SupabaseClient) -> Counter[str]:
     return Counter(str(item.get("fonte_tipo") or "desconhecida") for item in itens)
 
 
-def _gravar_step_summary(destino: str, total_carregado: int, contagem: Counter[str]) -> None:
+def _gravar_step_summary(
+    destino: str,
+    total_carregado: int,
+    contagem: Counter[str],
+    paridade: dict | None = None,
+) -> None:
     caminho_summary = os.environ.get("GITHUB_STEP_SUMMARY", "").strip()
     if not caminho_summary:
         return
@@ -44,6 +49,22 @@ def _gravar_step_summary(destino: str, total_carregado: int, contagem: Counter[s
     ]
     for fonte in sorted(contagem):
         linhas.append(f"| `{fonte}` | {contagem[fonte]} |")
+    if paridade is not None:
+        status_paridade = "OK" if paridade.get("paridade_ok") else "DIVERGENTE"
+        linhas.extend(
+            [
+                "",
+                "### Paridade de Schema (`src/db/schema.sql` × Banco)",
+                "",
+                f"- **Status:** `{status_paridade}`",
+                f"- **Tabelas esperadas (`schema.sql`):** `{len(paridade.get('esperadas') or [])}`",
+                f"- **Tabelas existentes no banco:** `{len(paridade.get('existentes') or [])}`",
+            ]
+        )
+        if paridade.get("ausentes"):
+            linhas.append(f"- **Ausentes no banco:** `{', '.join(paridade['ausentes'])}`")
+        if paridade.get("extras"):
+            linhas.append(f"- **Órfãs/extras no banco:** `{', '.join(paridade['extras'])}`")
     linhas.append("")
     with open(caminho_summary, "a", encoding="utf-8") as arq:
         arq.write("\n".join(linhas))
@@ -96,13 +117,24 @@ def main(argv: list[str] | None = None) -> int:
             total_ativo = sum(contagem.values())
             detalhes = ", ".join(f"{fonte}={qtd}" for fonte, qtd in sorted(contagem.items()))
             print(f"Verificação pós-carga: {total_ativo} ativos ({detalhes}).")
-            _gravar_step_summary(destino, total, contagem)
+            paridade = cliente.verificar_paridade_schema()
+            _gravar_step_summary(destino, total, contagem, paridade=paridade)
             if total_ativo < total:
                 print(
                     f"Erro: contagem pós-carga ({total_ativo}) menor que o total carregado ({total}).",
                     file=sys.stderr,
                 )
                 return 1
+            if not paridade["paridade_ok"]:
+                print(
+                    "Erro: divergência entre schema.sql e tabelas do banco "
+                    f"(ausentes={paridade['ausentes']}, extras={paridade['extras']}).",
+                    file=sys.stderr,
+                )
+                return 1
+            print(
+                f"Paridade de schema OK ({len(paridade['existentes'])}/{len(paridade['esperadas'])} tabelas)."
+            )
     finally:
         cliente.fechar()
 

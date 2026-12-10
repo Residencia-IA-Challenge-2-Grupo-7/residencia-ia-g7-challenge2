@@ -1,6 +1,6 @@
 # 0008 — Base oficial de 93 lugares (validação em 2 fatores) e conformidade com a LGPD
 
-- **Status:** aceita (decisão do grupo registrada no [guia oficial](../../GUIA_OFICIAL_PROJETO.md) de 10/11). As medidas de LGPD da seção "Decisão" são proposta deste ADR e precisam da revisão do grupo
+- **Status:** aceita (base 2FA expandida para 289 locais + 79 oficiais DF em produção; medidas LGPD — expurgo de 30 dias em `Repositorio.apagar_expiradas`, logs sem PII e tokens SHA-256 — implementadas; pendência residual: confirmar data-base de 30 dias e `pg_cron`)
 - **Data:** 2026-11-10
 - **Semana do roadmap:** 3 — Comparação RAG × LLM pura
 - **Substitui:** o [ADR 0005](0005-coleta-automatica-e-base-vetorial.md) (coleta nos sites oficiais com Overture, Postgres com pgvector e BGE-M3) e o que ainda valia do [ADR 0004](0004-fonte-e-manutencao-da-base.md) sobre fontes (Overture como candidatos, conferência na Google Places). O código de `src/base/` saiu do repositório

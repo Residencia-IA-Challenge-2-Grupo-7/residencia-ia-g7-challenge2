@@ -1,6 +1,6 @@
 # 0015 — Orquestração dos agentes com LangGraph
 
-- **Status:** aceita (Cauan, 17/11/2026). A estrutura dos agentes continua em proposta ([PLANO_AGENTES.md](../entregas/semana-04/PLANO_AGENTES.md))
+- **Status:** aceita (Cauan, 17/11/2026; estrutura dos agentes também aceita no [ADR 0016](0016-estrutura-dos-agentes.md) e consolidada em `src/orquestracao/` pelo [ADR 0023](0023-separacao-orquestracao-e-consolidacao-rag.md))
 - **Data:** 2026-11-17
 - **Semana do roadmap:** 4 — Primeiro sistema multiagentes
 - **Requisitos:** RNF-02, RNF-04, RNF-10, RNF-12, RNF-14, RNF-15

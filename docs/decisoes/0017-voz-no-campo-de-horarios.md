@@ -1,6 +1,6 @@
 # 0017 — Voz no campo de horários, com o Whisper pela OpenRouter
 
-- **Status:** proposta, falta o acordo do grupo. O [guia oficial](../../GUIA_OFICIAL_PROJETO.md) ainda diz "sem voz" e só muda depois desse acordo
+- **Status:** aceita (em produção em `src/voz/` e `frontend/` com consentimento explícito e ZDR; atualiza apenas a parte "sem voz" do [ADR 0009](0009-entrada-pelos-4-campos-de-texto.md) no campo de horários)
 - **Data:** 2026-11-24
 - **Semana do roadmap:** 5 — Agentes multimodais
 - **Substitui, se aceita:** do [ADR 0009](0009-entrada-pelos-4-campos-de-texto.md), só a parte "sem voz". Os 4 campos e a leitura por regras continuam. Do [ADR 0006](0006-transcricao-de-fala.md), retoma o modelo e as medições; muda o caminho (OpenRouter no lugar da chave da Groq) e o alcance (um campo, e não toda conversa)

@@ -8,10 +8,17 @@ Validação das correções solicitadas na revisão do PR #50.
 
 from datetime import datetime, timezone
 from decimal import Decimal
+import json
+import math
 from pathlib import Path
 import pytest
 
-from src.db.supabase_client import SupabaseClient, RepositorioSupabase, quantizar_decimal
+from src.db.supabase_client import (
+    SupabaseClient,
+    RepositorioSupabase,
+    extrair_tabelas_schema,
+    quantizar_decimal,
+)
 from src.salas.repositorio import obter_repositorio, trocar_repositorio
 
 
@@ -626,3 +633,157 @@ def test_executar_com_reconexao_recupera_operational_error(monkeypatch):
 
     assert cliente.executar_com_reconexao(_operacao) == "ok"
     assert eventos == {"tentativas": 2, "fechou": 1}
+
+
+def test_extrair_tabelas_schema_exclui_tabelas_orfas_rag(tmp_path):
+    """Issue #192: schema.sql declara tabelas oficiais (incl. novas tabelas) e ignora comentários."""
+    tabelas = extrair_tabelas_schema()
+    assert {
+        "usuarios",
+        "salas",
+        "lugares",
+        "eventos",
+        "usuario_log_pessoal",
+        "metricas_operacionais_estado",
+    } <= tabelas
+    assert {"lugares_rag", "lugares_rag_historico", "base_versoes_rag"}.isdisjoint(tabelas)
+
+    schema_tmp = tmp_path / "schema_custom.sql"
+    schema_tmp.write_text(
+        """
+        /*
+        CREATE TABLE tabela_comentada_em_bloco (id INT);
+        */
+        -- CREATE TABLE tabela_comentada_em_linha (id INT);
+        CREATE TABLE tabela_sem_if_not_exists (id INT);
+        CREATE TABLE IF NOT EXISTS public."tabela_com_schema" (id INT);
+        """,
+        encoding="utf-8",
+    )
+    assert extrair_tabelas_schema(schema_tmp) == {
+        "tabela_sem_if_not_exists",
+        "tabela_com_schema",
+    }
+
+
+def test_schema_sql_limpa_tabelas_orfas_no_postgres_sem_quebrar_sqlite(tmp_path):
+    """Issue #192: bloco DO $$ remove tabelas órfãs com CASCADE em PostgreSQL e é ignorado no SQLite."""
+    conteudo = Path("src/db/schema.sql").read_text(encoding="utf-8").lower()
+    for tabela in ("lugares_rag_historico", "lugares_rag", "base_versoes_rag"):
+        assert f"drop table if exists {tabela} cascade" in conteudo
+
+    cliente = SupabaseClient(use_memory_fallback=False, db_path=tmp_path / "sqlite_limpo.db")
+    try:
+        cliente.garantir_schema()
+        paridade = cliente.verificar_paridade_schema()
+        assert paridade["paridade_ok"] is True
+        assert paridade["ausentes"] == []
+        assert paridade["extras"] == []
+    finally:
+        cliente.fechar()
+
+
+def test_verificar_paridade_schema_detecta_tabela_orfa(db):
+    """Issue #192: tabela órfã fora do schema.sql deve falhar a verificação de paridade."""
+    paridade_inicial = db.verificar_paridade_schema()
+    assert paridade_inicial["paridade_ok"] is True
+
+    conn = db._get_connection()
+    conn.execute("CREATE TABLE lugares_rag (id TEXT PRIMARY KEY);")
+    conn.commit()
+
+    paridade_com_orfa = db.verificar_paridade_schema()
+    assert paridade_com_orfa["paridade_ok"] is False
+    assert "lugares_rag" in paridade_com_orfa["extras"]
+
+
+def test_cli_carregar_base_aberta_falha_com_tabela_orfa_e_reporta_paridade(monkeypatch, tmp_path):
+    """Issue #192: carregar_base_aberta --verificar falha quando há tabela órfã e registra paridade OK quando limpo."""
+    import scripts.carregar_base_aberta as cli_carga
+
+    amostra = [
+        {
+            "id": "gdf_parque_teste",
+            "nome": "Parque Teste Paridade",
+            "tipo_de_role": "Ao Ar Livre / Parque",
+            "macro_categoria": "natureza",
+            "subcategoria": "parque",
+            "regiao_administrativa": "Plano Piloto",
+            "endereco": "Asa Sul - DF",
+            "lat": -15.80,
+            "lng": -47.90,
+            "coord_precisao": "exata",
+            "gratuito": True,
+            "faixa_de_preco": "Gratuito",
+            "custo_medio_rs": 0.0,
+            "horario_funcionamento": "Todos os dias: 6h às 18h",
+            "vibes": ["Baratinho"],
+            "kid_friendly": True,
+            "resumo_sensorial": "Parque teste.",
+            "fonte_tipo": "gdf",
+            "fonte_url": "https://www.df.gov.br/",
+            "licenca": "LAI-Dados-Abertos-GDF",
+            "metodo": "catalogo_oficial_gdf",
+        }
+    ]
+    arquivo_json = tmp_path / "base_teste.json"
+    arquivo_json.write_text(json.dumps(amostra, ensure_ascii=False), encoding="utf-8")
+
+    db_limpo = tmp_path / "limpo.db"
+    summary_path = tmp_path / "summary.md"
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    monkeypatch.setenv("ENVIRONMENT", "teste")
+    monkeypatch.setenv("GITHUB_STEP_SUMMARY", str(summary_path))
+    monkeypatch.setattr(cli_carga, "SupabaseClient", lambda: SupabaseClient(db_path=db_limpo))
+
+    assert cli_carga.main(["--caminho", str(arquivo_json), "--verificar"]) == 0
+    resumo = summary_path.read_text(encoding="utf-8")
+    assert "Paridade de Schema" in resumo
+    assert "`OK`" in resumo
+
+    # Agora cria uma tabela órfã genérica no banco e valida que --verificar retorna 1
+    db_sujo = tmp_path / "sujo.db"
+    cli_sujo = SupabaseClient(db_path=db_sujo)
+    cli_sujo.garantir_schema()
+    cli_sujo._get_connection().execute("CREATE TABLE tabela_orfa_teste (id TEXT PRIMARY KEY);")
+    cli_sujo._get_connection().commit()
+    cli_sujo.fechar()
+
+    monkeypatch.setattr(cli_carga, "SupabaseClient", lambda: SupabaseClient(db_path=db_sujo))
+    assert cli_carga.main(["--caminho", str(arquivo_json), "--verificar"]) == 1
+
+
+def test_listar_tabelas_publicas_usa_executar_com_reconexao(db, monkeypatch):
+    """Issue #192: listar_tabelas_publicas delega a leitura para executar_com_reconexao."""
+    chamadas = {"count": 0}
+    original = db.executar_com_reconexao
+
+    def _wrapped(op):
+        chamadas["count"] += 1
+        return original(op)
+
+    monkeypatch.setattr(db, "executar_com_reconexao", _wrapped)
+    tabelas = db.listar_tabelas_publicas()
+    assert chamadas["count"] == 1
+    assert "lugares" in tabelas
+
+
+def test_ssot_vetorial_json_tem_zero_embeddings_nulos_e_paridade_de_ids():
+    """Issue #192: SSOT em data/ tem 100% dos locais 2FA com embedding válido de 3.072 dimensões."""
+    raiz = Path(__file__).resolve().parents[1]
+    aprovados = json.loads((raiz / "data" / "banco_aprovado_2fa.json").read_text(encoding="utf-8"))
+    vetoriais = json.loads((raiz / "data" / "banco_vetorial_embeddings.json").read_text(encoding="utf-8"))
+
+    ids_aprovados = {str(item.get("id") or item.get("video_id")) for item in aprovados}
+    ids_vetoriais = {str(item.get("id") or item.get("video_id")) for item in vetoriais}
+    assert len(aprovados) == len(vetoriais) > 0
+    assert ids_aprovados == ids_vetoriais
+
+    for item in vetoriais:
+        vec = item.get("embedding_vector")
+        assert isinstance(vec, list) and len(vec) == 3072
+        assert all(
+            isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
+            for v in vec
+        )
+        assert any(v != 0 for v in vec)

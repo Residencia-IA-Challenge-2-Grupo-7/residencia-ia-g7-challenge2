@@ -70,7 +70,13 @@ class ClienteLLM:
 
     def json(self, agente: str, sistema: str, usuario: str, esquema: dict, *, modelo: str = MODELO_AGENTES,
              max_tokens: int = 2000, timeout_s: float | None = None, tentativas: int = 2,
-             prompt_obj: object | None = None, ocultar_conteudo_telemetria: bool = False) -> dict:
+             prompt_obj: object | None = None, ocultar_conteudo_telemetria: bool = False,
+             entrada_telemetria: dict | None = None) -> dict:
+        # entrada_telemetria (#188): o que gravar como input do span no lugar do
+        # prompt completo. Para agentes cujos fatos são públicos (Comunicação),
+        # grava só os fatos — o prompt inteiro tem trechos do grupo e o par
+        # sistema/usuario é mascarado por inteiro no Langfuse, cegando o
+        # avaliador de fidelidade. Sem isto, vale o comportamento padrão.
         if not self.chave:
             raise ErroLLM(f"sem {L['chave_env']}")
         raciocinio_ativo = modelo in RACIOCINIO_OBRIGATORIO
@@ -98,7 +104,9 @@ class ClienteLLM:
             with observar_geracao_llm(
                 f"llm:{agente}",
                 modelo=modelo,
-                entrada=None if ocultar_conteudo_telemetria else {"sistema": sistema, "usuario": usuario},
+                entrada=(None if ocultar_conteudo_telemetria
+                         else entrada_telemetria if entrada_telemetria is not None
+                         else {"sistema": sistema, "usuario": usuario}),
                 model_parameters=parametros_modelo,
                 prompt=prompt_obj,
                 metadata={"agente": agente, "tentativa": idx + 1},

@@ -27,7 +27,43 @@ theme:
     - navigation.tracking
     - navigation.sections
     - navigation.expand
+    - navigation.top
+    - navigation.footer
+    - search.suggest
+    - search.highlight
+    - toc.follow
     - content.code.copy
+
+plugins:
+  - search
+
+extra:
+  social:
+    - icon: fontawesome/brands/github
+      link: https://github.com/Residencia-IA-Challenge-2-Grupo-7/residencia-ia-g7-challenge2
+
+exclude_docs: |
+  *.sh
+  *.mjs
+  *.tex
+  *.docx
+  *.zip
+  *.gs
+  **/AGENTS.md
+  **/CLAUDE.md
+  arquitetura/index.html
+  arquitetura/multiagente.html
+
+validation:
+  nav:
+    omitted_files: info
+    not_found: warn
+    absolute_links: info
+  links:
+    not_found: info
+    absolute_links: info
+    unrecognized_links: ignore
+    anchors: info
 
 nav:
   - Início: index.md
@@ -36,6 +72,7 @@ nav:
       - Visão do Produto: produto/visao.md
       - Requisitos: produto/requisitos.md
       - Decisões Técnicas (ADRs): decisoes/README.md
+      - Auditoria do Repositório: auditoria_repositorio.md
   - Dados & RAG:
       - Visão Geral de Dados: dados/README.md
       - Esquema da Base: dados/esquema-base.md
@@ -58,7 +95,11 @@ nav:
       - E2E, RNF-02 e SLA Multiagente: experimentos/2026-12-08-e2e-rnf02-sla-multiagente.md
       - Observabilidade Langfuse (Pré): experimentos/2026-12-09-analise-observabilidade-langfuse.md
       - Observabilidade Langfuse (Pós): experimentos/2026-12-09-analise-observabilidade-langfuse-pos-otimizacao.md
+      - Validação com Usuários em Produção: experimentos/2026-12-09-validacao-usuarios-producao.md
       - Benchmark Semana 3: experimentos/2026-11-13-benchmark-semana3.md
+      - Voz — Campo de Horários (Fala): experimentos/2026-11-24-horarios-fala.md
+      - Voz — Horários (Sintética): experimentos/2026-11-24-voz-horarios.md
+      - Voz Real (m2): experimentos/2026-11-26-voz-real-m2.md
       - Questionário de Validação: pesquisa/questionario-validacao.md
 
 markdown_extensions:

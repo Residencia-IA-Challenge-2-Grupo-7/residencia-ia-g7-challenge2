@@ -163,7 +163,7 @@ def _cabecalho() -> str:
     return f"""<g transform="translate(50, 30)">
     <rect x="0" y="0" width="1200" height="116" rx="16" fill="#1e293b" stroke="#334155" stroke-width="1.5" filter="url(#cardShadow)"/>
     <text x="30" y="40" font-size="24" font-weight="700" fill="url(#headerGrad)" letter-spacing="0.5">Arquitetura do Grafo Multiagente (LangGraph)</text>
-    <text x="30" y="63" font-size="13" fill="#94a3b8">Grafo implementado em src/orquestracao/grafo.py, desenhado a partir das arestas do grafo compilado · Orquestrador de Rolês · Semana 4</text>
+    <text x="30" y="63" font-size="13" fill="#94a3b8">Grafo implementado em src/orquestracao/grafo.py, desenhado a partir das arestas do grafo compilado · Orquestrador de Rolês · Produção (Semanas 4–7)</text>
     {itens}
   </g>"""
 
@@ -200,9 +200,9 @@ def _cofre(y: int, altura: int) -> str:
 
 def _telemetria(y: int) -> tuple[str, int]:
     linhas = [
-        "• Um trace por execução (trace_url no estado). Um span por nó, com o nome da etapa: agente_pessoal, consolidar_grupo,",
-        "  pesquisa, logistica, validacao, comunicacao, validacao_textos e finalizar. Entrada e saída escolhidas à mão, nunca o estado inteiro.",
-        "• RNF-14: 5 s para responder na conversa e 60 s para gerar os planos (no demo da #74, o cenário de controle levou 24,6 s até os cartões).",
+        "• Um trace por execução (trace_url/trace_id no estado). Spans por nó: agente_pessoal, consolidar_grupo, pesquisa, logistica,",
+        "  validacao, comunicacao, validacao_textos e finalizar + /metrics (SLIs/SLOs, janela UTC, A/B e slo_erro_juiz, zero PII).",
+        "• RNF-14 (<= 60 s): demo 24,6 s (#74); 5 rodadas SLA p50 39,2 s / p90 44,9 s (#135); piloto real 27–29 s (#137).",
     ]
     textos = "\n      ".join(f'<text x="0" y="{46 + 20 * i}" font-size="12" fill="#cbd5e1">{_t(l)}</text>'
                            for i, l in enumerate(linhas))
@@ -234,8 +234,8 @@ def gerar_svg_multiagente() -> str:
     svg, h_pessoal = _card(
         y_pessoal, "code", "0. AGENTE PESSOAL ×N", "⚙️ Código (RNF-04)",
         "no_pessoal · um por membro, em paralelo (Send)",
-        ["• Interpreta os 4 campos por regras (src/interpretador/campos.py, ADR 0009)",
-         "• Junta o log pessoal do membro (store do LangGraph); o que ele escreveu agora vence",
+        ["• Interpreta os 4 campos por regras (campos.py, ADR 0009; voz opcional em horários, ADR 0017)",
+         "• Junta log pessoal (store / usuario_log_pessoal); pós-rolê Etapa 5 oculta PII no Langfuse",
          "• Separa 4 canais: 1, 2 e 4 vão para o cofre; só o canal 3 segue no grafo"],
         "Saída: membros_anonimos (PerfilAnonimoMembro, só o marcador m1..mN)", empilhado=True)
     corpo.append(svg)
@@ -270,7 +270,7 @@ def gerar_svg_multiagente() -> str:
         "no_pesquisa · curador da cena do DF",
         ["• O LLM escreve até 3 consultas; o código executa buscar_lugares_rag",
          "  (sem tool calling nativo, decisão da #70)",
-         "• Só a base curada de 93 lugares com 2FA no TikTok (ADR 0008)",
+         "• Base 289 locais 2FA + 79 oficiais DF (368): vetorial/léxico + filtro gratuito",
          "• 8 a 10 candidatos, cada motivo com trecho_citado conferido no documento",
          "• Não recebe teto, origem nem nome de ninguém (RNF-02)"],
         "Saída: candidatos_pesquisa, documentos, vistos")
@@ -299,10 +299,9 @@ def gerar_svg_multiagente() -> str:
     svg, h_val = _card(
         y_val, "hybrid", "3. AGENTE DE VALIDAÇÃO", "🛡️ Código + juiz LLM (opcional)",
         "no_validacao · vetos em código e convergência",
-        ["• Vetos em código (RNF-04): horário, orçamento (teto de cada um), restrição,",
-         "  encerrado e deslocamento acima de 75 min",
-         "• Juiz, 1ª passagem (#72, opcional): derruba o candidato cujo motivo",
-         "  contradiz o documento (GLM-5.3-Flash, ADR 0014)",
+        ["• Vetos em código (RNF-04): horário, orçamento, restrição, encerrado, > 75 min e gratuitos",
+         "• Juiz 1ª passagem (#72): desligado por padrão (juiz_parecer=False, ADR 0023);",
+         "  conferência literal de trechos garante RNF-03 sem latência extra",
          "• Escolhe até 4 cartões na ordem do ranking"],
         "Saída: relatorio_validacao, candidatos_validados, pedido_nova_busca")
     corpo.append(svg)
@@ -337,8 +336,8 @@ def gerar_svg_multiagente() -> str:
         y_vt, "hybrid", "3. VALIDAÇÃO DOS TEXTOS", "🛡️ Código + juiz LLM",
         "no_validacao_textos · varredura dos cartões",
         ["• Varredura em código (verificar_cartoes): número, nome ou origem do cofre",
-         "• Juiz, 2ª passagem (#72): contradição com os fatos e vazamento;",
-         "  sem LLM, cai nas regras do próprio juiz"],
+         "• Juiz 2ª passagem (GLM-5.3 / qwen3-32b em prod via JUIZ_LLM_MODELO),",
+         "  prazo SLA 54 s e tentativas=1; falha cai no fallback determinístico sem 5xx"],
         "Saída: reprovados (só enumerações), reescritas")
     corpo.append(svg)
     arestas.append(_seta([(CX, com_fim), (CX, y_vt)], "cyan"))
@@ -351,7 +350,7 @@ def gerar_svg_multiagente() -> str:
         y_fin, "code", "ORQUESTRADOR", "⚙️ Código (RNF-04)",
         "no_finalizar · monta os cartões públicos",
         ["• Preço, gasto, tempos e horário calculados por código a partir do cofre",
-         "• Link do TikTok e fonte do vídeo preenchidos por código (RF-06)",
+         "• Link oficial (tiktok_url / fonte_url) e fonte preenchidos por código (RF-06)",
          "• Cartão ainda reprovado recebe o texto de reserva, feito por regras",
          "• Sem cartões: avisa o grupo (sem janela comum ou sem lugar viável)"],
         "Saída: resultado_final_cartoes, mensagens")

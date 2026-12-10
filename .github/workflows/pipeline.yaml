@@ -53,6 +53,9 @@ jobs:
           npm ci
           npm run build
 
+      - name: 4.7. Validar Mapa da Arquitetura (checar.mjs)
+        run: node docs/arquitetura/checar.mjs
+
       # 5. Executa todos os testes automatizados com Pytest (smoke, interpretador, 4 campos e salas).
       # Injetamos PYTHONPATH=. e credenciais de teste para isolar a telemetria;
       # o tests/conftest.py acrescenta src/ ao caminho para os módulos que importam `interpretador`.

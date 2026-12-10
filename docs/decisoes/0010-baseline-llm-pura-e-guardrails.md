@@ -1,6 +1,6 @@
 # 0010 — Baseline LLM pura (DeepSeek V4.1 Flash) e guardrails determinísticos do RAG
 
-- **Status:** proposta
+- **Status:** aceita (implementada em `src/rag/` e validada no benchmark da Semana 3)
 - **Data:** 2026-11-10
 - **Semana do roadmap:** 3 — Comparação RAG × LLM pura
 - **Origem:** issue #33. Troca o modelo do Modo A pedido na issue (Gemini 1.5 Flash) a pedido do Cauan

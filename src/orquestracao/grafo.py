@@ -551,8 +551,10 @@ def executar(cofre: Cofre, cliente: ClienteLLM, *, busca: str | None = None, jui
             cartoes_finais = final.get("resultado_final_cartoes", [])
             campos_publicos_span = (
                 "id",
+                "lugar_id",
                 "nome",
                 "tipo",
+                "vibes",
                 "regiao_administrativa",
                 "horario",
                 "faixa_gasto_rs",
@@ -560,10 +562,21 @@ def executar(cofre: Cofre, cliente: ClienteLLM, *, busca: str | None = None, jui
                 "resumo_acesso",
                 "por_que_combina",
             )
-            cartoes_publicos = [
-                {k: c.get(k) for k in campos_publicos_span if c.get(k) not in (None, "")}
-                for c in cartoes_finais
-            ]
+            # Evidência (#188): o avaliador fidelidade_rag lê o span raiz, mas
+            # só via os campos públicos — sem os trechos-fonte que a
+            # Comunicação viu, ele não tem como conferir as afirmações e
+            # pontuava ~0,49 cartões fiéis. `fatos` é o que montar_fatos deu
+            # ao agente (trechos do documento da base, públicos).
+            fatos_por_lugar = {f.get("lugar_id"): f for f in final.get("fatos") or [] if f.get("lugar_id")}
+            fatos_por_letra = {f.get("id"): f for f in final.get("fatos") or []}
+            cartoes_publicos = []
+            for c in cartoes_finais:
+                pub = {k: c.get(k) for k in campos_publicos_span if c.get(k) not in (None, "")}
+                fato = fatos_por_lugar.get(c.get("lugar_id")) or fatos_por_letra.get(c.get("id")) or {}
+                trechos = [str(t) for t in fato.get("trechos_do_documento") or [] if t]
+                if trechos:
+                    pub["evidencia"] = trechos
+                cartoes_publicos.append(pub)
             _registrar(
                 None,
                 {"cartoes": [c["nome"] for c in cartoes_finais], "cartoes_publicos": cartoes_publicos},
