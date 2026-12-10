@@ -408,8 +408,8 @@
         <span class="badge badge-blue">🤖 LangGraph StateGraph + Send</span>
         <span class="badge badge-green">⚙️ RNF-04: Cálculos Determinísticos</span>
         <span class="badge badge-purple">🔒 RNF-02: Cofre Fora do Estado</span>
-        <span class="badge badge-amber">🛡️ RNF-03: Base 2FA + Juiz 2 Passagens</span>
-        <span class="badge badge-blue">📊 Langfuse Cloud v5.x (RNF-14 &le; 60 s)</span>
+        <span class="badge badge-amber">🛡️ RNF-03: Base 289+79 + Juiz 2ª Pass.</span>
+        <span class="badge badge-blue">📊 Langfuse Cloud v5.x + /metrics (RNF-14 &le; 60 s)</span>
       </div>
     </header>
 
@@ -446,7 +446,7 @@ flowchart TD
     START(["__start__ · Sala com N membros confirmados"]):::data
     START -. "Send('no_pessoal', membro) ×N em paralelo" .-> PESSOAL
 
-    PESSOAL["0. AGENTE PESSOAL ×N · no_pessoal<br/>(Código Puro — RNF-04 · span: agente_pessoal)<br/>• Interpreta 4 campos por regras + log pessoal<br/>• Canais 1, 2 e 4 no Cofre; Canal 3 no estado"]:::code
+    PESSOAL["0. AGENTE PESSOAL ×N · no_pessoal<br/>(Código Puro — RNF-04 · span: agente_pessoal)<br/>• Interpreta 4 campos (voz opcional em horários, ADR 0017)<br/>• Canais 1, 2 e 4 no Cofre; Canal 3 no estado"]:::code
 
     subgraph COFRE ["Cofre do Servidor (Fora do MultiAgentState — RNF-02)"]
         C1["Canal 1: Orçamento (teto individual)"]:::cofre
@@ -463,12 +463,12 @@ flowchart TD
     CONSOLIDAR -. "há janela comum" .-> PESQUISA
     CONSOLIDAR -. "sem janela comum" .-> FINALIZAR
 
-    PESQUISA["1. AGENTE DE PESQUISA · no_pesquisa<br/>(LLM: DeepSeek V4.1 Flash · span: pesquisa)<br/>• LLM escreve consultas; código executa buscar_lugares_rag<br/>• 93 locais 2FA TikTok · 8 a 10 candidatos"]:::llm
+    PESQUISA["1. AGENTE DE PESQUISA · no_pesquisa<br/>(LLM: DeepSeek V4.1 Flash · span: pesquisa)<br/>• LLM escreve consultas; código executa buscar_lugares_rag<br/>• 289 locais 2FA + 79 oficiais DF (368) · 8 a 10 candidatos"]:::llm
 
     PESQUISA -- "candidatos_pesquisa" --> LOGISTICA["2. AGENTE DE LOGÍSTICA · no_logistica<br/>(Código Puro — RNF-04, ADR 0013 · span: logistica)<br/>• 35 RAs (<= 75 min) · Menor Miséria<br/>• 45% Aderência + 35% Justiça + 20% Horário"]:::code
     C4 -. "origem e janelas" .-> LOGISTICA
 
-    LOGISTICA -- "candidatos_avaliados" --> VALIDACAO["3. AGENTE DE VALIDAÇÃO · no_validacao<br/>(Código + Juiz 1ª passagem opcional · span: validacao)<br/>• Vetos: horário, orçamento, restrição, encerrado, > 75 min<br/>• Juiz 1ª passagem (#72, GLM-5.3-Flash)"]:::hybrid
+    LOGISTICA -- "candidatos_avaliados" --> VALIDACAO["3. AGENTE DE VALIDAÇÃO · no_validacao<br/>(Código + Juiz 1ª pass. off por padrão · span: validacao)<br/>• Vetos: horário, orçamento, restrição, encerrado, > 75 min, gratuitos<br/>• Juiz 1ª passagem (juiz_parecer=False por padrão, ADR 0023)"]:::hybrid
     C1 -. "teto" .-> VALIDACAO
     C2 -. "restrições" .-> VALIDACAO
 
@@ -478,7 +478,7 @@ flowchart TD
 
     COMUNICACAO["4. AGENTE DE COMUNICAÇÃO · no_comunicacao<br/>(LLM: Anfitrião de Brasília · span: comunicacao)<br/>• Escreve só titulo, resumo_acesso e por_que_combina<br/>• Na reescrita, só os reprovados mudam"]:::llm
 
-    COMUNICACAO -- "cartoes + fatos" --> VAL_TEXTOS["3. VALIDAÇÃO DOS TEXTOS · no_validacao_textos<br/>(Código + Juiz 2ª passagem · span: validacao_textos)<br/>• verificar_cartoes (código) + Juiz 2ª passagem (#72)"]:::hybrid
+    COMUNICACAO -- "cartoes + fatos" --> VAL_TEXTOS["3. VALIDAÇÃO DOS TEXTOS · no_validacao_textos<br/>(Código + Juiz 2ª passagem · span: validacao_textos)<br/>• verificar_cartoes + Juiz (GLM-5.3 / qwen3-32b prod · SLA 54 s)"]:::hybrid
 
     VAL_TEXTOS -. "reprovado e reescritas < 1" .-> COMUNICACAO
     VAL_TEXTOS -. "aprovados ou reserva" .-> FINALIZAR
@@ -535,7 +535,8 @@ flowchart TD
           <div class="agent-body">
             <ul>
               <li>O grafo abre um <code>no_pessoal</code> por membro em paralelo via <code>Send</code>.</li>
-              <li>Interpreta os 4 campos da Tela 2 por regras (<code>src/interpretador/campos.py</code>, ADR 0009) e junta o log pessoal do <code>store</code>.</li>
+              <li>Interpreta os 4 campos da Tela 2 por regras (<code>src/interpretador/campos.py</code>, voz opcional ADR 0017) e junta o log pessoal (<code>usuario_log_pessoal</code>).</li>
+              <li>Pós-rolê na Etapa 5 (<code>/pos-role/feedback</code> e <code>/confirmar</code>) usa LLM com <code>ocultar_conteudo_telemetria=True</code> sem expor PII no Langfuse.</li>
               <li>Grava os canais 1, 2 e 4 no <code>Cofre</code> e devolve só o Canal 3 em <code>membros_anonimos</code>.</li>
               <li><code>no_consolidar_grupo</code> junta os perfis em <code>preferencias_grupo</code>; se ninguém tiver janela comum, vai direto para <code>no_finalizar</code>.</li>
             </ul>
@@ -554,7 +555,7 @@ flowchart TD
           <div class="agent-body">
             <ul>
               <li>Sem <em>tool calling</em> nativo (#70): o LLM escreve até 3 consultas em JSON Schema estrito e o código executa <code>buscar_lugares_rag</code>.</li>
-              <li>Consulta exclusivamente a base oficial de <strong>93 lugares aprovados em 2 fatores</strong> (ADR 0008).</li>
+              <li>Consulta a base expandida de <strong>289 lugares 2FA + 79 equipamentos oficiais do DF (368 locais)</strong> (busca vetorial <code>gemini-embedding-001</code> + fallback léxico, ADR 0008/0012).</li>
               <li>Escolhe de 8 a 10 candidatos com <code>trecho_citado</code> conferido literalmente no documento.</li>
               <li>Nas voltas de convergência, recebe apenas contagens em <code>PedidoNovaBusca</code>, mantendo os já aprovados.</li>
             </ul>
@@ -591,8 +592,8 @@ flowchart TD
           </div>
           <div class="agent-body">
             <ul>
-              <li><strong>Vetos em código (RNF-04):</strong> horário, orçamento (<code>cabe_para_cada_um</code>), restrição, encerrado e deslocamento &gt; 75 min.</li>
-              <li><strong>Juiz 1ª passagem (#72, opcional, GLM-5.3-Flash):</strong> derruba candidato cujo motivo da Pesquisa contradiz o documento.</li>
+              <li><strong>Vetos em código (RNF-04):</strong> horário, orçamento (<code>cabe_para_cada_um</code> + filtro gratuito), restrição, encerrado e deslocamento &gt; 75 min.</li>
+              <li><strong>Juiz 1ª passagem (#72, opcional, desligado por padrão — ADR 0023):</strong> substituído online pela conferência literal de trechos em código.</li>
               <li><strong><code>avaliar_convergencia</code>:</strong> volta para a Pesquisa se <code>validados &lt; 3</code> e <code>voltas &lt; 2</code>; vai para <code>no_finalizar</code> se nenhum lugar passou; ou segue para a Comunicação.</li>
             </ul>
           </div>
@@ -627,7 +628,7 @@ flowchart TD
           </div>
           <div class="agent-body">
             <ul>
-              <li><code>no_validacao_textos</code> roda a varredura em código (<code>verificar_cartoes</code>) junto com a <strong>2ª passagem do Juiz LLM</strong> (#72).</li>
+              <li><code>no_validacao_textos</code> roda a varredura em código (<code>verificar_cartoes</code>) junto com a <strong>2ª passagem do Juiz LLM</strong> (<code>prazo_sla_s=54 s</code>, <code>tentativas=1</code>, <code>JUIZ_LLM_MODELO</code> configurável — padrão <code>GLM-5.3-Flash</code>, produção <code>qwen/qwen3-32b</code> ZDR, alerta <code>slo_erro_juiz</code>).</li>
               <li>Devolve cartão reprovado para a Comunicação reescrever no máximo <strong>1 vez</strong> (<code>MAX_REESCRITAS = 1</code>).</li>
               <li><code>no_finalizar</code> (código puro) preenche preços, gastos, tempos, <code>tiktok_url</code> e fonte 2FA, aplica <code>texto_reserva</code> se necessário e entrega <code>resultado_final_cartoes</code>.</li>
             </ul>
@@ -643,7 +644,8 @@ flowchart TD
       <pre class="code-block"><code>class MultiAgentState(TypedDict, total=False):
     # entrada
     sala_id: str                                               # código da sala (não identifica ninguém)
-    trace_url: str | None                                      # link do trace no Langfuse, anexado por executar()
+    trace_url: str | None                                      # link oficial do trace no Langfuse Cloud (Issue #73)
+    trace_id: str | None                                       # identificador do trace no Langfuse Cloud (Issue #172)
     membros: list[str]                                         # marcadores m1..mN; o Send abre um Agente Pessoal por um
     # Agente 0 (Pessoal) -> grupo
     membros_anonimos: Annotated[list[dict], operator.add]      # PerfilAnonimoMembro (Canal 3), um por membro, em paralelo
@@ -693,7 +695,7 @@ flowchart TD
             <tr>
               <td><strong>RNF-03</strong></td>
               <td>Zero Alucinação / Grounding Factual</td>
-              <td>Pesquisa restrita aos 93 locais curados (2FA TikTok) com conferência literal de <code>trecho_citado</code>; Juiz LLM em 2 passagens.</td>
+              <td>Pesquisa na base de 289 locais 2FA + 79 oficiais DF (368 locais) com conferência literal de <code>trecho_citado</code>; Juiz LLM na validação dos textos.</td>
             </tr>
             <tr>
               <td><strong>RNF-04</strong></td>
@@ -703,17 +705,17 @@ flowchart TD
             <tr>
               <td><strong>RNF-12</strong></td>
               <td>Arquitetura Modular e Provedores Trocáveis</td>
-              <td>LangGraph desacoplado sobre <code>src/salas</code>; roteamento via OpenRouter alternando DeepSeek V4.1 Flash e GLM-5.3-Flash com fallback offline.</td>
+              <td>LangGraph desacoplado sobre <code>src/salas</code>; roteamento via OpenRouter alternando DeepSeek V4.1 Flash e <code>JUIZ_LLM_MODELO</code> (<code>GLM-5.3-Flash</code> / <code>qwen/qwen3-32b</code> em produção) com fallback offline.</td>
             </tr>
             <tr>
               <td><strong>RNF-14</strong></td>
               <td>SLA de Latência (&le; 5 s conversa / &le; 60 s planos)</td>
-              <td>Agentes pessoais em paralelo (<code>Send</code>), limite de 2 voltas na Pesquisa e 1 reescrita na Comunicação (24,6 s no demo com LLM da #74). Spans: <code>agente_pessoal</code>, <code>consolidar_grupo</code>, <code>pesquisa</code>, <code>logistica</code>, <code>validacao</code>, <code>comunicacao</code>, <code>validacao_textos</code> e <code>finalizar</code>.</td>
+              <td>Agentes pessoais em paralelo (<code>Send</code>), limite de 2 voltas na Pesquisa, 1 reescrita e orçamento SLA 54 s (24,6 s no demo #74; <code>p90 = 44,9 s</code> na #135; 27–29 s no piloto #137). Spans: <code>agente_pessoal</code>, <code>consolidar_grupo</code>, <code>pesquisa</code>, <code>logistica</code>, <code>validacao</code>, <code>comunicacao</code>, <code>validacao_textos</code> e <code>finalizar</code>.</td>
             </tr>
             <tr>
               <td><strong>RF-06</strong></td>
               <td>Apresentação Clara e Votação Democrática</td>
-              <td><code>no_comunicacao</code> gera os textos e <code>no_finalizar</code> preenche preços, tempos, <code>tiktok_url</code> e fonte 2FA para a Tela 3.</td>
+              <td><code>no_comunicacao</code> gera os textos e <code>no_finalizar</code> preenche preços, tempos, <code>tiktok_url</code>/<code>fonte_url</code> e fonte para a Tela 3.</td>
             </tr>
             <tr>
               <td><strong>RF-17</strong></td>
@@ -721,14 +723,14 @@ flowchart TD
               <td>Veto determinístico <code>cabe_para_cada_um</code> lendo o <code>Cofre</code> em <code>no_validacao</code> sem expor quem estourou o limite financeiro.</td>
             </tr>
             <tr>
-              <td><strong>ADR 0008</strong></td>
-              <td>Base 2FA dos 93 Lugares TikTok</td>
-              <td>Catálogo auditado com vídeos reais de Brasília e injeção determinística de <code>tiktok_url</code> em <code>no_finalizar</code>.</td>
+              <td><strong>ADR 0008 / 0012</strong></td>
+              <td>Base 2FA (289) + Oficial DF (79) e Busca Vetorial</td>
+              <td>Catálogo auditado de 368 locais com vetores <code>gemini-embedding-001</code> e injeção determinística de link oficial em <code>no_finalizar</code>.</td>
             </tr>
             <tr>
-              <td><strong>ADR 0009</strong></td>
-              <td>4 Campos de Texto Secretos (Sem Voz)</td>
-              <td>Entrada estruturada por texto na Tela 2 interpretada por regras em <code>no_pessoal</code>.</td>
+              <td><strong>ADR 0009 / 0017</strong></td>
+              <td>4 Campos de Texto Secretos + Voz Opcional</td>
+              <td>Entrada estruturada por texto na Tela 2 interpretada por regras em <code>no_pessoal</code>, com voz opcional sem retenção (Whisper ZDR) só no campo de horários.</td>
             </tr>
             <tr>
               <td><strong>ADR 0013</strong></td>
@@ -736,9 +738,9 @@ flowchart TD
               <td><code>no_logistica</code> penaliza assimetrias de tempo no DF; <code>no_validacao</code> veta trajetos acima de 75 min.</td>
             </tr>
             <tr>
-              <td><strong>ADR 0014</strong></td>
-              <td>Juiz LLM GLM-5.3-Flash em 2 Passagens</td>
-              <td>1ª passagem opcional sobre motivos da Pesquisa em <code>no_validacao</code> e 2ª passagem sobre cartões em <code>no_validacao_textos</code>.</td>
+              <td><strong>ADR 0014 / 0023</strong></td>
+              <td>Juiz LLM em 2ª Passagem e Separação <code>src/orquestracao/</code></td>
+              <td>2ª passagem sobre cartões em <code>no_validacao_textos</code> (<code>prazo_sla_s=54 s</code>, <code>juiz_parecer=False</code> por padrão em <code>no_validacao</code>) e infraestrutura isolada em <code>src/orquestracao/</code>.</td>
             </tr>
             <tr>
               <td><strong>ADR 0015 / 0016</strong></td>
@@ -755,7 +757,7 @@ flowchart TD
   <!-- Rodapé -->
   <footer>
     <p>Orquestrador de Rolês · Challenge 2 · Residência em Inteligência Artificial (Instituto Eldorado &amp; UnB)</p>
-    <p style="margin-top:4px; font-size:12px; color:#64748b;">Semana 4 — Primeiro Protótipo Funcional Multiagente (LangGraph + Ferramentas Determinísticas)</p>
+    <p style="margin-top:4px; font-size:12px; color:#64748b;">Produção (Semanas 4–7) — Sistema Multiagente (LangGraph + Cofre RNF-02 + Ferramentas Determinísticas)</p>
   </footer>
 
 </body>

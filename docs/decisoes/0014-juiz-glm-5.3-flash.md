@@ -1,6 +1,6 @@
 # 0014 — Juiz do avaliador: GLM 5.3 Flash no lugar do MiMo-V2.6-Pro
 
-- **Status:** aceita (Cauan, 17/11/2026)
+- **Status:** aceita (Cauan, 17/11/2026; modelo configurável via `JUIZ_LLM_MODELO` — em produção no Azure estabilizado em `qwen/qwen3-32b` via DeepInfra fp8 ZDR após PR #200)
 - **Data:** 2026-11-17
 - **Semana do roadmap:** 4 — o juiz passa a ser a base do agente de validação
 - **Origem:** pedido do Cauan: o MiMo estava caro demais

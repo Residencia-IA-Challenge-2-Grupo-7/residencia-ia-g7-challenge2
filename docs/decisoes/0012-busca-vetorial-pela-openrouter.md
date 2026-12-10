@@ -1,6 +1,6 @@
 # 0012 — Busca vetorial do Modo B com o gemini-embedding-001 pela OpenRouter
 
-- **Status:** proposta
+- **Status:** aceita (em produção com `gemini-embedding-001` 3.072d; 90,0% de acerto na revalidação da base 289+79)
 - **Data:** 2026-11-12
 - **Semana do roadmap:** 3 — Comparação RAG × LLM pura
 - **Origem:** issue #38 (configuração 6: RAG com busca vetorial) e pedido do mentor de testar formas diferentes de usar o RAG

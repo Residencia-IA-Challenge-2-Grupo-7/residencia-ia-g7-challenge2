@@ -1,6 +1,6 @@
 # 0011 — Comparativo A/B: o Modo B gera a resposta com o mesmo LLM do Modo A
 
-- **Status:** proposta
+- **Status:** aceita (implementada em `src/rag/comparador_ab.py` e rotas `/api/comparativo`)
 - **Data:** 2026-11-12
 - **Semana do roadmap:** 3 — Comparação RAG × LLM pura
 - **Origem:** issue #34 (motor da comparação e rotas `/api/comparativo`)

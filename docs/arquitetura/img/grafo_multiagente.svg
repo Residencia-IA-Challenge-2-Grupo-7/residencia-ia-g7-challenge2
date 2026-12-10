@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1300 2752" width="100%" height="100%" style="background:#0f172a; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1300 2734" width="100%" height="100%" style="background:#0f172a; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;">
   <defs>
     <linearGradient id="headerGrad" x1="0%" y1="0%" x2="100%" y2="100%">
       <stop offset="0%" stop-color="#38bdf8"/>
@@ -23,7 +23,7 @@
   <g transform="translate(50, 30)">
     <rect x="0" y="0" width="1200" height="116" rx="16" fill="#1e293b" stroke="#334155" stroke-width="1.5" filter="url(#cardShadow)"/>
     <text x="30" y="40" font-size="24" font-weight="700" fill="url(#headerGrad)" letter-spacing="0.5">Arquitetura do Grafo Multiagente (LangGraph)</text>
-    <text x="30" y="63" font-size="13" fill="#94a3b8">Grafo implementado em src/orquestracao/grafo.py, desenhado a partir das arestas do grafo compilado · Orquestrador de Rolês · Semana 4</text>
+    <text x="30" y="63" font-size="13" fill="#94a3b8">Grafo implementado em src/orquestracao/grafo.py, desenhado a partir das arestas do grafo compilado · Orquestrador de Rolês · Produção (Semanas 4–7)</text>
     <g transform="translate(30, 76)"><rect x="0" y="0" width="104" height="24" rx="6" fill="#0f172a" stroke="#0284c7" stroke-width="1.5"/><circle cx="13" cy="12" r="5" fill="#38bdf8"/><text x="25" y="16" font-size="11.5" font-weight="600" fill="#e2e8f0">Nó com LLM</text></g>
     <g transform="translate(144, 76)"><rect x="0" y="0" width="137" height="24" rx="6" fill="#0f172a" stroke="#16a34a" stroke-width="1.5"/><circle cx="13" cy="12" r="5" fill="#4ade80"/><text x="25" y="16" font-size="11.5" font-weight="600" fill="#e2e8f0">Código (RNF-04)</text></g>
     <g transform="translate(291, 76)"><rect x="0" y="0" width="207" height="24" rx="6" fill="#0f172a" stroke="#9333ea" stroke-width="1.5"/><circle cx="13" cy="12" r="5" fill="#c084fc"/><text x="25" y="16" font-size="11.5" font-weight="600" fill="#e2e8f0">Híbrido: código + juiz LLM</text></g>
@@ -37,19 +37,19 @@
   <path d="M 580 806 L 580 862" fill="none" stroke="#fbbf24" stroke-width="2.5" marker-end="url(#seta_amber)"/>
   <path d="M 580 1064 L 580 1128" fill="none" stroke="#38bdf8" stroke-width="2.5" marker-end="url(#seta_cyan)"/>
   <path d="M 580 1312 L 580 1376" fill="none" stroke="#4ade80" stroke-width="2.5" marker-end="url(#seta_green)"/>
-  <path d="M 580 1578 L 580 1628" fill="none" stroke="#c084fc" stroke-width="2.5" marker-end="url(#seta_purple)"/>
-  <path d="M 580 1740 L 580 1804" fill="none" stroke="#fbbf24" stroke-width="2.5" marker-end="url(#seta_amber)"/>
-  <path d="M 580 1970 L 580 2034" fill="none" stroke="#38bdf8" stroke-width="2.5" marker-end="url(#seta_cyan)"/>
-  <path d="M 580 2200 L 580 2264" fill="none" stroke="#fbbf24" stroke-width="2.5" marker-end="url(#seta_amber)"/>
-  <path d="M 580 2448 L 580 2498" fill="none" stroke="#4ade80" stroke-width="2.5" marker-end="url(#seta_green)"/>
+  <path d="M 580 1560 L 580 1610" fill="none" stroke="#c084fc" stroke-width="2.5" marker-end="url(#seta_purple)"/>
+  <path d="M 580 1722 L 580 1786" fill="none" stroke="#fbbf24" stroke-width="2.5" marker-end="url(#seta_amber)"/>
+  <path d="M 580 1952 L 580 2016" fill="none" stroke="#38bdf8" stroke-width="2.5" marker-end="url(#seta_cyan)"/>
+  <path d="M 580 2182 L 580 2246" fill="none" stroke="#fbbf24" stroke-width="2.5" marker-end="url(#seta_amber)"/>
+  <path d="M 580 2430 L 580 2480" fill="none" stroke="#4ade80" stroke-width="2.5" marker-end="url(#seta_green)"/>
   <path d="M 830 346 L 1070 346 L 1070 862" fill="none" stroke="#fb923c" stroke-width="2.5" stroke-dasharray="6 4" marker-end="url(#seta_orange)"/>
   <path d="M 900 1220 L 830 1220" fill="none" stroke="#fb923c" stroke-width="2.5" stroke-dasharray="6 4" marker-end="url(#seta_orange)"/>
-  <path d="M 900 1477 L 830 1477" fill="none" stroke="#fb923c" stroke-width="2.5" stroke-dasharray="6 4" marker-end="url(#seta_orange)"/>
-  <path d="M 420 1684 L 200 1684 L 200 963 L 330 963" fill="none" stroke="#fbbf24" stroke-width="2.5" stroke-dasharray="6 4" marker-end="url(#seta_amber)"/>
-  <path d="M 330 2117 L 262 2117 L 262 1887 L 330 1887" fill="none" stroke="#c084fc" stroke-width="2.5" stroke-dasharray="6 4" marker-end="url(#seta_purple)"/>
-  <path d="M 710 760 L 1272 760 L 1272 2356 L 830 2356" fill="none" stroke="#f87171" stroke-width="2.5" stroke-dasharray="6 4" marker-end="url(#seta_red)"/>
-  <path d="M 740 1684 L 1272 1684" fill="none" stroke="#f87171" stroke-width="2.5" stroke-dasharray="6 4"/>
-  <circle cx="1272" cy="1684" r="4" fill="#f87171"/>
+  <path d="M 900 1468 L 830 1468" fill="none" stroke="#fb923c" stroke-width="2.5" stroke-dasharray="6 4" marker-end="url(#seta_orange)"/>
+  <path d="M 420 1666 L 200 1666 L 200 963 L 330 963" fill="none" stroke="#fbbf24" stroke-width="2.5" stroke-dasharray="6 4" marker-end="url(#seta_amber)"/>
+  <path d="M 330 2099 L 262 2099 L 262 1869 L 330 1869" fill="none" stroke="#c084fc" stroke-width="2.5" stroke-dasharray="6 4" marker-end="url(#seta_purple)"/>
+  <path d="M 710 760 L 1272 760 L 1272 2338 L 830 2338" fill="none" stroke="#f87171" stroke-width="2.5" stroke-dasharray="6 4" marker-end="url(#seta_red)"/>
+  <path d="M 740 1666 L 1272 1666" fill="none" stroke="#f87171" stroke-width="2.5" stroke-dasharray="6 4"/>
+  <circle cx="1272" cy="1666" r="4" fill="#f87171"/>
   <!-- nós -->
   <rect x="338" y="176" width="485" height="44" rx="22" fill="#1e1b4b" stroke="#818cf8" stroke-width="2" filter="url(#cardShadow)"/>
   <text x="580" y="203" font-size="13" font-weight="700" fill="#e0e7ff" text-anchor="middle">INÍCIO · sala com N membros confirmados (4 campos da Tela 2)</text>
@@ -61,8 +61,8 @@
     <text x="26" y="32" font-size="11" font-weight="700" fill="#d1fae5">0. AGENTE PESSOAL ×N</text>
     <text x="184" y="32" font-size="11" font-weight="600" fill="#6ee7b7">⚙️ Código (RNF-04)</text>
     <text x="18" y="64" font-size="15" font-weight="700" fill="#ffffff">no_pessoal · um por membro, em paralelo (Send)</text>
-    <text x="18" y="88" font-size="12" fill="#a7f3d0">• Interpreta os 4 campos por regras (src/interpretador/campos.py, ADR 0009)</text>
-    <text x="18" y="106" font-size="12" fill="#a7f3d0">• Junta o log pessoal do membro (store do LangGraph); o que ele escreveu agora vence</text>
+    <text x="18" y="88" font-size="12" fill="#a7f3d0">• Interpreta os 4 campos por regras (campos.py, ADR 0009; voz opcional em horários, ADR 0017)</text>
+    <text x="18" y="106" font-size="12" fill="#a7f3d0">• Junta log pessoal (store / usuario_log_pessoal); pós-rolê Etapa 5 oculta PII no Langfuse</text>
     <text x="18" y="124" font-size="12" fill="#a7f3d0">• Separa 4 canais: 1, 2 e 4 vão para o cofre; só o canal 3 segue no grafo</text>
     <rect x="18" y="132" width="464" height="22" rx="4" fill="#065f46"/>
     <text x="26" y="147" font-size="11" font-weight="600" fill="#6ee7b7">Saída: membros_anonimos (PerfilAnonimoMembro, só o marcador m1..mN)</text>
@@ -89,7 +89,7 @@
     <text x="18" y="64" font-size="15" font-weight="700" fill="#ffffff">no_pesquisa · curador da cena do DF</text>
     <text x="18" y="88" font-size="12" fill="#bae6fd">• O LLM escreve até 3 consultas; o código executa buscar_lugares_rag</text>
     <text x="30" y="106" font-size="12" fill="#bae6fd">(sem tool calling nativo, decisão da #70)</text>
-    <text x="18" y="124" font-size="12" fill="#bae6fd">• Só a base curada de 93 lugares com 2FA no TikTok (ADR 0008)</text>
+    <text x="18" y="124" font-size="12" fill="#bae6fd">• Base 289 locais 2FA + 79 oficiais DF (368): vetorial/léxico + filtro gratuito</text>
     <text x="18" y="142" font-size="12" fill="#bae6fd">• 8 a 10 candidatos, cada motivo com trecho_citado conferido no documento</text>
     <text x="18" y="160" font-size="12" fill="#bae6fd">• Não recebe teto, origem nem nome de ninguém (RNF-02)</text>
     <rect x="18" y="168" width="464" height="22" rx="4" fill="#0c4a6e"/>
@@ -109,24 +109,23 @@
     <text x="26" y="165" font-size="11" font-weight="600" fill="#6ee7b7">Saída: candidatos_avaliados (agregados, sem trajeto por pessoa)</text>
   </g>
   <g transform="translate(330, 1376)">
-    <rect x="0" y="0" width="500" height="202" rx="14" fill="#3b0764" stroke="#a855f7" stroke-width="2" filter="url(#cardShadow)"/>
+    <rect x="0" y="0" width="500" height="184" rx="14" fill="#3b0764" stroke="#a855f7" stroke-width="2" filter="url(#cardShadow)"/>
     <rect x="18" y="16" width="168" height="22" rx="4" fill="#7e22ce"/>
     <text x="26" y="32" font-size="11" font-weight="700" fill="#fae8ff">3. AGENTE DE VALIDAÇÃO</text>
     <text x="198" y="32" font-size="11" font-weight="600" fill="#d8b4fe">🛡️ Código + juiz LLM (opcional)</text>
     <text x="18" y="64" font-size="15" font-weight="700" fill="#ffffff">no_validacao · vetos em código e convergência</text>
-    <text x="18" y="88" font-size="12" fill="#e9d5ff">• Vetos em código (RNF-04): horário, orçamento (teto de cada um), restrição,</text>
-    <text x="30" y="106" font-size="12" fill="#e9d5ff">encerrado e deslocamento acima de 75 min</text>
-    <text x="18" y="124" font-size="12" fill="#e9d5ff">• Juiz, 1ª passagem (#72, opcional): derruba o candidato cujo motivo</text>
-    <text x="30" y="142" font-size="12" fill="#e9d5ff">contradiz o documento (GLM-5.3-Flash, ADR 0014)</text>
-    <text x="18" y="160" font-size="12" fill="#e9d5ff">• Escolhe até 4 cartões na ordem do ranking</text>
-    <rect x="18" y="168" width="464" height="22" rx="4" fill="#581c87"/>
-    <text x="26" y="183" font-size="11" font-weight="600" fill="#f5d0fe">Saída: relatorio_validacao, candidatos_validados, pedido_nova_busca</text>
+    <text x="18" y="88" font-size="12" fill="#e9d5ff">• Vetos em código (RNF-04): horário, orçamento, restrição, encerrado, &gt; 75 min e gratuitos</text>
+    <text x="18" y="106" font-size="12" fill="#e9d5ff">• Juiz 1ª passagem (#72): desligado por padrão (juiz_parecer=False, ADR 0023);</text>
+    <text x="30" y="124" font-size="12" fill="#e9d5ff">conferência literal de trechos garante RNF-03 sem latência extra</text>
+    <text x="18" y="142" font-size="12" fill="#e9d5ff">• Escolhe até 4 cartões na ordem do ranking</text>
+    <rect x="18" y="150" width="464" height="22" rx="4" fill="#581c87"/>
+    <text x="26" y="165" font-size="11" font-weight="600" fill="#f5d0fe">Saída: relatorio_validacao, candidatos_validados, pedido_nova_busca</text>
   </g>
-  <polygon points="580,1628 740,1684 580,1740 420,1684" fill="#78350f" stroke="#f59e0b" stroke-width="2" filter="url(#cardShadow)"/>
-  <text x="580" y="1670" font-size="13" font-weight="700" fill="#fef3c7" text-anchor="middle">avaliar_convergencia</text>
-  <text x="580" y="1688" font-size="11" font-weight="600" fill="#fde68a" text-anchor="middle">3 ou mais validados?</text>
-  <text x="580" y="1706" font-size="11" font-weight="600" fill="#fde68a" text-anchor="middle">(máximo de 2 voltas)</text>
-  <g transform="translate(330, 1804)">
+  <polygon points="580,1610 740,1666 580,1722 420,1666" fill="#78350f" stroke="#f59e0b" stroke-width="2" filter="url(#cardShadow)"/>
+  <text x="580" y="1652" font-size="13" font-weight="700" fill="#fef3c7" text-anchor="middle">avaliar_convergencia</text>
+  <text x="580" y="1670" font-size="11" font-weight="600" fill="#fde68a" text-anchor="middle">3 ou mais validados?</text>
+  <text x="580" y="1688" font-size="11" font-weight="600" fill="#fde68a" text-anchor="middle">(máximo de 2 voltas)</text>
+  <g transform="translate(330, 1786)">
     <rect x="0" y="0" width="500" height="166" rx="14" fill="#082f49" stroke="#0ea5e9" stroke-width="2" filter="url(#cardShadow)"/>
     <rect x="18" y="16" width="182" height="22" rx="4" fill="#0284c7"/>
     <text x="26" y="32" font-size="11" font-weight="700" fill="#e0f2fe">4. AGENTE DE COMUNICAÇÃO</text>
@@ -138,35 +137,35 @@
     <rect x="18" y="132" width="464" height="22" rx="4" fill="#0c4a6e"/>
     <text x="26" y="147" font-size="11" font-weight="600" fill="#7dd3fc">Saída: fatos, cartoes</text>
   </g>
-  <g transform="translate(330, 2034)">
+  <g transform="translate(330, 2016)">
     <rect x="0" y="0" width="500" height="166" rx="14" fill="#3b0764" stroke="#a855f7" stroke-width="2" filter="url(#cardShadow)"/>
     <rect x="18" y="16" width="175" height="22" rx="4" fill="#7e22ce"/>
     <text x="26" y="32" font-size="11" font-weight="700" fill="#fae8ff">3. VALIDAÇÃO DOS TEXTOS</text>
     <text x="205" y="32" font-size="11" font-weight="600" fill="#d8b4fe">🛡️ Código + juiz LLM</text>
     <text x="18" y="64" font-size="15" font-weight="700" fill="#ffffff">no_validacao_textos · varredura dos cartões</text>
     <text x="18" y="88" font-size="12" fill="#e9d5ff">• Varredura em código (verificar_cartoes): número, nome ou origem do cofre</text>
-    <text x="18" y="106" font-size="12" fill="#e9d5ff">• Juiz, 2ª passagem (#72): contradição com os fatos e vazamento;</text>
-    <text x="30" y="124" font-size="12" fill="#e9d5ff">sem LLM, cai nas regras do próprio juiz</text>
+    <text x="18" y="106" font-size="12" fill="#e9d5ff">• Juiz 2ª passagem (GLM-5.3 / qwen3-32b em prod via JUIZ_LLM_MODELO),</text>
+    <text x="30" y="124" font-size="12" fill="#e9d5ff">prazo SLA 54 s e tentativas=1; falha cai no fallback determinístico sem 5xx</text>
     <rect x="18" y="132" width="464" height="22" rx="4" fill="#581c87"/>
     <text x="26" y="147" font-size="11" font-weight="600" fill="#f5d0fe">Saída: reprovados (só enumerações), reescritas</text>
   </g>
-  <g transform="translate(330, 2264)">
+  <g transform="translate(330, 2246)">
     <rect x="0" y="0" width="500" height="184" rx="14" fill="#064e3b" stroke="#10b981" stroke-width="2" filter="url(#cardShadow)"/>
     <rect x="18" y="16" width="99" height="22" rx="4" fill="#047857"/>
     <text x="26" y="32" font-size="11" font-weight="700" fill="#d1fae5">ORQUESTRADOR</text>
     <text x="129" y="32" font-size="11" font-weight="600" fill="#6ee7b7">⚙️ Código (RNF-04)</text>
     <text x="18" y="64" font-size="15" font-weight="700" fill="#ffffff">no_finalizar · monta os cartões públicos</text>
     <text x="18" y="88" font-size="12" fill="#a7f3d0">• Preço, gasto, tempos e horário calculados por código a partir do cofre</text>
-    <text x="18" y="106" font-size="12" fill="#a7f3d0">• Link do TikTok e fonte do vídeo preenchidos por código (RF-06)</text>
+    <text x="18" y="106" font-size="12" fill="#a7f3d0">• Link oficial (tiktok_url / fonte_url) e fonte preenchidos por código (RF-06)</text>
     <text x="18" y="124" font-size="12" fill="#a7f3d0">• Cartão ainda reprovado recebe o texto de reserva, feito por regras</text>
     <text x="18" y="142" font-size="12" fill="#a7f3d0">• Sem cartões: avisa o grupo (sem janela comum ou sem lugar viável)</text>
     <rect x="18" y="150" width="464" height="22" rx="4" fill="#065f46"/>
     <text x="26" y="165" font-size="11" font-weight="600" fill="#6ee7b7">Saída: resultado_final_cartoes, mensagens</text>
   </g>
-  <rect x="371" y="2498" width="419" height="44" rx="22" fill="#1e1b4b" stroke="#818cf8" stroke-width="2" filter="url(#cardShadow)"/>
-  <text x="580" y="2525" font-size="13" font-weight="700" fill="#e0e7ff" text-anchor="middle">FIM · Tela 3: cartões para votar, ou aviso ao grupo</text>
+  <rect x="371" y="2480" width="419" height="44" rx="22" fill="#1e1b4b" stroke="#818cf8" stroke-width="2" filter="url(#cardShadow)"/>
+  <text x="580" y="2507" font-size="13" font-weight="700" fill="#e0e7ff" text-anchor="middle">FIM · Tela 3: cartões para votar, ou aviso ao grupo</text>
   <g transform="translate(900, 862)">
-    <rect x="0" y="0" width="340" height="716" rx="14" fill="#1c1917" stroke="#ea580c" stroke-width="2" stroke-dasharray="6 4" filter="url(#cardShadow)"/>
+    <rect x="0" y="0" width="340" height="698" rx="14" fill="#1c1917" stroke="#ea580c" stroke-width="2" stroke-dasharray="6 4" filter="url(#cardShadow)"/>
     <text x="18" y="30" font-size="13" font-weight="700" fill="#fb923c">🔒 COFRE DO SERVIDOR</text>
     <text x="18" y="50" font-size="11" fill="#fdba74">fora do MultiAgentState (ADR 0015 e 0016)</text>
     <rect x="18" y="66" width="304" height="42" rx="6" fill="#292524" stroke="#fca5a5" stroke-opacity="0.5"/>
@@ -197,44 +196,44 @@
   <text x="594" y="1100" font-size="11" font-weight="600" fill="#38bdf8" text-anchor="start">candidatos_pesquisa</text>
   <rect x="587" y="1334" width="137.2" height="22" rx="4" fill="#0f172a" stroke="#4ade80" stroke-width="1" stroke-opacity="0.6"/>
   <text x="594" y="1348" font-size="11" font-weight="600" fill="#4ade80" text-anchor="start">candidatos_avaliados</text>
-  <rect x="587" y="1760" width="131.04" height="22" rx="4" fill="#0f172a" stroke="#fbbf24" stroke-width="1" stroke-opacity="0.6"/>
-  <text x="594" y="1774" font-size="11" font-weight="600" fill="#fbbf24" text-anchor="start">1 ou mais validados</text>
-  <rect x="587" y="1992" width="57.12" height="22" rx="4" fill="#0f172a" stroke="#38bdf8" stroke-width="1" stroke-opacity="0.6"/>
-  <text x="594" y="2006" font-size="11" font-weight="600" fill="#38bdf8" text-anchor="start">cartoes</text>
-  <rect x="587" y="2222" width="198.8" height="22" rx="4" fill="#0f172a" stroke="#fbbf24" stroke-width="1" stroke-opacity="0.6"/>
-  <text x="594" y="2236" font-size="11" font-weight="600" fill="#fbbf24" text-anchor="start">aprovados, ou texto de reserva</text>
+  <rect x="587" y="1742" width="131.04" height="22" rx="4" fill="#0f172a" stroke="#fbbf24" stroke-width="1" stroke-opacity="0.6"/>
+  <text x="594" y="1756" font-size="11" font-weight="600" fill="#fbbf24" text-anchor="start">1 ou mais validados</text>
+  <rect x="587" y="1974" width="57.12" height="22" rx="4" fill="#0f172a" stroke="#38bdf8" stroke-width="1" stroke-opacity="0.6"/>
+  <text x="594" y="1988" font-size="11" font-weight="600" fill="#38bdf8" text-anchor="start">cartoes</text>
+  <rect x="587" y="2204" width="198.8" height="22" rx="4" fill="#0f172a" stroke="#fbbf24" stroke-width="1" stroke-opacity="0.6"/>
+  <text x="594" y="2218" font-size="11" font-weight="600" fill="#fbbf24" text-anchor="start">aprovados, ou texto de reserva</text>
   <rect x="956.6" y="324" width="106.4" height="22" rx="4" fill="#0f172a" stroke="#fb923c" stroke-width="1" stroke-opacity="0.6"/>
   <text x="1056" y="338" font-size="11" font-weight="600" fill="#fb923c" text-anchor="end">canais 1, 2 e 4</text>
   <rect x="836.44" y="1196" width="57.12" height="22" rx="4" fill="#0f172a" stroke="#fb923c" stroke-width="1" stroke-opacity="0.6"/>
   <text x="865" y="1210" font-size="11" font-weight="600" fill="#fb923c" text-anchor="middle">canal 4</text>
-  <rect x="821.04" y="1453" width="87.92" height="22" rx="4" fill="#0f172a" stroke="#fb923c" stroke-width="1" stroke-opacity="0.6"/>
-  <text x="865" y="1467" font-size="11" font-weight="600" fill="#fb923c" text-anchor="middle">canais 1 e 2</text>
+  <rect x="821.04" y="1444" width="87.92" height="22" rx="4" fill="#0f172a" stroke="#fb923c" stroke-width="1" stroke-opacity="0.6"/>
+  <text x="865" y="1458" font-size="11" font-weight="600" fill="#fb923c" text-anchor="middle">canais 1 e 2</text>
   <rect x="105.24" y="1198" width="149.52" height="86" rx="4" fill="#0f172a" stroke="#fbbf24" stroke-width="1" stroke-opacity="0.6"/>
   <text x="180" y="1212" font-size="11" font-weight="600" fill="#fbbf24" text-anchor="middle">volta para a Pesquisa:</text>
   <text x="180" y="1228" font-size="11" font-weight="600" fill="#fbbf24" text-anchor="middle">menos de 3 validados</text>
   <text x="180" y="1244" font-size="11" font-weight="600" fill="#fbbf24" text-anchor="middle">e voltas &lt; 2</text>
   <text x="180" y="1260" font-size="11" font-weight="600" fill="#fbbf24" text-anchor="middle">PedidoNovaBusca</text>
   <text x="180" y="1276" font-size="11" font-weight="600" fill="#fbbf24" text-anchor="middle">(só contagens)</text>
-  <rect x="81.4" y="1980" width="137.2" height="54" rx="4" fill="#0f172a" stroke="#c084fc" stroke-width="1" stroke-opacity="0.6"/>
-  <text x="150" y="1994" font-size="11" font-weight="600" fill="#c084fc" text-anchor="middle">reescrita: reprovado</text>
-  <text x="150" y="2010" font-size="11" font-weight="600" fill="#c084fc" text-anchor="middle">e reescritas &lt; 1</text>
-  <text x="150" y="2026" font-size="11" font-weight="600" fill="#c084fc" text-anchor="middle">(só os reprovados)</text>
+  <rect x="81.4" y="1962" width="137.2" height="54" rx="4" fill="#0f172a" stroke="#c084fc" stroke-width="1" stroke-opacity="0.6"/>
+  <text x="150" y="1976" font-size="11" font-weight="600" fill="#c084fc" text-anchor="middle">reescrita: reprovado</text>
+  <text x="150" y="1992" font-size="11" font-weight="600" fill="#c084fc" text-anchor="middle">e reescritas &lt; 1</text>
+  <text x="150" y="2008" font-size="11" font-weight="600" fill="#c084fc" text-anchor="middle">(só os reprovados)</text>
   <rect x="793" y="736" width="217.28" height="22" rx="4" fill="#0f172a" stroke="#f87171" stroke-width="1" stroke-opacity="0.6"/>
   <text x="800" y="750" font-size="11" font-weight="600" fill="#f87171" text-anchor="start">não: ninguém tem horário em comum</text>
-  <rect x="749" y="1660" width="223.44" height="22" rx="4" fill="#0f172a" stroke="#f87171" stroke-width="1" stroke-opacity="0.6"/>
-  <text x="756" y="1674" font-size="11" font-weight="600" fill="#f87171" text-anchor="start">nenhum validado depois de 2 voltas</text>
-  <rect x="1062.2" y="2330" width="198.8" height="38" rx="4" fill="#0f172a" stroke="#f87171" stroke-width="1" stroke-opacity="0.6"/>
-  <text x="1254" y="2344" font-size="11" font-weight="600" fill="#f87171" text-anchor="end">direto para o fim:</text>
-  <text x="1254" y="2360" font-size="11" font-weight="600" fill="#f87171" text-anchor="end">avisa o grupo, sem Comunicação</text>
+  <rect x="749" y="1642" width="223.44" height="22" rx="4" fill="#0f172a" stroke="#f87171" stroke-width="1" stroke-opacity="0.6"/>
+  <text x="756" y="1656" font-size="11" font-weight="600" fill="#f87171" text-anchor="start">nenhum validado depois de 2 voltas</text>
+  <rect x="1062.2" y="2312" width="198.8" height="38" rx="4" fill="#0f172a" stroke="#f87171" stroke-width="1" stroke-opacity="0.6"/>
+  <text x="1254" y="2326" font-size="11" font-weight="600" fill="#f87171" text-anchor="end">direto para o fim:</text>
+  <text x="1254" y="2342" font-size="11" font-weight="600" fill="#f87171" text-anchor="end">avisa o grupo, sem Comunicação</text>
   <!-- observabilidade -->
-  <g transform="translate(50, 2592)">
+  <g transform="translate(50, 2574)">
     <rect x="0" y="0" width="1200" height="120" rx="14" fill="url(#telemetryGrad)" stroke="#334155" stroke-width="1.5" filter="url(#cardShadow)"/>
     <g transform="translate(25, 22)">
       <circle cx="8" cy="0" r="7" fill="#f43f5e"/>
       <text x="24" y="5" font-size="14" font-weight="700" fill="#fda4af">Observabilidade · Langfuse Cloud (v5.x)</text>
-      <text x="0" y="46" font-size="12" fill="#cbd5e1">• Um trace por execução (trace_url no estado). Um span por nó, com o nome da etapa: agente_pessoal, consolidar_grupo,</text>
-      <text x="0" y="66" font-size="12" fill="#cbd5e1">  pesquisa, logistica, validacao, comunicacao, validacao_textos e finalizar. Entrada e saída escolhidas à mão, nunca o estado inteiro.</text>
-      <text x="0" y="86" font-size="12" fill="#cbd5e1">• RNF-14: 5 s para responder na conversa e 60 s para gerar os planos (no demo da #74, o cenário de controle levou 24,6 s até os cartões).</text>
+      <text x="0" y="46" font-size="12" fill="#cbd5e1">• Um trace por execução (trace_url/trace_id no estado). Spans por nó: agente_pessoal, consolidar_grupo, pesquisa, logistica,</text>
+      <text x="0" y="66" font-size="12" fill="#cbd5e1">  validacao, comunicacao, validacao_textos e finalizar + /metrics (SLIs/SLOs, janela UTC, A/B e slo_erro_juiz, zero PII).</text>
+      <text x="0" y="86" font-size="12" fill="#cbd5e1">• RNF-14 (&lt;= 60 s): demo 24,6 s (#74); 5 rodadas SLA p50 39,2 s / p90 44,9 s (#135); piloto real 27–29 s (#137).</text>
     </g>
   </g>
 </svg>
