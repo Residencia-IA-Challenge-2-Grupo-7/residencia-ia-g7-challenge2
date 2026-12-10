@@ -501,18 +501,213 @@ def test_checar_producao_respeita_slos_do_servidor_e_fallback_legado():
     assert any(a["codigo"] == "slo_erro_5xx" for a in rel_leg["alertas"])
 
 
+def test_metrics_declara_janela_amostras_por_sli_e_slos_pendentes(monkeypatch):
+    """Issue #193: /metrics declara janela_desde, amostras_por_sli e amostras pendentes por SLO."""
+    monkeypatch.setenv("SLO_MIN_AMOSTRAS_TAXA", "5")
+    coletor = ColetorMetricasOperacionais()
+    # Cenário real de 10/12: 50% de fallback (1/2), abaixo de min_amostras=5
+    coletor.registrar_geracao_sugestoes(
+        duracao_ms=15000.0, tentou_multiagente=True, houve_fallback=False, qtd_sugestoes=3, custo_usd=0.002
+    )
+    coletor.registrar_geracao_sugestoes(
+        duracao_ms=18000.0, tentou_multiagente=True, houve_fallback=True, qtd_sugestoes=2, custo_usd=0.001
+    )
+
+    snap = coletor.snapshot()
+    assert snap["janela_desde"]
+    assert snap["janela_duracao_s"] >= 0.0
+    assert snap["persistencia"] == {
+        "modo": "memoria",
+        "persistente": False,
+        "sobrevive_reinicio": False,
+    }
+    assert snap["amostras_por_sli"]["taxa_fallback_multiagente"] == 2
+    assert snap["amostras_por_sli"]["geracao_latencia_p95_ms"] == 2
+    assert snap["amostras_por_sli"]["custo_diario_usd"] == 2
+
+    st_fb = snap["slos_status"]["slo_fallback_multiagente"]
+    assert st_fb["valor_atual"] == pytest.approx(0.5)
+    assert st_fb["amostras_atuais"] == 2
+    assert st_fb["min_amostras"] == 5
+    assert st_fb["amostras_pendentes"] == 3
+    assert st_fb["avaliado"] is False
+    assert st_fb["em_alerta"] is False
+    assert snap["alertas"] == []
+
+
+def test_persistencia_sqlite_sobrevive_reinicio_cold_start_e_janela_24h(tmp_path: Path, monkeypatch):
+    """Issue #193: contadores, janela_desde, custo_diario_usd e alertas sobrevivem a cold start/redeploy."""
+    from src.db.supabase_client import RepositorioMetricasSQL, SupabaseClient
+
+    monkeypatch.setenv("SLO_MIN_AMOSTRAS_TAXA", "5")
+    monkeypatch.setenv("SLO_MAX_TAXA_FALLBACK_MULTIAGENTE", "0.30")
+    monkeypatch.setenv("SLO_MAX_TAXA_ERRO_JUIZ", "0.20")
+
+    db_path = tmp_path / "metricas_operacionais.db"
+    t0 = 1_765_000_000.0
+
+    # Processo 1 (antes do cold start / deploy): 3 amostras de geração (2 fallbacks) + 3 erros do Juiz + custo
+    cli1 = SupabaseClient(database_url="", db_path=db_path)
+    try:
+        repo1 = RepositorioMetricasSQL(cli1)
+        c1 = ColetorMetricasOperacionais(persistencia=repo1, relogio_wall=lambda: t0)
+        c1.registrar_requisicao_http(200, 35.0)
+        c1.registrar_requisicao_http(500, 120.0)
+        c1.registrar_geracao_sugestoes(
+            duracao_ms=22000.0, tentou_multiagente=True, houve_fallback=False, qtd_sugestoes=3, custo_usd=0.002
+        )
+        c1.registrar_geracao_sugestoes(
+            duracao_ms=25000.0, tentou_multiagente=True, houve_fallback=True, qtd_sugestoes=2, custo_usd=0.003
+        )
+        c1.registrar_geracao_sugestoes(
+            duracao_ms=28000.0, tentou_multiagente=True, houve_fallback=True, qtd_sugestoes=0, custo_usd=0.005
+        )
+        for _ in range(3):
+            c1.registrar_avaliacao_juiz(sucesso=False, tipo_erro="http_404")
+        snap1 = c1.snapshot()
+        assert snap1["persistencia"] == {
+            "modo": "sqlite",
+            "persistente": True,
+            "sobrevive_reinicio": True,
+        }
+        janela_inicial = snap1["janela_desde"]
+    finally:
+        cli1.fechar()
+
+    # Processo 2 (1 hora depois, após scale-to-zero / redeploy): hidrata e adiciona mais 2 amostras -> dispara SLO!
+    t1 = t0 + 3600.0
+    cli2 = SupabaseClient(database_url="", db_path=db_path)
+    try:
+        repo2 = RepositorioMetricasSQL(cli2)
+        c2 = ColetorMetricasOperacionais(persistencia=repo2, relogio_wall=lambda: t1)
+        snap_hidratado = c2.snapshot()
+        assert snap_hidratado["janela_desde"] == janela_inicial
+        assert snap_hidratado["janela_duracao_s"] == pytest.approx(3600.0, abs=1.0)
+        assert snap_hidratado["http"]["total_requisicoes"] == 2
+        assert snap_hidratado["http"]["status_5xx"] == 1
+        assert snap_hidratado["geracao_sugestoes"]["tentativas_multiagente"] == 3
+        assert snap_hidratado["geracao_sugestoes"]["fallback_regras"] == 2
+        assert snap_hidratado["juiz"]["erros_por_tipo"]["http_404"] == 3
+        assert snap_hidratado["custo_llm"]["custo_diario_usd"] == pytest.approx(0.01, rel=1e-4)
+
+        # Completa 5 amostras no processo 2 -> alertas disparam mesmo após reinício
+        for _ in range(2):
+            c2.registrar_geracao_sugestoes(
+                duracao_ms=24000.0, tentou_multiagente=True, houve_fallback=True, qtd_sugestoes=1, custo_usd=0.004
+            )
+            c2.registrar_avaliacao_juiz(sucesso=False, tipo_erro="json_invalido")
+
+        snap2 = c2.snapshot()
+        assert snap2["status"] == "alerta"
+        codigos = {a["codigo"] for a in snap2["alertas"]}
+        assert {"slo_fallback_multiagente", "slo_erro_juiz"}.issubset(codigos)
+        assert snap2["slos_status"]["slo_fallback_multiagente"]["avaliado"] is True
+        assert snap2["slos_status"]["slo_fallback_multiagente"]["amostras_pendentes"] == 0
+        assert snap2["custo_llm"]["custo_total_usd"] == pytest.approx(0.018, rel=1e-4)
+        assert snap2["custo_llm"]["custo_diario_usd"] == pytest.approx(0.018, rel=1e-4)
+    finally:
+        cli2.fechar()
+
+    # Processo 3 (> 24 h depois de t1): custo_diario_usd poda eventos antigos mantendo custo_total_usd
+    t2 = t1 + 86_500.0
+    cli3 = SupabaseClient(database_url="", db_path=db_path)
+    try:
+        repo3 = RepositorioMetricasSQL(cli3)
+        c3 = ColetorMetricasOperacionais(persistencia=repo3, relogio_wall=lambda: t2)
+        c3.registrar_custo_llm(0.0025)
+        snap3 = c3.snapshot()
+        assert snap3["custo_llm"]["custo_total_usd"] == pytest.approx(0.0205, rel=1e-4)
+        assert snap3["custo_llm"]["custo_diario_usd"] == pytest.approx(0.0025, rel=1e-4)
+    finally:
+        cli3.fechar()
+
+
+def test_checar_producao_interpreta_janela_curta_volatil_e_slos_pendentes():
+    class _Resp:
+        def __init__(self, status_code: int, body: dict):
+            self.status_code = status_code
+            self._body = body
+
+        def json(self):
+            return self._body
+
+    class _SessaoVolatilColdStart:
+        def get(self, url: str, timeout: float = 25.0):
+            if url.endswith("/health"):
+                return _Resp(200, {"status": "healthy"})
+            if url.endswith("/status"):
+                return _Resp(200, {"status": "online", "versao": "abc1234", "ambiente": "producao"})
+            return _Resp(
+                200,
+                {
+                    "status": "ok",
+                    "janela_desde": "2026-12-10T16:00:00+00:00",
+                    "janela_duracao_s": 12.0,
+                    "uptime_s": 12.0,
+                    "persistencia": {"modo": "memoria", "persistente": False, "sobrevive_reinicio": False},
+                    "alertas": [],
+                    "slis": {"taxa_fallback_multiagente": 0.5},
+                    "amostras_por_sli": {"taxa_fallback_multiagente": 2},
+                    "slos_status": {
+                        "slo_fallback_multiagente": {
+                            "metrica": "taxa_fallback_multiagente",
+                            "valor_atual": 0.5,
+                            "limiar": 0.3,
+                            "amostras_atuais": 2,
+                            "min_amostras": 5,
+                            "amostras_pendentes": 3,
+                            "avaliado": False,
+                            "em_alerta": False,
+                        }
+                    },
+                },
+            )
+
+    rel_vol = checar_producao.avaliar_producao(
+        "https://prod.example",
+        sessao=_SessaoVolatilColdStart(),
+        tentativas=1,
+        espera_retry_s=0.0,
+    )
+    assert rel_vol["janela_metricas"]["janela_curta_volatil"] is True
+    assert rel_vol["janela_metricas"]["confiavel_para_normalizacao"] is False
+    assert len(rel_vol["janela_metricas"]["slos_pendentes"]) == 1
+    md = checar_producao.formatar_markdown(rel_vol)
+    assert "SLOs com amostra ainda insuficiente" in md
+    assert "slo_fallback_multiagente" in md
+
+    # Se /health falhar por erro de rede, não desperdiça chamadas extras em /status e /metrics
+    chamadas = []
+
+    class _SessaoOffline:
+        def get(self, url: str, timeout: float = 25.0):
+            chamadas.append(url)
+            raise ConnectionError("host unreachable")
+
+    rel_off = checar_producao.avaliar_producao(
+        "https://prod.example",
+        sessao=_SessaoOffline(),
+        tentativas=1,
+        espera_retry_s=0.0,
+    )
+    assert chamadas == ["https://prod.example/health"]
+    assert rel_off["status"] == "alerta"
+    assert rel_off["endpoints"]["metrics"]["erro"] == "ignorado_apos_falha_health"
+
+
 def test_workflow_monitorar_producao_valido_e_seguro():
     caminho = Path(__file__).resolve().parents[1] / ".github" / "workflows" / "monitorar-producao.yaml"
     texto = caminho.read_text(encoding="utf-8")
     dados = yaml.safe_load(texto)
 
     gatilhos = dados.get("on") or dados.get(True)
-    assert gatilhos["schedule"][0]["cron"] == "*/30 * * * *"
+    assert gatilhos["schedule"][0]["cron"] == "0 11,13,15,17,19,21,23,1,3 * * *"
     assert "simular_alerta" in gatilhos["workflow_dispatch"]["inputs"]
     assert dados["permissions"]["issues"] == "write"
     assert "alerta:producao" in texto
     assert "DISCORD_ALERT_WEBHOOK_URL" in texto
     assert "!item.pull_request" in texto
+    assert "confiavel_para_normalizacao" in texto
     # Garante que inputs não sejam interpolados diretamente dentro de comandos shell `run:`
     for passo in dados["jobs"]["monitorar"]["steps"]:
         run_cmd = passo.get("run") or ""

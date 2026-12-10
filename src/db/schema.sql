@@ -458,6 +458,18 @@ CREATE TABLE IF NOT EXISTS usuario_log_pessoal (
     atualizado_em TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+-- ------------------------------------------------------------------------------
+-- 13. TABELA: metricas_operacionais_estado (issue #193)
+-- Estado agregado das métricas operacionais (/metrics — zero PII, RNF-02) para
+-- sobreviver a scale-to-zero (minReplicas=0) e redeploys no Azure Container Apps.
+-- ------------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS metricas_operacionais_estado (
+    chave VARCHAR(64) PRIMARY KEY,                     -- ex.: 'global'
+    janela_desde TIMESTAMPTZ NOT NULL,                 -- início da janela acumulada (UTC)
+    estado_json JSONB NOT NULL,                        -- contadores numéricos, amostras de latência e custo 24h
+    atualizado_em TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
 -- ==============================================================================
 -- MIGRAÇÃO IDEMPOTENTE DE CONSTRAINTS (PostgreSQL)
 -- Garante aceitação das fontes oficiais (ibram/secec/setur) em bancos já criados
@@ -486,5 +498,6 @@ ALTER TABLE despesa_rateios ENABLE ROW LEVEL SECURITY;
 ALTER TABLE sessoes_auth ENABLE ROW LEVEL SECURITY;
 ALTER TABLE usuario_salas ENABLE ROW LEVEL SECURITY;
 ALTER TABLE usuario_log_pessoal ENABLE ROW LEVEL SECURITY;
+ALTER TABLE metricas_operacionais_estado ENABLE ROW LEVEL SECURITY;
 ALTER TABLE lugares ENABLE ROW LEVEL SECURITY;
 ALTER TABLE eventos ENABLE ROW LEVEL SECURITY;

@@ -115,6 +115,21 @@ Para garantir reprodutibilidade ponta a ponta sem dependência de cliques manuai
 
 ---
 
+## 5. Garantias e limites de `/metrics` no scale-to-zero (Issue #193)
+
+Como o Azure Container Apps opera com `minReplicas: 0, maxReplicas: 1`, contadores estritamente em memória zeram a cada *cold start* ou redeploy. Para evitar perda silenciosa de alertas e leituras enganosas de `custo_diario_usd`:
+
+- **O que `/metrics` garante:**
+  - **Persistência entre reinícios e redeploys (produção):** com `ROLES_REPOSITORIO=supabase` e `DATABASE_URL` configurada (ou `METRICAS_PERSISTIR=1`), o coletor `src/telemetria/metricas_operacionais.py` hidrata e salva o estado agregado sem PII na tabela `metricas_operacionais_estado` (com RLS ativo no Supabase/PostgreSQL e suporte a SQLite local), preservando contadores, amostras limitadas de latência e a janela móvel de 24 h de `custo_diario_usd` em relógio UTC (sem custo extra de Redis).
+  - **Transparência de janela e amostras:** toda resposta de `GET /metrics` declara explicitamente `janela_desde` (UTC), `janela_duracao_s`, `uptime_s`, `persistencia` (`modo`, `persistente`, `sobrevive_reinicio`), `amostras_por_sli` e `slos_status` (com `amostras_atuais`, `min_amostras`, `amostras_pendentes` e `avaliado` por SLO), eliminando o falso silêncio quando o volume ainda está abaixo de `SLO_MIN_AMOSTRAS_TAXA`.
+  - **Monitoramento compatível com scale-to-zero:** `.github/workflows/monitorar-producao.yaml` roda a cada 2 h no horário ativo de Brasília (`08h–00h BRT`, reduzindo em ~81% despertares ociosos na madrugada) e evita encerrar alertas abertos automaticamente se uma réplica volátil acabar de subir sem amostras suficientes (`confiavel_para_normalizacao = false`).
+- **O que `/metrics` NÃO garante (limites explícitos):**
+  - **Concorrência multi-réplica simultânea (`maxReplicas > 1`):** o checkpoint de linha única (`chave = 'global'`) foi projetado para o perfil atual `maxReplicas: 1`; se o serviço escalar horizontalmente para múltiplas réplicas simultâneas, o caminho recomendado é migrar para incrementos atômicos por delta no banco ou coleta externa via Prometheus/OpenTelemetry.
+  - **Modo local `ROLES_REPOSITORIO=memoria`:** não persiste entre reinícios e sinaliza explicitamente `persistencia.sobrevive_reinicio = false`.
+  - **Auditoria individual / tracing por sala:** `/metrics` é estritamente agregado e sem PII (`RNF-02`); o rastreio detalhado de latência, tokens e custo por trace continua no **Langfuse Cloud**.
+
+---
+
 ## Riscos e limitações
 
 1. **Cold start com `minReplicas: 0`:** economiza ~US$ 34/mês no piloto, mas adiciona 3–6 s à primeira requisição após inatividade (mitigável subindo `minReplicas: 1` em produção comercial ou com monitoramento periódico de `/health`).
