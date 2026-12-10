@@ -21,7 +21,8 @@ Programa de Residência em IA (Instituto Eldorado + UnB), metodologia CBL (Chall
 
 | Caminho | Conteúdo |
 |---|---|
-| `STATUS.md` | Estado vivo do projeto: a fonte da verdade sobre o "agora" |
+| `STATUS.md` | Estado vivo do projeto: a fonte da verdade sobre o "agora" (consolidado 1×/semana; PRs não editam direto — ver `docs/status/`) |
+| `docs/status/` | Fragmentos de status por sessão/PR (`AAAA-MM-DD-tema.md`), consolidados no `STATUS.md`; regras em `docs/status/README.md` |
 | `docs/desafio/` | Enunciado do Challenge 2 (PDF original + versão em Markdown) |
 | `docs/produto/` | Visão do produto escolhido (Orquestrador de Rolês) e requisitos do MVP |
 | `docs/decisoes/` | ADRs: decisões técnicas e suas justificativas; críticas e respostas em `revisoes/` |
@@ -63,7 +64,7 @@ Atualize esta tabela ao criar pastas novas (ex.: `src/`, `data/`, `notebooks/`, 
 
 ## Ao terminar uma sessão
 
-1. Atualize `STATUS.md`: o que mudou, o que ficou pendente, próximos passos.
+1. **Não edite o `STATUS.md` direto num PR de feature** (era a fonte de conflito de merge em todo PR): crie um fragmento em `docs/status/AAAA-MM-DD-<tema>.md` com o que mudou, o que ficou pendente e os próximos passos. O `STATUS.md` é consolidado 1×/semana a partir dos fragmentos (ver `docs/status/README.md`); o `.gitattributes` com `merge=union` é só a rede de segurança.
 2. Tomou uma decisão técnica? Crie um ADR em `docs/decisoes/` a partir de `0000-template.md`.
 3. Registre o progresso relevante em `docs/semanas/semana-NN.md`.
 4. Mudou algo que aparece no mapa da arquitetura (decisão, componente, fluxo, situação de algo planejado)? Atualize `docs/arquitetura/index.html` seguindo [docs/arquitetura/AGENTS.md](docs/arquitetura/AGENTS.md).
