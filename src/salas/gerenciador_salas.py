@@ -162,6 +162,8 @@ def _montar_motivo_sem_sugestoes(descartes: Counter, *, sem_janela: bool = False
         )
     if descartes.get("orcamento"):
         partes.append(f"{descartes['orcamento']} ficaram acima do orçamento do grupo, transporte incluído")
+    if descartes.get("deslocamento"):
+        partes.append(f"{descartes['deslocamento']} ficavam longe demais para o grupo (mais de 75 min de viagem)")
     if not partes:
         return (
             "Nenhum lugar da base atendeu ao mesmo tempo ao horário, ao orçamento e às preferências "
@@ -798,6 +800,7 @@ class GerenciadorSalas:
         sugestoes: list[Sugestao] = []
         houve_fallback = False
         custo_usd = 0.0
+        explicacao_vazia = ""   # o grafo rodou e nenhum lugar fechou: o porquê, agregado (issue #189)
         descartes_vazio: Counter = Counter()
 
         if not sala.janelas_comuns:
@@ -872,34 +875,41 @@ class GerenciadorSalas:
                 if len(sugestoes) < explicacao.MINIMO_CARTOES:
                     texto = explicacao.explicar_poucas_opcoes(vetos_avaliados(final, cofre), cartoes=len(sugestoes),
                                                               pessoas=len(confirmados))
-                    if texto:
+                    if texto and sugestoes:
                         avisos.append(texto)
+                    elif texto:
+                        explicacao_vazia = texto   # o fallback decide se vira aviso ou motivo_sem_sugestoes
                 if sugestoes:
                     motor_usado = MOTOR_MULTIAGENTE
 
             if not sugestoes:
                 houve_fallback = True
                 motor_usado = MOTOR_REGRAS
-                res = motor.gerar(perfis, sala.janelas_comuns, lugares, agora)
+                # Fallback com o mesmo veto de distância dos agentes: sem ele, mostraria o lugar que eles vetaram
+                res = motor.gerar(perfis, sala.janelas_comuns, lugares, agora, vetar_deslocamento=True)
                 descartes_vazio = Counter(res.descartes)
                 sugestoes = _enriquecer_fallback(res.sugestoes)
-                avisos.extend(res.avisos)
+                if sugestoes or not explicacao_vazia:   # sem cartões, a explicação do grafo diz mais que a contagem
+                    avisos.extend(res.avisos)
                 if erro_grafo is not None:
                     avisos.append(
                         "O fluxo multiagente ficou indisponível agora; usamos a seleção determinística "
-                        "respeitando orçamento e horários."
+                        "respeitando horários, orçamento e distância."
                     )
                 elif sugestoes:
+                    if explicacao_vazia:
+                        avisos.append(explicacao_vazia)
                     avisos.append(
                         "Nenhum local confirmou simultaneamente todas as travas estritas dos agentes; "
-                        "exibindo opções filtradas por orçamento e horário para confirmação no local."
+                        "exibindo opções filtradas por horário, orçamento e distância. Confirme no local o que "
+                        "o grupo pediu."
                     )
 
         duracao_ms = (time.perf_counter() - t0) * 1000.0
         sala.sugestoes = sugestoes
         sala.motivo_sem_sugestoes = (
             "" if sugestoes
-            else _montar_motivo_sem_sugestoes(descartes_vazio, sem_janela=not sala.janelas_comuns)
+            else explicacao_vazia or _montar_motivo_sem_sugestoes(descartes_vazio, sem_janela=not sala.janelas_comuns)
         )
         sala.avisos = avisos
         sala.motor = motor_usado

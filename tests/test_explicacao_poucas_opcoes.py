@@ -73,20 +73,27 @@ def _sala_do_cenario(cenario_id: str, so_dois: bool = False) -> dict:
     return c, ger.gerar_sugestoes(sala.codigo, token)
 
 
+def _textos(painel: dict) -> list[str]:
+    return [*painel["avisos"], *([painel["motivo_sem_sugestoes"]] if painel.get("motivo_sem_sugestoes") else [])]
+
+
 def test_sala_sem_lugar_viavel_explica_a_distancia_sem_expor_ninguem():
+    """O grafo conclui que nada fecha e o fallback, com o mesmo veto de distância, também não acha: a sala fica sem
+    cartão e o motivo_sem_sugestoes traz a explicação (uma vez só, sem repetir nos avisos)."""
     c, painel = _sala_do_cenario("cenario_padrao_4_amigos")
-    explicacoes = [a for a in painel["avisos"] if a.startswith("Não encontramos nenhum lugar")]
-    assert len(explicacoes) == 1
-    assert ALAVANCAS["deslocamento"][0] in explicacoes[0]          # o deslocamento veta todos os avaliados
+    assert painel["sugestoes"] == []
+    assert painel["motivo_sem_sugestoes"].startswith("Não encontramos nenhum lugar")
+    assert ALAVANCAS["deslocamento"][0] in painel["motivo_sem_sugestoes"]   # o deslocamento veta todos os avaliados
+    assert not any(a.startswith("Não encontramos") for a in painel["avisos"])
     for amigo in c["amigos"]:
         t = amigo["campos_tela2"]
         for privado in (amigo["nome_ficticio"], t["origem"], t["teto"]):
-            assert canon(privado) not in canon(" ".join(painel["avisos"]))
+            assert canon(privado) not in canon(" ".join(_textos(painel)))
 
 
 def test_sala_de_duas_pessoas_recebe_so_as_alavancas():
     _, painel = _sala_do_cenario("cenario_padrao_4_amigos", so_dois=True)
-    pouca = [a for a in painel["avisos"] if a.startswith(("Não encontramos", "Só encontramos"))]
+    pouca = [a for a in _textos(painel) if a.startswith(("Não encontramos", "Só encontramos"))]
     assert pouca and all(a.endswith(SEM_MOTIVO) for a in pouca)
 
 
@@ -94,3 +101,45 @@ def test_sala_com_cartoes_suficientes_nao_recebe_explicacao():
     _, painel = _sala_do_cenario("cenario_controle_viavel")
     assert len(painel["sugestoes"]) >= explicacao.MINIMO_CARTOES
     assert not any(a.startswith(("Não encontramos", "Só encontramos")) for a in painel["avisos"])
+
+
+# ------------------------------------------------------------------ fallback com o veto de distância (issue #189)
+
+def test_motor_de_regras_so_veta_distancia_quando_e_fallback():
+    """Sozinho, o motor usa a distância só na nota (Tela 3); como fallback, aplica o veto de 75 min dos agentes."""
+    from src.orquestracao.grafo import cofre_dos_dados
+    from src.orquestracao.cenarios import para_entrada_do_grafo
+    from src.salas import integracoes as integ
+    from src.salas import sugestoes as motor
+    from src.logistica.transporte_df import TEMPO_ACEITAVEL_MIN
+
+    c = carregar_cenario("cenario_padrao_4_amigos")
+    cofre = cofre_dos_dados(para_entrada_do_grafo(c), lugares=list(integ.carregar_lugares()))
+    perfis = {m.id: m.perfil for m in cofre.membros.values()}
+    sozinho = motor.gerar(perfis, cofre.janelas, list(cofre.lugares.values()), cofre.agora)
+    assert any(s.tempo_max_min and s.tempo_max_min > TEMPO_ACEITAVEL_MIN for s in sozinho.sugestoes)
+    fallback = motor.gerar(perfis, cofre.janelas, list(cofre.lugares.values()), cofre.agora, vetar_deslocamento=True)
+    assert all(s.tempo_max_min is None or s.tempo_max_min <= TEMPO_ACEITAVEL_MIN for s in fallback.sugestoes)
+    assert fallback.descartes["deslocamento"] > 0
+
+
+def test_fallback_continua_dando_cartao_quando_so_falta_comprovar_a_restricao():
+    """Grupo com alguém vegetariano: nenhum lugar comprova a restrição e passa nos outros vetos, então o grafo não
+    acha nada; o fallback mostra lugares a até 75 min e pede para confirmar no local (o comportamento de antes,
+    sem os trajetos longos)."""
+    from src.logistica.transporte_df import TEMPO_ACEITAVEL_MIN
+    import tests.test_salas_backend as tb
+
+    ger = GerenciadorSalas(repo=RepositorioMemoria(), relogio=lambda: tb.TER,
+                           cliente_llm=ClienteLLM(chave="", offline=True), usar_multiagente=True)
+    sala, token = ger.criar_sala("Teste", tb.PARTICIPANTES[0]["nome"], maior_de_idade=True)
+    for p in tb.PARTICIPANTES:
+        pid, tp = ger.entrar(sala.codigo, p["nome"], origem=p["origem"], horarios=p["horarios"], teto=p["teto"],
+                             preferencias=p["preferencias"], maior_de_idade=True)
+        ger.confirmar(sala.codigo, pid.id, tp)
+    painel = ger.gerar_sugestoes(sala.codigo, token)
+    assert painel["motor"] == "regras" and painel["sugestoes"]
+    assert all(s["tempo_maximo_chegada_min"] is None or s["tempo_maximo_chegada_min"] <= TEMPO_ACEITAVEL_MIN
+               for s in painel["sugestoes"])
+    assert any("Confirme no local o que o grupo pediu" in a for a in painel["avisos"])
+    assert any(a.startswith(("Não encontramos", "Só encontramos")) for a in painel["avisos"])
