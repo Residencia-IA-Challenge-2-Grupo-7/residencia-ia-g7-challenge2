@@ -133,7 +133,11 @@ CREATE INDEX IF NOT EXISTS idx_participante_janelas_part ON participante_janelas
 
 -- ------------------------------------------------------------------------------
 -- 5B. TABELAS DE CATÁLOGO E CONHECIMENTO: lugares e eventos (Estratégia E)
--- Separação entre lugares permanentes e eventos datados, com proveniência
+-- Separação entre lugares permanentes e eventos datados, com proveniência.
+-- Nota de SSOT (ADR 0024): `lugares` recebe a base aberta oficial do DF
+-- (`data/base_aberta/lugares_oficiais_df.json`) via `sync-supabase.yaml`; a base
+-- curada 2FA e seus vetores (289 locais, 3.072 dims) têm SSOT em JSON/RAM.
+-- `documento_indexado`, `embedding_json` e `embedding` ficam reservados para escala futura.
 -- ------------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS lugares (
     id VARCHAR(64) PRIMARY KEY,                        -- Ex: 'tiktok_...', 'osm_...', 'gdf_...'
@@ -174,6 +178,7 @@ CREATE TABLE IF NOT EXISTS lugares (
 CREATE INDEX IF NOT EXISTS idx_lugares_macro_ra ON lugares(macro_categoria, regiao_ra);
 CREATE INDEX IF NOT EXISTS idx_lugares_status ON lugares(status);
 
+-- Tabela reservada para futura ingestão de agenda oficial (0 registros ativos; ADR 0024)
 CREATE TABLE IF NOT EXISTS eventos (
     id VARCHAR(64) PRIMARY KEY,
     lugar_id VARCHAR(64) NULL REFERENCES lugares(id) ON DELETE SET NULL,
@@ -468,6 +473,19 @@ BEGIN
     ALTER TABLE lugares
         ADD CONSTRAINT lugares_fonte_tipo_check
         CHECK (fonte_tipo IN ('tiktok', 'osm', 'gdf', 'ibram', 'secec', 'setur', 'cadastur', 'wikidata', 'agenda_oficial', 'busca_web', 'comunidade'));
+END $$;
+
+-- ==============================================================================
+-- LIMPEZA IDEMPOTENTE DE TABELAS ÓRFÃS LEGADAS (Issue #192 / ADR 0024)
+-- A base curada 2FA (289 locais + embeddings 3.072 dims) tem SSOT nos JSONs em
+-- data/ carregados em RAM (ADRs 0012, 0021, 0022, 0024). Estas tabelas antigas
+-- não são referenciadas pelo app e estavam fora do schema.sql.
+-- ==============================================================================
+DO $$
+BEGIN
+    DROP TABLE IF EXISTS lugares_rag_historico;
+    DROP TABLE IF EXISTS lugares_rag;
+    DROP TABLE IF EXISTS base_versoes_rag;
 END $$;
 
 -- ==============================================================================
