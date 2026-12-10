@@ -1,7 +1,9 @@
 """Coleta os números de uma rodada de validação no Langfuse (issue #137, métrica M5).
 
-Busca o trace `grafo_sala_multiagente` de uma rodada pela API pública do Langfuse e grava
-**só números** numa linha de `eval/resultados/validacao-usuarios/langfuse.csv`: duração,
+Busca as observações do trace `grafo_sala_multiagente` de uma rodada pela API pública do
+Langfuse (v2 observations + v3 scores; a antiga v1 de traces foi removida pelo Langfuse Cloud
+em 16/11/2026) e grava **só números** numa linha de
+`eval/resultados/validacao-usuarios/langfuse.csv`: duração,
 chamadas de LLM, erros, custo, cartões, motor e as notas dos avaliadores. Nenhum texto de
 entrada ou saída do trace é gravado (protocolo em
 `docs/experimentos/2026-12-09-validacao-usuarios-producao.md`).
@@ -68,7 +70,9 @@ def _ultimas_notas(scores: list[Mapping[str, Any]]) -> dict[str, float]:
     """Nota mais recente de cada nome. Um avaliador pode rodar mais de uma vez no mesmo trace."""
     por_nome: dict[str, tuple[str, float]] = {}
     for s in scores or []:
-        nome, valor = s.get("name"), _numero(s.get("value"))
+        nome = s.get("name")
+        # Scores booleanos da API v3 voltam como true/false; os numéricos, como número.
+        valor = (1.0 if s.get("value") else 0.0) if isinstance(s.get("value"), bool) else _numero(s.get("value"))
         if not nome or valor is None:
             continue
         quando = str(s.get("timestamp") or "")
@@ -77,11 +81,8 @@ def _ultimas_notas(scores: list[Mapping[str, Any]]) -> dict[str, float]:
     return {nome: valor for nome, (_, valor) in por_nome.items()}
 
 
-def _duracao_s(trace: Mapping[str, Any], observacoes: list[Mapping[str, Any]]) -> float | None:
-    """Usa a latência do trace; sem ela, calcula do primeiro início ao último fim das observações."""
-    latencia = _numero(trace.get("latency"))
-    if latencia is not None:
-        return latencia
+def _duracao_s(observacoes: list[Mapping[str, Any]]) -> float | None:
+    """Do primeiro início ao último fim das observações do trace."""
     inicios, fins = [], []
     for o in observacoes:
         try:
@@ -96,24 +97,36 @@ def _duracao_s(trace: Mapping[str, Any], observacoes: list[Mapping[str, Any]]) -
     return None
 
 
-def _custo_usd(trace: Mapping[str, Any], geracoes: list[Mapping[str, Any]], notas: Mapping[str, float]) -> float | None:
-    """Custo do trace; sem ele, a soma das gerações; sem elas, o score `custo_total_usd` do próprio app."""
-    custo = _numero(trace.get("totalCost"))
-    if custo is not None:
-        return custo
-    parciais = [_numero(g.get("calculatedTotalCost")) for g in geracoes]
-    parciais = [p for p in parciais if p is not None]
+def _custo_usd(observacoes: list[Mapping[str, Any]], notas: Mapping[str, float]) -> float | None:
+    """Soma o custo das observações com preço; sem nenhum, o score `custo_total_usd` do próprio app."""
+    parciais = []
+    for o in observacoes:
+        custo = _numero(o.get("totalCost"))
+        if custo is None:
+            custo = _numero(o.get("calculatedTotalCost"))
+        if custo is not None:
+            parciais.append(custo)
     if parciais:
         return sum(parciais)
     return notas.get("custo_total_usd")
 
 
-def resumir_trace(trace: Mapping[str, Any]) -> dict[str, Any]:
-    """Reduz o trace completo aos números da M5. Não lê `input` nem `output` de nada."""
-    observacoes = list(trace.get("observations") or [])
+def _observacao_raiz(observacoes: list[Mapping[str, Any]]) -> Mapping[str, Any] | None:
+    for o in observacoes:
+        if o.get("isRootObservation"):
+            return o
+    return None
+
+
+def resumir_observacoes(
+    trace_id: str,
+    observacoes: list[Mapping[str, Any]],
+    scores: list[Mapping[str, Any]],
+) -> dict[str, Any]:
+    """Reduz as observações e notas do trace aos números da M5. Não lê `input` nem `output` de nada."""
     geracoes = [o for o in observacoes if str(o.get("type", "")).upper() == "GENERATION"]
     erros = [g for g in geracoes if str(g.get("level", "")).upper() == "ERROR"]
-    notas = _ultimas_notas(list(trace.get("scores") or []))
+    notas = _ultimas_notas(list(scores or []))
 
     convergiu = notas.get("convergiu")
     cartoes = notas.get("cartoes_gerados")
@@ -122,11 +135,11 @@ def resumir_trace(trace: Mapping[str, Any]) -> dict[str, Any]:
     motor = "multiagente_langgraph" if convergiu == 1.0 else "regras"
 
     return {
-        "trace_id": str(trace.get("id") or ""),
-        "duracao_s": _duracao_s(trace, observacoes),
+        "trace_id": str(trace_id or ""),
+        "duracao_s": _duracao_s(observacoes),
         "chamadas_llm": len(geracoes),
         "erros_llm": len(erros),
-        "custo_usd": _custo_usd(trace, geracoes, notas),
+        "custo_usd": _custo_usd(observacoes, notas),
         "cartoes_gerados": int(cartoes) if cartoes is not None else None,
         "motor_inferido": motor,
         "privacidade_rnf02": notas.get("privacidade_rnf02"),
@@ -170,18 +183,64 @@ def _cliente_http() -> BuscarJson:
     return buscar_json
 
 
+def _paginar(
+    buscar_json: BuscarJson,
+    caminho: str,
+    params: Mapping[str, Any],
+    max_paginas: int = 50,
+) -> list[Mapping[str, Any]]:
+    """Junta as páginas (`data` + cursor em `meta`) de um endpoint público paginado."""
+    dados: list[Mapping[str, Any]] = []
+    cursor: str | None = None
+    for _ in range(max(1, max_paginas)):
+        pagina: dict[str, Any] = {"limit": 100, **params}
+        if cursor:
+            pagina["cursor"] = cursor
+        resposta = buscar_json(caminho, pagina) or {}
+        lote = list(resposta.get("data") or [])
+        dados.extend(lote)
+        cursor = (resposta.get("meta") or {}).get("cursor")
+        if not lote or not cursor:
+            break
+    return dados
+
+
+def _observacoes_do_trace(buscar_json: BuscarJson, trace_id: str) -> list[Mapping[str, Any]]:
+    return _paginar(
+        buscar_json,
+        "/api/public/v2/observations",
+        {"traceId": trace_id, "fields": "core,basic,usage"},
+    )
+
+
+def _scores_do_trace(buscar_json: BuscarJson, trace_id: str) -> list[Mapping[str, Any]]:
+    return _paginar(buscar_json, "/api/public/v3/scores", {"traceId": trace_id})
+
+
 def trace_mais_recente_da_sessao(buscar_json: BuscarJson, sessao: str) -> tuple[str, int]:
     """Id do trace `grafo_sala_multiagente` mais recente da sessão e quantos existem nela.
 
     Mais de um trace significa que alguém gerou as sugestões de novo; vale o último, que é o
-    que o grupo viu na votação.
+    que o grupo viu na votação. Sem o filtro por nome da API v1, filtramos a observação raiz
+    aqui e na sessão quando o campo vem na resposta.
     """
-    resposta = buscar_json("/api/public/traces", {"sessionId": sessao, "name": NOME_TRACE, "limit": 50})
-    traces = list((resposta or {}).get("data") or [])
-    if not traces:
+    observacoes = _paginar(
+        buscar_json,
+        "/api/public/v2/observations",
+        {"sessionId": sessao, "fields": "core,basic"},
+        max_paginas=20,
+    )
+    raizes = [
+        o for o in observacoes
+        if o.get("isRootObservation")
+        and o.get("name") == NOME_TRACE
+        and o.get("traceId")
+        and (not o.get("sessionId") or o.get("sessionId") == sessao)
+    ]
+    if not raizes:
         raise ErroColeta(f"Nenhum trace '{NOME_TRACE}' nessa sessão. Confira o código da sala.")
-    mais_recente = max(traces, key=lambda t: str(t.get("timestamp") or ""))
-    return str(mais_recente["id"]), len(traces)
+    mais_recente = max(raizes, key=lambda o: str(o.get("startTime") or ""))
+    return str(mais_recente["traceId"]), len({o["traceId"] for o in raizes})
 
 
 def _formatar(valor: Any) -> str:
@@ -229,13 +288,20 @@ def coletar(
     if sessao:
         trace_id, traces_na_sessao = trace_mais_recente_da_sessao(buscar, sessao)
 
-    trace = buscar(f"/api/public/traces/{trace_id}", None)
-    if trace.get("name") not in (None, NOME_TRACE):
-        raise ErroColeta(f"O trace é '{trace.get('name')}', não '{NOME_TRACE}'. Confira o id.")
+    observacoes = _observacoes_do_trace(buscar, trace_id)
+    if not observacoes:
+        raise ErroColeta(
+            "Trace não encontrado. Confira o id; um trace recém-criado pode levar alguns "
+            "segundos para aparecer."
+        )
+    raiz = _observacao_raiz(observacoes)
+    if raiz is not None and raiz.get("name") not in (None, NOME_TRACE):
+        raise ErroColeta(f"O trace é '{raiz.get('name')}', não '{NOME_TRACE}'. Confira o id.")
+    scores = _scores_do_trace(buscar, trace_id)
 
     linha = {
         "rodada": rodada,
-        **resumir_trace(trace),
+        **resumir_observacoes(trace_id, observacoes, scores),
         "coletado_em": (agora or datetime.now(timezone.utc)).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "traces_na_sessao": traces_na_sessao,
     }
