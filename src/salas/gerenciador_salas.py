@@ -30,6 +30,7 @@ from decimal import Decimal
 from urllib.parse import urlencode
 
 from src.agentes import pessoal as agente_pessoal
+from src.agentes import validacao
 from src.orquestracao.contratos import AtualizacaoLog, ItemPreferencia, ItemRestricao, Membro
 from src.orquestracao.grafo import cofre_da_sala, executar, executar_fluxo_multiagente
 from src.orquestracao.llm import ClienteLLM, modo_offline
@@ -38,6 +39,7 @@ from src.financas.pix import ErroPix, gerar_pix, ler_campos, normalizar_chave
 from src.interpretador.campos import PerfilInterpretado, interpretar_campos, interpretar_preferencias
 from src.interpretador.numeros import canon
 from src.salas import integracoes as integ
+from src.salas import explicacao
 from src.salas import sugestoes as motor
 from src.salas.experimentos import metricas_experimentos, resolver_experimento_sala
 from src.telemetria.langfuse_agentes import observar_agente, registrar_score_trace, registrar_span_agente
@@ -129,6 +131,19 @@ def _validar_participantes_esperados(quantidade: object, minimo_atual: int = 0) 
     if quantidade < minimo_atual:
         raise ErroSala(422, f"Já há {minimo_atual} pessoas na sala; o mínimo agora é esse número.")
     return quantidade
+
+
+def vetos_avaliados(final: dict, cofre) -> Counter:
+    """{motivo: lugares} somando todas as voltas do grafo: a Validação refeita sobre tudo o que a Pesquisa trouxe
+    (`vistos`), com os trajetos que a Logística já calculou no cofre (issue #189). A contagem da última volta não
+    serve: na volta final a Pesquisa costuma não ter candidato novo, e ela vem zerada. Sem nada avaliado, usa a
+    triagem da base. Só contagens: nada de quem barrou o quê (RNF-02)."""
+    vistos = [{"id": i} for i in (final.get("vistos") or []) if i in cofre.lugares]
+    if vistos:
+        contagem = validacao.validar_candidatos_regras(vistos, cofre=cofre).contagem
+        if any(contagem.values()):
+            return Counter({m: n for m, n in contagem.items() if n})
+    return Counter(validacao.triagem_sem_deslocamento(cofre).values())
 
 
 def _montar_motivo_sem_sugestoes(descartes: Counter, *, sem_janela: bool = False) -> str:
@@ -854,10 +869,13 @@ class GerenciadorSalas:
                 if pede_gratuito and sugestoes:
                     # A Pesquisa pode reintroduzir pago vindo dos índices; a saída nunca devolve pago ao grupo.
                     sugestoes = [s for s in sugestoes if s.consumo_rs == 0]
+                if len(sugestoes) < explicacao.MINIMO_CARTOES:
+                    texto = explicacao.explicar_poucas_opcoes(vetos_avaliados(final, cofre), cartoes=len(sugestoes),
+                                                              pessoas=len(confirmados))
+                    if texto:
+                        avisos.append(texto)
                 if sugestoes:
                     motor_usado = MOTOR_MULTIAGENTE
-                    if len(sugestoes) < 3:
-                        avisos.append("Encontramos menos de 3 opções que atendem a todos os critérios do grupo.")
 
             if not sugestoes:
                 houve_fallback = True
