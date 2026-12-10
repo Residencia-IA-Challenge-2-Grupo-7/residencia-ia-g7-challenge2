@@ -8,6 +8,8 @@
 
 ## Agora
 
+- **Divergência dos 719 lugares OSM corrigida no README (10/12), mesma branch `fix/coletor-langfuse-v2` (issue #202):** a base de runtime versionada é **289 curados 2FA** (`banco_aprovado_2fa.json` + embeddings 3.072d conferidos) **+ 79 oficiais DF** (GDF/SECEC/IBRAM em `data/base_aberta/lugares_oficiais_df.json`), 368 no total; a coleta OSM de 719 lugares aprovados (branch `feat/coleta-dados-abertos-df`, 03/12) foi removida na auditoria de 09–10/12 e não é runtime — o registro histórico dela permanece no `STATUS.md` de 03/12, sem editá-lo. Teste novo trava contagens e a ausência de `lugares_osm.json`.
+
 - **Correção pós-merge do PR #186 (10/12), branch `fix/coletor-langfuse-v2`:**
   - `eval/coletar_langfuse_validacao.py` migrado da API v1 de traces (removida pelo Langfuse Cloud em 16/11/2026) para **v2 observations + v3 scores**, com paginação por cursor, filtro da observação raiz `grafo_sala_multiagente` e scores booleanos (`convergiu: true`) convertidos — sem escrever de novo os dados do piloto, só a ferramenta;
   - smoke real contra o trace da R1 (`99be144f…`) reproduz a linha colhida à mão em `langfuse.csv`: 35,075 s, 8 chamadas, US$ 0,010439, 1 cartão, motor `multiagente_langgraph`, `privacidade_rnf02` 1,0 e `clareza_tom_cartoes` 0,8;
