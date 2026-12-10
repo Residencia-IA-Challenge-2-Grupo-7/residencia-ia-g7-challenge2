@@ -2,6 +2,7 @@
 
 > Arquivo vivo. Toda sessão (humana ou de agente) lê no início e atualiza no fim.
 > Mantenha curto: o histórico fica em `docs/semanas/` e no `git log`.
+> PR de feature não edita este arquivo direto: registra um fragmento em `docs/status/` e a consolidação aqui é semanal (ver `docs/status/README.md`).
 
 **Atualizado em:** 2026-12-10
 **Semana do roadmap:** 6 — Aplicação Funcional End-to-End (Integração Completa e Auditoria Final)
