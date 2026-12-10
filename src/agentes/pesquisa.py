@@ -215,9 +215,11 @@ def pesquisar(grupo: dict, pedido: dict | None, lugares: list[dict], cliente: Cl
         except (ErroLLM, ValueError):
             candidatos = []
     if len(candidatos) < 3:  # reserva: os mais bem pontuados da busca
+        # Até o máximo, como o LLM pode: com a base já triada (#189), cada vaga a mais é uma chance de cartão sem
+        # precisar de outra volta da Pesquisa.
         ja = {c.id for c in candidatos}
         for d in documentos:
-            if len(candidatos) >= 8:
+            if len(candidatos) >= MAX_CANDIDATOS:
                 break
             if d["id"] not in ja:
                 tipo = d["tipo"].split(" / ")[0].lower() or "lugar"
