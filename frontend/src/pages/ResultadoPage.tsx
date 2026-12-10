@@ -311,7 +311,13 @@ export function ResultadoPage({
       <main id="conteudo-principal" className="main-col">
         <header className="stage-header">
           <div className="stage-header-title">
-            <h1>{isDemo ? 'Rolê fechado!' : resultado?.mensagem || '🎉 Rolê orquestrado com sucesso!'}</h1>
+            <h1>
+              {activeTab === 'pos-role'
+                ? 'Pós-Rolê'
+                : isDemo
+                  ? 'Rolê fechado!'
+                  : resultado?.mensagem || '🎉 Rolê orquestrado com sucesso!'}
+            </h1>
             <span className="info-tag">Sala {isDemo ? `#${roomCode}` : panel?.codigo}</span>
             <button
               type="button"
@@ -321,7 +327,15 @@ export function ResultadoPage({
               {isDemo ? 'Reabrir votação' : 'Ver votos da rodada'}
             </button>
           </div>
-          <Stepper activeStep={4} inline roomStatus={panel?.status} isDemo={isDemo} onNavigate={onNavigate} />
+          <Stepper
+            activeStep={activeTab === 'pos-role' ? 5 : 4}
+            inline
+            roomStatus={panel?.status}
+            isDemo={isDemo}
+            posRoleUnlocked={roleFinalizado}
+            onSelectStep={(step) => setActiveTab(step === 5 ? 'pos-role' : 'resultado')}
+            onNavigate={onNavigate}
+          />
         </header>
 
         {!isDemo && showParticipantSwitcher && onSwitchParticipant && onNewParticipant && (
@@ -334,45 +348,8 @@ export function ResultadoPage({
           />
         )}
 
-        {roleFinalizado && (
-          <div
-            className="resultado-tabs"
-            role="tablist"
-            aria-label="Etapas do resultado"
-            onKeyDown={(e) => {
-              if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
-                e.preventDefault();
-                setActiveTab((prev) => (prev === 'resultado' ? 'pos-role' : 'resultado'));
-              }
-            }}
-          >
-            <button
-              type="button"
-              role="tab"
-              id="tab-resultado"
-              aria-selected={activeTab === 'resultado'}
-              aria-controls="panel-resultado"
-              className={`resultado-tab-btn ${activeTab === 'resultado' ? 'is-active' : ''}`}
-              onClick={() => setActiveTab('resultado')}
-            >
-              Resultado do rolê
-            </button>
-            <button
-              type="button"
-              role="tab"
-              id="tab-pos-role"
-              aria-selected={activeTab === 'pos-role'}
-              aria-controls="panel-pos-role"
-              className={`resultado-tab-btn ${activeTab === 'pos-role' ? 'is-active' : ''}`}
-              onClick={() => setActiveTab('pos-role')}
-            >
-              ✓ Pós-Rolê
-            </button>
-          </div>
-        )}
-
         {activeTab === 'resultado' ? (
-          <div id="panel-resultado" role="tabpanel" aria-labelledby={roleFinalizado ? 'tab-resultado' : undefined} className="resultado-tab-panel">
+          <div id="panel-resultado" className="resultado-tab-panel">
             <section className="winner-card" aria-label="Destino vencedor">
               <div className="winner-head">
                 <div>
@@ -535,7 +512,7 @@ export function ResultadoPage({
             </section>
           </div>
         ) : (
-          <div id="panel-pos-role" role="tabpanel" aria-labelledby="tab-pos-role" className="resultado-tab-panel">
+          <div id="panel-pos-role" className="resultado-tab-panel">
             <div className="pos-role-banner">
               <div className="pos-role-banner-info">
                 <span className="info-tag ok">Rolê finalizado ✓</span>

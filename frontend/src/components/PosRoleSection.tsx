@@ -28,6 +28,8 @@ const DEMO_AVISO_PIX =
 const DEMO_PIX_CODE =
   '00020126360014br.gov.bcb.pix0114joao@email.com520400005303986540570.005802BR5904JOAO6008BRASILIA62130509POSROLE016304A1B2';
 
+const DEMO_MY_ID = 'marina';
+
 const INITIAL_DEMO_DESPESAS: DespesaPosRole[] = [
   {
     id: 'demo-despesa-1',
@@ -83,6 +85,40 @@ const INITIAL_DEMO_DESPESAS: DespesaPosRole[] = [
       },
       aviso_conferencia: DEMO_AVISO_PIX,
     },
+  },
+  {
+    id: 'demo-despesa-2',
+    descricao: 'Uber de volta (Asa Sul → Asa Norte)',
+    pagador_participante_id: 'marina',
+    pagador_nome: 'Marina (Você)',
+    valor_total_rs: '45.00',
+    centavos_do_pagador_rs: '0.00',
+    tipo_chave_pix: 'email',
+    chave_pix_mascarada: 'ma***@email.com',
+    participantes_presentes: ['marina', 'joao', 'pedro'],
+    itens: [],
+    quitado: false,
+    criado_em: '2026-12-09T00:10:00-03:00',
+    papel_na_despesa: 'pagador',
+    total_pago_rs: '15.00',
+    total_pendente_rs: '15.00',
+    rateios: [
+      {
+        devedor_participante_id: 'joao',
+        devedor_nome: 'João',
+        valor_rs: '15.00',
+        pago: false,
+        pago_em: null,
+      },
+      {
+        devedor_participante_id: 'pedro',
+        devedor_nome: 'Pedro',
+        valor_rs: '15.00',
+        pago: true,
+        pago_em: '2026-12-09T00:25:00-03:00',
+      },
+    ],
+    meu_rateio: null,
   },
 ];
 
@@ -183,7 +219,6 @@ export function PosRoleSection({
     actorMode === 'organizador' && canUseOrganizer ? 'organizador' : 'participante';
 
   const [demoDespesas, setDemoDespesas] = useState<DespesaPosRole[]>(INITIAL_DEMO_DESPESAS);
-  const [demoViewMode, setDemoViewMode] = useState<'devedor' | 'pagador'>('devedor');
   const [lista, setLista] = useState<ListaDespesasResposta | null>(null);
   const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -214,10 +249,11 @@ export function PosRoleSection({
     });
     setPagadorId((prev) => {
       if (prev && allIds.includes(prev)) return prev;
+      if (isDemo && allIds.includes(DEMO_MY_ID)) return DEMO_MY_ID;
       if (myParticipantId && allIds.includes(myParticipantId)) return myParticipantId;
       return allIds[0] ?? '';
     });
-  }, [participantIdsKey, effectiveParticipants, myParticipantId]);
+  }, [participantIdsKey, effectiveParticipants, myParticipantId, isDemo]);
 
   const fetchDespesas = useCallback(async () => {
     if (isDemo || !activeToken) {
@@ -244,11 +280,26 @@ export function PosRoleSection({
 
   const displayedDespesas: DespesaPosRole[] = useMemo(() => {
     if (!isDemo) return lista?.despesas ?? [];
-    return demoDespesas.map((d) => ({
-      ...d,
-      papel_na_despesa: demoViewMode,
-    }));
-  }, [isDemo, lista, demoDespesas, demoViewMode]);
+    return demoDespesas;
+  }, [isDemo, lista, demoDespesas]);
+
+  const demoSummary = useMemo(() => {
+    if (!isDemo) return null;
+    let totalAPagar = 0;
+    let totalAReceber = 0;
+    for (const d of demoDespesas) {
+      if (d.papel_na_despesa === 'devedor' && d.meu_rateio && !d.meu_rateio.pago) {
+        totalAPagar += Number(d.meu_rateio.valor_rs);
+      } else if (d.papel_na_despesa === 'pagador') {
+        totalAReceber += Number(d.total_pendente_rs ?? 0);
+      }
+    }
+    return {
+      totalDespesas: demoDespesas.length,
+      totalAPagarRs: totalAPagar.toFixed(2),
+      totalAReceberRs: totalAReceber.toFixed(2),
+    };
+  }, [isDemo, demoDespesas]);
 
   const itemsSum = useMemo(() => {
     return draftItems.reduce((acc, item) => acc + (parseMoneyInput(item.valor) ?? 0), 0);
@@ -374,7 +425,7 @@ export function PosRoleSection({
 
     if (isDemo) {
       const payer =
-        effectiveParticipants.find((p) => p.id === (pagadorId || 'marina')) ??
+        effectiveParticipants.find((p) => p.id === (pagadorId || DEMO_MY_ID)) ??
         effectiveParticipants[0];
       const basePart = Math.max(0, totalNum - somaItens) / presentes.length;
       const devidos = presentes
@@ -395,6 +446,16 @@ export function PosRoleSection({
           };
         });
       const totalPendente = devidos.reduce((acc, r) => acc + Number(r.valor_rs), 0);
+      const euPaguei = payer.id === DEMO_MY_ID;
+      const meuDevido = euPaguei
+        ? null
+        : (devidos.find((r) => r.devedor_participante_id === DEMO_MY_ID) ?? null);
+      const papelDemo: DespesaPosRole['papel_na_despesa'] = euPaguei
+        ? 'pagador'
+        : meuDevido
+          ? 'devedor'
+          : 'isento';
+
       const novaDemo: DespesaPosRole = {
         id: `demo-despesa-${Date.now()}`,
         descricao: descricao.trim() || 'Nova despesa do rolê',
@@ -403,7 +464,8 @@ export function PosRoleSection({
         valor_total_rs: totalNum.toFixed(2),
         centavos_do_pagador_rs: '0.00',
         tipo_chave_pix: tipoChavePix || 'email',
-        chave_pix_mascarada: pixTrimmed.length > 6 ? `${pixTrimmed.slice(0, 3)}***${pixTrimmed.slice(-3)}` : '***',
+        chave_pix_mascarada:
+          pixTrimmed.length > 6 ? `${pixTrimmed.slice(0, 3)}***${pixTrimmed.slice(-3)}` : '***',
         participantes_presentes: presentes,
         itens: itensPayload.map((it) => ({
           descricao: it.descricao,
@@ -412,30 +474,32 @@ export function PosRoleSection({
         })),
         quitado: devidos.length === 0,
         criado_em: new Date().toISOString(),
-        papel_na_despesa: 'pagador',
+        papel_na_despesa: papelDemo,
         total_pago_rs: '0.00',
         total_pendente_rs: totalPendente.toFixed(2),
         rateios: devidos,
-        meu_rateio:
-          devidos.length > 0
-            ? {
-                ...devidos[0],
-                codigo_pix: DEMO_PIX_CODE,
-                pix_campos: {
-                  recebedor: payer.nome.toUpperCase(),
-                  cidade: 'BRASILIA',
-                  valor_rs: devidos[0].valor_rs,
-                  tipo_chave_pix: tipoChavePix || 'email',
-                },
-                aviso_conferencia: DEMO_AVISO_PIX,
-              }
-            : null,
+        meu_rateio: meuDevido
+          ? {
+              ...meuDevido,
+              codigo_pix: DEMO_PIX_CODE,
+              pix_campos: {
+                recebedor: payer.nome.toUpperCase(),
+                cidade: 'BRASILIA',
+                valor_rs: meuDevido.valor_rs,
+                tipo_chave_pix: tipoChavePix || 'email',
+              },
+              aviso_conferencia: DEMO_AVISO_PIX,
+            }
+          : null,
       };
       setDemoDespesas((prev) => [novaDemo, ...prev]);
-      setDemoViewMode('pagador');
       resetForm();
       setShowForm(false);
-      onToast('Despesa de demonstração calculada!');
+      onToast(
+        euPaguei
+          ? 'Conta dividida! Sua parte já está quitada — acompanhe os Pix a receber.'
+          : 'Conta dividida! Veja sua parte a pagar via Pix.',
+      );
       return;
     }
 
@@ -551,27 +615,6 @@ export function PosRoleSection({
         </div>
 
         <div className="pos-role-head-actions">
-          {isDemo && (
-            <div className="pos-role-mode-switch" role="group" aria-label="Simular visão na sala DEMO">
-              <button
-                type="button"
-                className={`btn-compact ${demoViewMode === 'devedor' ? 'switcher-active' : ''}`}
-                aria-pressed={demoViewMode === 'devedor'}
-                onClick={() => setDemoViewMode('devedor')}
-              >
-                Visão devedor
-              </button>
-              <button
-                type="button"
-                className={`btn-compact ${demoViewMode === 'pagador' ? 'switcher-active' : ''}`}
-                aria-pressed={demoViewMode === 'pagador'}
-                onClick={() => setDemoViewMode('pagador')}
-              >
-                Visão pagador
-              </button>
-            </div>
-          )}
-
           {!isDemo && canUseParticipant && canUseOrganizer && (
             <div className="pos-role-mode-switch" role="group" aria-label="Alternar papel no Pós-Rolê">
               <button
@@ -620,16 +663,42 @@ export function PosRoleSection({
         </div>
       )}
 
+      {isDemo && demoSummary && (
+        <div className="pos-role-summary-strip">
+          <span className="info-tag">
+            {demoSummary.totalDespesas}{' '}
+            {demoSummary.totalDespesas === 1 ? 'despesa' : 'despesas'}
+          </span>
+          {Number(demoSummary.totalAPagarRs) > 0 && (
+            <span className="info-tag warn">
+              Você precisa pagar: {formatBrl(demoSummary.totalAPagarRs)}
+            </span>
+          )}
+          {Number(demoSummary.totalAReceberRs) > 0 && (
+            <span className="info-tag ok">
+              Você tem a receber: {formatBrl(demoSummary.totalAReceberRs)}
+            </span>
+          )}
+          {Number(demoSummary.totalAPagarRs) === 0 && Number(demoSummary.totalAReceberRs) === 0 && (
+            <span className="info-tag ok">Tudo quitado ✓</span>
+          )}
+        </div>
+      )}
+
       {!isDemo && activeToken && lista && (
         <div className="pos-role-summary-strip">
           <span className="info-tag">
             {lista.total_despesas} {lista.total_despesas === 1 ? 'despesa' : 'despesas'}
           </span>
           {Number(lista.total_a_pagar_rs) > 0 && (
-            <span className="info-tag warn">Você deve: {formatBrl(lista.total_a_pagar_rs)}</span>
+            <span className="info-tag warn">
+              Você precisa pagar: {formatBrl(lista.total_a_pagar_rs)}
+            </span>
           )}
           {Number(lista.total_a_receber_rs) > 0 && (
-            <span className="info-tag ok">A receber: {formatBrl(lista.total_a_receber_rs)}</span>
+            <span className="info-tag ok">
+              Você tem a receber: {formatBrl(lista.total_a_receber_rs)}
+            </span>
           )}
           {lista.total_pendente_sala_rs !== undefined && (
             <span className="info-tag">
@@ -775,6 +844,10 @@ export function PosRoleSection({
 
             <fieldset className="pos-role-fieldset">
               <legend>Quem participou da conta?</legend>
+              <p className="pos-role-hint" style={{ marginBottom: '8px' }}>
+                Quem pagou a conta já tem a própria parte quitada automaticamente — apenas os
+                demais participantes entram na lista de cobrança.
+              </p>
               <div className="pos-role-checks">
                 {effectiveParticipants.map((p) => {
                   const checked = presentes.includes(p.id);
@@ -946,8 +1019,28 @@ export function PosRoleSection({
                       )}
                     </div>
                   </div>
-                  <span className={`info-tag ${despesa.quitado ? 'ok' : 'warn'}`}>
-                    {despesa.quitado ? 'Quitada' : 'Em aberto'}
+                  <span
+                    className={`info-tag ${
+                      despesa.papel_na_despesa === 'devedor'
+                        ? despesa.meu_rateio?.pago
+                          ? 'ok'
+                          : 'warn'
+                        : despesa.quitado
+                          ? 'ok'
+                          : 'warn'
+                    }`}
+                  >
+                    {despesa.papel_na_despesa === 'devedor'
+                      ? despesa.meu_rateio?.pago
+                        ? 'Pago ✓'
+                        : 'Você precisa pagar'
+                      : despesa.papel_na_despesa === 'pagador'
+                        ? despesa.quitado
+                          ? 'Tudo recebido ✓'
+                          : 'Você pagou · a receber'
+                        : despesa.quitado
+                          ? 'Quitada'
+                          : 'Em aberto'}
                   </span>
                 </div>
 
@@ -955,7 +1048,9 @@ export function PosRoleSection({
                   <div className="pos-role-pix-box">
                     <div className="pos-role-pix-top">
                       <div>
-                        <span className="pos-role-pix-label">Sua parte nesta conta</span>
+                        <span className="pos-role-pix-label">
+                          Sua parte a pagar para {despesa.pagador_nome}
+                        </span>
                         <strong className="pos-role-pix-value">
                           {formatBrl(despesa.meu_rateio.valor_rs)}
                         </strong>
@@ -1008,6 +1103,22 @@ export function PosRoleSection({
                           >
                             💬 Avisar no WhatsApp que paguei
                           </a>
+
+                          {isDemo && (
+                            <button
+                              type="button"
+                              className="btn-secondary"
+                              onClick={() =>
+                                void handleMarkPaid(
+                                  despesa.id,
+                                  despesa.meu_rateio!.devedor_participante_id,
+                                  despesa.meu_rateio!.devedor_nome,
+                                )
+                              }
+                            >
+                              ✓ Simular que já paguei (DEMO)
+                            </button>
+                          )}
                         </div>
 
                         <p className="pos-role-pix-warning">
@@ -1041,9 +1152,16 @@ export function PosRoleSection({
                         </div>
                       )}
 
+                      {despesa.papel_na_despesa === 'pagador' && (
+                        <p className="pos-role-hint">
+                          Você pagou esta conta — sua parte já está quitada. Acompanhe abaixo quem
+                          precisa te enviar o Pix:
+                        </p>
+                      )}
+
                       <div className="pos-role-totals-row">
                         <span>Recebido: {formatBrl(despesa.total_pago_rs)}</span>
-                        <span>Pendente: {formatBrl(despesa.total_pendente_rs)}</span>
+                        <span>A receber: {formatBrl(despesa.total_pendente_rs)}</span>
                         {Number(despesa.centavos_do_pagador_rs ?? 0) > 0 && (
                           <span>
                             Centavos absorvidos: {formatBrl(despesa.centavos_do_pagador_rs)}
@@ -1065,13 +1183,13 @@ export function PosRoleSection({
                                   <span>{formatBrl(r.valor_rs)}</span>
                                 </div>
                                 {r.pago ? (
-                                  <span className="info-tag ok">Pago ✓</span>
+                                  <span className="info-tag ok">Recebido ✓</span>
                                 ) : (
                                   <button
                                     type="button"
                                     className="btn-compact"
                                     disabled={isBusy}
-                                    aria-label={`Marcar rateio de ${r.devedor_nome} como pago`}
+                                    aria-label={`Confirmar recebimento de ${r.devedor_nome}`}
                                     onClick={() =>
                                       void handleMarkPaid(
                                         despesa.id,
@@ -1080,7 +1198,7 @@ export function PosRoleSection({
                                       )
                                     }
                                   >
-                                    {isBusy ? 'Salvando…' : 'Marcar como pago'}
+                                    {isBusy ? 'Salvando…' : 'Confirmar recebimento'}
                                   </button>
                                 )}
                               </li>
