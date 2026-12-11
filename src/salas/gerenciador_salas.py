@@ -45,7 +45,8 @@ from src.salas.experimentos import metricas_experimentos, resolver_experimento_s
 from src.telemetria.langfuse_agentes import observar_agente, registrar_score_trace, registrar_span_agente
 from src.salas.janelas import JanelaComum, cruzar
 from src.salas.modelos import (COLETANDO, LIMITE_PARTICIPANTES, MINIMO_PARTICIPANTES, ORQUESTRADO, VOTACAO,
-                               DespesaPosRole, ItemDespesa, Participante, RateioDespesa, Resultado, Sala, Sugestao)
+                               DespesaPosRole, ItemDespesa, Participante, RateioDespesa, Resultado, Sala, Sugestao,
+                               url_fonte_verificavel)
 from src.salas.repositorio import Repositorio, obter_repositorio, obter_store_log_pessoal
 from src.telemetria.metricas_operacionais import metricas_operacionais
 from src.telemetria.telemetria import flush_telemetria
@@ -384,7 +385,10 @@ def _mapear_cartoes_multiagente(
                 nota_justica=float(c.get("nota_justica") or 0.0),
                 pontuacao=float(c.get("pontuacao") or 0.0),
                 explicacao=str(c.get("explicacao") or c.get("por_que_combina") or ""),
-                tiktok_url=c.get("tiktok_url"),
+                # Cartão do grafo já vem com `fonte_url` verificável e
+                # `tiktok_url` só para TikTok real (issue #221); o campo
+                # persistido guarda a fonte, o rótulo sai no `publico()`.
+                tiktok_url=url_fonte_verificavel(c.get("fonte_url") or c.get("tiktok_url")),
                 fonte=str(c.get("fonte") or integ.formatar_fonte_lugar(lugar)),
                 fonte_tipo=str(c.get("fonte_tipo") or lugar.get("fonte_tipo") or "tiktok"),
                 vibes=list(c.get("vibes") or []),
@@ -982,7 +986,8 @@ class GerenciadorSalas:
             MENSAGEM_SUCESSO, f"*{sala.nome_role}*", f"📍 {s.nome} ({s.regiao_texto})", f"🏠 {s.endereco}",
             f"🗓️ {s.horario_texto}",
             f"💸 {motor._reais(s.gasto_min)} a {motor._reais(s.gasto_max)} por pessoa, transporte incluído",
-            *([f"🎬 {s.tiktok_url}"] if s.tiktok_url else []),
+            *([f"🎬 {s.fonte_verificavel()}"] if s.eh_fonte_tiktok()
+              else [f"Fonte: {s.fonte_verificavel()}"] if s.fonte_verificavel() else []),
         ])
         sala.resultado = Resultado(sugestao_id=s.id, votos=maior, desempate_por_justica=len(empatados) > 1,
                                    mensagem=MENSAGEM_SUCESSO, resumo_whatsapp=resumo, fechado_em=self.relogio())
@@ -1027,7 +1032,7 @@ class GerenciadorSalas:
         datas = f"{s.inicio:%Y%m%dT%H%M%S}/{s.fim:%Y%m%dT%H%M%S}"
         q = urlencode({"action": "TEMPLATE", "text": f"{sala.nome_role} – {s.nome}", "dates": datas,
                        "ctz": "America/Sao_Paulo", "location": s.endereco,
-                       "details": f"Orquestrado pelo Orquestrador de Rolês. {s.tiktok_url or ''}".strip()})
+                       "details": f"Orquestrado pelo Orquestrador de Rolês. Fonte: {s.fonte_verificavel() or ''}".strip()})
         return f"https://calendar.google.com/calendar/render?{q}"
 
     # ------------------------------------------------------------ Tela 4: pós-rolê, divisão de conta e Pix

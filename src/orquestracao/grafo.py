@@ -43,7 +43,7 @@ from src.interpretador.campos import interpretar_campos
 from src.salas import integracoes as integ
 from src.salas.horario_lugar import ano_do_lugar, ler_funcionamento
 from src.salas.janelas import cruzar, texto_intervalo
-from src.salas.modelos import Sala, Sugestao
+from src.salas.modelos import Sala, Sugestao, url_fonte_verificavel
 from src.telemetria.metricas_operacionais import metricas_operacionais
 from src.salas.sugestoes import (CERTEZA_HORARIO, NOME_RESTRICAO, TERMOS_RESTRICAO, _aderencia, _explicacao,
                                  _horario_sugerido, _texto_lugar)
@@ -444,7 +444,8 @@ def construir_grafo(cofre: Cofre, cliente: ClienteLLM, *, busca: str | None = No
                 pontuacao=r["pontuacao"],
                 explicacao=_explicacao(jc, conhecidos, res["teto_aplicado"], pediram, com_tipo,
                                        lugar.get("tipo_de_role", ""), sit, faltam),
-                tiktok_url=lugar.get("tiktok_url") or lugar.get("fonte_url"),
+                tiktok_url=url_fonte_verificavel(
+                    lugar.get("tiktok_url") or lugar.get("fonte_url")),
                 fonte=integ.formatar_fonte_lugar(lugar),
                 fonte_tipo=str(lugar.get("fonte_tipo") or "tiktok"),
                 vibes=list(lugar.get("vibes") or []),

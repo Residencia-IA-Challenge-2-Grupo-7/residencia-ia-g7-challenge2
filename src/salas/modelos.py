@@ -11,6 +11,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
+from urllib.parse import urlparse
 
 from src.interpretador.campos import PerfilInterpretado
 from src.salas.janelas import JanelaComum
@@ -24,6 +25,40 @@ FUSO_BRASILIA = timezone(timedelta(hours=-3))  # datas sem fuso nas salas são h
 COLETANDO = "coletando"        # recebendo os 4 campos
 VOTACAO = "votacao"            # cartões gerados, votos abertos
 ORQUESTRADO = "orquestrado"    # votação fechada, rolê escolhido
+
+
+def url_fonte_verificavel(url: str | None) -> str | None:
+    """URL de fonte só vale se for absoluta http/https com host (issue #221).
+
+    Vazio, ``null``, relativo, ``#``, ``javascript:`` e placeholders com espaço
+    não são fonte verificável: quem chamou deve esconder o botão/link.
+    """
+    if not url:
+        return None
+    limpa = str(url).strip()
+    if not limpa or any(ch.isspace() for ch in limpa):
+        return None
+    try:
+        parsed = urlparse(limpa)
+    except ValueError:
+        return None
+    if parsed.scheme not in ("http", "https") or not parsed.hostname:
+        return None
+    return limpa
+
+
+def eh_url_tiktok(url: str | None) -> bool:
+    """True só para host TikTok real (`tiktok.com` ou subdomínio dele)."""
+    verificavel = url_fonte_verificavel(url)
+    if not verificavel:
+        return False
+    host = (urlparse(verificavel).hostname or "").lower()
+    return host == "tiktok.com" or host.endswith(".tiktok.com")
+
+
+def fonte_tipo_normalizado(fonte_tipo: str | None) -> str:
+    """Normaliza `fonte_tipo`; ausente/vazio é o legado 2FA (`tiktok`)."""
+    return str(fonte_tipo or "tiktok").strip().lower() or "tiktok"
 
 
 @dataclass
@@ -70,7 +105,22 @@ class Sugestao:
     por_que_combina: str = ""
     texto_por: str = ""
 
+    def fonte_verificavel(self) -> str | None:
+        """URL pública verificável da fonte do lugar, se houver (issue #221).
+
+        O campo persistido `tiktok_url` guarda hoje a URL da fonte (a do
+        TikTok 2FA ou a `fonte_url` oficial/OSM mesclada na criação do
+        cartão); por isso a fonte verificável é lida dele, mas o rótulo
+        "vídeo TikTok" só vale quando `fonte_tipo` e o host são TikTok.
+        """
+        return url_fonte_verificavel(self.tiktok_url)
+
+    def eh_fonte_tiktok(self) -> bool:
+        return (fonte_tipo_normalizado(self.fonte_tipo) == "tiktok"
+                and eh_url_tiktok(self.tiktok_url))
+
     def publico(self) -> dict:
+        fonte_url = self.fonte_verificavel()
         return {
             "id": self.id, "posicao": self.posicao, "lugar_id": self.lugar_id, "nome": self.nome,
             "titulo": self.titulo or self.nome, "tipo": self.tipo,
@@ -84,7 +134,10 @@ class Sugestao:
             "nota_justica": self.nota_justica, "pontuacao": self.pontuacao, "explicacao": self.explicacao,
             "resumo_acesso": self.resumo_acesso, "por_que_combina": self.por_que_combina,
             "texto_por": self.texto_por or "motor_deterministico",
-            "tiktok_url": self.tiktok_url,
+            # `tiktok_url` só com TikTok real; a fonte verificável de qualquer
+            # origem (tiktok, gdf, ibram, secec, setur, osm) vai em `fonte_url`.
+            "tiktok_url": fonte_url if self.eh_fonte_tiktok() else None,
+            "fonte_url": fonte_url,
             "fonte": self.fonte, "fonte_tipo": self.fonte_tipo, "vibes": self.vibes,
         }
 
