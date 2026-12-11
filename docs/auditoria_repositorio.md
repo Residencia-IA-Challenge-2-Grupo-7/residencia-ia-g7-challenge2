@@ -339,3 +339,37 @@ Registrados na [Ata de 29/10/2026](atas/2026-10-29.md) (sugestão inicial do men
 - [x] **Parte 6:** `frontend/` (49 arquivos ativos, `MapAndHistoryAccordions.tsx` removido, `typecheck` + `build` OK)
 - [x] **Parte 7:** `docs/` (101 arquivos, `ADR 0023` criado, `checar.mjs` com 0 erros/0 avisos)
 - **Validação final da suíte completa:** `1274 passed in 32.13s` (`ROLES_REPOSITORIO=memoria OFFLINE=1 LANGFUSE_TRACING_ENABLED=false`).
+
+---
+
+## Adendo pós-auditoria — 2026-12-11 (issue #226)
+
+> Este adendo **não reescreve** as tabelas históricas de 09/12 acima. Ele só registra os totais refeitos por comando na `origin/main` conferida em 11/12/2026, para o mapa do `AGENTS.md` e este inventário voltarem a bater com o repositório rastreado.
+
+- **Base conferida:** `origin/main` @ `321920e73445f775636c9961ac235f031f3bcf8c` (`321920e`, merge do PR #205), após `git fetch origin --prune`. Esse hash é **posterior** ao `a704bb8` citado na issue #226, por isso as contagens refeitas abaixo divergem dos números citados na issue — valem os números refeitos, não os da issue.
+- **Comandos de contagem (na raiz, sobre arquivos rastreados):**
+  - `git ls-files -- src | wc -l`, `git ls-files -- frontend | wc -l`, `git ls-files -- docs | wc -l`, `git ls-files -- tests | wc -l`, `git ls-files -- scripts | wc -l` (e, para detalhar `tests/`, `git ls-files -- 'tests/test_*.py' | wc -l`);
+  - `git ls-files -- .github/workflows | wc -l`;
+  - fontes oficiais: `python3` com `json.load` em `data/base_aberta/lugares_oficiais_df.json` + `collections.Counter(...["fonte_tipo"])`;
+  - deltas: `git diff --name-status 34cc8c4..321920e` (merge do PR #184 → atual) e `git diff --name-status a704bb8..321920e` (base da issue → atual);
+  - suíte: `ROLES_REPOSITORIO=memoria OFFLINE=1 LANGFUSE_TRACING_ENABLED=false pytest -q tests`.
+
+### Totais refeitos em 11/12
+
+| Área | Histórico nas tabelas de 09/12 | Issue #226 @ `a704bb8` (citado, não refeito aqui) | **Refeito em 11/12 @ `321920e`** |
+| :--- | :---: | :---: | :---: |
+| `src/` | 92 | 93 | **94** |
+| `frontend/` | 49 | 50 | **50** |
+| `docs/` | 101 | 114 | **118** |
+| `tests/` | 47 (`conftest.py` + 46 `test_*.py`) | 55 (`conftest.py` + 54 `test_*.py`) | **58 (`conftest.py` + 57 `test_*.py`)** |
+| `scripts/` | 10 mantidos listados na Parte 3 | 11 | **11** |
+| `.github/workflows/` | 7 na Parte 2 | 8 | **8** |
+
+- **Suíte refeita em 11/12:** `1428 passed in 55.09s` (histórico de 09/12: `1274 passed`; issue #226 citava `1378 passed` @ `a704bb8` — divergência explicada pelo hash posterior conferido aqui).
+- **79 lugares oficiais conferidos no JSON:** 79 itens, `fonte_tipo` = `ibram` 28 + `secec` 22 + `gdf` 15 + `setur` 14. É esse `setur` (14) que faltava na descrição do mapa do `AGENTS.md` (“GDF/SECEC/IBRAM”), corrigido na issue #226 junto com a linha de `requirements-docs.txt` (raiz, deps do MkDocs usadas pelo `docs.yaml`) e a citação a `.github/workflows/monitorar-producao.yaml` (1 dos 8 workflows).
+
+### O que entrou depois da auditoria (sem reescrever o histórico)
+
+- **Pós-#184 até `321920e`** (`34cc8c4..321920e`): `git diff --name-status` = **45 arquivos adicionados (A), 76 modificados (M), 0 deletados (D)** — 121 caminhos. Entradas por grupo: `.github/workflows/monitorar-producao.yaml` e `requirements-docs.txt`; ADRs `0024`/`0025`/`0026`; `src/telemetria/metricas_operacionais.py` e `src/salas/explicacao.py`; `scripts/checar_producao.py`; `frontend/src/components/PosRoleFeedbackCard.tsx`; `eval/coletar_langfuse_validacao.py`, `eval/consolidar_validacao.py`, `eval/diagnosticar_funil.py` e resultados em `eval/resultados/validacao-usuarios/` + `eval/resultados/funil/`; 11 `tests/test_*.py` novos (langfuse, métricas, feedback pós-rolê, release, documentação, merge-union de status, melhorias do piloto, diagnóstico do funil, explicação de poucas opções e triagem da pesquisa); docs de entregas da Semana 7, experimentos de 09–10/12, pesquisa pós-rodada e fragmentos `docs/status/2026-12-10-*` (+ `docs/status/README.md`). Merges de PR no intervalo incluem #173, #186, #187, #199, #200, #201, #203, #204, #205, #206, #208, #210, #211, #212 e #214.
+- **Só depois da base da issue (`a704bb8..321920e`, PRs #189/#198):** **11 A, 20 M, 0 D** — `docs/decisoes/0025-*.md`, `docs/decisoes/0026-*.md`, `docs/experimentos/2026-12-10-rendimento-cartoes.md`, `docs/status/2026-12-10-198-fechamento-escopo-mvp.md`, `eval/diagnosticar_funil.py`, `eval/resultados/funil/antes.json`, `eval/resultados/funil/depois.json`, `src/salas/explicacao.py`, `tests/test_diagnosticar_funil.py`, `tests/test_explicacao_poucas_opcoes.py`, `tests/test_triagem_pesquisa.py`. É esse delta que explica `src` 93→94, `docs` 114→118 e `tests` 55→58 entre a issue e esta conferência.
+- **Remoções conferem:** no delta pós-#184 não há `D`, nenhum arquivo removido na limpeza de 09/12 voltou (conferido com `git ls-files -- <path>`: `src/rag/pipeline_haystack.py`, `tests/test_pipeline_haystack.py`, os 4 scripts legados da Parte 3, `frontend/src/components/MapAndHistoryAccordions.tsx`, `data/base_aberta/lugares_osm.json` e `.github/CODEOWNERS` seguem ausentes), e os totais acima são só aditivos em relação às tabelas históricas.

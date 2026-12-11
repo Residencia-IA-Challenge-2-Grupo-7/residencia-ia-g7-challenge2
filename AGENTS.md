@@ -43,7 +43,8 @@ Cada worktree tem índice e `HEAD` próprios (branches diferentes ao mesmo tempo
 | `docs/experimentos/` | Relatos de experimentos (o que foi medido, resultados, impactos), um por data e tema (`AAAA-MM-DD-tema.md`) |
 | `docs/atas/` | Atas das reuniões do grupo, uma por data (`AAAA-MM-DD.md`) |
 | `GUIA_OFICIAL_PROJETO.md` | Marco histórico do grupo (10/11, Semana 3): definição inicial do app e das 4 telas; evoluções posteriores vivem em `README.md`, `STATUS.md` e `docs/decisoes/` |
-| `data/` | Base curada 2FA de 289 lugares (`banco_aprovado_2fa.json`), vetores 3.072d (`banco_vetorial_embeddings.json`), 79 equipamentos públicos oficiais do DF (`base_aberta/lugares_oficiais_df.json` — GDF/SECEC/IBRAM; 368 locais em runtime), `regioes_df_gps.json`, golden dataset e cenários multiagente; `data/raw/` e `data/processed/` ficam fora do git |
+| `requirements-docs.txt` | Dependências só de documentação (`mkdocs-material>=9.5,<10`), instaladas pelo workflow `docs.yaml` para gerar/validar o site MkDocs; separado do `requirements.txt` de runtime/testes |
+| `data/` | Base curada 2FA de 289 lugares (`banco_aprovado_2fa.json`), vetores 3.072d (`banco_vetorial_embeddings.json`), 79 equipamentos públicos oficiais do DF (`base_aberta/lugares_oficiais_df.json` — GDF/SECEC/IBRAM/SETUR, `fonte_tipo` ibram 28 + secec 22 + gdf 15 + setur 14; 368 locais em runtime), `regioes_df_gps.json`, golden dataset e cenários multiagente; `data/raw/` e `data/processed/` ficam fora do git |
 | `src/agentes/` | Agentes especialistas e prompts (`pessoal`, `pesquisa`, `logistica`, `validacao`, `comunicacao`, `juiz`) |
 | `src/orquestracao/` | Grafo LangGraph (`grafo.py`), `estado.py`, `contratos.py` (`Cofre` privado `RNF-02`), `ferramentas.py`, `llm.py` e `cenarios.py` |
 | `src/logistica/` | Cálculo determinístico de distância, tempo e transporte nas 35 RAs do DF e regra da Menor Miséria (ADR 0013) |
@@ -57,6 +58,7 @@ Cada worktree tem índice e `HEAD` próprios (branches diferentes ao mesmo tempo
 | `src/voz/` | Voz no campo de horários da Tela 2 (ADR 0017, aceita): transcrição Whisper sem retenção (ZDR), rota com consentimento e cotas, medição; botão integrado em `frontend/`. Regras no `README.md` da pasta |
 | `frontend/` | Interface definitiva do aplicativo em React 19 + TypeScript + Vite (ADR 0018), compilada no container e servida pelo FastAPI na raiz `/` |
 | `infra/` | Infraestrutura como código reproduzível do Azure Container App (`azure-containerapp.yaml`, `provisionar_azure.sh` e `README.md`, ADR 0021) |
+| `.github/workflows/monitorar-producao.yaml` | Monitoramento LLMOps de produção (`/health`, `/status` e `/metrics` via `scripts/checar_producao.py`, a cada 2h no horário ativo de Brasília + disparo manual, com alerta em issue `alerta:producao`/Discord); 1 dos 8 workflows versionados em `.github/workflows/` |
 | `scripts/` | Automações de LLMOps/dados, retreino RAG (`atualizar_e_validar_indice.py`), monitoramento (`checar_producao.py`), carga no Supabase, medição de SLA, gerador SVG (`gerar_grafo_multiagente_svg.py`) e demos (`demo_multiagente.py`, `demo_multimodal.py`) |
 | `eval/` | Conjuntos de teste com gabarito (50 frases, 24 frases faladas), detector de drift (`checar_drift.py`, `baseline_drift.json`), revalidação (`revalidar_base_expandida.py`), scripts de piloto (`coletar_langfuse_validacao.py`, `consolidar_validacao.py`) e resultados |
 | `tests/` | Suíte automatizada (`ROLES_REPOSITORIO=memoria OFFLINE=1 LANGFUSE_TRACING_ENABLED=false pytest -q tests`; o `conftest.py` ajusta o caminho) |
