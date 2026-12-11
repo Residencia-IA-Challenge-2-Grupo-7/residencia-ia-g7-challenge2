@@ -274,7 +274,7 @@ def estimar_deslocamento(ra_origem: str, lat: float, lng: float, modo: str,
 
 
 TEMPO_ACEITAVEL_MIN = 75
-"""Teto de uma viagem de ida que ainda conta como aceitável (Tela 3 e Agente 2 da semana 4)."""
+"""Limiar de 75 min só para `escolher_meio` preferir o meio mais barato; não é teto de entrega (ADR 0030)."""
 
 
 def escolher_meio(opcoes: list[dict | None]) -> dict | None:

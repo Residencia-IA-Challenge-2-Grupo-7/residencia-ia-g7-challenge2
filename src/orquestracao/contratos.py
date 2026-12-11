@@ -25,7 +25,7 @@ Restricao = Literal["alim_vegetariano", "alim_vegano", "alim_sem_gluten", "alim_
                     "acess_entrada_sem_degrau"]
 Aspecto = Literal["barulho", "lotacao", "preco", "distancia", "transporte_publico", "transporte_app", "ar_livre",
                   "comida", "musica_ao_vivo", "lugar_calmo", "atendimento"]
-MotivoVeto = Literal["horario", "orcamento", "restricao", "encerrado", "deslocamento"]
+MotivoVeto = Literal["horario", "orcamento", "restricao", "encerrado"]
 
 
 # ------------------------------------------------------------------ cofre (só o servidor)

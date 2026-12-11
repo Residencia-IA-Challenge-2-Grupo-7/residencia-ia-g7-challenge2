@@ -302,7 +302,7 @@ def construir_grafo(cofre: Cofre, cliente: ClienteLLM, *, busca: str | None = No
                      f"Pesquisa, preciso de mais {pedido['faltam']} candidatos.")
             para = "Pesquisa"
         elif destino == "no_finalizar":
-            texto = (f"Nenhum lugar passou em horário, deslocamento, orçamento e restrições depois de {voltas} "
+            texto = (f"Nenhum lugar passou em horário, orçamento e restrições depois de {voltas} "
                      f"novas buscas (vetos: {vetos}). Sem cartões: o grupo precisa flexibilizar algum critério.")
             para = "Orquestrador"
         else:

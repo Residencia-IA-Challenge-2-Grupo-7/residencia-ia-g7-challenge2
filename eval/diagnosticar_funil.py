@@ -45,7 +45,7 @@ from src.salas import integracoes as integ
 from src.salas.janelas import JanelaComum
 from src.salas.modelos import FUSO_BRASILIA
 
-MOTIVOS = ("horario", "encerrado", "restricao", "deslocamento", "orcamento")
+MOTIVOS = ("horario", "encerrado", "restricao", "orcamento")
 RE_ROTULO = re.compile(r"^[A-Z][A-Z0-9_-]{0,15}$")
 
 

@@ -1,7 +1,7 @@
 """Agente 2: Logística & Justiça (issue #67, docs/semanas/semana-04.md, seção 3.2).
 
 Código puro, sem LLM (RNF-04, ADR 0013): as mesmas entradas dão sempre a mesma saída. Não veta nada; mede e
-ordena. Vetar por horário, orçamento ou deslocamento é da Validação (#68).
+ordena. Vetar por horário, orçamento e restrição é da Validação (#68); deslocamento não veta (ADR 0030).
 
 Para cada candidato da Pesquisa:
 

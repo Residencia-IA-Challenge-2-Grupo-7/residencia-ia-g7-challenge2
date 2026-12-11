@@ -171,8 +171,6 @@ def _montar_motivo_sem_sugestoes(descartes: Counter, *, sem_janela: bool = False
         )
     if descartes.get("orcamento"):
         partes.append(f"{descartes['orcamento']} ficaram acima do orçamento do grupo, transporte incluído")
-    if descartes.get("deslocamento"):
-        partes.append(f"{descartes['deslocamento']} ficavam longe demais para o grupo (mais de 75 min de viagem)")
     if not partes:
         return (
             "Nenhum lugar da base atendeu ao mesmo tempo ao horário, ao orçamento e às preferências "
@@ -1024,8 +1022,8 @@ class GerenciadorSalas:
                 causa_fallback = "erro_grafo" if erro_grafo is not None else "sem_lugar_viavel"
                 motor_usado = MOTOR_REGRAS
                 span_motor_regras = ("motor_regras_fallback", causa_fallback)
-                # Fallback com o mesmo veto de distância dos agentes: sem ele, mostraria o lugar que eles vetaram
-                res = motor.gerar(perfis, sala.janelas_comuns, lugares, agora, vetar_deslocamento=True)
+                # Fallback sem teto de deslocamento (ADR 0030), igual ao caminho dos agentes.
+                res = motor.gerar(perfis, sala.janelas_comuns, lugares, agora)
                 descartes_vazio = Counter(res.descartes)
                 sugestoes = _enriquecer_fallback(res.sugestoes)
                 if sugestoes or not explicacao_vazia:   # sem cartões, a explicação do grafo diz mais que a contagem
@@ -1033,14 +1031,14 @@ class GerenciadorSalas:
                 if erro_grafo is not None:
                     avisos.append(
                         "O fluxo multiagente ficou indisponível agora; usamos a seleção determinística "
-                        "respeitando horários, orçamento e distância."
+                        "respeitando horários e orçamento."
                     )
                 elif sugestoes:
                     if explicacao_vazia:
                         avisos.append(explicacao_vazia)
                     avisos.append(
                         "Nenhum local confirmou simultaneamente todas as travas estritas dos agentes; "
-                        "exibindo opções filtradas por horário, orçamento e distância. Confirme no local o que "
+                        "exibindo opções filtradas por horário e orçamento. Confirme no local o que "
                         "o grupo pediu."
                     )
 
