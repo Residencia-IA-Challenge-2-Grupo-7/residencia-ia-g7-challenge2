@@ -11,26 +11,14 @@
   "background_color": "#F8F5FD",
   "icons": [
     {
-      "src": "/assets/logos/emblema_qp_192.png",
+      "src": "/assets/logos/carro_icone_192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/assets/logos/emblema_qp_256.png",
-      "sizes": "256x256",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "/assets/logos/logo_badge_512.png",
+      "src": "/assets/logos/carro_icone_512.png",
       "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any maskable"
-    },
-    {
-      "src": "/assets/logos/logo_badge_256.png",
-      "sizes": "256x256",
       "type": "image/png",
       "purpose": "any"
     }
