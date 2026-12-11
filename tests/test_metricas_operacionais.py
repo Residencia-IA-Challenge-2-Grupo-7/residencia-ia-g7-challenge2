@@ -181,6 +181,106 @@ def test_metricas_juiz_contadores_categorias_e_slo_erro_juiz(monkeypatch):
     assert any(a["codigo"] == "slo_erro_juiz" and a["severidade"] == "alta" for a in snap["alertas"])
 
 
+def test_metricas_juiz_pulados_separados_sem_inflar_taxa_e_status_legivel(monkeypatch):
+    """Issue #225: pulos (sem tentativa) não inflam avaliacoes_total/taxa_erro_juiz,
+    mas deixam o slo_erro_juiz legível quando há 0 tentativas."""
+    monkeypatch.setenv("SLO_MAX_TAXA_ERRO_JUIZ", "0.20")
+    monkeypatch.setenv("SLO_MIN_AMOSTRAS_TAXA", "5")
+    coletor = ColetorMetricasOperacionais()
+
+    coletor.registrar_pulo_juiz("sem_cartoes")
+    coletor.registrar_pulo_juiz("sem_cartoes")
+    coletor.registrar_pulo_juiz("deadline")
+    coletor.registrar_pulo_juiz("llm_indisponivel")
+    # Motivo arbitrário com PII: normaliza para "outro", nunca chega ao /metrics
+    coletor.registrar_pulo_juiz("motivo_do_joao_teto_90")
+
+    snap = coletor.snapshot()
+    assert snap["juiz"]["avaliacoes_total"] == 0
+    assert snap["juiz"]["sucessos_total"] == 0
+    assert snap["juiz"]["erros_total"] == 0
+    assert snap["juiz"]["taxa_erro_juiz"] == 0.0
+    assert snap["slis"]["taxa_erro_juiz"] == 0.0
+    assert snap["slis"]["erros_juiz_total"] == 0
+    assert sum(snap["juiz"]["erros_por_tipo"].values()) == snap["juiz"]["erros_total"] == 0
+
+    assert snap["juiz"]["pulados_total"] == 5
+    assert snap["juiz"]["pulados_por_motivo"]["sem_cartoes"] == 2
+    assert snap["juiz"]["pulados_por_motivo"]["deadline"] == 1
+    assert snap["juiz"]["pulados_por_motivo"]["llm_indisponivel"] == 1
+    assert snap["juiz"]["pulados_por_motivo"]["outro"] == 1
+    assert sum(snap["juiz"]["pulados_por_motivo"].values()) == snap["juiz"]["pulados_total"]
+    assert snap["slis"]["juiz_pulados_total"] == 5
+    assert "joao" not in json.dumps(snap).lower()
+    assert snap["alertas"] == []
+
+    # Status do SLO legível com 0 tentativas + pulos: não avaliado, mas explica o zero
+    st = snap["slos_status"]["slo_erro_juiz"]
+    assert st["avaliado"] is False
+    assert st["em_alerta"] is False
+    assert st["amostras_atuais"] == 0
+    assert st["amostras_pendentes"] == 5
+    assert st["pulados_total"] == 5
+    assert st["pulados_por_motivo"]["deadline"] == 1
+    assert "0 tentativas" in st["leitura"]
+    assert "5 avaliações puladas" in st["leitura"]
+
+    # Uma tentativa real não muda os pulos nem é inflada por eles
+    coletor.registrar_avaliacao_juiz(sucesso=True)
+    snap2 = coletor.snapshot()
+    assert snap2["juiz"]["avaliacoes_total"] == 1
+    assert snap2["juiz"]["taxa_erro_juiz"] == 0.0
+    assert snap2["juiz"]["pulados_total"] == 5
+    assert "1 tentativas" in snap2["slos_status"]["slo_erro_juiz"]["leitura"]
+
+
+def test_metricas_juiz_pulados_persistem_e_estado_legado_hidrata_zero():
+    """Issue #225 + #193: pulos sobrevivem ao cold start; estado antigo sem as
+    chaves novas hidrata com zero (retrocompatível)."""
+
+    class _RepoMemoria:
+        modo = "sqlite"
+
+        def __init__(self, registro=None):
+            self.registro_salvo = registro
+            self.salvos: list[dict] = []
+
+        def carregar(self, chave: str):
+            return self.registro_salvo
+
+        def salvar(self, chave: str, janela_desde: str, estado: dict) -> None:
+            self.salvos.append(dict(estado))
+            self.registro_salvo = {"janela_desde": janela_desde, "estado": dict(estado)}
+
+    # Estado legado (antes da #225): sem juiz_pulados_* -> zero, sem erro
+    repo_legado = _RepoMemoria(
+        {"janela_desde": "2026-12-10T10:00:00+00:00", "estado": {"juiz_avaliacoes_total": 3}}
+    )
+    c_legado = ColetorMetricasOperacionais(persistencia=repo_legado)
+    snap_legado = c_legado.snapshot()
+    assert snap_legado["juiz"]["avaliacoes_total"] == 3
+    assert snap_legado["juiz"]["pulados_total"] == 0
+    assert sum(snap_legado["juiz"]["pulados_por_motivo"].values()) == 0
+
+    repo = _RepoMemoria()
+    c1 = ColetorMetricasOperacionais(persistencia=repo)
+    c1.registrar_pulo_juiz("deadline")
+    c1.registrar_pulo_juiz("sem_cartoes")
+    c1.registrar_avaliacao_juiz(sucesso=False, tipo_erro="http_404")
+    assert c1.persistir(forcar=True) is True
+    assert repo.salvos[-1]["juiz_pulados_total"] == 2
+    assert repo.salvos[-1]["juiz_pulados_por_motivo"]["deadline"] == 1
+
+    # Novo processo (cold start): hidrata tentativas e pulos do estado persistido
+    c2 = ColetorMetricasOperacionais(persistencia=repo)
+    snap2 = c2.snapshot()
+    assert snap2["juiz"]["avaliacoes_total"] == 1
+    assert snap2["juiz"]["erros_total"] == 1
+    assert snap2["juiz"]["pulados_total"] == 2
+    assert snap2["juiz"]["pulados_por_motivo"]["sem_cartoes"] == 1
+    assert snap2["slos_status"]["slo_erro_juiz"]["pulados_total"] == 2
+
+
 def test_default_min_amostras_taxa_evita_falso_positivo_em_cold_start(monkeypatch):
     monkeypatch.delenv("SLO_MIN_AMOSTRAS_TAXA", raising=False)
     coletor = ColetorMetricasOperacionais()

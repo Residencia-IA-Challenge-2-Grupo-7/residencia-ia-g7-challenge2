@@ -248,12 +248,17 @@ def julgar_parecer_pesquisa(
     *,
     base_completa: Mapping[str, dict] | None = None,
     devolver_status: bool = False,
+    motivo_pulo_llm: str | None = None,
 ) -> SaidaJuizParecer | tuple[SaidaJuizParecer, bool]:
     """Passagem 1: Audita fidelidade dos candidatos e trechos da Pesquisa contra a base 2FA (ADR 0014, RNF-03).
-    
+
     Classifica cada candidato em 'confere', 'contradiz' ou 'sem_apoio'.
+    Sem tentativa de LLM, registra pulo em /metrics por motivo canônico (#225),
+    sem contar como avaliação: entrada vazia (sem_cartoes), `motivo_pulo_llm`
+    do chamador (deadline) ou LLM indisponível/offline (llm_indisponivel).
     """
     if not candidatos:
+        metricas_operacionais.registrar_pulo_juiz("sem_cartoes")
         res_vazio = SaidaJuizParecer(afirmacoes=[])
         return (res_vazio, False) if devolver_status else res_vazio
 
@@ -315,6 +320,9 @@ def julgar_parecer_pesquisa(
             # Registra no log erros inesperados de programação para a telemetria antes do fallback
             metricas_operacionais.registrar_avaliacao_juiz(sucesso=False, tipo_erro="outro")
             logger.warning("Falha inesperada no juiz_pesquisa (%s). Ativando fallback determinístico.", type(e).__name__)
+
+    else:
+        metricas_operacionais.registrar_pulo_juiz(motivo_pulo_llm or "llm_indisponivel")
 
     # Execução do fallback determinístico
     resultado = _fallback_julgar_parecer(candidatos, base)
@@ -439,13 +447,18 @@ def julgar_cartoes_comunicacao(
     devolver_status: bool = False,
     timeout_s: float | None = None,
     tentativas: int = 1,
+    motivo_pulo_llm: str | None = None,
 ) -> SaidaJuizCartoes | tuple[SaidaJuizCartoes, bool]:
     """Passagem 2: Audita textos do Agente 4 para fidelidade factual e prevenção de vazamento de PII (ADR 0014).
-    
+
     Verifica se não há vazamento de orçamentos, origens individuais ou restrições pessoais (RNF-02)
     e confirma conformidade factual contra fatos autorizados e a base 2FA (RNF-03).
+    Sem tentativa de LLM, registra pulo em /metrics por motivo canônico (#225),
+    sem contar como avaliação: sem cartões, `motivo_pulo_llm` do chamador
+    (deadline < 5 s no grafo) ou LLM indisponível/offline (llm_indisponivel).
     """
     if not cartoes:
+        metricas_operacionais.registrar_pulo_juiz("sem_cartoes")
         res_vazio = SaidaJuizCartoes(afirmacoes=[], exposicoes=[])
         return (res_vazio, False) if devolver_status else res_vazio
 
@@ -528,6 +541,9 @@ def julgar_cartoes_comunicacao(
             # Registra no log erros inesperados de programação para a telemetria antes do fallback
             metricas_operacionais.registrar_avaliacao_juiz(sucesso=False, tipo_erro="outro")
             logger.warning("Falha inesperada no juiz_comunicacao (%s). Ativando fallback determinístico.", type(e).__name__)
+
+    else:
+        metricas_operacionais.registrar_pulo_juiz(motivo_pulo_llm or "llm_indisponivel")
 
     resultado = _fallback_julgar_cartoes(cartoes, fatos, base)
     return (resultado, usou_llm) if devolver_status else resultado

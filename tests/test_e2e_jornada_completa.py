@@ -945,6 +945,9 @@ def test_no_validacao_textos_respeita_orcamento_sla_no_juiz(monkeypatch):
     lugares = _lugares_auditoria_rnf02()
 
     # Caso A: orçamento esgotado (0.0 s) -> cai direto no juiz determinístico sem chamar LLM
+    from src.telemetria.metricas_operacionais import metricas_operacionais
+
+    juiz_antes = metricas_operacionais.snapshot()["juiz"]
     sessao_esgotado = _SessaoSLASpy()
     cli_esgotado = ClienteLLM(sessao=sessao_esgotado, chave="sk-or-teste", offline=False)
     cofre_esgotado = grafo_mod.cofre_dos_dados(dados_sala, lugares=lugares)
@@ -955,6 +958,11 @@ def test_no_validacao_textos_respeita_orcamento_sla_no_juiz(monkeypatch):
     assert all(nome != "juiz_comunicacao" for nome, _ in sessao_esgotado.chamadas)
     msgs_validacao = [m["texto"] for m in final_esgotado["mensagens"] if m.get("de") == "Validação"]
     assert any("(regras)" in txt for txt in msgs_validacao)
+    # Issue #225: o pulo por deadline entra no contador separado, sem virar tentativa
+    juiz_depois = metricas_operacionais.snapshot()["juiz"]
+    assert juiz_depois["pulados_por_motivo"]["deadline"] > juiz_antes["pulados_por_motivo"]["deadline"]
+    assert juiz_depois["pulados_total"] > juiz_antes["pulados_total"]
+    assert juiz_depois["avaliacoes_total"] == juiz_antes["avaliacoes_total"]
 
     # Caso B: orçamento restante entre 5 s e 10 s -> chama juiz LLM com timeout <= restante (sem piso de 12 s)
     sessao_curto = _SessaoSLASpy()

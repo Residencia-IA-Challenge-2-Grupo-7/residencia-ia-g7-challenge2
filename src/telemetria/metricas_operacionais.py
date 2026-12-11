@@ -10,7 +10,8 @@ multiagente/RAG, expostos em ``GET /metrics``:
 - Busca RAG (``vetorial`` vs fallback ``lexica``);
 - Validação do Agente 3 (total de candidatos avaliados, vetos por motivo canônico e
   reprovações de texto);
-- Confiabilidade do Juiz LLM (avaliações, sucessos, erros por categoria canônica e taxa de erro — Issue #191);
+- Confiabilidade do Juiz LLM (avaliações, sucessos, erros por categoria canônica e taxa de erro — Issue #191;
+  avaliações puladas sem tentativa por motivo canônico em contador separado, sem inflar a taxa — Issue #225);
 - Custo estimado USD de chamadas LLM/embeddings (acumulado e janela móvel de 24 h em relógio UTC);
 - Janela explícita (``janela_desde``, ``janela_duracao_s``, ``uptime_s``), modo de persistência,
   ``amostras_por_sli`` e ``slos_status`` (amostras atuais e pendentes por SLO — Issue #193);
@@ -60,6 +61,19 @@ _TIPOS_ERRO_JUIZ_CANONICOS = frozenset(
     }
 )
 
+_MOTIVOS_PULO_JUIZ_CANONICOS = frozenset(
+    {
+        "sem_cartoes",
+        "deadline",
+        "llm_indisponivel",
+        "outro",
+    }
+)
+"""Por que o Juiz nem tentou a chamada LLM (issue #225): contador separado das tentativas,
+para o SLO não ficar mudo quando só há pulos. `sem_cartoes` cobre a entrada vazia
+(cartões na Passagem 2, candidatos na Passagem 1); `deadline`, o <5 s restantes do SLA
+no grafo; `llm_indisponivel`, cliente ausente/offline/sem chave."""
+
 
 def _ler_float_env(nome: str, padrao: float, *, minimo: float = 0.0) -> float:
     bruto = (os.environ.get(nome) or "").strip()
@@ -104,6 +118,13 @@ def _normalizar_motivo_veto(motivo: str) -> str:
 def _normalizar_tipo_erro_juiz(tipo: str | None) -> str:
     chave = (tipo or "").strip().lower()
     if chave in _TIPOS_ERRO_JUIZ_CANONICOS:
+        return chave
+    return "outro"
+
+
+def _normalizar_motivo_pulo_juiz(motivo: str | None) -> str:
+    chave = (motivo or "").strip().lower()
+    if chave in _MOTIVOS_PULO_JUIZ_CANONICOS:
         return chave
     return "outro"
 
@@ -370,6 +391,17 @@ class ColetorMetricasOperacionais:
                 if n > 0:
                     self._juiz_erros_por_tipo[_normalizar_tipo_erro_juiz(str(tipo))] += n
 
+        self._juiz_pulados_total += _int_nao_neg("juiz_pulados_total")
+        pulos_juiz_salvos = estado.get("juiz_pulados_por_motivo")
+        if isinstance(pulos_juiz_salvos, Mapping):
+            for motivo, qtd in pulos_juiz_salvos.items():
+                try:
+                    n = max(0, int(qtd or 0))
+                except (TypeError, ValueError):
+                    n = 0
+                if n > 0:
+                    self._juiz_pulados_por_motivo[_normalizar_motivo_pulo_juiz(str(motivo))] += n
+
         try:
             custo_salvo = float(estado.get("custo_total_usd") or 0.0)
         except (TypeError, ValueError):
@@ -426,6 +458,8 @@ class ColetorMetricasOperacionais:
             "juiz_sucessos_total": self._juiz_sucessos_total,
             "juiz_erros_total": self._juiz_erros_total,
             "juiz_erros_por_tipo": dict(self._juiz_erros_por_tipo),
+            "juiz_pulados_total": self._juiz_pulados_total,
+            "juiz_pulados_por_motivo": dict(self._juiz_pulados_por_motivo),
             "custo_total_usd": round(self._custo_total_usd, 8),
             "custo_eventos_24h": [
                 [round(ts, 3), round(val, 8)]
@@ -523,12 +557,16 @@ class ColetorMetricasOperacionais:
                 m: 0 for m in sorted(_MOTIVOS_VETO_CANONICOS)
             }
 
-            # Juiz LLM (Passagem 1 e Passagem 2 — Issue #191)
+            # Juiz LLM (Passagem 1 e Passagem 2 — Issue #191; pulos sem tentativa — Issue #225)
             self._juiz_avaliacoes_total = 0
             self._juiz_sucessos_total = 0
             self._juiz_erros_total = 0
             self._juiz_erros_por_tipo: dict[str, int] = {
                 t: 0 for t in sorted(_TIPOS_ERRO_JUIZ_CANONICOS)
+            }
+            self._juiz_pulados_total = 0
+            self._juiz_pulados_por_motivo: dict[str, int] = {
+                m: 0 for m in sorted(_MOTIVOS_PULO_JUIZ_CANONICOS)
             }
 
             # Custo USD (acumulado + janela móvel 24 h em relógio UTC)
@@ -705,6 +743,21 @@ class ColetorMetricasOperacionais:
             self._sujo = True
         self.persistir(forcar=False)
 
+    def registrar_pulo_juiz(self, motivo: str | None = None) -> None:
+        """Registra uma avaliação do Juiz pulada sem tentativa de LLM (Issue #225).
+
+        Contador separado de `registrar_avaliacao_juiz`: pulos não entram em
+        `avaliacoes_total` nem na `taxa_erro_juiz` (nem como amostra do seu SLO),
+        apenas tornam visível por que o Juiz não foi chamado. `motivo` fora do
+        conjunto canônico vira "outro" — nenhum texto livre chega ao /metrics."""
+        self._garantir_hidratado()
+        chave = _normalizar_motivo_pulo_juiz(motivo)
+        with self._lock:
+            self._juiz_pulados_total += 1
+            self._juiz_pulados_por_motivo[chave] += 1
+            self._sujo = True
+        self.persistir(forcar=False)
+
     def registrar_custo_llm(self, custo_usd: float) -> None:
         """Registra custo estimado USD avulso de chamada LLM/embedding."""
         self._garantir_hidratado()
@@ -767,6 +820,8 @@ class ColetorMetricasOperacionais:
             juiz_sucessos = self._juiz_sucessos_total
             juiz_erros = self._juiz_erros_total
             juiz_erros_por_tipo = dict(self._juiz_erros_por_tipo)
+            juiz_pulados = self._juiz_pulados_total
+            juiz_pulados_por_motivo = dict(self._juiz_pulados_por_motivo)
 
             # Custo
             custo_total = self._custo_total_usd
@@ -987,6 +1042,28 @@ class ColetorMetricasOperacionais:
             ),
         }
 
+        # Issue #225: com 0 tentativas o SLO do Juiz ficava só com "0/5 amostras",
+        # indistinguível de "nunca chamado". Os pulos explicam o zero sem virarem
+        # amostras da taxa (amostras_atuais continua sendo só tentativas).
+        st_juiz = slos_status["slo_erro_juiz"]
+        st_juiz["pulados_total"] = juiz_pulados
+        st_juiz["pulados_por_motivo"] = dict(juiz_pulados_por_motivo)
+        if juiz_avaliacoes == 0 and juiz_pulados > 0:
+            st_juiz["leitura"] = (
+                f"0 tentativas do Juiz LLM e {juiz_pulados} avaliações puladas sem tentativa "
+                "(ver pulados_por_motivo): taxa de erro não avaliável até haver tentativas; "
+                "pulos não contam como amostras da taxa."
+            )
+        elif juiz_avaliacoes == 0:
+            st_juiz["leitura"] = (
+                "0 tentativas do Juiz LLM e nenhum pulo registrado: taxa de erro não avaliável."
+            )
+        else:
+            st_juiz["leitura"] = (
+                f"{juiz_avaliacoes} tentativas do Juiz LLM; {juiz_pulados} pulos sem tentativa "
+                "não entram na taxa de erro."
+            )
+
         amostras_por_sli = {
             "taxa_erro_5xx": http_total,
             "http_latencia_p50_ms": len(http_lat),
@@ -1014,6 +1091,7 @@ class ColetorMetricasOperacionais:
             "vetos_agente3_total": a3_vetos,
             "taxa_erro_juiz": taxa_erro_juiz,
             "erros_juiz_total": juiz_erros,
+            "juiz_pulados_total": juiz_pulados,
             "custo_total_usd": custo_total_r,
             "custo_diario_usd": custo_24h_r,
         }
@@ -1083,6 +1161,8 @@ class ColetorMetricasOperacionais:
                 "erros_total": juiz_erros,
                 "taxa_erro_juiz": taxa_erro_juiz,
                 "erros_por_tipo": juiz_erros_por_tipo,
+                "pulados_total": juiz_pulados,
+                "pulados_por_motivo": juiz_pulados_por_motivo,
             },
             "custo_llm": {
                 "custo_total_usd": custo_total_r,
