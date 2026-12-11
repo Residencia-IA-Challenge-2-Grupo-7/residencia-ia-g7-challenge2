@@ -1,0 +1,5 @@
+# Re-medição da fidelidade pós-correção #188 (2026-12-11, issue #188, Lote 3)
+
+- **O que mudou:** somente leitura no Langfuse (GET v2/v3, sem batch e sem escrita na API) — relatório em `docs/experimentos/2026-12-11-188-remedicao-fidelidade.md`. Nenhuma raiz de produção de 09–11/12 tem `evidencia` (0/31 cartões) e a amostra pós-#214 (`mergedAt` 10/12 20:32:38Z) tem 0 traces incluídos (4 raízes: 1 com 0 cartões, 3 sem output/`cartoes_gerados`), logo **amostra insuficiente para provar a meta ≥ 0,90**; o pré-correção com o mesmo filtro ficou em média 0,4318 (n=11). Custo do juiz pós-definição de preço: USD 0,004141 em 10 generations de `fidelidade_rag`; batch futuro estimado em ≈ USD 0,001–0,0034 para 10 execuções (não executado).
+- **Pendente:** nada de produto nesta tarefa. Falta obter ≥ 10 traces pós-correção com cartões para concluir contra a meta; a issue #188 não fecha com esta nota.
+- **Próximos passos:** master decide entre autorizar o batch do juiz sobre raízes enriquecidas (custo estimado no relatório) quando existirem ou aguardar uso real pós-deploy e re-medir com o mesmo método; se a média vier < 0,90, abrir o lote de correção do produto.
