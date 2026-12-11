@@ -55,13 +55,13 @@ As 11 variáveis abaixo estavam na IaC mas **ausentes no app vivo** em 11/12/202
 
 ## Probes `/health` (#224)
 
-A revisão viva criada pelo portal tem `probes: null`; o YAML declara Startup/Readiness/Liveness em `/health`. Limiares do YAML × cold start medido de **~8,5 s** (11/12/2026):
+A revisão viva criada pelo portal tinha `probes: null`; as probes Startup/Readiness/Liveness em `/health` foram **aplicadas na revisão viva em 11/12/2026** (pós-#209, validadas — ver runbook abaixo). Limiares do YAML × cold start medido de **~8,5 s** (11/12/2026):
 
 - **Startup:** `initialDelaySeconds: 10` + `failureThreshold: 12 × periodSeconds: 5` ⇒ tolera **~70 s** até derrubar a revisão (~8× o cold start medido), com `timeoutSeconds: 3` por tentativa.
 - **Readiness:** só avaliada após o Startup passar; `15 s + 3 × 15 s` ⇒ ~45 s de falhas antes de sair do balanceamento.
 - **Liveness:** `30 s + 3 × 30 s` ⇒ ~90 s de falhas antes de reiniciar o container.
 
-Ressalva registrada: `/health` retorna `503` quando base de lugares ou Supabase estão degradados (`src/main.py`), então as probes acoplam a vida do container à saúde dessas dependências. Com os limiares acima, uma indisponibilidade transitória curta não derruba a revisão; uma queda longa do Supabase reiniciaria containers sem resolver a causa (aceito neste piloto; endpoint rasa dedicado é evolução futura, fora do escopo da #224). Aplicação na revisão viva: **pendente de permissão** — ver runbook abaixo.
+Ressalva registrada: `/health` retorna `503` quando base de lugares ou Supabase estão degradados (`src/main.py`), então as probes acoplam a vida do container à saúde dessas dependências. Com os limiares acima, uma indisponibilidade transitória curta não derruba a revisão; uma queda longa do Supabase reiniciaria containers sem resolver a causa (aceito neste piloto; endpoint rasa dedicado é evolução futura, fora do escopo da #224). Aplicação na revisão viva: **executada em 11/12/2026** (após a #209) — ver runbook abaixo.
 
 ## Região (#224) — divergência aceita
 
@@ -78,9 +78,9 @@ Ressalva registrada: `/health` retorna `503` quando base de lugares ou Supabase 
 - **Produção contínua:** `.github/workflows/deploy-azure.yaml` publica `:<git_sha>` **e** `:latest` no GHCR, mas aciona o webhook com a tag SHA completo — a revisão viva fica pinada por SHA (ex.: `…:321920e73445f775636c9961ac235f031f3bcf8c` em 11/12/2026). `:latest` no GHCR é só conveniência de tag.
 - **IaC (YAML/script):** `:latest` é default de bootstrap/manual. **Nunca** aplicar o YAML nem rodar o script contra produção sem passar a tag SHA da revisão viva (`AZURE_IMAGE=…:<GIT_SHA>` no script; substituir no YAML) — senão o alinhamento rebaixaria a revisão para um `:latest` não rastreável a um commit.
 
-## Runbook de alinhamento ao vivo (#224) — pendente de permissão
+## Runbook de alinhamento ao vivo (#224) — executado em 11/12/2026
 
-> Estado em 11/12/2026: **nada disto foi executado** (fase PR, só leitura via `az containerapp show`). Executar somente após (1) permissão expressa para mutar o Azure e (2) a migração de segredos da **#209** aplicada (cria `openrouter-key`, `supabase-key`, `langfuse-secret-key` como `secretRef`) — aplicar as probes/`--yaml` antes disso quebraria referências ou rebaixaria a imagem. O passo A (envs não sensíveis) é independente e seguro isoladamente, mas recomenda-se fazê-lo junto, com uma única validação.
+> Estado em 11/12/2026: **executado e validado** (após permissão expressa e com a migração de segredos da **#209** já aplicada — foi essa ordem que permitiu o passo B sem quebrar `secretRef` nem rebaixar a imagem; aplicar probes/`--yaml` antes disso quebraria referências ou rebaixaria a imagem). Os comandos abaixo ficam como registro reproduzível da execução; evidência em `docs/status/2026-12-11-224-iac-vivo.md`.
 
 ```bash
 RG=rg-orquestrador-roles-prod
@@ -137,15 +137,14 @@ curl -fsS "https://$FQDN/status" | grep -q "<GIT_SHA_DA_REVISAO_VIVA>" && echo "
 curl -fsS "https://$FQDN/metrics" > /dev/null && echo "metrics ok"
 ```
 
-**Rollback** (restaura envs/probes/imagem da revisão anterior; modo `Single`):
+**Rollback/recuperação:** `az containerapp revision activate`/`revision copy` da revisão prévia **não se aplica** a estas mudanças: na execução observada (updates da #209 e da #224), o ACA manteve **uma única revisão** (`orquestrador-roles--latest`) — não há snapshot de revisão anterior nomeada para ativar/copiar. A recuperação é **redeploy da imagem com o SHA anterior + IaC versionada** correspondente (os `secretRef` registrados não mudam com o update de imagem):
 
 ```bash
-az containerapp revision list --name "$APP" --resource-group "$RG" \
-  --query "[].{name:name,active:isActive}" -o json   # identificar a revisão pré-#224
-az containerapp revision activate --name "$APP" --resource-group "$RG" \
-  --revision "<REVISAO_PRE_224>"
-# Alternativa: reaplicar o snapshot local com
-# az containerapp update --name "$APP" --resource-group "$RG" --yaml /tmp/app-pre-224.yaml
+az containerapp update --name "$APP" --resource-group "$RG" \
+  --image "ghcr.io/residencia-ia-challenge-2-grupo-7/residencia-ia-g7-challenge2:<GIT_SHA_ANTERIOR>"
+# Reaplicar em seguida envs/probes declarados na IaC versionada da época
+# (infra/provisionar_azure.sh + infra/azure-containerapp.yaml) e revalidar
+# /health, /status (SHA esperado) e /metrics conforme "Validação pós-aplicação".
 ```
 
 ## Modos de Escala (Custo × Latência)
@@ -230,12 +229,12 @@ curl -fsS -X POST https://orquestrador-roles.livelymushroom-c97826bd.northcentra
   -d '{"pergunta": "O que fazer no fim de semana em Brasília?"}'
 ```
 
-**Rollback (se o passo 5 falhar):** a revisão anterior é um snapshot imutável e continua existindo com as envs como estavam — copiar dela restaura o serviço **sem precisar digitar nenhum valor**:
+**Rollback/recuperação (se o passo 5 falhar):** `az containerapp revision copy`/`activate` da revisão anterior **não se aplica** a esta mudança: na execução observada (updates da #209 e da #224), o ACA manteve **uma única revisão** (`orquestrador-roles--latest`) — não há snapshot de revisão anterior nomeada para copiar/ativar. A recuperação é **redeploy da imagem com o SHA anterior + IaC versionada** correspondente (os `secretRef` registrados persistem; as envs em `secretref:` são as declaradas na IaC):
 
 ```bash
-az containerapp revision copy -n orquestrador-roles -g rg-orquestrador-roles-prod \
-  --from-revision <NOME-DA-REVISAO-ANOTADO-NO-PASSO-0> --revision-suffix rollback-209
-# Depois: repetir /health e /status do Passo 5.
+az containerapp update -n orquestrador-roles -g rg-orquestrador-roles-prod \
+  --image "ghcr.io/residencia-ia-challenge-2-grupo-7/residencia-ia-g7-challenge2:<GIT_SHA_ANTERIOR>"
+# Depois: reaplicar a IaC versionada da época (infra/) e repetir /health e /status do Passo 5.
 ```
 
 Os cinco secrets criados podem ficar registrados durante a investigação (a revisão de rollback não os referencia); removê-los é um passo separado (`az containerapp secret remove`), não parte do rollback. Reverter as envs para texto puro digitando valores de novo no CLI é o último recurso — expõe os valores em histórico/processo e não deve ser o caminho normal.
