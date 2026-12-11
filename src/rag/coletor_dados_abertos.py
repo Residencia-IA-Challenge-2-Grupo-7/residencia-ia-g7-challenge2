@@ -17,8 +17,10 @@ Fluxo (100% em código determinístico, sem LLM — RNF-04):
    oficial nos equipamentos do GDF);
 5. `converter_opening_hours` para `horarios[]` estruturado + validação Pydantic (`LugarValidado`) + `deduplicar_lugares`.
 
-Saída em `data/base_aberta/` (isolada de `data/banco_aprovado_2fa.json` para preservar o golden dataset da semana 3):
-- `lugares_osm.json`: lugares aprovados (OSM + equipamentos públicos GDF deduplicados)
+Saída intermediária da coleta manual em `data/base_aberta/` (não versionada e
+não é a base de runtime; isolada de `data/banco_aprovado_2fa.json` para preservar
+o golden dataset da semana 3 — a base aberta versionada é `lugares_oficiais_df.json`):
+- `coleta_osm_aprovados.json`: lugares aprovados (OSM + equipamentos públicos GDF deduplicados)
 - `quarentena_osm.json`: candidatos retidos por falta de confirmação de preço/gratuidade
 
 Uso: `python -m src.rag.coletor_dados_abertos`
@@ -43,7 +45,7 @@ from src.rag.taxonomia import LugarValidado, deduplicar_lugares
 RAIZ = Path(__file__).resolve().parents[2]
 ARQUIVO_RAS = RAIZ / "data" / "regioes_df_gps.json"
 DIR_SAIDA = RAIZ / "data" / "base_aberta"
-ARQUIVO_APROVADOS = DIR_SAIDA / "lugares_osm.json"
+ARQUIVO_APROVADOS = DIR_SAIDA / "coleta_osm_aprovados.json"
 ARQUIVO_QUARENTENA = DIR_SAIDA / "quarentena_osm.json"
 
 OVERPASS_URLS = (

@@ -392,10 +392,12 @@ def _mapear_cartoes_multiagente(
                 nota_justica=float(c.get("nota_justica") or 0.0),
                 pontuacao=float(c.get("pontuacao") or 0.0),
                 explicacao=str(c.get("explicacao") or c.get("por_que_combina") or ""),
-                # Cartão do grafo já vem com `fonte_url` verificável e
-                # `tiktok_url` só para TikTok real (issue #221); o campo
-                # persistido guarda a fonte, o rótulo sai no `publico()`.
-                tiktok_url=url_fonte_verificavel(c.get("fonte_url") or c.get("tiktok_url")),
+                # O dict `c` do grafo é o `Sugestao.publico()`: ele expõe a
+                # fonte verificável em `fonte_url` (qualquer origem) e em
+                # `tiktok_url` só para TikTok real (issue #221) — nos dois
+                # casos com a mesma URL quando há TikTok. O campo persistido
+                # `tiktok_url` guarda essa fonte; o rótulo sai no `publico()`.
+                tiktok_url=url_fonte_verificavel(c.get("tiktok_url") or c.get("fonte_url")),
                 fonte=str(c.get("fonte") or integ.formatar_fonte_lugar(lugar)),
                 fonte_tipo=str(c.get("fonte_tipo") or lugar.get("fonte_tipo") or "tiktok"),
                 vibes=list(c.get("vibes") or []),

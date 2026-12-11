@@ -172,7 +172,7 @@ def aderencia(texto: str, lugar: dict) -> float | None:
         return None
 
 
-# ---------------------------------------------------------------- base de 93 lugares (Letícia)
+# ---------------------------------------------------------------- base de 289 lugares (Letícia)
 
 @lru_cache(maxsize=1)
 def carregar_lugares() -> tuple[dict, ...]:

@@ -99,7 +99,7 @@ az containerapp show --name "$APP" --resource-group "$RG" -o yaml > /tmp/app-pre
 # A) Declarar as 11 envs não sensíveis (+ JUIZ já vivo, por idempotência) — cria nova revisão,
 #    sem tocar segredos nem imagem; valores = defaults atuais (sem mudança de comportamento)
 az containerapp update --name "$APP" --resource-group "$RG" \
-  --set-env-vars PORT=8000 ROLES_USAR_MULTIAGENTE=1 AUTH_SESSAO_DIAS=30 \
+  --set-env-vars PORT=8000 ROLES_USAR_MULTIAGENTE=1 AUTH_SESSAO_DIAS=7 \
     LANGFUSE_TRACING_ENVIRONMENT=producao LANGFUSE_PROMPTS_ENABLED=true \
     RATE_LIMIT_LOGIN_MAX=10 RATE_LIMIT_LOGIN_JANELA_S=60 \
     RATE_LIMIT_COMPARATIVO_MAX=5 RATE_LIMIT_COMPARATIVO_JANELA_S=60 \

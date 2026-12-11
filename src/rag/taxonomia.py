@@ -1,7 +1,7 @@
 """Taxonomia unificada em dois níveis, esquemas Pydantic de validação e deduplicação de entidades (Estratégia E).
 
 Centraliza os rótulos e contratos antes espalhados em `coletor_tiktok_2fa.py`, `agentes/ferramentas.py`,
-`agentes/pesquisa.py` e `interpretador/campos.py`, preservando 100% de compatibilidade com os 93 lugares da base 2FA
+`agentes/pesquisa.py` e `interpretador/campos.py`, preservando 100% de compatibilidade com os 289 lugares da base 2FA
 e habilitando os novos eixos de Esporte, Arte/Cultura e Turismo no Distrito Federal.
 """
 from __future__ import annotations
