@@ -20,7 +20,7 @@ import copy
 import threading
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 BAIRRO_PADRAO = "Asa Norte (SQN 208)"
 TRANSPORTE_PADRAO = "Uber / 99"
@@ -63,9 +63,16 @@ class Sessao:
     expira_em: datetime
     revogada_em: datetime | None = None
 
-    def valida_em(self, agora: datetime) -> bool:
-        """Vale se ninguém fez logout com ela e o prazo ainda não venceu."""
-        return self.revogada_em is None and agora < self.expira_em
+    def valida_em(self, agora: datetime, prazo_maximo: timedelta | None = None) -> bool:
+        """Vale se ninguém fez logout com ela e o prazo ainda não venceu.
+
+        `prazo_maximo` é o prazo de hoje, contado de `criada_em`. Sessões gravadas quando o prazo era maior
+        (`expira_em` mais longe) passam a valer só até `criada_em + prazo_maximo`: encurtar `AUTH_SESSAO_DIAS`
+        vale também para quem já estava logado, sem precisar mexer nas linhas do banco (issue #195).
+        """
+        if self.revogada_em is not None or agora >= self.expira_em:
+            return False
+        return prazo_maximo is None or agora < self.criada_em + prazo_maximo
 
 
 class RepositorioAuth(ABC):
@@ -84,6 +91,10 @@ class RepositorioAuth(ABC):
     @abstractmethod
     def atualizar_usuario(self, usuario: Usuario) -> None:
         """Grava nome, bairro e transporte padrão da conta."""
+
+    @abstractmethod
+    def atualizar_senha_hash(self, usuario_id: str, senha_hash: str) -> None:
+        """Troca só o `senha_hash` da conta (rehash no login, issue #195). Conta inexistente é ignorada."""
 
     # Sessões
     @abstractmethod
@@ -165,6 +176,12 @@ class RepositorioAuthMemoria(RepositorioAuth):
             atual.nome = usuario.nome
             atual.bairro_padrao = usuario.bairro_padrao
             atual.transporte_padrao = usuario.transporte_padrao
+
+    def atualizar_senha_hash(self, usuario_id: str, senha_hash: str) -> None:
+        with self._trava:
+            atual = self._por_id.get(usuario_id)
+            if atual is not None:
+                atual.senha_hash = senha_hash
 
     def criar_sessao(self, token_hash: str, sessao: Sessao) -> None:
         with self._trava:

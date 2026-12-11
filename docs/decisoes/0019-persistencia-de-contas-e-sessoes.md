@@ -32,7 +32,7 @@ O `schema.sql` (PR #50) já tinha a tabela `usuarios`, mas sem senha nem bairro,
 
 - `GerenciadorAuth` só valida, gera hashes e escolhe o erro HTTP; quem guarda é um `RepositorioAuth` (`src/auth/repositorio.py`), em memória ou no banco (`src/db/repositorio_auth.py`), escolhido pelo mesmo `ROLES_REPOSITORIO` das salas.
 - `usuarios` ganha `senha_hash` (PBKDF2-HMAC-SHA256 com salt, `NULL` para perfis sem login) e `bairro_padrao`, e perde o `CHECK` de transporte (opção 3). O id do usuário passa a ser UUID.
-- `sessoes_auth` guarda só o SHA-256 do token, com `expira_em` (prazo fixo de `AUTH_SESSAO_DIAS`, padrão 30) e `revogada_em` (o logout marca em vez de apagar). Cada login apaga as sessões vencidas ou revogadas.
+- `sessoes_auth` guarda só o SHA-256 do token, com `expira_em` (prazo fixo de `AUTH_SESSAO_DIAS`, padrão 30; 7 desde o [ADR 0029](0029-ambiente-e-credenciais-de-conta.md)) e `revogada_em` (o logout marca em vez de apagar). Cada login apaga as sessões vencidas ou revogadas.
 - `usuario_salas` guarda o histórico completo (opção 2); a API devolve as 12 mais recentes, ou até 100 com `GET /api/auth/salas?limite=`. Organizador nunca é rebaixado a participante.
 - Bancos já criados recebem as mudanças por um bloco `DO $$` idempotente; as tabelas novas ficam atrás do RLS e são apagadas em cascata com a conta.
 
@@ -49,8 +49,8 @@ O `schema.sql` (PR #50) já tinha a tabela `usuarios`, mas sem senha nem bairro,
 - **Postgres não executado:** o `schema.sql` e os 10 comandos do repositório passaram pelo analisador do Postgres 17 (`pglast`), mas não rodaram num Postgres de verdade, porque o Docker da máquina do laboratório não estava disponível. Conferir num banco de teste: o nome do `CHECK` antigo (`SELECT conname FROM pg_constraint WHERE conrelid = 'usuarios'::regclass;`, esperado `usuarios_transporte_padrao_check`) e a conversão de `str` para `uuid` e `timestamptz` pelo `psycopg`.
 - ~~**Vínculo de organizador sem prova**~~ **(resolvido na issue #131, 08/12):** `POST /api/auth/salas` com `papel=organizador` agora exige o `X-Token` de organizador da sala e responde `403` sem ele, com a mesma mensagem para token ausente, errado ou sala inexistente; o `vincularSalaConta` do front manda o token recebido ao criar a sala. Testes em `tests/test_auth.py`.
 - **Token no corpo do cadastro e do login:** é como o React recebe o token hoje. Uma leitura mais estrita da regra "tokens só no cabeçalho" pediria cookie `HttpOnly`, o que muda o front.
-- **PBKDF2 com 120.000 iterações:** abaixo das 600.000 recomendadas pela OWASP (2023) para PBKDF2-HMAC-SHA256. Subir exige guardar o número de iterações no hash e refazer o hash no login; fica para outra issue.
-- **Sem limite de tentativas de login** nem bloqueio por força bruta.
+- ~~**PBKDF2 com 120.000 iterações**~~ **(resolvido na issue #195, 10/12, [ADR 0029](0029-ambiente-e-credenciais-de-conta.md)):** o hash guarda o número de iterações (`pbkdf2_sha256$600000$salt$hash`), as senhas novas usam 600.000 e as antigas são refeitas no próximo login certo. A senha mínima passou de 6 para 8 caracteres.
+- ~~**Sem limite de tentativas de login**~~ **(resolvido na issue #129):** `RATE_LIMIT_LOGIN_MAX` tentativas por `RATE_LIMIT_LOGIN_JANELA_S` segundos por IP. Continua sem bloqueio por conta.
 - **Limpeza só no login:** sessões vencidas ficam no banco até alguém entrar. Um job agendado (`pg_cron` no Supabase) resolveria sem depender de tráfego.
 - **Uma conexão por repositório, com trava:** uma operação por vez; suficiente para o volume do MVP, um pool de conexões seria o próximo passo.
 - **Códigos órfãos:** salas apagadas pela LGPD deixam o código em `usuario_salas`; a leitura os ignora, e o limite de 12 é aplicado antes, então a pessoa pode ver menos de 12 salas. Desde a issue #131 o expurgo das salas roda de verdade (ADR 0008), então esses órfãos passam a aparecer na prática.

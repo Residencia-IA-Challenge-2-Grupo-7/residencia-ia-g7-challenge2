@@ -139,6 +139,12 @@ class RepositorioAuthSQL(RepositorioAuth):
              self._para_banco(datetime.now(timezone.utc)), usuario.id),
         )
 
+    def atualizar_senha_hash(self, usuario_id: str, senha_hash: str) -> None:
+        self._executar(
+            "UPDATE usuarios SET senha_hash = ?, atualizado_em = ? WHERE id = ?;",
+            (senha_hash, self._para_banco(datetime.now(timezone.utc)), usuario_id),
+        )
+
     # ------------------------------------------------------------------ sessões
     def criar_sessao(self, token_hash: str, sessao: Sessao) -> None:
         self._executar(

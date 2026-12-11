@@ -101,7 +101,11 @@ def obter_repositorio() -> Repositorio:
             if tipo == "memoria":
                 _repositorio = RepositorioMemoria()
             elif tipo == "supabase":
+                from src.db.guarda_ambiente import verificar_destino_do_banco
                 from src.db.supabase_client import RepositorioSupabase
+
+                # Depois do import: o supabase_client já carregou o .env, então DATABASE_URL está no ambiente.
+                verificar_destino_do_banco()
                 _repositorio = RepositorioSupabase()
             else:
                 raise RuntimeError(

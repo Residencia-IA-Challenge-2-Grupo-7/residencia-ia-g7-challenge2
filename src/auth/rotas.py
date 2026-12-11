@@ -1,8 +1,9 @@
 """Rotas de cadastro, login, perfil e vínculo de salas do usuário (`/api/auth`).
 
-Senhas usam PBKDF2-HMAC-SHA256 com salt aleatório por usuário (nunca em texto puro).
+Senhas usam PBKDF2-HMAC-SHA256 com salt aleatório por usuário (nunca em texto puro), em `src/auth/senhas.py`.
 Sessões usam `secrets.token_urlsafe(24)` enviado no cabeçalho `X-Auth-Token` (nunca na URL), valem
-`AUTH_SESSAO_DIAS` dias (padrão 30) e o logout as revoga.
+`AUTH_SESSAO_DIAS` dias (padrão 7, issue #195) contados do login, inclusive as abertas quando o prazo era maior,
+e o logout as revoga.
 Onde tudo fica guardado segue o mesmo interruptor das salas: `ROLES_REPOSITORIO=memoria` (padrão) ou `supabase`.
 Convidados continuam podendo entrar em qualquer sala por código sem criar conta.
 Vincular uma sala como `organizador` exige também o `X-Token` de organizador daquela sala (issue #131).
@@ -11,7 +12,7 @@ O armazenamento fica em `src/auth/repositorio.py` (issue #117).
 from __future__ import annotations
 
 import hashlib
-import hmac
+import logging
 import os
 import re
 import secrets
@@ -23,6 +24,7 @@ from typing import Literal
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
 from pydantic import BaseModel, ConfigDict, Field
 
+from src.auth import senhas
 from src.auth.repositorio import (
     BAIRRO_PADRAO,
     LIMITE_SALAS_VINCULADAS,
@@ -39,30 +41,19 @@ from src.salas.gerenciador_salas import ErroSala, GerenciadorSalas
 from src.salas.rotas import obter_gerenciador
 
 router = APIRouter(prefix="/api/auth", tags=["Autenticação"])
+logger = logging.getLogger(__name__)
 
 _RE_EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
-
-
-def _hash_senha(senha: str, salt: bytes | None = None) -> str:
-    s = salt or secrets.token_bytes(16)
-    digest = hashlib.pbkdf2_hmac("sha256", senha.encode("utf-8"), s, 120_000)
-    return f"{s.hex()}${digest.hex()}"
-
-
-def _confere_senha(senha: str, guardado: str) -> bool:
-    try:
-        salt_hex, hash_hex = guardado.split("$", 1)
-        esperado = hashlib.pbkdf2_hmac("sha256", senha.encode("utf-8"), bytes.fromhex(salt_hex), 120_000).hex()
-        return hmac.compare_digest(esperado, hash_hex)
-    except Exception:
-        return False
 
 
 def _token_hash(token: str) -> str:
     return hashlib.sha256(token.encode("utf-8")).hexdigest()
 
 
-DIAS_SESSAO_PADRAO = 30
+DIAS_SESSAO_PADRAO = 7  # era 30 até a issue #195
+# Mínimo para senhas novas (OWASP, issue #195). Só o cadastro confere: contas antigas com 6 ou 7 caracteres
+# continuam entrando. Se mudar, mude também SENHA_MINIMA em frontend/src/pages/AuthPage.tsx.
+SENHA_MINIMA = 8
 
 
 def _dias_sessao_do_ambiente() -> int:
@@ -129,14 +120,17 @@ class GerenciadorAuth:
         email_limpo = (email or "").strip().lower()
         if not _RE_EMAIL.match(email_limpo):
             raise HTTPException(status_code=422, detail={"mensagem": "Digite um e-mail válido."})
-        if len(senha or "") < 6:
-            raise HTTPException(status_code=422, detail={"mensagem": "A senha precisa ter pelo menos 6 caracteres."})
+        if len(senha or "") < SENHA_MINIMA:
+            raise HTTPException(
+                status_code=422,
+                detail={"mensagem": f"A senha precisa ter pelo menos {SENHA_MINIMA} caracteres."},
+            )
 
         usuario = Usuario(
             id=str(uuid.uuid4()),  # a coluna usuarios.id é UUID no Postgres
             nome=nome_limpo,
             email=email_limpo,
-            senha_hash=_hash_senha(senha),
+            senha_hash=senhas.hash_para_gravar(senha),
             bairro_padrao=(bairro_padrao or "").strip() or BAIRRO_PADRAO,
             transporte_padrao=(transporte_padrao or "").strip() or TRANSPORTE_PADRAO,
         )
@@ -152,18 +146,39 @@ class GerenciadorAuth:
     def login(self, email: str, senha: str) -> tuple[Usuario, str]:
         email_limpo = (email or "").strip().lower()
         usuario = self._repo.obter_por_email(email_limpo)
-        if usuario is None or not _confere_senha(senha or "", usuario.senha_hash):
+        tem_senha = usuario is not None and bool(usuario.senha_hash)
+        # Sem conta (ou conta sem senha), confere contra um hash fictício do mesmo custo: a resposta leva o mesmo
+        # tempo de uma senha errada, e o tempo não revela quais e-mails têm conta.
+        guardado = usuario.senha_hash if tem_senha else senhas.hash_ficticio()
+        if not senhas.confere(senha or "", guardado) or not tem_senha:
             raise HTTPException(status_code=401, detail={"mensagem": "E-mail ou senha incorretos."})
+        self._refazer_hash_se_preciso(usuario, senha)
         # Cada login varre as sessões vencidas ou revogadas de todos (LGPD); com o índice em expira_em é barato.
         self._repo.apagar_sessoes_encerradas(self._relogio())
         return usuario, self._abrir_sessao(usuario.id)
+
+    def _refazer_hash_se_preciso(self, usuario: Usuario, senha: str) -> None:
+        """Hash legado ou abaixo do custo atual vira um hash novo, agora que temos a senha em mãos (issue #195).
+
+        Falhar aqui não pode impedir o login: a senha já conferiu, o hash antigo continua valendo e a migração
+        tenta de novo no próximo login.
+        """
+        if not senhas.precisa_refazer(usuario.senha_hash):
+            return
+        novo = senhas.hash_para_gravar(senha)
+        try:
+            self._repo.atualizar_senha_hash(usuario.id, novo)
+        except Exception as erro:  # noqa: BLE001 - qualquer falha do banco cai aqui; o login segue
+            logger.warning("Rehash da senha falhou (%s); fica para o próximo login.", type(erro).__name__)
+            return
+        usuario.senha_hash = novo
 
     def autenticar(self, token: str | None) -> Usuario:
         if not token:
             raise HTTPException(status_code=401, detail={"mensagem": "Sessão não informada. Faça login."})
         sessao = self._repo.obter_sessao(_token_hash(token))
         usuario = None
-        if sessao is not None and sessao.valida_em(self._relogio()):
+        if sessao is not None and sessao.valida_em(self._relogio(), timedelta(days=self._dias_sessao)):
             usuario = self._repo.obter_por_id(sessao.usuario_id)
         # Mesma resposta para token inexistente, vencido ou revogado: não contamos qual foi o caso.
         if usuario is None:
@@ -250,13 +265,17 @@ def _criar_repositorio_auth() -> RepositorioAuth:
         return RepositorioAuthMemoria()
     if tipo == "supabase":
         # Import só aqui: quem roda em memória não precisa carregar o cliente do banco.
+        from src.db.guarda_ambiente import verificar_destino_do_banco
         from src.db.repositorio_auth import RepositorioAuthSQL
 
+        # Banco remoto fora de produção sem confirmação derruba a subida da API (issue #195).
+        logger.info("Contas e sessões em: %s", verificar_destino_do_banco())
         return RepositorioAuthSQL()  # não conecta agora: a conexão abre no primeiro uso
     raise RuntimeError(f"ROLES_REPOSITORIO={tipo!r} não tem repositório de auth. Use 'memoria' ou 'supabase'.")
 
 
-# Criado na importação: um ROLES_REPOSITORIO ou AUTH_SESSAO_DIAS inválido impede a API de subir.
+# Criado na importação: um ROLES_REPOSITORIO ou AUTH_SESSAO_DIAS inválido, ou banco remoto fora de produção sem
+# confirmação (src/db/guarda_ambiente.py), impede a API de subir.
 _auth = GerenciadorAuth(_criar_repositorio_auth())
 
 
@@ -277,7 +296,9 @@ class _Base(BaseModel):
 class CadastroReq(_Base):
     nome: str = Field(min_length=1, max_length=60)
     email: str = Field(min_length=3, max_length=120)
-    senha: str = Field(min_length=6, max_length=128)
+    # Sem min_length aqui: o mínimo é regra do GerenciadorAuth, que responde com a mensagem em português.
+    # Com min_length, o Pydantic barrava antes e o front mostrava "String should have at least N characters".
+    senha: str = Field(max_length=128)
     maior_de_idade: bool
     bairro_padrao: str = Field("", max_length=120)
     transporte_padrao: str = Field("", max_length=40)

@@ -109,7 +109,7 @@ ENV_VARS=(
   # Juiz independente (#191/#224): sem isto o script divergia do YAML e do app vivo
   # (qwen/qwen3-32b, ZDR+fp8); o default de código é z-ai/glm-5.3-flash (ADR 0014).
   "JUIZ_LLM_MODELO=${JUIZ_LLM_MODELO:-qwen/qwen3-32b}"
-  "AUTH_SESSAO_DIAS=30"
+  "AUTH_SESSAO_DIAS=7"
   "LANGFUSE_BASE_URL=${LANGFUSE_BASE_URL:-https://cloud.langfuse.com}"
   "LANGFUSE_TRACING_ENVIRONMENT=${LANGFUSE_TRACING_ENVIRONMENT:-producao}"
   "LANGFUSE_PROMPTS_ENABLED=${LANGFUSE_PROMPTS_ENABLED:-true}"

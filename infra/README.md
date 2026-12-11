@@ -29,7 +29,7 @@ Todas as credenciais são **obrigatórias** no provisionamento de produção (`p
 
 - **Classificação de `SUPABASE_URL` e `LANGFUSE_PUBLIC_KEY`:** a URL do projeto Supabase, sozinha, não é uma credencial equivalente à chave, e a `LANGFUSE_PUBLIC_KEY` tem "public" no nome — mas **neste app as duas só são usadas no servidor** (nunca vão ao navegador) e revelam, respectivamente, o ref do projeto e o identificador da conta de telemetria. Registrar as duas como secrets custa zero (já estão assim no `azure-containerapp.yaml` e no script) e mantém o critério simples e auditável: *nenhuma* credencial/identificador de conta em texto puro nas env vars do Container App. Se um dia alguma delas precisar ir ao front-end, ela deixa de ser segredo por definição e esta classificação deve ser revista.
 - **Entrada dos valores:** sempre por variáveis de ambiente do operador local (exportadas a partir da fonte segura habitual — cofre/`.env` local/consoles dos provedores) ou, se um dia o provisionamento rodar em CI, por secrets do CI injetados como env vars mascaradas no passo. Nunca colar valor em comando versionado, issue, PR ou log; nunca rodar com `set -x`/`--debug` (ecoaria os valores). O workflow de deploy atual **não** recebe essas chaves nem reconcilia env/secrets: ele só troca a imagem via webhook, então a migração abaixo é um passo operacional único, não contínuo.
-- **Variáveis não sensíveis:** alinhadas a [`.env.example`](../.env.example), incluindo `ENVIRONMENT=producao`, `ROLES_REPOSITORIO=supabase`, `ROLES_USAR_MULTIAGENTE=1`, `AUTH_SESSAO_DIAS=30`, rate limits e flags de experimento A/B (`EXPERIMENTO_ATIVO`, `EXPERIMENTO_PERCENTUAL_B`).
+- **Variáveis não sensíveis:** alinhadas a [`.env.example`](../.env.example), incluindo `ENVIRONMENT=producao`, `ROLES_REPOSITORIO=supabase`, `ROLES_USAR_MULTIAGENTE=1`, `AUTH_SESSAO_DIAS=7`, rate limits e flags de experimento A/B (`EXPERIMENTO_ATIVO`, `EXPERIMENTO_PERCENTUAL_B`).
 - **Coordenação com a #209 (segredos em `secretRef`):** esta IaC referencia os segredos pelos nomes definidos na #209 — `database-url`, `supabase-url`, `supabase-key`, **`openrouter-key`**, `langfuse-public-key`, `langfuse-secret-key`. A migração dos valores em texto puro para esses `secretRef` é escopo da #209; a #224 não a duplica (só alinha nomes e não-sensíveis).
 
 ### Envs declaradas × default de código (#224)
@@ -40,7 +40,7 @@ As 11 variáveis abaixo estavam na IaC mas **ausentes no app vivo** em 11/12/202
 | :--- | :--- | :--- | :--- |
 | `PORT` | `8000` | `8000`                                       | `Dockerfile` (`uvicorn --port ${PORT:-8000}`) |
 | `ROLES_USAR_MULTIAGENTE` | `1` | ativo (só `0/false/off/nao` desliga) | `src/salas/gerenciador_salas.py` (`_flag_multiagente_ativa`) |
-| `AUTH_SESSAO_DIAS` | `30` | `30` | `src/auth/rotas.py` (`DIAS_SESSAO_PADRAO`) |
+| `AUTH_SESSAO_DIAS` | `7` | `7` | `src/auth/rotas.py` (`DIAS_SESSAO_PADRAO`; era 30 até a issue #195) |
 | `LANGFUSE_TRACING_ENVIRONMENT` | `producao` | `ENVIRONMENT` (→ `producao` em prod), senão `desenvolvimento` | `src/telemetria/langfuse_agentes.py` (`obter_ambiente_langfuse`) |
 | `LANGFUSE_PROMPTS_ENABLED` | `true` | `true` | `src/telemetria/langfuse_agentes.py` |
 | `RATE_LIMIT_LOGIN_MAX` | `10` | `10` | `src/rate_limit.py` |
