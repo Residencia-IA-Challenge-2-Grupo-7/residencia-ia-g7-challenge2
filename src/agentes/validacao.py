@@ -1,13 +1,14 @@
 """Filtros Determinísticos do Agente de Validação (Agente 3).
 
 Executa a camada de Vetos Duros em Python puro (RNF-04), garantindo que nenhum
-local inválido por horário, restrição alimentar, tempo de deslocamento excessivo
-ou estouro de orçamento passe para a síntese de cartões ou votação.
+local inválido por horário, restrição alimentar ou estouro de orçamento passe
+para a síntese de cartões ou votação. Deslocamento não veta (ADR 0030): a
+distância entra na ordenação da Logística (Menor Miséria, ADR 0013) e no custo
+do transporte cobrado pelo veto de orçamento.
 
 Requisitos atendidos:
 - RF-17 (Orçamento Sigiloso): Verificação individual (consumo + transporte <= teto).
 - RF-12 (Horários): Validação de funcionamento na janela comum do grupo contra a base 2FA.
-- ADR 0013 / Menor Miséria: Veto de deslocamento quando tempo individual > 75 min (TEMPO_ACEITAVEL_MIN).
 - RNF-04 (Cálculos Fora do LLM): Verificação determinística antes do Juiz LLM.
 """
 from __future__ import annotations
@@ -25,7 +26,7 @@ from src.interpretador.lugares import _indice
 from src.interpretador.numeros import canon
 from src.salas.horario_lugar import ano_do_lugar, ler_funcionamento
 from src.salas.janelas import JanelaComum
-from src.salas.sugestoes import TEMPO_ACEITAVEL_MIN, TERMOS_RESTRICAO
+from src.salas.sugestoes import TERMOS_RESTRICAO
 
 # Situações de horário viáveis para realização do rolê
 SITUACOES_ACEITAS = frozenset({"aberto", "provavel", "incerto"})
@@ -137,31 +138,6 @@ def atende_restricoes_duras(
     return True, None
 
 
-def validar_deslocamento_membros(
-    analises_membros: Mapping[str, Any] | None,
-    tempo_maximo_min: int = TEMPO_ACEITAVEL_MIN,
-) -> tuple[bool, MotivoVeto | None]:
-    """Verifica se algum membro presente excede o teto aceitável de trajeto (ADR 0013).
-    
-    A Logística grava None quando o trajeto de um membro não pôde ser estimado.
-    Veta por 'deslocamento' se para algum membro o tempo exceder o limite aceitável (75 min).
-    """
-    if not analises_membros:
-        return True, None
-
-    if all(d is None for d in analises_membros.values()):
-        # Nenhum trajeto estimado (lugar sem coordenadas): sem como saber se alguém chega, não aprova (#71)
-        return False, "deslocamento"
-
-    for d in analises_membros.values():
-        if d is not None and isinstance(d, dict):
-            minutos = d.get("minutos")
-            if minutos is not None and minutos > tempo_maximo_min:
-                return False, "deslocamento"
-
-    return True, None
-
-
 def validar_candidatos_regras(
     candidatos: list[dict],
     janelas: list[JanelaComum] | None = None,
@@ -240,13 +216,8 @@ def validar_candidatos_regras(
         if not restr_ok and motivo_r:
             motivos_do_lugar.append(motivo_r)
 
-        # -------------------------------------------------------------
-        # VETO DE DESLOCAMENTO: Menor Miséria (> 75 min)
-        # -------------------------------------------------------------
+        # Deslocamento não veta (ADR 0030): só entra no custo do transporte abaixo.
         analises_lugar = analises_completas.get(cand_id, {})
-        desl_ok, motivo_d = validar_deslocamento_membros(analises_lugar)
-        if not desl_ok and motivo_d:
-            motivos_do_lugar.append(motivo_d)
 
         # -------------------------------------------------------------
         # VETO 1: Orçamento Sigiloso com Deslocamento
@@ -278,7 +249,6 @@ def validar_candidatos_regras(
         "orcamento": contagem["orcamento"],
         "restricao": contagem["restricao"],
         "encerrado": contagem["encerrado"],
-        "deslocamento": contagem["deslocamento"],
     }
 
     return RelatorioValidacao(

@@ -15,7 +15,9 @@ def test_demo_offline_roda_os_dois_cenarios_e_grava_o_log(tmp_path):
     for trecho in ("ATO 1 — MEMÓRIA", "CENÁRIO ROLE-PADR", "CENÁRIO ROLE-CTRL", "RESUMO DOS CENÁRIOS"):
         assert trecho in texto, trecho
     padrao = texto.split("CENÁRIO ROLE-PADR")[1].split("CENÁRIO ROLE-CTRL")[0]
-    assert "sem cartões para votar" in padrao
+    # ADR 0030: o padrão tem 1 cartão (o que só caía pelo veto de deslocamento), não mais "sem cartões".
+    assert "Só 1 cartões prontos para a votação" in padrao
+    assert "sem cartões para votar" not in padrao
     controle = texto.split("CENÁRIO ROLE-CTRL")[1].split("RESUMO DOS CENÁRIOS")[0]
     assert "Cartões fora dos viáveis: nenhum" in controle
     assert texto.count("Nomes de membros encontrados: nenhum") == 2

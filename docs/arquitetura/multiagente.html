@@ -465,10 +465,10 @@ flowchart TD
 
     PESQUISA["1. AGENTE DE PESQUISA · no_pesquisa<br/>(LLM: DeepSeek V4.1 Flash · span: pesquisa)<br/>• LLM escreve consultas; código executa buscar_lugares_rag<br/>• 274 locais 2FA + 79 oficiais DF (353) · 8 a 10 candidatos"]:::llm
 
-    PESQUISA -- "candidatos_pesquisa" --> LOGISTICA["2. AGENTE DE LOGÍSTICA · no_logistica<br/>(Código Puro — RNF-04, ADR 0013 · span: logistica)<br/>• 35 RAs (<= 75 min) · Menor Miséria<br/>• 45% Aderência + 35% Justiça + 20% Horário"]:::code
+    PESQUISA -- "candidatos_pesquisa" --> LOGISTICA["2. AGENTE DE LOGÍSTICA · no_logistica<br/>(Código Puro — RNF-04, ADR 0013 · span: logistica)<br/>• 35 RAs (75 min = escolha do meio) · Menor Miséria<br/>• 45% Aderência + 35% Justiça + 20% Horário"]:::code
     C4 -. "origem e janelas" .-> LOGISTICA
 
-    LOGISTICA -- "candidatos_avaliados" --> VALIDACAO["3. AGENTE DE VALIDAÇÃO · no_validacao<br/>(Código + Juiz 1ª pass. off por padrão · span: validacao)<br/>• Vetos: horário, orçamento, restrição, encerrado, > 75 min, gratuitos<br/>• Juiz 1ª passagem (juiz_parecer=False por padrão, ADR 0023)"]:::hybrid
+    LOGISTICA -- "candidatos_avaliados" --> VALIDACAO["3. AGENTE DE VALIDAÇÃO · no_validacao<br/>(Código + Juiz 1ª pass. off por padrão · span: validacao)<br/>• Vetos: horário, orçamento, restrição, encerrado, gratuitos (sem teto de deslocamento)<br/>• Juiz 1ª passagem (juiz_parecer=False por padrão, ADR 0023)"]:::hybrid
     C1 -. "teto" .-> VALIDACAO
     C2 -. "restrições" .-> VALIDACAO
 
@@ -573,7 +573,7 @@ flowchart TD
           </div>
           <div class="agent-body">
             <ul>
-              <li>Lê o Canal 4 no <code>Cofre</code> e escolhe para cada membro o meio mais barato que chega em até 75 min nas 35 RAs.</li>
+              <li>Lê o Canal 4 no <code>Cofre</code> e escolhe para cada membro o meio mais barato que chega em até 75 min nas 35 RAs (critério de escolha do meio, não teto de entrega — ADR 0030).</li>
               <li>Aplica a <strong>Regra da Menor Miséria</strong> (ADR 0013) e pontua: <code>45% Aderência + 35% Justiça + 20% Horário</code>.</li>
               <li>Guarda o trajeto por pessoa em <code>Cofre.analises</code>; para o estado (<code>candidatos_avaliados</code>) vão só agregados.</li>
               <li><code>gerar_parecer</code> redige o parecer por regras, sem marcador nem RA de origem.</li>
@@ -592,7 +592,7 @@ flowchart TD
           </div>
           <div class="agent-body">
             <ul>
-              <li><strong>Vetos em código (RNF-04):</strong> horário, orçamento (<code>cabe_para_cada_um</code> + filtro gratuito), restrição, encerrado e deslocamento &gt; 75 min.</li>
+              <li><strong>Vetos em código (RNF-04):</strong> horário, orçamento (<code>cabe_para_cada_um</code> + filtro gratuito), restrição e encerrado. Deslocamento não veta (ADR 0030).</li>
               <li><strong>Juiz 1ª passagem (#72, opcional, desligado por padrão — ADR 0023):</strong> substituído online pela conferência literal de trechos em código.</li>
               <li><strong><code>avaliar_convergencia</code>:</strong> volta para a Pesquisa se <code>validados &lt; 3</code> e <code>voltas &lt; 2</code>; vai para <code>no_finalizar</code> se nenhum lugar passou; ou segue para a Comunicação.</li>
             </ul>
@@ -735,7 +735,7 @@ flowchart TD
             <tr>
               <td><strong>ADR 0013</strong></td>
               <td>Regra da Menor Miséria no Deslocamento</td>
-              <td><code>no_logistica</code> penaliza assimetrias de tempo no DF; <code>no_validacao</code> veta trajetos acima de 75 min.</td>
+              <td><code>no_logistica</code> penaliza assimetrias de tempo no DF; <code>no_validacao</code> não veta por tempo (ADR 0030).</td>
             </tr>
             <tr>
               <td><strong>ADR 0014 / 0023</strong></td>

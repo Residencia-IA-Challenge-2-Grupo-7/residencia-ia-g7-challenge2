@@ -4,7 +4,8 @@ Etapas, todas por código (RNF-04):
 
 1. **Horário (RF-17):** para cada lugar, a primeira janela comum (na ordem do cruzamento) em que ele não está
    fechado nem encerrado.
-2. **Deslocamento:** de cada participante que pode naquela janela até o lugar, pelo meio de transporte dele.
+2. **Deslocamento:** de cada participante que pode naquela janela até o lugar, pelo meio de transporte dele;
+   mede e ordena, não veta (ADR 0030).
 3. **Orçamento (RF-11, RF-17):** o consumo médio precisa caber no teto do grupo (função da Eduarda), e o consumo
    mais o transporte de cada participante precisa caber no teto dele. A conta por pessoa fica no servidor; o
    descarte é contado como "fora do orçamento do grupo", nunca atribuído a alguém.
@@ -139,13 +140,12 @@ def _explicacao(jc: JanelaComum, desl: list[dict], teto: bool, pediram: int, com
 
 
 def gerar(perfis: dict[str, PerfilInterpretado], janelas: list[JanelaComum], lugares: tuple[dict, ...] | list[dict],
-          agora: datetime, maximo: int = 4, *, vetar_deslocamento: bool = False) -> ResultadoSugestoes:
+          agora: datetime, maximo: int = 4) -> ResultadoSugestoes:
     """{participante: perfil confirmado} + janelas comuns -> até `maximo` cartões, do melhor para o pior.
 
-    `vetar_deslocamento`: descarta o lugar que deixa alguém a mais de `TEMPO_ACEITAVEL_MIN` (75 min), o mesmo veto
-    do Agente 3. Fica desligado quando este motor é o principal (a distância entra na nota de justiça, como na
-    Tela 3) e ligado quando ele é o fallback do multiagente: aí não pode mostrar o lugar que os agentes vetaram por
-    deixar alguém longe demais (issue #189; na avaliação de 08/12, cartões com trajetos de 148 a 182 min)."""
+    Deslocamento não veta (ADR 0030), nem como motor principal nem como fallback do
+    multiagente: entra na nota de justiça e no custo do transporte do veto de
+    orçamento, como na Tela 3."""
     res = ResultadoSugestoes([])
     if not janelas:
         res.avisos.append("Não há horário em que pelo menos 2 pessoas possam. Que tal ampliar os dias?")
@@ -177,9 +177,6 @@ def gerar(perfis: dict[str, PerfilInterpretado], janelas: list[JanelaComum], lug
         desl_por = {p: _deslocamento(perfis[p], lugar, quando) for p in sorted(jc.presentes)
                     if p in perfis}
         conhecidos = [d for d in desl_por.values() if d]
-        if vetar_deslocamento and any(d["minutos"] > TEMPO_ACEITAVEL_MIN for d in conhecidos):
-            res.descartes["deslocamento"] += 1
-            continue
         consumo = Decimal(str(lugar.get("custo_medio_rs") or 0)).quantize(Decimal("0.01"))
         gastos = [consumo + d["custo_ida_volta"] for d in conhecidos] or [consumo]
         estoura = (teto is not None and consumo > teto) or any(

@@ -10,8 +10,8 @@ que o gabarito de cada amigo é o que o Agente 0 realmente entende dos 4 campos:
 - contraste: origens periféricas e central, tetos distintos, restrição alimentar;
 - coerência: interpretar_campos() aplicado ao texto devolve o gabarito;
 - resultados esperados de cada cenário: janela comum, teto do grupo, veredito e os vetos
-  de cada lugar citado, recalculados contra a base 2FA (RNF-03). O cenário padrão não tem
-  lugar viável; o de controle tem, para cobrir o caminho feliz.
+  de cada lugar citado, recalculados contra a base 2FA (RNF-03). O cenário padrão tem só
+  um lugar viável (sem veto de deslocamento, ADR 0030); o de controle tem vários.
 
 Os vetos são recalculados aqui com uma regra própria e simples (a de
 `regra_dos_vetos` no JSON), usando só as medidas do repositório: tempo e custo de
@@ -39,7 +39,7 @@ from src.salas.gerenciador_salas import ALFABETO_CODIGO, PREFIXO_CODIGO
 from src.salas.horario_lugar import ano_do_lugar, ler_funcionamento
 from src.salas.integracoes import ra_do_lugar
 from src.salas.janelas import cruzar
-from src.salas.sugestoes import TEMPO_ACEITAVEL_MIN, TERMOS_RESTRICAO
+from src.salas.sugestoes import TERMOS_RESTRICAO
 
 RAIZ = Path(__file__).resolve().parent.parent
 DATASET = json.loads(
@@ -80,10 +80,6 @@ CAMPOS_INTERPRETACAO = (
     "restricoes",
     "transporte",
 )
-# Teto de deslocamento da Logística, o mesmo para todos (docs/semanas/semana-04.md, seção 3).
-# Vem do código das salas para o gabarito seguir a mesma regra que os agentes vão aplicar.
-TETO_DESLOCAMENTO_MIN = TEMPO_ACEITAVEL_MIN
-
 CENARIOS = DATASET["cenarios"]
 CENARIO_PADRAO = next(c for c in CENARIOS if c["id"] == ID_CENARIO_PADRAO)
 CENARIO_CONTROLE = next(c for c in CENARIOS if c["id"] == ID_CENARIO_CONTROLE)
@@ -314,9 +310,8 @@ def _vetos(lugar, cenario=CENARIO_PADRAO, motivos=MOTIVOS_VETO):
             trajetos = [estimar_deslocamento(esperado["ra"], lugar["lat"], lugar["lng"], modo, inicio)
                         for modo in esperado["transporte"]]
             trajetos = [t for t in trajetos if t]
-        # sem trajeto estimável, a pessoa não tem como chegar nem como saber quanto gasta
-        if not trajetos or min(t["minutos"] for t in trajetos) > TETO_DESLOCAMENTO_MIN:
-            por_membro.setdefault("deslocamento", []).append(marcador)
+        # Sem teto de deslocamento (ADR 0030): o tempo não veta; sem trajeto estimável, a pessoa não tem
+        # como saber quanto gasta, então o orçamento barra (consumo + transporte desconhecido).
         if not trajetos or consumo + min(t["custo_ida_volta"] for t in trajetos) > Decimal(str(esperado["teto_rs"])):
             por_membro.setdefault("orcamento", []).append(marcador)
         for restricao in esperado["restricoes"]:
@@ -357,9 +352,10 @@ def test_resultados_esperados_tem_os_campos_e_o_veredito_coerente(cenario):
     assert (esperado["veredito"] == "sem_lugar_viavel") == (esperado["lugares_viaveis_esperados"] == [])
 
 
-def test_dataset_tem_um_cenario_sem_e_um_com_lugar_viavel():
-    """O padrão é o teste de estresse; o de controle cobre o caminho feliz até os cartões."""
-    assert CENARIO_PADRAO["resultados_esperados"]["veredito"] == "sem_lugar_viavel"
+def test_os_dois_cenarios_tem_lugar_viavel_mas_o_padrao_so_um():
+    """O padrão é o teste de estresse (< 3 opções); o de controle cobre o caminho feliz até os cartões."""
+    assert CENARIO_PADRAO["resultados_esperados"]["veredito"] == "com_lugar_viavel"
+    assert len(CENARIO_PADRAO["resultados_esperados"]["lugares_viaveis_esperados"]) == 1
     assert CENARIO_CONTROLE["resultados_esperados"]["veredito"] == "com_lugar_viavel"
 
 
@@ -448,7 +444,7 @@ def test_plausiveis_cobrem_os_tipos_de_veto_mais_comuns():
     """Os quase-lá do cenário padrão mostram vetos diferentes, para testar cada filtro da Validação."""
     plausiveis = CENARIO_PADRAO["resultados_esperados"]["locais_plausiveis"]
     motivos = set().union(*(_motivos(lugar) for lugar in plausiveis))
-    assert {"deslocamento", "orcamento", "restricao", "horario"} <= motivos
+    assert {"orcamento", "restricao", "horario"} <= motivos
 
 
 @pytest.mark.parametrize("cenario", CENARIOS, ids=lambda c: c["id"])
@@ -483,9 +479,9 @@ def test_cenario_de_controle_muda_so_a_restricao_do_m1_e_a_origem_do_m4():
     assert CENARIO_CONTROLE["amigos"][3]["interpretacao_esperada"]["ra"] == "Taguatinga"
 
 
-# O veredito do cenário padrão se apoia no que não depende da calibração do estimador de
-# deslocamento (#67): o texto da base (quem comprova opção vegetariana) e o dinheiro. Com o
-# estimador atual o deslocamento também veta tudo, mas isso pode mudar sem mudar o veredito.
+# O quase-veredito do cenário padrão se apoia no que não depende da calibração do estimador de
+# deslocamento (#67): o texto da base (quem comprova opção vegetariana) e o dinheiro. Sem veto de
+# deslocamento (ADR 0030), o único que passa restrição+orçamento também passa no horário.
 LUGARES_COM_OPCAO_VEGETARIANA = [
     "Arabella Pizzaria", "Bachir", "Dalva Cozinha", "Dog Viena", "Italianíssimo",
     "Joá Café Bistro", "Joá Café Bistrô", "Maria Fumaça Burger", "Moca",
@@ -501,8 +497,8 @@ def test_so_3_lugares_da_base_comprovam_opcao_vegetariana():
     assert sorted(sem_veto_de_restricao) == sorted(LUGARES_COM_OPCAO_VEGETARIANA)
 
 
-def test_restricao_e_orcamento_sozinhos_ja_deixam_o_cenario_sem_resposta():
-    """Sem olhar deslocamento nem horário, apenas Dog Viena passa restrição+orçamento (vetado depois por deslocamento/horário)."""
+def test_restricao_e_orcamento_sozinhos_ja_deixam_o_cenario_com_uma_resposta():
+    """Sem olhar horário, apenas Dog Viena passa restrição+orçamento — e é o único viável do padrão."""
     viaveis = [registro["nome"] for registro in BASE_2FA.values()
                if _viavel(registro, CENARIO_PADRAO, motivos={"restricao", "orcamento"})]
     assert viaveis == ["Dog Viena"]

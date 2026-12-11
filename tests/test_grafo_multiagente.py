@@ -325,10 +325,15 @@ def test_diagrama_sai_do_grafo(sala_e_lugares):
         assert no in mermaid
 
 
-def test_lugar_com_trajeto_acima_de_120_min_e_vetado(sala_e_lugares):
-    sala, lugares = sala_e_lugares
-    final = executar(cofre_da_sala(sala, lugares, AGORA), ClienteLLM(offline=True))
-    assert all((c["tempo_maximo_chegada_min"] or 0) <= 120 for c in final["resultado_final_cartoes"])
+def test_trajeto_acima_de_120_min_passa_pela_validacao():
+    """ADR 0030: trajeto acima de 120 min não é mais vetado — no cenário padrão o único cartão tem 122 min."""
+    final = executar_fluxo_multiagente(
+        para_entrada_do_grafo(carregar_cenario("cenario_padrao_4_amigos")),
+        cliente=ClienteLLM(offline=True),
+    )
+    assert final["resultado_final_cartoes"]
+    assert any((c["tempo_maximo_chegada_min"] or 0) > 120 for c in final["resultado_final_cartoes"])
+    assert "deslocamento" not in final["relatorio_validacao"]["contagem"]
 
 
 # ------------------------------------------------------------------ contratos
@@ -356,16 +361,18 @@ from src.orquestracao.cenarios import carregar_cenario, para_entrada_do_grafo  #
 from src.agentes.validacao import selecionar_cartoes  # noqa: E402
 
 
-def test_cenario_padrao_da_66_termina_sem_cartoes_e_sem_passar_pela_comunicacao():
-    """Vegetariano com teto de R$ 40 e pontas opostas do DF: nada passa. O grafo faz as 2 voltas, vai direto para
-    o fim e avisa o grupo, sem 'autorizado' nem 'cartões aprovados' (#71)."""
+def test_cenario_padrao_da_66_termina_com_um_cartao_e_menos_de_3_opcoes():
+    """Vegetariano com teto de R$ 40 e pontas opostas do DF: sem o veto de deslocamento (ADR 0030) só passa o
+    lugar que antes caía só por tempo. O grafo faz as 2 voltas atrás de 3 do grupo inteiro, passa pela
+    Comunicação e termina avisando menos de 3 opções (#71)."""
     final = executar_fluxo_multiagente(para_entrada_do_grafo(carregar_cenario("cenario_padrao_4_amigos")),
                                        cliente=ClienteLLM(offline=True))
-    assert final["resultado_final_cartoes"] == []
+    assert len(final["resultado_final_cartoes"]) == 1
+    assert final["resultado_final_cartoes"][0]["tempo_maximo_chegada_min"] > 75
     assert final["iteracao_pesquisa"] == MAX_VOLTAS_PESQUISA
-    assert not _mensagens_de(final, "Comunicação")
-    assert "sem cartões" in final["mensagens"][-1]["texto"]
-    assert not any("Autorizado" in m["texto"] or "cartões aprovados" in m["texto"] for m in final["mensagens"])
+    assert _mensagens_de(final, "Comunicação")
+    assert "menos de 3" in final["mensagens"][-1]["texto"]
+    assert "sem cartões" not in final["mensagens"][-1]["texto"]
 
 
 def test_cenario_de_controle_da_66_so_tem_cartao_viavel():
@@ -390,7 +397,7 @@ def test_cenario_de_controle_da_66_so_tem_cartao_viavel():
     assert {c["lugar_id"] for c in parciais} <= set(final["relatorio_validacao"]["aprovados"])
     assert all(re.fullmatch(r"\d+ de \d+ podem", c["quantos_podem"]) for c in parciais)
     assert not {c["lugar_id"] for c in cartoes} & nunca
-    if len(cartoes) < 3:  # a Pesquisa ainda não acha os 5 viáveis (pendência registrada na Seção 8)
+    if len(cartoes) < 3:  # a Pesquisa ainda não acha todos os viáveis (pendência registrada na Seção 8)
         assert "menos de 3" in final["mensagens"][-1]["texto"]
 
 

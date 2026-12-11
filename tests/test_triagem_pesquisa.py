@@ -1,7 +1,7 @@
 """Triagem antes da Pesquisa (issue #189): a Validação descarta da busca só os lugares que ela vetaria com certeza.
 
 A propriedade central é a **segurança**: nenhum lugar tirado da busca passaria em todos os vetos. Ela é conferida
-lugar a lugar, na base inteira, contra a Validação completa (com o deslocamento calculado pela Logística)."""
+lugar a lugar, na base inteira, contra a Validação completa (com os trajetos calculados pela Logística)."""
 from decimal import Decimal
 
 import pytest
@@ -13,7 +13,7 @@ from src.orquestracao.llm import ClienteLLM
 from src.salas import integracoes as integ
 
 LUGARES = list(integ.carregar_lugares())
-MOTIVOS = ("horario", "encerrado", "restricao", "deslocamento", "orcamento")
+MOTIVOS = ("horario", "encerrado", "restricao", "orcamento")
 
 
 def _cofre(cenario_id: str):

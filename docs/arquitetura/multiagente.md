@@ -53,10 +53,10 @@ flowchart TD
 
     PESQUISA["1. AGENTE DE PESQUISA · no_pesquisa<br/>(LLM: DeepSeek V4.1 Flash · span: pesquisa)<br/>• LLM escreve até 3 consultas; código executa buscar_lugares_rag<br/>• Base 274 locais 2FA + 79 oficiais DF (353 · vetorial + léxico)<br/>• 8 a 10 candidatos com trecho_citado conferido"]:::llm
 
-    PESQUISA -- "candidatos_pesquisa" --> LOGISTICA["2. AGENTE DE LOGÍSTICA E JUSTIÇA · no_logistica<br/>(Código Puro — RNF-04, ADR 0013 · span: logistica)<br/>• Meio mais barato em até 75 min nas 35 RAs<br/>• Regra da Menor Miséria (nota pelo pior trajeto)<br/>• Score: 45% Aderência + 35% Justiça + 20% Horário"]:::code
+    PESQUISA -- "candidatos_pesquisa" --> LOGISTICA["2. AGENTE DE LOGÍSTICA E JUSTIÇA · no_logistica<br/>(Código Puro — RNF-04, ADR 0013 · span: logistica)<br/>• Meio mais barato em até 75 min (escolha do meio, não teto) nas 35 RAs<br/>• Regra da Menor Miséria (nota pelo pior trajeto)<br/>• Score: 45% Aderência + 35% Justiça + 20% Horário"]:::code
     C4 -. "lê origem e janelas" .-> LOGISTICA
 
-    LOGISTICA -- "candidatos_avaliados (só agregados)" --> VALIDACAO["3. AGENTE DE VALIDAÇÃO · no_validacao<br/>(Código + Juiz 1ª passagem opcional, off por padrão · span: validacao)<br/>• Vetos em código: horário, orçamento, restrição, encerrado, > 75 min, gratuitos<br/>• Juiz 1ª passagem (juiz_parecer=False por padrão, ADR 0023)"]:::hybrid
+    LOGISTICA -- "candidatos_avaliados (só agregados)" --> VALIDACAO["3. AGENTE DE VALIDAÇÃO · no_validacao<br/>(Código + Juiz 1ª passagem opcional, off por padrão · span: validacao)<br/>• Vetos em código: horário, orçamento, restrição, encerrado, gratuitos (sem teto de deslocamento, ADR 0030)<br/>• Juiz 1ª passagem (juiz_parecer=False por padrão, ADR 0023)"]:::hybrid
     C1 -. "teto individual" .-> VALIDACAO
     C2 -. "restrições duras" .-> VALIDACAO
 
@@ -123,22 +123,21 @@ Conforme implementado em [`src/agentes/pessoal.py`](../../src/agentes/pessoal.py
 
 ### 3.4. Agente 2 — Agente de Logística & Justiça (`no_logistica`)
 * **Natureza Técnica:** 100% código determinístico em Python ([`src/agentes/logistica.py`](../../src/agentes/logistica.py) e [`src/logistica/transporte_df.py`](../../src/logistica/transporte_df.py)), sem inferência por LLM (`RNF-04`).
-* **Matriz das 35 RAs e Regra da Menor Miséria (ADR 0013):** Para cada candidato, encontra a primeira janela comum em que o local abre e escolhe, para cada membro presente, o meio de transporte mais barato que chega em até **75 minutos**. A nota de justiça penaliza o pior trajeto e a assimetria entre participantes:
+* **Matriz das 35 RAs e Regra da Menor Miséria (ADR 0013):** Para cada candidato, encontra a primeira janela comum em que o local abre e escolhe, para cada membro presente, o meio de transporte mais barato que chega em até **75 minutos** — critério de escolha do meio (`escolher_meio`), não teto de entrega: sem teto máximo de deslocamento ([ADR 0030](../decisoes/0030-sem-teto-maximo-de-deslocamento.md)), a distância ordena pela nota, não veta. A nota de justiça penaliza o pior trajeto e a assimetria entre participantes:
   $$\text{Pontuação} = 0{,}45 \times \text{Aderência} + 0{,}35 \times \text{Justiça Espacial} + 0{,}20 \times \text{Certeza de Horário}$$
 * **Sigilo dos Trajetos (RNF-02):** O trajeto individual de cada membro fica guardado exclusivamente em `Cofre.analises`. Para o estado do grafo (`candidatos_avaliados`) e para o parecer textual (`gerar_parecer`), vão apenas valores agregados (pior trajeto, média e diferença), sem marcador nem RA de origem.
 
 ### 3.5. Agente 3 — Agente de Validação (`no_validacao`)
 * **Natureza Técnica:** Nó híbrido ([`src/agentes/validacao.py`](../../src/agentes/validacao.py) e [`src/agentes/juiz.py`](../../src/agentes/juiz.py)) combinando **vetos duros em código Python** com a **1ª passagem opcional do Juiz LLM** (desligada por padrão — `juiz_parecer=False` — em produção pós-[ADR 0023](../decisoes/0023-separacao-orquestracao-e-consolidacao-rag.md), substituída pela conferência literal de trechos em código; modelo configurável via `JUIZ_LLM_MODELO`: padrão código `z-ai/glm-5.3-flash`, produção Azure `qwen/qwen3-32b` DeepInfra fp8 ZDR pós-PR #200).
-* **5 Vetos Duros em Código (RNF-04):**
+* **4 Vetos Duros em Código (RNF-04)** — sem veto de deslocamento ([ADR 0030](../decisoes/0030-sem-teto-maximo-de-deslocamento.md); o tempo entra na ordenação da Logística e no custo do transporte do veto de orçamento):
   1. `horario`: local fechado na janela comum do grupo;
   2. `orcamento` (`cabe_para_cada_um`): confere se $\text{Consumo Médio} + \text{Transporte Ida e Volta} \le \text{Teto Individual}$ para cada participante no `Cofre`, sem revelar quem vetou (e pós-filtro estrito de custo 0 quando o pedido é gratuito ou teto = 0);
   3. `restricao`: ausência de comprovação na base para restrição inegociável do grupo (ex.: opção vegetariana/vegana);
-  4. `encerrado`: evento pontual ou promoção com data já encerrada;
-  5. `deslocamento`: trajeto individual acima do limite aceitável de **75 minutos** (`TEMPO_ACEITAVEL_MIN`).
+  4. `encerrado`: evento pontual ou promoção com data já encerrada.
 * **Juiz LLM — 1ª Passagem (`juiz_parecer`, Issue #72, opcional):** Quando habilitada (`julgar_parecer_pesquisa`), audita os motivos da Pesquisa contra o documento oficial da base e derruba apenas os candidatos cujo motivo contradiz a fonte (`derrubados_pelo_juiz`). Em produção, permanece desligada por padrão (`juiz_parecer=False`).
 * **Aresta Condicional `avaliar_convergencia` (3 Destinos):**
   - **`no_pesquisa`:** se houver **menos de 3 candidatos validados** e `iteracao_pesquisa < 2` (máximo de **2 voltas**), devolve um `PedidoNovaBusca` contendo apenas contagens (`faltam`, `vetos` por categoria e `ja_vistos`), nunca texto livre;
-  - **`no_finalizar`:** se após as tentativas **nenhum lugar passar** (`validados == 0`, como no cenário padrão de estresse da #66), encerra direto para avisar o grupo, sem passar pela Comunicação;
+  - **`no_finalizar`:** se após as tentativas **nenhum lugar passar** (`validados == 0`), encerra direto para avisar o grupo, sem passar pela Comunicação;
   - **`no_comunicacao`:** se houver ao menos 1 candidato validado (e $\ge 3$ ou fim das 2 voltas), envia até 4 candidatos escolhidos (`selecionar_cartoes`) para redação.
 
 ### 3.6. Agente 4 — Agente de Comunicação (`no_comunicacao`)
@@ -236,6 +235,6 @@ O grafo é instrumentado em [`src/orquestracao/grafo.py`](../../src/orquestracao
 | **RF-17** | Orçamento Sigiloso | `cabe_para_cada_um` avalia consumo + transporte contra o teto individual lendo o `Cofre` em `no_validacao`, sem expor quem vetou. |
 | **ADR 0008 / 0012** | Base 2FA (274) + Oficial DF (79) e Busca Vetorial | `buscar_lugares_rag` consulta 353 locais curados (vetores `gemini-embedding-001` 3.072d + fallback léxico); `no_finalizar` preenche o link oficial. |
 | **ADR 0009 / 0017** | 4 Campos de Texto Secretos + Voz Opcional em Horários | `no_pessoal` interpreta os 4 campos da Tela 2 por regras (`interpretar_campos`), com transcrição Whisper ZDR opcional só no campo de horários (`src/voz/`). |
-| **ADR 0013** | Regra da Menor Miséria no Deslocamento | `no_logistica` ranqueia penalizando o pior trajeto (> 75 min gera veto de deslocamento em `no_validacao`). |
+| **ADR 0013** | Regra da Menor Miséria no Deslocamento | `no_logistica` ranqueia penalizando o pior trajeto. Sem teto máximo de deslocamento desde o [ADR 0030](../decisoes/0030-sem-teto-maximo-de-deslocamento.md): os 75 min ficam só na escolha do meio (`escolher_meio`), e `no_validacao` não veta por tempo. |
 | **ADR 0014 / 0023** | Juiz LLM em 2ª Passagem e Separação `src/orquestracao/` | `juiz.py` audita cartões em `no_validacao_textos` (`prazo_sla_s=54 s`, `juiz_parecer=False` por padrão em `no_validacao`) e grafo isolado em `src/orquestracao/`. |
 | **ADR 0015 / 0016** | Orquestração LangGraph e Cofre Fora do Estado | `StateGraph` com `Send`, `InMemoryStore` para log pessoal e separação entre `MultiAgentState` público e `Cofre` privado. |

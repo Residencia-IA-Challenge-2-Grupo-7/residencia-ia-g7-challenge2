@@ -5,7 +5,7 @@ sintéticos, um no ponto de referência de cada RA, para o teste medir só a reg
 a pessoa usaria, Menor Miséria pelo pior trajeto e pontuação 45/35/20.
 
 No fim, os dois cenários da #66 (data/cenarios_teste_multiagente.json) passam pelo agente com a base real de 93
-lugares: perfis de interpretar_campos, janelas de cruzar, vetos de deslocamento conferidos contra o gabarito e o
+lugares: perfis de interpretar_campos, janelas de cruzar, gabarito sem veto de deslocamento (ADR 0030) e o
 parecer sem pista de quem tem o pior trajeto (RNF-02).
 """
 from collections import Counter
@@ -65,8 +65,8 @@ def test_lugar_no_meio_do_caminho_vence_o_centro_para_quem_mora_na_periferia():
 
 
 def test_pontas_opostas_do_df_sao_avaliadas_sem_veto_e_com_nota_baixa():
-    """Ceilândia + Sobradinho de ônibus/metrô: o pior trajeto passa de 75 min, mas a Logística só mede;
-    quem veta é a Validação (#68). A nota cai e nunca zera."""
+    """Ceilândia + Sobradinho de ônibus/metrô: o pior trajeto passa de 75 min, mas a Logística só mede e
+    ninguém veta por tempo (ADR 0030). A nota cai e nunca zera."""
     membros = {"m1": _perfil("Ceilândia"), "m2": _perfil("Sobradinho")}
     janela = JanelaComum(SABADO.inicio, SABADO.fim, frozenset({"m1", "m2"}), 2)
     (plano,) = _rodar(membros, [PLANO], janelas=[janela])
@@ -74,6 +74,17 @@ def test_pontas_opostas_do_df_sao_avaliadas_sem_veto_e_com_nota_baixa():
     (referencia,) = _rodar(perto, [PLANO], janelas=[janela])
     assert plano["pior_trajeto_min"] > 75
     assert 0 < plano["nota_justica"] < 0.6 * referencia["nota_justica"]
+
+
+def test_trajeto_longo_ordena_depois_do_curto_sem_ser_vetado():
+    """ADR 0030: de Ceilândia só de ônibus, Taguatinga (~40 min) vem antes do Plano Piloto (~120 min);
+    os dois são ranqueados, nenhum é descartado pelo tempo."""
+    membros = {"m1": _perfil("Ceilândia")}
+    janela = JanelaComum(SABADO.inicio, SABADO.fim, frozenset({"m1"}), 1)
+    saida = _rodar(membros, [PLANO, TAGUATINGA], janelas=[janela])
+    assert [c["id"] for c in saida] == ["tagua", "plano"]
+    tagua, plano = saida
+    assert tagua["pior_trajeto_min"] <= TEMPO_ACEITAVEL_MIN < plano["pior_trajeto_min"]
 
 
 def test_quem_usa_metro_ou_uber_vai_de_uber_so_quando_o_metro_nao_chega_a_tempo():
@@ -294,16 +305,13 @@ def test_cenario_avalia_a_base_inteira_no_contrato_e_em_ordem(cenario_id):
 
 @pytest.mark.parametrize("cenario_id,lugar", LUGARES_DO_GABARITO,
                          ids=[f"{cid}:{lugar['nome']}" for cid, lugar in LUGARES_DO_GABARITO])
-def test_vetos_de_deslocamento_do_gabarito_batem_com_os_trajetos(cenario_id, lugar):
-    """O gabarito veta por deslocamento quem passa de 75 min pelo meio mais rápido. O agente escolhe o mais barato
-    que chega em até 75 min, senão o mais rápido: o trajeto dele passa de 75 min exatamente para os vetados."""
-    *_, saida, analises = _rodar_cenario(cenario_id)
-    desl_por = analises[lugar["id"]]
-    esperados = set(lugar["vetos_por_membro"].get("deslocamento", [])) & set(desl_por)
-    acima = {m for m, d in desl_por.items() if d and d["minutos"] > TEMPO_ACEITAVEL_MIN}
-    assert acima == esperados
-    cand = next(c for c in saida if c["id"] == lugar["id"])
-    assert (cand["pior_trajeto_min"] > TEMPO_ACEITAVEL_MIN) == bool(esperados)
+def test_gabarito_nao_veta_mais_por_deslocamento_e_logistica_ranqueia_mesmo_assim(cenario_id, lugar):
+    """ADR 0030: o gabarito não tem veto de deslocamento; a Logística mede e ranqueia até quem passa de 75 min
+    (o veto, se houver, é de horário/orçamento/restrição na Validação)."""
+    *_, saida, _analises = _rodar_cenario(cenario_id)
+    assert "deslocamento" not in lugar["vetos_por_membro"]
+    assert "deslocamento" not in lugar["vetos_do_lugar"]
+    assert any(c["id"] == lugar["id"] for c in saida)
 
 
 @pytest.mark.parametrize("cenario_id", [c["id"] for c in CENARIOS])

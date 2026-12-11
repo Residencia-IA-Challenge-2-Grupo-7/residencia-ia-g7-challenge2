@@ -98,6 +98,8 @@ def test_taxas_fallback_multiagente_rag_vetos_e_custo_janela_24h():
     assert snap["validacao_agente3"]["vetos_total"] == 5
     assert snap["validacao_agente3"]["taxa_vetos_agente3"] == pytest.approx(0.5)
     assert snap["validacao_agente3"]["vetos_por_motivo"]["outro"] == 1
+    # ADR 0030: a chave "deslocamento" fica no conjunto canônico (série histórica), zerada sem novos vetos.
+    assert snap["validacao_agente3"]["vetos_por_motivo"]["deslocamento"] == 0
     assert "texto" not in snap["validacao_agente3"]["vetos_por_motivo"]
     assert sum(snap["validacao_agente3"]["vetos_por_motivo"].values()) == snap["validacao_agente3"]["vetos_total"]
     assert snap["validacao_agente3"]["reprovacoes_texto_total"] == 2
@@ -947,8 +949,9 @@ def test_gerenciador_registra_sem_lugar_viavel_quando_o_grafo_conclui_sem_cartao
     sala, token = ger.criar_sala("Teste", c["amigos"][0]["nome_ficticio"], maior_de_idade=True)
     for a in c["amigos"]:
         t = a["campos_tela2"]
+        # Teto de R$ 1: sala vazia por motivo vivo (orçamento), não mais pelo veto de deslocamento (ADR 0030).
         p, tp = ger.entrar(sala.codigo, a["nome_ficticio"], origem=t["origem"], horarios=t["horarios"],
-                           teto=t["teto"], preferencias=t["preferencias"], maior_de_idade=True)
+                           teto="1", preferencias=t["preferencias"], maior_de_idade=True)
         ger.confirmar(sala.codigo, p.id, tp)
     ger.gerar_sugestoes(sala.codigo, token)
     snap = metricas_operacionais.snapshot()["geracao_sugestoes"]

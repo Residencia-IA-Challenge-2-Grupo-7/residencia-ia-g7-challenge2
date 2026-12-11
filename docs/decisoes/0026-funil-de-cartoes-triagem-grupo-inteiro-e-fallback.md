@@ -1,8 +1,10 @@
 # 0026 — Funil de cartões: triagem antes da busca, grupo inteiro primeiro e fallback com o veto de distância
 
-- **Status:** aceita
+- **Status:** aceita, parcialmente substituída por [0030](0030-sem-teto-maximo-de-deslocamento.md)
 - **Data:** 2026-12-10
 - **Semana do roadmap:** 6
+
+> **Nota (0030, 2026-12-11):** a parte desta decisão que dava ao fallback o mesmo veto de distância de 75 min dos agentes está substituída: não há mais teto máximo de deslocamento em nenhum caminho — a distância ordena pela Menor Miséria, não veta. O restante (triagem antes da busca, grupo inteiro primeiro e a explicação com menos de 3 cartões) segue valendo. O corpo abaixo fica intacto como registro da decisão original.
 
 ## Contexto
 
