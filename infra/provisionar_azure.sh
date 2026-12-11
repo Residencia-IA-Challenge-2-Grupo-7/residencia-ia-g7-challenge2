@@ -3,10 +3,14 @@
 #
 # Pré-requisitos:
 #   - Azure CLI (`az`) autenticado (`az login`) com extensão `containerapp` instalada
-#   - Variáveis sensíveis exportadas no ambiente local (nunca commitadas no git):
-#       DATABASE_URL, OPENROUTER_API_KEY
-#     Opcionais recomendadas:
-#       SUPABASE_URL, SUPABASE_KEY, LANGFUSE_PUBLIC_KEY, LANGFUSE_SECRET_KEY
+#   - Variáveis sensíveis exportadas no ambiente local (nunca commitadas no git;
+#     nunca imprimir com echo/`set -x`, que vazaria os valores para log/histórico):
+#       obrigatórias em produção: DATABASE_URL, OPENROUTER_API_KEY, SUPABASE_URL,
+#       SUPABASE_KEY, LANGFUSE_PUBLIC_KEY, LANGFUSE_SECRET_KEY
+#     Todas são registradas como secrets do Container App e expostas às env vars
+#     apenas via `secretref:<nome>` (Issue #209) — reutilizar este script nunca
+#     volta a gravar credencial em texto puro. SUPABASE_URL e LANGFUSE_PUBLIC_KEY
+#     são tratadas como sensíveis neste app server-side (ver infra/README.md).
 #
 # Uso:
 #   AZURE_RESOURCE_GROUP=rg-orquestrador-roles-prod \
@@ -47,6 +51,10 @@ command -v az >/dev/null 2>&1 || {
 
 exigir_var "DATABASE_URL"
 exigir_var "OPENROUTER_API_KEY"
+exigir_var "SUPABASE_URL"
+exigir_var "SUPABASE_KEY"
+exigir_var "LANGFUSE_PUBLIC_KEY"
+exigir_var "LANGFUSE_SECRET_KEY"
 
 echo "[1/5] Garantindo extensão containerapp na Azure CLI..."
 az extension add --name containerapp --upgrade --only-show-errors >/dev/null
@@ -66,10 +74,17 @@ if ! az containerapp env show --name "$ENV_NAME" --resource-group "$RESOURCE_GRO
     --output none
 fi
 
-# Monta lista de segredos e env vars sem imprimir valores no stdout
+# Monta lista de segredos e env vars sem imprimir valores no stdout.
+# Os comandos `secret set`/`create`/`update` abaixo usam `--output none`
+# justamente para não ecoar nenhum valor de volta ao terminal/log.
+# Nomes de secret alinhados à Issue #209 e a infra/azure-containerapp.yaml.
 SECRETS=(
   "database-url=${DATABASE_URL}"
-  "openrouter-api-key=${OPENROUTER_API_KEY}"
+  "openrouter-key=${OPENROUTER_API_KEY}"
+  "supabase-url=${SUPABASE_URL}"
+  "supabase-key=${SUPABASE_KEY}"
+  "langfuse-public-key=${LANGFUSE_PUBLIC_KEY}"
+  "langfuse-secret-key=${LANGFUSE_SECRET_KEY}"
 )
 ENV_VARS=(
   "PORT=8000"
@@ -87,25 +102,12 @@ ENV_VARS=(
   "EXPERIMENTO_ATIVO=${EXPERIMENTO_ATIVO:-desligado}"
   "EXPERIMENTO_PERCENTUAL_B=${EXPERIMENTO_PERCENTUAL_B:-0}"
   "DATABASE_URL=secretref:database-url"
-  "OPENROUTER_API_KEY=secretref:openrouter-api-key"
+  "OPENROUTER_API_KEY=secretref:openrouter-key"
+  "SUPABASE_URL=secretref:supabase-url"
+  "SUPABASE_KEY=secretref:supabase-key"
+  "LANGFUSE_PUBLIC_KEY=secretref:langfuse-public-key"
+  "LANGFUSE_SECRET_KEY=secretref:langfuse-secret-key"
 )
-
-if [ -n "${SUPABASE_URL:-}" ]; then
-  SECRETS+=("supabase-url=${SUPABASE_URL}")
-  ENV_VARS+=("SUPABASE_URL=secretref:supabase-url")
-fi
-if [ -n "${SUPABASE_KEY:-}" ]; then
-  SECRETS+=("supabase-key=${SUPABASE_KEY}")
-  ENV_VARS+=("SUPABASE_KEY=secretref:supabase-key")
-fi
-if [ -n "${LANGFUSE_PUBLIC_KEY:-}" ]; then
-  SECRETS+=("langfuse-public-key=${LANGFUSE_PUBLIC_KEY}")
-  ENV_VARS+=("LANGFUSE_PUBLIC_KEY=secretref:langfuse-public-key")
-fi
-if [ -n "${LANGFUSE_SECRET_KEY:-}" ]; then
-  SECRETS+=("langfuse-secret-key=${LANGFUSE_SECRET_KEY}")
-  ENV_VARS+=("LANGFUSE_SECRET_KEY=secretref:langfuse-secret-key")
-fi
 
 echo "[4/5] Criando ou atualizando Container App ($APP_NAME)..."
 if az containerapp show --name "$APP_NAME" --resource-group "$RESOURCE_GROUP" >/dev/null 2>&1; then
@@ -159,3 +161,7 @@ echo "URL pública: https://${FQDN}"
 echo "Validação rápida:"
 echo "  curl -fsS https://${FQDN}/health"
 echo "  curl -fsS https://${FQDN}/status"
+echo "  # Geração real (1 chamada; exerce OpenRouter/LLM via secretRef):"
+echo "  curl -fsS -X POST https://${FQDN}/api/comparativo/executar \\"
+echo "    -H 'Content-Type: application/json' \\"
+echo "    -d '{\"pergunta\": \"O que fazer no fim de semana em Brasília?\"}'"
