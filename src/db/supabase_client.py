@@ -537,6 +537,41 @@ class SupabaseClient:
             conn.commit()
             return removidas
 
+    def apagar_sala(self, codigo: str) -> bool:
+        """Apaga uma sala pelo código (issue #216), com tudo o que é dela.
+
+        `DELETE FROM salas` derruba participantes, janelas, sugestões, votos e
+        despesas/rateios em cascata (FKs do `schema.sql`). Os vínculos em
+        `usuario_salas` não têm FK para `salas` (nasceram antes da sala existir),
+        então saem na mesma transação para não ficar órfão nem ressuscitar se um
+        código voltar a ser sorteado. O log pessoal (`usuario_log_pessoal`) NÃO é
+        tocado: é a memória opt-in da conta entre salas, como no expurgo LGPD.
+        Devolve se a sala existia.
+        """
+        self.garantir_schema()
+        conn = self._get_connection()
+        cod = (codigo or "").strip().upper()
+        if not cod:
+            return False
+
+        if self.is_postgres:
+            with conn.transaction():
+                with conn.cursor() as cur:
+                    cur.execute("DELETE FROM usuario_salas WHERE codigo_sala = %s;", (cod,))
+                    cur.execute("DELETE FROM salas WHERE codigo_sala = %s;", (cod,))
+                    return (cur.rowcount or 0) > 0
+        else:
+            cur = conn.cursor()
+            try:
+                cur.execute("DELETE FROM usuario_salas WHERE codigo_sala = ?;", (cod,))
+                cur.execute("DELETE FROM salas WHERE codigo_sala = ?;", (cod,))
+                removida = (cur.rowcount or 0) > 0
+                conn.commit()
+                return removida
+            except Exception:
+                conn.rollback()
+                raise
+
     # ==========================================================================
     # PARTICIPANTES & SIGILO ORÇAMENTÁRIO (RNF-01 / RNF-02)
     # ==========================================================================
@@ -2161,6 +2196,14 @@ class RepositorioSupabase(Repositorio):
         """Descarte LGPD pela coluna `expira_em`, com ON DELETE CASCADE (ver `apagar_salas_expiradas`)."""
         with self._trava:
             return self.cliente.executar_com_reconexao(lambda: self.cliente.apagar_salas_expiradas(agora=agora))
+
+    def apagar(self, codigo: str) -> bool:
+        """Apaga a sala inteira (issue #216): `salas` em cascata + vínculos em `usuario_salas`."""
+        cod = (codigo or "").strip().upper()
+        if not cod:
+            return False
+        with self._trava:
+            return bool(self.cliente.executar_com_reconexao(lambda: self.cliente.apagar_sala(cod)))
 
     def obter(self, codigo: str) -> Sala | None:
         """Reconstrói e devolve o objeto Sala completo a partir das tabelas normalizadas."""

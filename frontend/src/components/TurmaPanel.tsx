@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { FriendMember } from '../types/role';
 
 export interface StageSummaryItem {
@@ -14,6 +15,10 @@ interface TurmaPanelProps {
   onInvite?: () => void;
   /** Contadores agregados do funil da sala (#217): só totais por etapa, sem dado individual novo. */
   stageSummary?: StageSummaryItem[];
+  /** Ação por pessoa (ex.: Sair/Remover na Tela 3, issue #216); sem ela, a linha fica como antes. */
+  memberAction?: (member: FriendMember) => ReactNode;
+  /** Conteúdo abaixo da turma (ex.: Apagar sala do organizador). */
+  footer?: ReactNode;
 }
 
 export function TurmaPanel({
@@ -23,6 +28,8 @@ export function TurmaPanel({
   rightBadge,
   onInvite,
   stageSummary,
+  memberAction,
+  footer,
 }: TurmaPanelProps) {
   return (
     <div>
@@ -60,10 +67,12 @@ export function TurmaPanel({
             >
               {member.tagText}
             </span>
+            {memberAction?.(member)}
           </div>
         ))}
       </div>
 
+      {footer}
       {privacyNote && <p className="privacy-note">{privacyNote}</p>}
     </div>
   );

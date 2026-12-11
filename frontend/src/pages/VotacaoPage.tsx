@@ -1,12 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 import {
+  apagarSala,
   ApiError,
   definirParticipantesEsperados,
   fecharVotacao,
   formatBrl,
   formatPriceRange,
+  forgetSavedParticipant,
   gerarSugestoes,
   getRoomCredentials,
+  removerParticipante,
   safeHttpUrl,
   votarSala,
 } from '../api/salasApi';
@@ -43,6 +46,10 @@ interface VotacaoPageProps {
   onSwitchParticipant: (participantId: string) => void;
   onNewParticipant: () => void;
   onPanelUpdated: (nextPanel: PainelSala) => void;
+  /** Depois de sair da sala: App limpa as credenciais locais do participante e volta à Home (issue #216). */
+  onLeaveRoom: () => void;
+  /** Depois de apagar a sala: App limpa tudo da sala neste aparelho e volta à Home (issue #216). */
+  onRoomDeleted: () => void;
   onRefreshRoom: (silent?: boolean) => Promise<PainelSala | null>;
   onOpenDemo: () => void;
   onOpenTikTok: (preview: TikTokPreviewData) => void;
@@ -123,6 +130,8 @@ export function VotacaoPage({
   onSwitchParticipant,
   onNewParticipant,
   onPanelUpdated,
+  onLeaveRoom,
+  onRoomDeleted,
   onRefreshRoom,
   onOpenDemo,
   onOpenTikTok,
@@ -133,7 +142,7 @@ export function VotacaoPage({
   const [roundIdx, setRoundIdx] = useState(0);
   const [sortMode, setSortMode] = useState<SortMode>('ia');
   const [selectedChoices, setSelectedChoices] = useState<string[]>([]);
-  const [actionBusy, setActionBusy] = useState<null | 'generate' | 'vote' | 'close' | 'expected'>(null);
+  const [actionBusy, setActionBusy] = useState<null | 'generate' | 'vote' | 'close' | 'expected' | 'remove' | 'delete-room'>(null);
   const [agentStepIdx, setAgentStepIdx] = useState(0);
   const [actionError, setActionError] = useState<string | null>(null);
   const [closeDialogOpen, setCloseDialogOpen] = useState(false);
@@ -142,6 +151,8 @@ export function VotacaoPage({
   // O polling de 8s entrega um array novo com o mesmo conteúdo: comparar por conteúdo
   // (e não por identidade) preserva a seleção local ainda não salva (#219, pré-requisito da #220).
   const lastSyncedVotesRef = useRef<string | null>(null);
+  const [pendingRemoval, setPendingRemoval] = useState<{ id: string; nome: string; propria: boolean } | null>(null);
+  const [deleteRoomDialogOpen, setDeleteRoomDialogOpen] = useState(false);
 
   useEffect(() => {
     const serverVotes = myView?.meus_votos ?? [];
@@ -349,6 +360,99 @@ export function VotacaoPage({
     } finally {
       setActionBusy(null);
     }
+  };
+
+  const handleConfirmRemoval = async () => {
+    if (!pendingRemoval || actionBusy === 'remove') return;
+    const alvo = pendingRemoval;
+    const creds = getRoomCredentials(roomCode);
+    const token = alvo.propria ? creds.token : creds.token_organizador;
+    if (!token || (alvo.propria && creds.participante_id !== alvo.id)) {
+      setPendingRemoval(null);
+      setActionError('Faltou a sua credencial desta sala neste aparelho. Atualize a página e tente de novo.');
+      return;
+    }
+    setActionError(null);
+    setActionBusy('remove');
+    try {
+      const resultado = await removerParticipante(roomCode, alvo.id, token);
+      forgetSavedParticipant(roomCode, alvo.id);
+      setPendingRemoval(null);
+      if (alvo.propria) {
+        onLeaveRoom();
+        onToast('Você saiu da sala.');
+      } else {
+        onPanelUpdated(resultado.sala);
+        onToast(
+          resultado.sala.status === 'coletando' && (panel?.status === 'votacao')
+            ? `${alvo.nome} foi removido(a). As sugestões foram descartadas para gerar de novo.`
+            : `${alvo.nome} foi removido(a) da sala.`,
+        );
+      }
+    } catch (err) {
+      setPendingRemoval(null);
+      setActionError(err instanceof ApiError ? err.message : 'Erro ao remover o participante.');
+    } finally {
+      setActionBusy(null);
+    }
+  };
+
+  const handleDeleteRoom = async () => {
+    if (actionBusy === 'delete-room') return;
+    const creds = getRoomCredentials(roomCode);
+    if (!creds.token_organizador) return;
+    setActionError(null);
+    setActionBusy('delete-room');
+    try {
+      await apagarSala(roomCode, creds.token_organizador);
+      setDeleteRoomDialogOpen(false);
+      onRoomDeleted();
+      onToast('Sala apagada.');
+    } catch (err) {
+      setDeleteRoomDialogOpen(false);
+      setActionError(err instanceof ApiError ? err.message : 'Erro ao apagar a sala.');
+    } finally {
+      setActionBusy(null);
+    }
+  };
+
+  // Sair (na própria linha) e Remover (do organizador) por pessoa na turma (issue #216).
+  // O organizador não ganha "Remover" na própria linha de participante: apaga a sala.
+  const renderMemberAction = (member: FriendMember) => {
+    if (isDemo || !panel) return null;
+    const participante = panel.participantes.find((p) => p.id === member.id);
+    if (!participante) return null;
+    const propria = myView?.participante_id === participante.id;
+    if (propria) {
+      return (
+        <button
+          type="button"
+          className="friend-action-btn"
+          disabled={actionBusy === 'remove'}
+          aria-label={`Sair da sala (${participante.nome})`}
+          onClick={() => setPendingRemoval({ id: participante.id, nome: participante.nome, propria: true })}
+        >
+          Sair
+        </button>
+      );
+    }
+    const ehOrganizadorNaPropriaLinha =
+      participante.nome.trim().toLocaleLowerCase('pt-BR') ===
+      (panel.organizador ?? '').trim().toLocaleLowerCase('pt-BR');
+    if (isOrganizer && !ehOrganizadorNaPropriaLinha) {
+      return (
+        <button
+          type="button"
+          className="friend-action-btn danger"
+          disabled={actionBusy === 'remove'}
+          aria-label={`Remover ${participante.nome} da sala`}
+          onClick={() => setPendingRemoval({ id: participante.id, nome: participante.nome, propria: false })}
+        >
+          Remover
+        </button>
+      );
+    }
+    return null;
   };
 
   if (!isDemo && roomError) {
@@ -1230,6 +1334,52 @@ export function VotacaoPage({
           </ul>
           <p>Voltar mantém suas marcações. Só depois de salvar seu voto conta para a turma.</p>
         </ConfirmDialog>
+
+        <ConfirmDialog
+          open={pendingRemoval !== null}
+          title={pendingRemoval?.propria ? 'Sair desta sala?' : `Remover ${pendingRemoval?.nome ?? 'participante'}?`}
+          confirmLabel={
+            actionBusy === 'remove'
+              ? 'Removendo…'
+              : pendingRemoval?.propria
+                ? 'Sim, sair da sala'
+                : 'Sim, remover'
+          }
+          cancelLabel="Voltar"
+          tone="danger"
+          busy={actionBusy === 'remove'}
+          onConfirm={() => void handleConfirmRemoval()}
+          onCancel={() => setPendingRemoval(null)}
+        >
+          {pendingRemoval?.propria ? (
+            <>
+              <p>Seus dados e seu voto saem desta sala e você some do painel da turma.</p>
+              <p>Se outras pessoas já estão votando, as sugestões e os votos serão descartados e a sala volta para a coleta.</p>
+            </>
+          ) : (
+            <>
+              <p>{pendingRemoval?.nome} sai do painel da turma e perde o acesso com o token atual.</p>
+              {panel?.status === 'votacao' && (
+                <p>Como a turma já está votando, as sugestões e os votos serão descartados e a sala volta para a coleta.</p>
+              )}
+            </>
+          )}
+          <p>Essa ação não pode ser desfeita.</p>
+        </ConfirmDialog>
+
+        <ConfirmDialog
+          open={deleteRoomDialogOpen}
+          title="Apagar esta sala?"
+          confirmLabel={actionBusy === 'delete-room' ? 'Apagando…' : 'Sim, apagar a sala'}
+          cancelLabel="Voltar"
+          tone="danger"
+          busy={actionBusy === 'delete-room'}
+          onConfirm={() => void handleDeleteRoom()}
+          onCancel={() => setDeleteRoomDialogOpen(false)}
+        >
+          <p>A sala inteira some para todo mundo: participantes, sugestões, votos e despesas lançadas.</p>
+          <p>Essa ação não pode ser desfeita.</p>
+        </ConfirmDialog>
       </main>
 
       <aside className="right-panel" aria-label="Turma e progresso">
@@ -1238,6 +1388,21 @@ export function VotacaoPage({
           members={isDemo ? demoMembers : realMembers}
           stageSummary={stageSummary}
           onInvite={onInvite}
+          memberAction={renderMemberAction}
+          footer={
+            !isDemo && isOrganizer ? (
+              <div className="turma-footer-actions">
+                <button
+                  type="button"
+                  className="btn-danger-outline"
+                  disabled={actionBusy === 'delete-room'}
+                  onClick={() => setDeleteRoomDialogOpen(true)}
+                >
+                  Apagar sala…
+                </button>
+              </div>
+            ) : undefined
+          }
         />
 
         <BrasiliaProgress title={progressTitle} label={progressLabel} percentage={progressPct} />

@@ -116,6 +116,18 @@ class RepositorioAuth(ABC):
     def listar_salas(self, usuario_id: str, limite: int | None = LIMITE_SALAS_VINCULADAS) -> list[dict[str, str]]:
         """`[{"codigo", "papel"}]`, da vinculada por último para a mais antiga; `limite=None` devolve todas."""
 
+    @abstractmethod
+    def desvincular_sala(self, usuario_id: str, codigo: str) -> None:
+        """Remove só o vínculo desta conta com esta sala (sair da sala, issue #216)."""
+
+    @abstractmethod
+    def apagar_vinculos_sala(self, codigo: str) -> int:
+        """Remove os vínculos de todas as contas com esta sala (apagar a sala, issue #216).
+
+        Devolve quantos vínculos saíram. `usuario_salas` não tem FK para `salas`, então
+        apagar a sala não limpa os vínculos sozinho no banco.
+        """
+
 
 class RepositorioAuthMemoria(RepositorioAuth):
     """Tudo em dicionários do processo: perde tudo ao reiniciar o servidor."""
@@ -193,3 +205,21 @@ class RepositorioAuthMemoria(RepositorioAuth):
             if limite is not None:
                 itens = itens[:limite]
             return [{"codigo": s["codigo"], "papel": s["papel"]} for s in itens]
+
+    def desvincular_sala(self, usuario_id: str, codigo: str) -> None:
+        cod = (codigo or "").strip().upper()
+        with self._trava:
+            if usuario_id in self._salas:
+                self._salas[usuario_id] = [s for s in self._salas[usuario_id] if s["codigo"] != cod]
+
+    def apagar_vinculos_sala(self, codigo: str) -> int:
+        cod = (codigo or "").strip().upper()
+        if not cod:
+            return 0
+        removidos = 0
+        with self._trava:
+            for usuario_id, itens in list(self._salas.items()):
+                restantes = [s for s in itens if s["codigo"] != cod]
+                removidos += len(itens) - len(restantes)
+                self._salas[usuario_id] = restantes
+        return removidos

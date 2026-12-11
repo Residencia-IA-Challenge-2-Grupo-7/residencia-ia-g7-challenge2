@@ -197,3 +197,20 @@ class RepositorioAuthSQL(RepositorioAuth):
             parametros += (limite,)
         linhas = self._executar(sql + ";", parametros, "todos")
         return [{"codigo": l["codigo_sala"], "papel": l["papel"]} for l in linhas]
+
+    def desvincular_sala(self, usuario_id: str, codigo: str) -> None:
+        cod = (codigo or "").strip().upper()
+        if not cod:
+            return
+        self._executar(
+            "DELETE FROM usuario_salas WHERE usuario_id = ? AND codigo_sala = ?;",
+            (usuario_id, cod),
+        )
+
+    def apagar_vinculos_sala(self, codigo: str) -> int:
+        cod = (codigo or "").strip().upper()
+        if not cod:
+            return 0
+        return self._executar(
+            "DELETE FROM usuario_salas WHERE codigo_sala = ?;", (cod,)
+        ) or 0
