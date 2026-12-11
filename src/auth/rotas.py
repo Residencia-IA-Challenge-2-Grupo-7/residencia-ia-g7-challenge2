@@ -36,7 +36,7 @@ from src.auth.repositorio import (
     Sessao,
     Usuario,
 )
-from src.rate_limit import limitador_login, verificar_rate_limit
+from src.rate_limit import limitador_cadastro, limitador_login, verificar_rate_limit
 from src.salas.gerenciador_salas import ErroSala, GerenciadorSalas
 from src.salas.rotas import obter_gerenciador
 
@@ -339,7 +339,10 @@ def _hidratar_salas(salas: list[dict[str, str]], g: GerenciadorSalas) -> list[di
 
 
 @router.post("/cadastro", status_code=201)
-def cadastrar_usuario(req: CadastroReq, auth: GerenciadorAuth = Depends(obter_auth)):
+def cadastrar_usuario(req: CadastroReq, request: Request, auth: GerenciadorAuth = Depends(obter_auth)):
+    # Antes da derivação da senha (PBKDF2) e da checagem de duplicado (issue #238):
+    # o 429 é genérico e não revela se o e-mail já tem conta.
+    verificar_rate_limit(limitador_cadastro, request, escopo="cadastro")
     usuario, token = auth.cadastrar(
         req.nome, req.email, req.senha, req.maior_de_idade, req.bairro_padrao, req.transporte_padrao
     )

@@ -34,7 +34,7 @@ Todas as credenciais são **obrigatórias** no provisionamento de produção (`p
 
 ### Envs declaradas × default de código (#224)
 
-As 11 variáveis abaixo estavam na IaC mas **ausentes no app vivo** em 11/12/2026 (`az containerapp show`, leitura): valiam só o default do código, sem registro auditável. Declaradas explicitamente, o valor coincide com o default atual — **declarar não muda comportamento**, só torna o estado reproduzível. `JUIZ_LLM_MODELO` é a exceção: já vivo no app/YAML, faltava no script (default de código diferente — ver nota).
+As 11 variáveis abaixo estavam na IaC mas **ausentes no app vivo** em 11/12/2026 (`az containerapp show`, leitura): valiam só o default do código, sem registro auditável. Declaradas explicitamente, o valor coincide com o default atual — **declarar não muda comportamento**, só torna o estado reproduzível. `JUIZ_LLM_MODELO` é a exceção: já vivo no app/YAML, faltava no script (default de código diferente — ver nota). As duas `RATE_LIMIT_CADASTRO_*` (#238) entram na mesma regra: declaradas com o default do código (10/60, espelho do login), sem tocar nos `secretRef`.
 
 | Variável | Valor IaC | Default no código (se ausente)                  | Referência no código |
 | :--- | :--- | :--- | :--- |
@@ -45,6 +45,8 @@ As 11 variáveis abaixo estavam na IaC mas **ausentes no app vivo** em 11/12/202
 | `LANGFUSE_PROMPTS_ENABLED` | `true` | `true` | `src/telemetria/langfuse_agentes.py` |
 | `RATE_LIMIT_LOGIN_MAX` | `10` | `10` | `src/rate_limit.py` |
 | `RATE_LIMIT_LOGIN_JANELA_S` | `60` | `60` | `src/rate_limit.py` |
+| `RATE_LIMIT_CADASTRO_MAX` | `10` | `10` | `src/rate_limit.py` (`limitador_cadastro`, #238) |
+| `RATE_LIMIT_CADASTRO_JANELA_S` | `60` | `60` | `src/rate_limit.py` (`limitador_cadastro`, #238) |
 | `RATE_LIMIT_COMPARATIVO_MAX` | `5` | `5` | `src/rate_limit.py` |
 | `RATE_LIMIT_COMPARATIVO_JANELA_S` | `60` | `60` | `src/rate_limit.py` |
 | `EXPERIMENTO_ATIVO` | `desligado` | `desligado` | `src/salas/experimentos.py` |
