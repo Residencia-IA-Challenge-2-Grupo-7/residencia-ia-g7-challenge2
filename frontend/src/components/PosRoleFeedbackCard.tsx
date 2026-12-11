@@ -96,6 +96,23 @@ function simularFeedbackDemo(comentario: string): AtualizacaoLogPosRole {
   };
 }
 
+/** Chave estável de um chip da revisão (#194): índice na proposta imutável. */
+function chavePreferencia(idx: number): string {
+  return `pref-${idx}`;
+}
+
+function chaveRestricao(idx: number): string {
+  return `rest-${idx}`;
+}
+
+/** Seleção inicial da revisão: todos os itens detectados marcados. */
+function selecionarTodos(proposta: AtualizacaoLogPosRole): Set<string> {
+  const chaves = new Set<string>();
+  proposta.preferencias.forEach((_, idx) => chaves.add(chavePreferencia(idx)));
+  proposta.restricoes.forEach((_, idx) => chaves.add(chaveRestricao(idx)));
+  return chaves;
+}
+
 interface PosRoleFeedbackCardProps {
   roomCode: string;
   isDemo: boolean;
@@ -116,6 +133,9 @@ export function PosRoleFeedbackCard({
   const [feedbackConfirming, setFeedbackConfirming] = useState(false);
   const [feedbackError, setFeedbackError] = useState<string | null>(null);
   const [feedbackProposal, setFeedbackProposal] = useState<AtualizacaoLogPosRole | null>(null);
+  // Opt-in granular (#194): só as chaves neste conjunto são enviadas ao confirmar;
+  // chip desmarcado nunca entra no payload nem chega a `gravar_no_log` no backend.
+  const [feedbackSelectedKeys, setFeedbackSelectedKeys] = useState<Set<string>>(new Set());
   const [feedbackSavedMsg, setFeedbackSavedMsg] = useState<string | null>(null);
 
   const hasAuthAccount = Boolean(getAuthToken());
@@ -131,14 +151,14 @@ export function PosRoleFeedbackCard({
     setFeedbackError(null);
     setFeedbackSavedMsg(null);
     setFeedbackProposal(null);
+    setFeedbackSelectedKeys(new Set());
     setFeedbackLoading(true);
     try {
-      if (isDemo) {
-        setFeedbackProposal(simularFeedbackDemo(cleaned));
-      } else {
-        const res = await proporFeedbackPosRole(roomCode, cleaned, activeToken);
-        setFeedbackProposal(res);
-      }
+      const proposta = isDemo
+        ? simularFeedbackDemo(cleaned)
+        : await proporFeedbackPosRole(roomCode, cleaned, activeToken);
+      setFeedbackProposal(proposta);
+      setFeedbackSelectedKeys(selecionarTodos(proposta));
     } catch (err) {
       const msg =
         err instanceof ApiError
@@ -150,32 +170,54 @@ export function PosRoleFeedbackCard({
     }
   };
 
+  const toggleFeedbackItem = (chave: string) => {
+    setFeedbackSelectedKeys((prev) => {
+      const next = new Set(prev);
+      if (next.has(chave)) {
+        next.delete(chave);
+      } else {
+        next.add(chave);
+      }
+      return next;
+    });
+    setFeedbackError(null);
+  };
+
   const handleConfirmFeedback = async () => {
     if (!feedbackProposal) return;
+    // Só os itens marcados entram no payload (#194); os desmarcados ficam de fora.
+    const preferenciasSelecionadas = feedbackProposal.preferencias.filter((_, idx) =>
+      feedbackSelectedKeys.has(chavePreferencia(idx)),
+    );
+    const restricoesSelecionadas = feedbackProposal.restricoes.filter((_, idx) =>
+      feedbackSelectedKeys.has(chaveRestricao(idx)),
+    );
+    const totalSelecionado = preferenciasSelecionadas.length + restricoesSelecionadas.length;
+    if (totalSelecionado === 0) return;
     setFeedbackError(null);
     setFeedbackConfirming(true);
     try {
       if (isDemo) {
-        const total =
-          feedbackProposal.preferencias.length + feedbackProposal.restricoes.length;
         setFeedbackSavedMsg(
-          `Preferências salvas no modo DEMO (${total} ${total === 1 ? 'item' : 'itens'}). Em salas reais, elas passam a valer nos seus próximos rolês!`,
+          `Preferências salvas no modo DEMO (${totalSelecionado} ${totalSelecionado === 1 ? 'item' : 'itens'}). Em salas reais, elas passam a valer nos seus próximos rolês!`,
         );
         setFeedbackProposal(null);
+        setFeedbackSelectedKeys(new Set());
         setFeedbackComment('');
         onToast('Aprendizado pessoal salvo (DEMO)!');
       } else {
         const res = await confirmarFeedbackPosRole(
           roomCode,
           {
-            preferencias: feedbackProposal.preferencias,
-            restricoes: feedbackProposal.restricoes,
+            preferencias: preferenciasSelecionadas,
+            restricoes: restricoesSelecionadas,
             frase_de_confirmacao: feedbackProposal.frase_de_confirmacao,
           },
           activeToken,
         );
         setFeedbackSavedMsg(res.mensagem);
         setFeedbackProposal(null);
+        setFeedbackSelectedKeys(new Set());
         setFeedbackComment('');
         onToast(res.salvo ? 'Preferências salvas no seu perfil!' : res.mensagem);
       }
@@ -192,9 +234,22 @@ export function PosRoleFeedbackCard({
 
   const handleDiscardFeedback = () => {
     setFeedbackProposal(null);
+    setFeedbackSelectedKeys(new Set());
     setFeedbackError(null);
     onToast('Proposta descartada — nada foi salvo no seu perfil.');
   };
+
+  const totalFeedbackItens = feedbackProposal
+    ? feedbackProposal.preferencias.length + feedbackProposal.restricoes.length
+    : 0;
+  const selecionadosFeedbackItens = feedbackProposal
+    ? feedbackProposal.preferencias.filter((_, idx) =>
+        feedbackSelectedKeys.has(chavePreferencia(idx)),
+      ).length +
+      feedbackProposal.restricoes.filter((_, idx) =>
+        feedbackSelectedKeys.has(chaveRestricao(idx)),
+      ).length
+    : 0;
 
   return (
     <section
@@ -317,41 +372,77 @@ export function PosRoleFeedbackCard({
               {feedbackProposal.preferencias.length > 0 ||
               feedbackProposal.restricoes.length > 0 ? (
                 <>
-                  <div className="pos-role-feedback-chips" aria-label="Itens detectados">
-                    {feedbackProposal.preferencias.map((pref, idx) => (
-                      <span
-                        key={`pref-${pref.aspecto}-${pref.sentido}-${idx}`}
-                        className={`pos-role-feedback-chip ${
-                          pref.sentido === 'gosta' ? 'is-like' : 'is-avoid'
-                        }`}
-                        title={`Trecho: "${pref.trecho}"`}
-                      >
-                        {pref.sentido === 'gosta' ? '👍 Gosta:' : '🚫 Evita:'}{' '}
-                        <strong>{ASPECTO_LABELS[pref.aspecto] ?? pref.aspecto}</strong>
-                      </span>
-                    ))}
-                    {feedbackProposal.restricoes.map((rest, idx) => (
-                      <span
-                        key={`rest-${rest.tipo}-${idx}`}
-                        className="pos-role-feedback-chip is-restriction"
-                        title={`Trecho: "${rest.trecho}"`}
-                      >
-                        🛡️ Restrição:{' '}
-                        <strong>{RESTRICAO_LABELS[rest.tipo] ?? rest.tipo}</strong>
-                      </span>
-                    ))}
+                  <p className="pos-role-feedback-selection-hint">
+                    {selecionadosFeedbackItens} de {totalFeedbackItens}{' '}
+                    {totalFeedbackItens === 1 ? 'item selecionado' : 'itens selecionados'} —
+                    toque em um item para ligar/desligar o que será salvo.
+                  </p>
+                  <div
+                    className="pos-role-feedback-chips"
+                    role="group"
+                    aria-label="Itens detectados (toque para selecionar ou desselecionar)"
+                  >
+                    {feedbackProposal.preferencias.map((pref, idx) => {
+                      const chave = chavePreferencia(idx);
+                      const selecionado = feedbackSelectedKeys.has(chave);
+                      const rotulo = `${pref.sentido === 'gosta' ? 'Gosta' : 'Evita'}: ${
+                        ASPECTO_LABELS[pref.aspecto] ?? pref.aspecto
+                      }`;
+                      return (
+                        <button
+                          key={`pref-${pref.aspecto}-${pref.sentido}-${idx}`}
+                          type="button"
+                          className={`pos-role-feedback-chip ${
+                            pref.sentido === 'gosta' ? 'is-like' : 'is-avoid'
+                          } ${selecionado ? 'is-selected' : 'is-deselected'}`}
+                          title={`Trecho: "${pref.trecho}"`}
+                          aria-pressed={selecionado}
+                          aria-label={`${rotulo} — ${selecionado ? 'selecionado, toque para desselecionar' : 'desselecionado, toque para selecionar'}`}
+                          disabled={feedbackConfirming}
+                          onClick={() => toggleFeedbackItem(chave)}
+                        >
+                          {pref.sentido === 'gosta' ? '👍 Gosta:' : '🚫 Evita:'}{' '}
+                          <strong>{ASPECTO_LABELS[pref.aspecto] ?? pref.aspecto}</strong>
+                          <span aria-hidden="true">{selecionado ? '✓' : '○'}</span>
+                        </button>
+                      );
+                    })}
+                    {feedbackProposal.restricoes.map((rest, idx) => {
+                      const chave = chaveRestricao(idx);
+                      const selecionado = feedbackSelectedKeys.has(chave);
+                      const rotulo = `Restrição: ${RESTRICAO_LABELS[rest.tipo] ?? rest.tipo}`;
+                      return (
+                        <button
+                          key={`rest-${rest.tipo}-${idx}`}
+                          type="button"
+                          className={`pos-role-feedback-chip is-restriction ${
+                            selecionado ? 'is-selected' : 'is-deselected'
+                          }`}
+                          title={`Trecho: "${rest.trecho}"`}
+                          aria-pressed={selecionado}
+                          aria-label={`${rotulo} — ${selecionado ? 'selecionado, toque para desselecionar' : 'desselecionado, toque para selecionar'}`}
+                          disabled={feedbackConfirming}
+                          onClick={() => toggleFeedbackItem(chave)}
+                        >
+                          🛡️ Restrição: <strong>{RESTRICAO_LABELS[rest.tipo] ?? rest.tipo}</strong>
+                          <span aria-hidden="true">{selecionado ? '✓' : '○'}</span>
+                        </button>
+                      );
+                    })}
                   </div>
 
                   <div className="pos-role-feedback-actions">
                     <button
                       type="button"
                       className="btn-primary"
-                      disabled={feedbackConfirming}
+                      disabled={feedbackConfirming || selecionadosFeedbackItens === 0}
                       onClick={() => void handleConfirmFeedback()}
                     >
                       {feedbackConfirming
                         ? 'Salvando…'
-                        : 'Confirmar e salvar no meu perfil'}
+                        : selecionadosFeedbackItens === 0
+                          ? 'Selecione ao menos um item'
+                          : `Confirmar e salvar ${selecionadosFeedbackItens} ${selecionadosFeedbackItens === 1 ? 'item' : 'itens'} no meu perfil`}
                     </button>
                     <button
                       type="button"

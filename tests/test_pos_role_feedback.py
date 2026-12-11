@@ -580,3 +580,183 @@ def test_propor_feedback_contabiliza_custo_llm_em_metricas_operacionais():
         assert custo_depois > custo_antes
     finally:
         _restaurar_ambiente(original_auth)
+
+
+def test_schema_policies_rls_usuario_log_pessoal_nega_anon(tmp_path):
+    """Issue #194: policy explícita só para service_role; anon/authenticated sem acesso.
+
+    Sem PostgreSQL ao vivo neste ambiente, a negação é travada pelo contrato
+    versionado: RLS ligado + nenhuma policy aplicável a anon/authenticated =
+    deny-by-default do PostgreSQL. O adapter SQLite ignora policy/grant.
+    """
+    import re
+
+    conteudo = Path("src/db/schema.sql").read_text(encoding="utf-8")
+    lower = conteudo.lower()
+    assert "alter table usuario_log_pessoal enable row level security" in lower
+    # Única policy criada para a tabela: service_role lê/escreve (FOR ALL).
+    papeis = re.findall(
+        r"create policy\s+\w+\s+on\s+usuario_log_pessoal\b[^']*?\bto\s+(\w+)",
+        lower,
+    )
+    assert papeis == ["service_role"]
+    assert (
+        "create policy usuario_log_pessoal_service_role_all on usuario_log_pessoal "
+        "for all to service_role using (true) with check (true)" in lower
+    )
+    assert "grant select, insert, update, delete on usuario_log_pessoal to service_role" in lower
+    # Sem GRANT/policy para os papéis do PostgREST público, e derrubada de legadas.
+    assert "revoke all on usuario_log_pessoal from anon" in lower
+    assert "revoke all on usuario_log_pessoal from authenticated" in lower
+    assert "roles::text[] && array['anon', 'authenticated', 'public']" in lower
+    assert "drop policy if exists usuario_log_pessoal_service_role_all" in lower
+
+    # O cliente SQLite (testes) continua subindo o schema sem os statements PG-only.
+    adaptado = SupabaseClient._adaptar_sql_para_sqlite(conteudo).lower()
+    assert "create policy" not in adaptado
+    assert "revoke all on usuario_log_pessoal" not in adaptado
+
+    cliente_db = SupabaseClient(use_memory_fallback=False, db_path=tmp_path / "rls.db")
+    try:
+        cliente_db.garantir_schema()
+        # SQLite não tem RLS: nenhuma policy listada (limite é a aplicação).
+        assert cliente_db.listar_policies_rls() == []
+    finally:
+        cliente_db.fechar()
+
+
+def test_confirmacao_parcial_grava_so_itens_selecionados():
+    """Issue #194: confirmar subconjunto grava só ele; omitidos nunca chegam ao log."""
+    sessao = _SessaoLLMFalsa({
+        "preferencias": [
+            {"aspecto": "barulho", "sentido": "evita", "trecho": "a música alta atrapalhou"},
+            {"aspecto": "transporte_publico", "sentido": "gosta", "trecho": "da próxima vou de metrô"},
+        ],
+        "restricoes": [
+            {"tipo": "alim_sem_gluten", "trecho": "sou celíaca"},
+        ],
+        "frase_de_confirmacao": "Vou lembrar que você evita barulho, prefere metrô e precisa de opção sem glúten. Está certo?",
+        "tentativa_de_instrucao": False,
+    })
+    gerenciador, store, _, original_auth = _criar_ambiente(ClienteLLM(sessao=sessao, chave="teste"))
+    try:
+        client = TestClient(app)
+        codigo, _, pid, token_part = _criar_sala_com_participante(client, gerenciador)
+        chave = f"sala:{codigo}:{pid}"
+
+        r_prop = client.post(
+            f"/api/salas/{codigo}/pos-role/feedback",
+            json={"comentario": "O lugar era ótimo, mas a música alta atrapalhou. Sou celíaca e da próxima vou de metrô."},
+            headers={"X-Token": token_part},
+        )
+        assert r_prop.status_code == 200
+        proposta = r_prop.json()
+        assert len(proposta["preferencias"]) == 2
+        assert len(proposta["restricoes"]) == 1
+
+        # Pessoa desmarca metrô e sem-glúten: envia SÓ "evita barulho".
+        r_conf = client.post(
+            f"/api/salas/{codigo}/pos-role/feedback/confirmar",
+            json={
+                "preferencias": [proposta["preferencias"][0]],
+                "restricoes": [],
+                "frase_de_confirmacao": proposta["frase_de_confirmacao"],
+            },
+            headers={"X-Token": token_part},
+        )
+        assert r_conf.status_code == 200
+        corpo = r_conf.json()
+        assert corpo["salvo"] is True
+        assert corpo["itens_salvos"] == 1
+        assert corpo["preferencias_salvas"] == 1
+        assert corpo["restricoes_salvas"] == 0
+        assert corpo["preferencias_confirmadas"] == ["barulho:evita"]
+        assert corpo["restricoes_confirmadas"] == []
+
+        log = pessoal.ler_log(store, chave)
+        assert "barulho:evita" in log["preferencias"]
+        assert "transporte_publico:gosta" not in log["preferencias"]
+        assert "alim_sem_gluten" not in log["restricoes"]
+        assert log["roles_avaliados"] == 1
+
+        # Seleção vazia (todos desmarcados) não grava nem conta rolê de novo.
+        r_vazio = client.post(
+            f"/api/salas/{codigo}/pos-role/feedback/confirmar",
+            json={"preferencias": [], "restricoes": []},
+            headers={"X-Token": token_part},
+        )
+        assert r_vazio.status_code == 200
+        assert r_vazio.json()["salvo"] is False
+        assert r_vazio.json()["preferencias_confirmadas"] == []
+        assert pessoal.ler_log(store, chave)["roles_avaliados"] == 1
+    finally:
+        _restaurar_ambiente(original_auth)
+
+
+def test_confirmacao_parcial_deduplica_e_desmarcado_nao_chega_a_gravar_no_log(monkeypatch):
+    """Issue #194: o que chega a `gravar_no_log` é só a seleção, sem duplicatas."""
+    sessao = _SessaoLLMFalsa({
+        "preferencias": [{"aspecto": "barulho", "sentido": "evita", "trecho": "muito barulho"}],
+        "restricoes": [],
+        "frase_de_confirmacao": "Vou lembrar que você evita barulho.",
+        "tentativa_de_instrucao": False,
+    })
+    gerenciador, store, _, original_auth = _criar_ambiente(ClienteLLM(sessao=sessao, chave="teste"))
+    capturadas = []
+    gravar_original = pessoal.gravar_no_log
+
+    def _espiao(store_, usuario, atualizacao, agora):
+        capturadas.append(atualizacao)
+        return gravar_original(store_, usuario, atualizacao, agora)
+
+    monkeypatch.setattr(pessoal, "gravar_no_log", _espiao)
+    try:
+        client = TestClient(app)
+        codigo, _, pid, token_part = _criar_sala_com_participante(client, gerenciador)
+
+        # Mesmo item duas vezes na seleção: grava uma vez só.
+        r_conf = client.post(
+            f"/api/salas/{codigo}/pos-role/feedback/confirmar",
+            json={
+                "preferencias": [
+                    {"aspecto": "barulho", "sentido": "evita", "trecho": "muito barulho"},
+                    {"aspecto": "barulho", "sentido": "evita", "trecho": "muito barulho de novo"},
+                ],
+                "restricoes": [
+                    {"tipo": "alim_vegano", "trecho": "sou vegana"},
+                    {"tipo": "alim_vegano", "trecho": "sou vegana sempre"},
+                ],
+            },
+            headers={"X-Token": token_part},
+        )
+        assert r_conf.status_code == 200
+        corpo = r_conf.json()
+        assert corpo["itens_salvos"] == 2
+        assert corpo["preferencias_confirmadas"] == ["barulho:evita"]
+        assert corpo["restricoes_confirmadas"] == ["alim_vegano"]
+
+        assert len(capturadas) == 1
+        atualizacao = capturadas[0]
+        assert len(atualizacao.preferencias) == 1
+        assert len(atualizacao.restricoes) == 1
+
+        log = pessoal.ler_log(store, f"sala:{codigo}:{pid}")
+        assert log["preferencias"]["barulho:evita"]["vezes"] == 1
+        assert log["restricoes"]["alim_vegano"]["vezes"] == 1
+        # Item não selecionado (não enviado) não aparece no log.
+        assert "alim_sem_gluten" not in log["restricoes"]
+        assert "transporte_publico:gosta" not in log["preferencias"]
+    finally:
+        _restaurar_ambiente(original_auth)
+
+
+def test_frontend_chips_clicaveis_de_selecao_granular():
+    """Issue #194 (front): chips são botões aria-pressed e o payload filtra a seleção."""
+    card = Path("frontend/src/components/PosRoleFeedbackCard.tsx").read_text(encoding="utf-8")
+    assert "toggleFeedbackItem" in card
+    assert "aria-pressed={selecionado}" in card
+    assert "preferenciasSelecionadas" in card
+    assert "restricoesSelecionadas" in card
+    assert "selecionadosFeedbackItens === 0" in card
+    css = Path("frontend/src/styles/theme.css").read_text(encoding="utf-8")
+    assert ".pos-role-feedback-chip.is-deselected" in css

@@ -519,3 +519,52 @@ ALTER TABLE usuario_log_pessoal ENABLE ROW LEVEL SECURITY;
 ALTER TABLE metricas_operacionais_estado ENABLE ROW LEVEL SECURITY;
 ALTER TABLE lugares ENABLE ROW LEVEL SECURITY;
 ALTER TABLE eventos ENABLE ROW LEVEL SECURITY;
+
+-- ==============================================================================
+-- POLICIES EXPLÍCITAS: usuario_log_pessoal (issue #194)
+-- Antes: RLS habilitado, mas nenhuma policy em pg_policies — funcionava só porque
+-- a app conecta como dona do banco (DATABASE_URL); qualquer chave `anon`/PostgREST
+-- ficaria num limbo silencioso (negado por omissão, sem intenção registrada).
+-- Agora, de forma idempotente a cada aplicação deste schema (sync-supabase.yaml
+-- e garantir_schema() no boot):
+--   * `service_role` lê e escreve (policy FOR ALL + GRANT explícito) — é a via do
+--     backend (StoreLogPessoalSupabase) e também bypassa RLS por BYPASSRLS no Supabase;
+--   * `anon` e `authenticated` NÃO têm policy nem GRANT nesta tabela: deny-by-default
+--     do RLS (sem policy aplicável = nenhuma linha visível/gravável via PostgREST).
+--     Policies legadas permissivas para esses papéis, se existirem no painel do
+--     Supabase, são derrubadas pelo loop abaixo. O acesso da pessoa ao próprio log
+--     continua só pelo backend FastAPI (auth + vínculo com a sala), nunca direto.
+--   * Sem FORCE ROW LEVEL SECURITY: forçar aplicaria a policy também à dona da
+--     tabela e quebraria a conexão atual da app (sem policy para o owner).
+-- Os blocos são guardados pela existência dos papéis porque este schema também
+-- roda no PostgreSQL local (docker pgvector), que não tem `service_role`/`anon`.
+-- No SQLite de teste, `_adaptar_sql_para_sqlite` ignora blocos DO $$ e statements
+-- de policy/grant (SQLite não tem RLS; lá o limite é a camada de aplicação).
+-- ==============================================================================
+DO $$
+DECLARE
+    r RECORD;
+BEGIN
+    FOR r IN
+        SELECT policyname FROM pg_policies
+        WHERE schemaname = 'public' AND tablename = 'usuario_log_pessoal'
+          AND (roles::text[] && ARRAY['anon', 'authenticated', 'public'])
+    LOOP
+        EXECUTE format('DROP POLICY IF EXISTS %I ON public.usuario_log_pessoal', r.policyname);
+    END LOOP;
+
+    IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'service_role') THEN
+        EXECUTE 'DROP POLICY IF EXISTS usuario_log_pessoal_service_role_all ON usuario_log_pessoal';
+        EXECUTE 'CREATE POLICY usuario_log_pessoal_service_role_all ON usuario_log_pessoal FOR ALL TO service_role USING (true) WITH CHECK (true)';
+        EXECUTE 'REVOKE ALL ON usuario_log_pessoal FROM service_role';
+        EXECUTE 'GRANT SELECT, INSERT, UPDATE, DELETE ON usuario_log_pessoal TO service_role';
+    END IF;
+
+    IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN
+        EXECUTE 'REVOKE ALL ON usuario_log_pessoal FROM anon';
+    END IF;
+
+    IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN
+        EXECUTE 'REVOKE ALL ON usuario_log_pessoal FROM authenticated';
+    END IF;
+END $$;

@@ -338,6 +338,11 @@ class SupabaseClient:
                 continue
             if "ENABLE ROW LEVEL SECURITY" in linha:
                 continue
+            # Policies/grants de RLS (issue #194) são só do PostgreSQL/Supabase:
+            # o SQLite de teste não tem papéis nem RLS, então são ignorados aqui
+            # (os blocos DO $$ das policies também já são pulados acima).
+            if re.match(r"\s*(CREATE POLICY|DROP POLICY|REVOKE|GRANT)\b", linha, re.IGNORECASE):
+                continue
 
             l = linha
             l = re.sub(r"UUID PRIMARY KEY DEFAULT uuid_generate_v4\(\)", "TEXT PRIMARY KEY", l)
@@ -396,6 +401,28 @@ class SupabaseClient:
                 "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%';"
             )
             return {str(row["name"]).lower() for row in cur.fetchall()}
+
+        return self.executar_com_reconexao(_consultar)
+
+    def listar_policies_rls(self, tabela: str = "usuario_log_pessoal") -> List[Dict[str, Any]]:
+        """Policies de RLS de uma tabela em `pg_policies` (issue #194).
+
+        No PostgreSQL/Supabase devolve as policies vigentes (para conferir que
+        `usuario_log_pessoal` só tem a policy de `service_role` e nenhuma para
+        `anon`/`authenticated`). No SQLite de teste não há RLS: devolve `[]`.
+        """
+        if not self.is_postgres:
+            return []
+
+        def _consultar() -> List[Dict[str, Any]]:
+            conn = self._get_connection()
+            with conn.cursor() as cur:
+                cur.execute(
+                    "SELECT policyname, roles, cmd, qual, with_check FROM pg_policies "
+                    "WHERE schemaname = 'public' AND tablename = %s ORDER BY policyname;",
+                    (tabela,),
+                )
+                return [dict(r) for r in cur.fetchall()]
 
         return self.executar_com_reconexao(_consultar)
 

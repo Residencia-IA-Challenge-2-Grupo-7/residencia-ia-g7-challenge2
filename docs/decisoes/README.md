@@ -34,6 +34,7 @@ Não apague nem reescreva uma decisão antiga: se ela mudar, crie uma nova e mar
 | [0024](0024-ssot-base-rag-e-paridade-schema-supabase.md) | SSOT da base curada RAG em JSON/RAM e paridade do schema Supabase | aceita |
 | [0025](0025-fechamento-escopo-mvp-e-backlog-pos-entrega.md) | Fechamento de escopo do MVP, decisões sobre requisitos pendentes e backlog pós-entrega | aceita |
 | [0025](0026-funil-de-cartoes-triagem-grupo-inteiro-e-fallback.md) | Funil de cartões: triagem antes da busca, grupo inteiro primeiro e fallback com o veto de distância | aceita |
+| [0027](0027-rls-usuario-log-pessoal-e-opt-in-granular.md) | RLS explícito em `usuario_log_pessoal` (só `service_role`; `anon` negado) e opt-in granular no pós-rolê | aceita |
 
 
 A pasta [revisoes/](revisoes/) guarda as críticas feitas por outros agentes ou pessoas a um ADR (`NNNN-critica.md`), as respostas do autor e o prompt usado para pedir a crítica.

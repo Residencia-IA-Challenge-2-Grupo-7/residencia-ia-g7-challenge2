@@ -368,6 +368,9 @@ export interface ConfirmarFeedbackPosRoleResposta {
   itens_salvos: number;
   preferencias_salvas: number;
   restricoes_salvas: number;
+  /** Enumerações exatamente gravadas (ex.: 'barulho:evita'), sem trecho/PII (#194). */
+  preferencias_confirmadas?: string[];
+  restricoes_confirmadas?: string[];
   roles_avaliados?: number;
   persistente_entre_salas?: boolean;
   mensagem: string;
