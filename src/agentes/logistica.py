@@ -26,7 +26,7 @@ from datetime import datetime
 from src.orquestracao.estado import CandidatoAvaliado
 from src.interpretador.campos import ROTULOS_TRANSPORTE, PerfilInterpretado
 from src.interpretador.numeros import canon
-from src.logistica.transporte_df import TEMPO_ACEITAVEL_MIN, escolher_meio, nota_menor_miseria
+from src.logistica.transporte_df import escolher_meio, nota_menor_miseria
 from src.salas import integracoes as integ
 from src.salas.horario_lugar import ano_do_lugar, ler_funcionamento
 from src.salas.janelas import JanelaComum
@@ -176,9 +176,10 @@ def gerar_parecer(avaliados: list[dict], analises: Mapping[str, Mapping] | None 
     """Parecer da Logística a partir da saída de `executar_agente_logistica`, sempre o mesmo para a mesma entrada.
 
     Ex.: "Ranking Logístico: Lugar A (score 81; pior trajeto 38 min de ônibus/metrô; média 27 min), Lugar C
-    (score 74). 1 lugar com trajeto acima de 75 min para alguém do grupo."
+    (score 74)."
 
-    O primeiro e o último vêm com os tempos; os do meio, só com o score. Com `analises` (o cofre), diz o meio do
+    O primeiro e o último vêm com os tempos; os do meio, só com o score. Não há contagem por limiar de
+    tempo: deslocamento ordena pela Menor Miséria, não veta (ADR 0030). Com `analises` (o cofre), diz o meio do
     pior trajeto quando pelo menos MINIMO_PARA_CITAR_MEIO presentes o usariam; com menos, o meio apontaria a
     pessoa e fica de fora. Nunca diz de onde alguém sai, quem tem o pior trajeto nem quanto alguém gasta (RNF-02).
     """
@@ -188,8 +189,4 @@ def gerar_parecer(avaliados: list[dict], analises: Mapping[str, Mapping] | None 
     partes = [_resumo(c, _modo_do_pior((analises or {}).get(c["id"])), i in (0, ultimo))
               for i, c in enumerate(avaliados)]
     texto = "Ranking Logístico: " + ", ".join(partes) + "."
-    longe = sum(1 for c in avaliados if (c["pior_trajeto_min"] or 0) > TEMPO_ACEITAVEL_MIN)
-    if longe:
-        texto += (f" {longe} lugar{'es' if longe > 1 else ''} com trajeto acima de {TEMPO_ACEITAVEL_MIN} min"
-                  " para alguém do grupo.")
     return texto

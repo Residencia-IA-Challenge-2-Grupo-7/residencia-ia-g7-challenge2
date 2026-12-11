@@ -209,13 +209,17 @@ def test_parecer_sem_analises_nao_cita_o_meio():
     assert "ônibus/metrô" not in texto and "min;" in texto
 
 
-def test_parecer_avisa_trajeto_acima_de_75_min_sem_dizer_de_quem():
+def test_parecer_nao_apresenta_limiar_de_trajeto_nem_diz_de_quem():
+    """ADR 0030: o parecer não conta trajetos acima de um limiar como se fosse limite de
+    entrega — os tempos do primeiro/último seguem no resumo, sem dizer de quem são."""
     membros = {"m1": _perfil("Ceilândia"), "m2": _perfil("Sobradinho")}
     janela = JanelaComum(SABADO.inicio, SABADO.fim, frozenset({"m1", "m2"}), 2)
     analises = {}
     saida = _rodar(membros, [PLANO], janelas=[janela], analises=analises)
     texto = gerar_parecer(saida, analises)
-    assert texto.endswith("1 lugar com trajeto acima de 75 min para alguém do grupo.")
+    assert "acima de 75" not in texto
+    assert not texto.endswith("para alguém do grupo.")
+    assert texto.endswith(").")
     for segredo in ("Ceilândia", "Sobradinho", "m1", "m2", "80", "R$"):
         assert segredo not in texto
 

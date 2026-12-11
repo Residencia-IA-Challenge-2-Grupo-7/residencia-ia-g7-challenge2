@@ -5,8 +5,9 @@ em PostgreSQL/Supabase (ou SQLite local) os indicadores operacionais da API e do
 multiagente/RAG, expostos em ``GET /metrics``:
 
 - Requisições HTTP por faixa de status (``2xx``, ``4xx``, ``5xx``) e latência ``p50``/``p95``;
-- Geração de sugestões (``p50``/``p95``, ``multiagente_langgraph`` vs fallback ``regras``,
-  taxa de 0 sugestões viáveis);
+- Geração de sugestões (``p50``/``p95`` agregados, latência ``p50``/``p95`` por motor em
+  ``geracao_sugestoes.latencia_por_motor`` — ``multiagente_langgraph`` vs ``regras``
+  (fallback após tentativa do grafo) vs ``regras_direto`` —, taxa de 0 sugestões viáveis);
 - Busca RAG (``vetorial`` vs fallback ``lexica``);
 - Validação do Agente 3 (total de candidatos avaliados, vetos por motivo canônico e
   reprovações de texto);
@@ -154,6 +155,14 @@ def obter_slos_configurados() -> dict[str, Any]:
 CAUSAS_FALLBACK = ("erro_grafo", "sem_lugar_viavel", "outra")
 """Por que o multiagente caiu no motor de regras (issue #189): o grafo falhou (exceção) ou rodou e nenhum cartão
 sobrou. Separar as duas é o que diz se o fallback é robustez (erro) ou falta de lugar (regra/base)."""
+
+MOTORES_LATENCIA_GERACAO = ("multiagente_langgraph", "regras", "regras_direto")
+"""Chaves de ``geracao_sugestoes.latencia_por_motor``, derivadas no mesmo ponto que os contadores
+existentes de ``registrar_geracao_sugestoes`` (sem parâmetro novo): ``multiagente_langgraph`` é a
+tentativa do grafo sem fallback; ``regras`` é o fallback após a tentativa (motor final
+``regras``, como em ``Sala.motor`` — a duração inclui a tentativa do grafo); ``regras_direto`` é
+o motor determinístico sem tentativa do grafo. Separar os três impede que a mediana agregada
+misture o caminho barato (só regras) com o grafo e o grafo+fallback."""
 
 MINIMO_CARTOES_META = 3
 """A meta da issue #189: % de gerações com pelo menos 3 cartões."""
@@ -552,6 +561,12 @@ class ColetorMetricasOperacionais:
             self._geracao_fallback_sem_cartoes = 0
             self._geracao_fallback_por_causa = {c: 0 for c in CAUSAS_FALLBACK}
             self._geracao_latencias_ms: deque[float] = deque(maxlen=_MAX_AMOSTRAS_LATENCIA)
+            # Latência por motor (aditivo): mesmo teto do agregado, só em memória — não é
+            # exportada/hidratada no estado persistido, então zera a cada restart até novas
+            # gerações (o agregado, esse sim, persiste como antes).
+            self._geracao_latencias_por_motor: dict[str, deque[float]] = {
+                motor: deque(maxlen=_MAX_AMOSTRAS_LATENCIA) for motor in MOTORES_LATENCIA_GERACAO
+            }
 
             # Busca RAG (vetorial vs léxica)
             self._rag_total = 0
@@ -656,12 +671,15 @@ class ColetorMetricasOperacionais:
                     self._geracao_fallback_regras += 1
                     causa = causa_fallback if causa_fallback in CAUSAS_FALLBACK else "outra"
                     self._geracao_fallback_por_causa[causa] += 1
+                    self._geracao_latencias_por_motor["regras"].append(ms)
                     if int(qtd_sugestoes) == 0:
                         self._geracao_fallback_sem_cartoes += 1
                 else:
                     self._geracao_multiagente += 1
+                    self._geracao_latencias_por_motor["multiagente_langgraph"].append(ms)
             else:
                 self._geracao_regras_direto += 1
+                self._geracao_latencias_por_motor["regras_direto"].append(ms)
             if int(qtd_sugestoes) == 0:
                 self._geracao_zero_sugestoes += 1
             if int(qtd_sugestoes) >= MINIMO_CARTOES_META:
@@ -815,6 +833,10 @@ class ColetorMetricasOperacionais:
             ger_fb_vazio = self._geracao_fallback_sem_cartoes
             ger_fb_causa = dict(self._geracao_fallback_por_causa)
             ger_lat = list(self._geracao_latencias_ms)
+            ger_lat_por_motor = {
+                motor: list(self._geracao_latencias_por_motor[motor])
+                for motor in MOTORES_LATENCIA_GERACAO
+            }
 
             # RAG
             rag_total = self._rag_total
@@ -850,6 +872,17 @@ class ColetorMetricasOperacionais:
         taxa_zero = round(ger_zero / ger_total, 4) if ger_total > 0 else 0.0
         ger_p50 = _percentil(ger_lat, 50)
         ger_p95 = _percentil(ger_lat, 95)
+        # Aditivo: agregado acima continua sendo o p50/p95 histórico (e o SLO existente);
+        # por motor é só leitura separada dos mesmos registros, sem tocar o agregado.
+        latencia_por_motor = {
+            motor: {
+                "amostras": len(valores),
+                "p50_ms": _percentil(valores, 50),
+                "p95_ms": _percentil(valores, 95),
+            }
+            for motor, valores in ger_lat_por_motor.items()
+        }
+        ger_multi_p95 = latencia_por_motor["multiagente_langgraph"]["p95_ms"]
 
         tentativas_vet = rag_vet + rag_fb
         taxa_fb_lex = round(rag_fb / tentativas_vet, 4) if tentativas_vet > 0 else 0.0
@@ -1083,6 +1116,7 @@ class ColetorMetricasOperacionais:
             "http_latencia_p95_ms": len(http_lat),
             "geracao_latencia_p50_ms": len(ger_lat),
             "geracao_latencia_p95_ms": len(ger_lat),
+            "geracao_multiagente_latencia_p95_ms": latencia_por_motor["multiagente_langgraph"]["amostras"],
             "taxa_fallback_multiagente": tentativas_multi,
             "taxa_fallback_lexico": tentativas_vet,
             "taxa_zero_sugestoes": ger_total,
@@ -1097,6 +1131,7 @@ class ColetorMetricasOperacionais:
             "http_latencia_p95_ms": http_p95,
             "geracao_latencia_p50_ms": ger_p50,
             "geracao_latencia_p95_ms": ger_p95,
+            "geracao_multiagente_latencia_p95_ms": ger_multi_p95,
             "taxa_fallback_multiagente": taxa_fb_multi,
             "taxa_fallback_lexico": taxa_fb_lex,
             "taxa_zero_sugestoes": taxa_zero,
@@ -1152,6 +1187,7 @@ class ColetorMetricasOperacionais:
                 "latencia_p50_ms": ger_p50,
                 "latencia_p95_ms": ger_p95,
                 "amostras_latencia": len(ger_lat),
+                "latencia_por_motor": latencia_por_motor,
             },
             "rag": {
                 "total_buscas": rag_total,
@@ -1167,6 +1203,11 @@ class ColetorMetricasOperacionais:
                 "taxa_vetos_agente3": taxa_vetos_a3,
                 "reprovacoes_texto_total": a3_reprov_texto,
                 "vetos_por_motivo": a3_motivos,
+                "leitura_deslocamento": (
+                    "Série histórica pré-ADR 0030: deslocamento não veta mais desde o deploy "
+                    "sem teto de deslocamento; o valor acumulado não soma mais desde o ADR 0030 "
+                    "e está congelado como histórico pré-corte — não representa veto atual."
+                ),
             },
             "juiz": {
                 "avaliacoes_total": juiz_avaliacoes,
