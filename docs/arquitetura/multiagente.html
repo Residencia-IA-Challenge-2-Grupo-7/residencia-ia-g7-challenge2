@@ -408,7 +408,7 @@
         <span class="badge badge-blue">🤖 LangGraph StateGraph + Send</span>
         <span class="badge badge-green">⚙️ RNF-04: Cálculos Determinísticos</span>
         <span class="badge badge-purple">🔒 RNF-02: Cofre Fora do Estado</span>
-        <span class="badge badge-amber">🛡️ RNF-03: Base 289+79 + Juiz 2ª Pass.</span>
+        <span class="badge badge-amber">🛡️ RNF-03: Base 274+79 + Juiz 2ª Pass.</span>
         <span class="badge badge-blue">📊 Langfuse Cloud v5.x + /metrics (RNF-14 &le; 60 s)</span>
       </div>
     </header>
@@ -463,7 +463,7 @@ flowchart TD
     CONSOLIDAR -. "há janela comum" .-> PESQUISA
     CONSOLIDAR -. "sem janela comum" .-> FINALIZAR
 
-    PESQUISA["1. AGENTE DE PESQUISA · no_pesquisa<br/>(LLM: DeepSeek V4.1 Flash · span: pesquisa)<br/>• LLM escreve consultas; código executa buscar_lugares_rag<br/>• 289 locais 2FA + 79 oficiais DF (368) · 8 a 10 candidatos"]:::llm
+    PESQUISA["1. AGENTE DE PESQUISA · no_pesquisa<br/>(LLM: DeepSeek V4.1 Flash · span: pesquisa)<br/>• LLM escreve consultas; código executa buscar_lugares_rag<br/>• 274 locais 2FA + 79 oficiais DF (353) · 8 a 10 candidatos"]:::llm
 
     PESQUISA -- "candidatos_pesquisa" --> LOGISTICA["2. AGENTE DE LOGÍSTICA · no_logistica<br/>(Código Puro — RNF-04, ADR 0013 · span: logistica)<br/>• 35 RAs (<= 75 min) · Menor Miséria<br/>• 45% Aderência + 35% Justiça + 20% Horário"]:::code
     C4 -. "origem e janelas" .-> LOGISTICA
@@ -555,7 +555,7 @@ flowchart TD
           <div class="agent-body">
             <ul>
               <li>Sem <em>tool calling</em> nativo (#70): o LLM escreve até 3 consultas em JSON Schema estrito e o código executa <code>buscar_lugares_rag</code>.</li>
-              <li>Consulta a base expandida de <strong>289 lugares 2FA + 79 equipamentos oficiais do DF (368 locais)</strong> (busca vetorial <code>gemini-embedding-001</code> + fallback léxico, ADR 0008/0012).</li>
+              <li>Consulta a base expandida de <strong>274 lugares 2FA + 79 equipamentos oficiais do DF (353 locais)</strong> (busca vetorial <code>gemini-embedding-001</code> + fallback léxico, ADR 0008/0012).</li>
               <li>Escolhe de 8 a 10 candidatos com <code>trecho_citado</code> conferido literalmente no documento.</li>
               <li>Nas voltas de convergência, recebe apenas contagens em <code>PedidoNovaBusca</code>, mantendo os já aprovados.</li>
             </ul>
@@ -695,7 +695,7 @@ flowchart TD
             <tr>
               <td><strong>RNF-03</strong></td>
               <td>Zero Alucinação / Grounding Factual</td>
-              <td>Pesquisa na base de 289 locais 2FA + 79 oficiais DF (368 locais) com conferência literal de <code>trecho_citado</code>; Juiz LLM na validação dos textos.</td>
+              <td>Pesquisa na base de 274 locais 2FA + 79 oficiais DF (353 locais) com conferência literal de <code>trecho_citado</code>; Juiz LLM na validação dos textos.</td>
             </tr>
             <tr>
               <td><strong>RNF-04</strong></td>
@@ -724,8 +724,8 @@ flowchart TD
             </tr>
             <tr>
               <td><strong>ADR 0008 / 0012</strong></td>
-              <td>Base 2FA (289) + Oficial DF (79) e Busca Vetorial</td>
-              <td>Catálogo auditado de 368 locais com vetores <code>gemini-embedding-001</code> e injeção determinística de link oficial em <code>no_finalizar</code>.</td>
+              <td>Base 2FA (274) + Oficial DF (79) e Busca Vetorial</td>
+              <td>Catálogo auditado de 353 locais com vetores <code>gemini-embedding-001</code> e injeção determinística de link oficial em <code>no_finalizar</code>.</td>
             </tr>
             <tr>
               <td><strong>ADR 0009 / 0017</strong></td>

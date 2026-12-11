@@ -267,8 +267,8 @@ def test_teto_zero_sem_palavra_gratuito_so_aceita_gratuitos():
     assert painel["sugestoes"] and all(float(s["consumo_estimado_rs"]) == 0 for s in painel["sugestoes"])
 
 
-def test_base_runtime_versionada_eh_289_curados_mais_79_oficiais():
-    """A base de runtime versionada é 289 (2FA+embeddings) + 79 oficiais; os 719 OSM
+def test_base_runtime_versionada_eh_274_curados_mais_79_oficiais():
+    """A base de runtime versionada é 274 (2FA+embeddings) + 79 oficiais; os 719 OSM
     da coleta de 03/12 foram removidos na auditoria e não são versionados nem usados."""
     raiz = Path(__file__).resolve().parents[1]
     base = json.loads((raiz / "data" / "banco_aprovado_2fa.json").read_text(encoding="utf-8"))
@@ -278,14 +278,14 @@ def test_base_runtime_versionada_eh_289_curados_mais_79_oficiais():
     oficiais = json.loads(
         (raiz / "data" / "base_aberta" / "lugares_oficiais_df.json").read_text(encoding="utf-8")
     )
-    assert len(base) == 289
-    assert len(embeddings) == 289
+    assert len(base) == 274
+    assert len(embeddings) == 274
     assert all(len(e.get("embedding_vector") or []) == 3072 for e in embeddings)
     assert len(oficiais) == 79
     assert not (raiz / "data" / "base_aberta" / "lugares_osm.json").exists()
 
     readme = (raiz / "README.md").read_text(encoding="utf-8")
-    assert "289 lugares curados" in readme and "79 lugares oficiais" in readme
+    assert "274 lugares curados" in readme and "79 lugares oficiais" in readme
     assert "719 locais" not in readme
 
 

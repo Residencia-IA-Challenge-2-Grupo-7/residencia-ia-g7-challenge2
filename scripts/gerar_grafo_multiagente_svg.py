@@ -270,7 +270,7 @@ def gerar_svg_multiagente() -> str:
         "no_pesquisa · curador da cena do DF",
         ["• O LLM escreve até 3 consultas; o código executa buscar_lugares_rag",
          "  (sem tool calling nativo, decisão da #70)",
-         "• Base 289 locais 2FA + 79 oficiais DF (368): vetorial/léxico + filtro gratuito",
+         "• Base 274 locais 2FA + 79 oficiais DF (353): vetorial/léxico + filtro gratuito",
          "• 8 a 10 candidatos, cada motivo com trecho_citado conferido no documento",
          "• Não recebe teto, origem nem nome de ninguém (RNF-02)"],
         "Saída: candidatos_pesquisa, documentos, vistos")

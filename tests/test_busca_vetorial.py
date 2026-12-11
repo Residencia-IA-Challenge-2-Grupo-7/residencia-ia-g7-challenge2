@@ -144,8 +144,8 @@ def test_base_vetorial_100_por_cento_vetores_3072_dimensoes():
         d["id"]: d
         for d in json.loads((RAIZ / "data" / "banco_aprovado_2fa.json").read_text(encoding="utf-8"))
     }
-    assert len(base_2fa) == 289
-    assert len(VETORES) == 289
+    assert len(base_2fa) == 274
+    assert len(VETORES) == 274
     assert set(base_2fa) == set(VETORES)
     assert "tiktok_7676106621365259538" in VETORES
     for item_id, registro in VETORES.items():
@@ -380,10 +380,10 @@ def test_sincronizar_preserva_vetor_existente_quando_regeneracao_falha(monkeypat
 
 
 def test_base_2fa_integridade_geografica_e_ras_resolvidas():
-    """Garante 289/289 registros com lat/lng válidos e RAs resolvidas sem ambiguidade."""
+    """Garante 274/274 registros com lat/lng válidos e RAs resolvidas sem ambiguidade."""
     base_2fa = json.loads((RAIZ / "data" / "banco_aprovado_2fa.json").read_text(encoding="utf-8"))
     por_id = {d["id"]: d for d in base_2fa}
-    assert len(base_2fa) == 289
+    assert len(base_2fa) == 274
     for reg in base_2fa:
         ra = reg.get("regiao_administrativa")
         assert resolver_ra(ra), reg["id"]

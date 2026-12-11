@@ -128,7 +128,7 @@ def test_docs_producao_sem_render_legado_e_links_readme_validos():
 
     agents_md = (ROOT / "AGENTS.md").read_text(encoding="utf-8")
     assert "(ADR 0017, proposta)" not in agents_md
-    assert "289 lugares" in agents_md and "79 equipamentos" in agents_md
+    assert "274 lugares" in agents_md and "79 equipamentos" in agents_md
 
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     for alvo in re.findall(r"\[[^\]]+\]\(([^)]+)\)", readme):

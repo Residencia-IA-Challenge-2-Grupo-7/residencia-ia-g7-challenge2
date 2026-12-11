@@ -51,7 +51,7 @@ flowchart TD
     CONSOLIDAR -. "depois_de_consolidar:<br/>há janela comum (≥ 2 pessoas)" .-> PESQUISA
     CONSOLIDAR -. "sem janela comum:<br/>direto para o fim" .-> FINALIZAR
 
-    PESQUISA["1. AGENTE DE PESQUISA · no_pesquisa<br/>(LLM: DeepSeek V4.1 Flash · span: pesquisa)<br/>• LLM escreve até 3 consultas; código executa buscar_lugares_rag<br/>• Base 289 locais 2FA + 79 oficiais DF (368 · vetorial + léxico)<br/>• 8 a 10 candidatos com trecho_citado conferido"]:::llm
+    PESQUISA["1. AGENTE DE PESQUISA · no_pesquisa<br/>(LLM: DeepSeek V4.1 Flash · span: pesquisa)<br/>• LLM escreve até 3 consultas; código executa buscar_lugares_rag<br/>• Base 274 locais 2FA + 79 oficiais DF (353 · vetorial + léxico)<br/>• 8 a 10 candidatos com trecho_citado conferido"]:::llm
 
     PESQUISA -- "candidatos_pesquisa" --> LOGISTICA["2. AGENTE DE LOGÍSTICA E JUSTIÇA · no_logistica<br/>(Código Puro — RNF-04, ADR 0013 · span: logistica)<br/>• Meio mais barato em até 75 min nas 35 RAs<br/>• Regra da Menor Miséria (nota pelo pior trajeto)<br/>• Score: 45% Aderência + 35% Justiça + 20% Horário"]:::code
     C4 -. "lê origem e janelas" .-> LOGISTICA
@@ -117,7 +117,7 @@ Conforme implementado em [`src/agentes/pessoal.py`](../../src/agentes/pessoal.py
 
 ### 3.3. Agente 1 — Agente de Pesquisa (`no_pesquisa`)
 * **Natureza Técnica:** Agente com LLM (**DeepSeek V4.1 Flash** via OpenRouter, [`src/agentes/pesquisa.py`](../../src/agentes/pesquisa.py)) acoplado à ferramenta determinística `buscar_lugares_rag` ([`src/orquestracao/ferramentas.py`](../../src/orquestracao/ferramentas.py)).
-* **Planejamento sem *Tool Calling* Nativo (Decisão da #70):** Em vez de *tool calling* nativo do provedor, o LLM recebe o perfil anônimo do grupo e devolve em JSON Schema estrito até 3 consultas estruturadas; o código Python executa `buscar_lugares_rag` (busca vetorial `gemini-embedding-001` 3.072d com fallback léxico automático) sobre a **base curada de 289 lugares com validação em 2 fatores (2FA)** do TikTok ([ADR 0008](../decisoes/0008-base-2fa-de-93-lugares-e-lgpd.md)) combinada aos **79 equipamentos públicos oficiais do DF** (GDF/IBRAM/SECEC, totalizando **368 lugares** em runtime, com suporte a filtro de rolês gratuitos).
+* **Planejamento sem *Tool Calling* Nativo (Decisão da #70):** Em vez de *tool calling* nativo do provedor, o LLM recebe o perfil anônimo do grupo e devolve em JSON Schema estrito até 3 consultas estruturadas; o código Python executa `buscar_lugares_rag` (busca vetorial `gemini-embedding-001` 3.072d com fallback léxico automático) sobre a **base curada de 274 lugares com validação em 2 fatores (2FA)** do TikTok ([ADR 0008](../decisoes/0008-base-2fa-de-93-lugares-e-lgpd.md)) combinada aos **79 equipamentos públicos oficiais do DF** (GDF/IBRAM/SECEC, totalizando **353 lugares** em runtime, com suporte a filtro de rolês gratuitos).
 * **Seleção e Conferência Literal:** Na segunda etapa, o LLM escolhe de **8 a 10 candidatos** (`candidatos_pesquisa`) justificando cada um com `trecho_citado`, que o código confere literalmente contra o documento da base (descartando trechos inventados). Em modo offline ou falha de rede, opera por fallback determinístico.
 * **Proteção de Privacidade:** Não recebe orçamento individual, RA de origem nem nomes dos participantes.
 
@@ -228,13 +228,13 @@ O grafo é instrumentado em [`src/orquestracao/grafo.py`](../../src/orquestracao
 | Requisito / ADR | Descrição | Onde é Garantido no Grafo |
 | :--- | :--- | :--- |
 | **RNF-02** | Sigilo Estrito do Perfil Individual | `Cofre` fora do `MultiAgentState`; `serializar_estado` bloqueia chaves privadas e nomes; varredura em código + Juiz 2ª passagem em `no_validacao_textos`. |
-| **RNF-03** | Zero Alucinação / Grounding Factual | Pesquisa restrita aos 289 locais 2FA + 79 oficiais DF (368 locais) com conferência literal de `trecho_citado`; Juiz LLM na validação dos textos (`no_validacao_textos`, Passagem 1 opcional desligada por padrão). |
+| **RNF-03** | Zero Alucinação / Grounding Factual | Pesquisa restrita aos 274 locais 2FA + 79 oficiais DF (353 locais) com conferência literal de `trecho_citado`; Juiz LLM na validação dos textos (`no_validacao_textos`, Passagem 1 opcional desligada por padrão). |
 | **RNF-04** | Cálculos Fora de Modelos de Linguagem | `no_pessoal`, `no_consolidar_grupo`, `no_logistica`, vetos de `no_validacao`, varredura de `no_validacao_textos` e `no_finalizar` rodam em Python puro. |
 | **RNF-12** | Arquitetura Modular e Provedores Trocáveis | LangGraph construindo sobre `src/salas` sem reescrevê-lo; `ClienteLLM` na OpenRouter alternando DeepSeek V4.1 Flash e `JUIZ_LLM_MODELO` (`GLM-5.3-Flash` / `qwen/qwen3-32b` em produção) com fallback offline. |
 | **RNF-14** | SLA de Latência ($\le 5\text{ s}$ conversa / $\le 60\text{ s}$ planos) | Agentes pessoais em paralelo (`Send`), máximo de 2 voltas na Pesquisa, 1 reescrita na Comunicação e orçamento SLA `54 s` (24,6 s no demo #74; `p90 = 44,9 s` na #135; 27–29 s no piloto #137). |
 | **RF-06** | Apresentação Clara e Votação Democrática | `no_comunicacao` redige os textos e `no_finalizar` injeta preços, tempos, `tiktok_url`/`fonte_url` e fonte para os cartões da Tela 3. |
 | **RF-17** | Orçamento Sigiloso | `cabe_para_cada_um` avalia consumo + transporte contra o teto individual lendo o `Cofre` em `no_validacao`, sem expor quem vetou. |
-| **ADR 0008 / 0012** | Base 2FA (289) + Oficial DF (79) e Busca Vetorial | `buscar_lugares_rag` consulta 368 locais curados (vetores `gemini-embedding-001` 3.072d + fallback léxico); `no_finalizar` preenche o link oficial. |
+| **ADR 0008 / 0012** | Base 2FA (274) + Oficial DF (79) e Busca Vetorial | `buscar_lugares_rag` consulta 353 locais curados (vetores `gemini-embedding-001` 3.072d + fallback léxico); `no_finalizar` preenche o link oficial. |
 | **ADR 0009 / 0017** | 4 Campos de Texto Secretos + Voz Opcional em Horários | `no_pessoal` interpreta os 4 campos da Tela 2 por regras (`interpretar_campos`), com transcrição Whisper ZDR opcional só no campo de horários (`src/voz/`). |
 | **ADR 0013** | Regra da Menor Miséria no Deslocamento | `no_logistica` ranqueia penalizando o pior trajeto (> 75 min gera veto de deslocamento em `no_validacao`). |
 | **ADR 0014 / 0023** | Juiz LLM em 2ª Passagem e Separação `src/orquestracao/` | `juiz.py` audita cartões em `no_validacao_textos` (`prazo_sla_s=54 s`, `juiz_parecer=False` por padrão em `no_validacao`) e grafo isolado em `src/orquestracao/`. |

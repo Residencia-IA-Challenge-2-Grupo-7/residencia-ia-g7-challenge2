@@ -360,7 +360,9 @@ def test_invariantes_e_regressao_golden_na_base_real():
 
     _, res_esquema = filtrar_expirados_e_validar_esquema(aprovados, hoje=date(2026, 12, 8))
     assert res_esquema["aprovado"] is True
-    assert res_esquema["expirados_horario_detectados"] >= 1
+    # Pós-expurgo #171 a base real não tem expirados por texto (a sensibilidade
+    # do detector é travada pelos casos escritos de paridade acima).
+    assert res_esquema["expirados_horario_detectados"] == 0
 
     res_inv = validar_invariantes_base(aprovados, vetoriais, min_lugares=min_lugares)
     assert res_inv["aprovado"] is True
