@@ -9,6 +9,7 @@ import {
   saveRoomCredentials,
   transcreverVozHorarios,
 } from '../api/salasApi';
+import { BrasiliaMascote, type MascoteMood } from '../components/BrasiliaMascote';
 import { BrasiliaProgress } from '../components/BrasiliaProgress';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { ParticipantSwitcher } from '../components/ParticipantSwitcher';
@@ -139,6 +140,8 @@ export function MeusDadosPage({
   const [formError, setFormError] = useState<string | null>(null);
   const [interpretedPerfil, setInterpretedPerfil] = useState<PerfilDono | null>(null);
   const [savedDemo, setSavedDemo] = useState(false);
+  const [budgetFocused, setBudgetFocused] = useState(false);
+  const [simMoodOverride, setSimMoodOverride] = useState<MascoteMood | null>(null);
 
   // Voice transcription (ADR 0017: apenas campo de horários)
   const [voiceAvailable, setVoiceAvailable] = useState(false);
@@ -358,6 +361,56 @@ export function MeusDadosPage({
   const alreadyJoined = !isDemo && Boolean(myView?.participante_id);
   const pendencias = interpretedPerfil?.pendencias ?? {};
   const hasPendencias = Object.keys(pendencias).length > 0;
+
+  const mascoteState: { mood: MascoteMood; badge?: string; caption: string } =
+    simMoodOverride !== null
+      ? {
+          mood: simMoodOverride,
+          caption: `Simulação rápida do estado "${simMoodOverride}" no painel da sala.`,
+        }
+      : voiceRecording || voiceBusy
+      ? {
+          mood: 'listening',
+          badge: voiceRecording ? 'Ouvindo você' : 'Transcrevendo…',
+          caption: voiceRecording
+            ? 'Pode falar seus dias e horários — seu áudio não fica salvo.'
+            : 'Convertendo sua fala para o calendário sem guardar gravação…',
+        }
+      : submitting || confirming
+        ? {
+            mood: 'searching',
+            badge: confirming ? 'Salvando sigilo' : 'Interpretando…',
+            caption: 'Lendo seus 4 campos secretos e cruzando com as RAs do DF…',
+          }
+        : formError || hasPendencias
+          ? {
+              mood: 'confused',
+              badge: 'Ajuste rápido',
+              caption: 'Deu uma engasgadinha — confira o campo destacado para continuar.',
+            }
+          : budgetFocused
+            ? {
+                mood: 'secret',
+                badge: 'Olhos fechadinhos',
+                caption: 'Ninguém da sala vê seu orçamento — fica trancado só no agente.',
+              }
+            : savedDemo || myView?.confirmado
+              ? {
+                  mood: 'celebrate',
+                  badge: 'Confirmado!',
+                  caption: 'Seus dados secretos foram salvos. Bora pra votação!',
+                }
+              : interpretedPerfil && !hasPendencias
+                ? {
+                    mood: 'secret',
+                    badge: 'Resumo secreto',
+                    caption: 'Confira o resumo entendido e clique em Confirmar em segredo.',
+                  }
+                : {
+                    mood: 'idle',
+                    badge: 'Pronta pro rolê',
+                    caption: 'Preencha os 4 campos secretos — só você e o agente veem.',
+                  };
   const currentFormKey = JSON.stringify(formState);
   const formDirty = lastSentKey === null || lastSentKey !== currentFormKey;
   const readyToConfirm = Boolean(interpretedPerfil) && !hasPendencias && !formDirty;
@@ -524,6 +577,13 @@ export function MeusDadosPage({
             <Stepper activeStep={2} inline roomStatus={panel?.status} isDemo={isDemo} onNavigate={onNavigate} />
           </header>
           <section className="panel-card status-state-card">
+            <BrasiliaMascote
+              mood="confused"
+              variant="inline"
+              size="sm"
+              badge={roomError.status === 404 ? 'Sala não encontrada' : 'Ops!'}
+              caption={roomError.message}
+            />
             <h2>{roomError.status === 404 ? 'Sala não encontrada' : 'Erro ao carregar sala'}</h2>
             <p className="card-sub">{roomError.message}</p>
             <div className="btn-row">
@@ -565,6 +625,64 @@ export function MeusDadosPage({
             onSwitch={onSwitchParticipant}
             onAddNew={onNewParticipant}
           />
+        )}
+
+        {(isDemo || showParticipantSwitcher) && (
+          <div className="demo-mascote-toolbar" aria-label="Atalhos rápidos de teste das animações">
+            <strong>Testar mascote aqui:</strong>
+            <button
+              type="button"
+              className="btn-compact"
+              onClick={() => setSimMoodOverride(simMoodOverride === 'secret' ? null : 'secret')}
+            >
+              🔒 Sigilo
+            </button>
+            <button
+              type="button"
+              className="btn-compact"
+              onClick={() =>
+                setSimMoodOverride(simMoodOverride === 'listening' ? null : 'listening')
+              }
+            >
+              🎙️ Voz
+            </button>
+            <button
+              type="button"
+              className="btn-compact"
+              onClick={() =>
+                setSimMoodOverride(simMoodOverride === 'searching' ? null : 'searching')
+              }
+            >
+              🗺️ Buscando
+            </button>
+            <button
+              type="button"
+              className="btn-compact"
+              onClick={() =>
+                setSimMoodOverride(simMoodOverride === 'confused' ? null : 'confused')
+              }
+            >
+              ❓ Pendência
+            </button>
+            <button
+              type="button"
+              className="btn-compact"
+              onClick={() =>
+                setSimMoodOverride(simMoodOverride === 'celebrate' ? null : 'celebrate')
+              }
+            >
+              🎉 Sucesso
+            </button>
+            {simMoodOverride !== null && (
+              <button
+                type="button"
+                className="btn-compact"
+                onClick={() => setSimMoodOverride(null)}
+              >
+                Voltar ao automático
+              </button>
+            )}
+          </div>
         )}
 
         {!isDemo && panel?.status === 'orquestrado' ? (
@@ -673,6 +791,8 @@ export function MeusDadosPage({
                     className="text-input"
                     placeholder="Ex: Até R$ 70 por pessoa"
                     value={formState.budget}
+                    onFocus={() => setBudgetFocused(true)}
+                    onBlur={() => setBudgetFocused(false)}
                     onChange={(e) => onChangeForm({ ...formState, budget: e.target.value })}
                   />
                   {pendencias.teto && (
@@ -790,6 +910,14 @@ export function MeusDadosPage({
       </main>
 
       <aside className="right-panel" aria-label="Turma e preenchimento">
+        <BrasiliaMascote
+          mood={mascoteState.mood}
+          variant="card"
+          size="sm"
+          badge={mascoteState.badge}
+          caption={mascoteState.caption}
+        />
+
         <TurmaPanel
           title="Sua turma"
           members={members}

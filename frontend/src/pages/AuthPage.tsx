@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { BrasiliaMascote } from '../components/BrasiliaMascote';
 import {
   ApiError,
   cadastrarUsuario,
@@ -137,6 +138,10 @@ export function AuthPage({ onAuthSuccess, onGuestJoinRoom, onToast }: AuthPagePr
             </p>
           </div>
 
+          <div className="showcase-mascote" aria-hidden="true">
+            <BrasiliaMascote mood="idle" variant="medallion" size="lg" />
+          </div>
+
           <div className="showcase-preview-card" aria-hidden="true">
             <div className="showcase-preview-head">
               <span className="showcase-match-pill">✨ Match fechado</span>
@@ -179,7 +184,7 @@ export function AuthPage({ onAuthSuccess, onGuestJoinRoom, onToast }: AuthPagePr
           <div className="auth-brand">
             <h1 className="visually-hidden">Entrar ou criar conta no Qual o Plano?</h1>
             <img
-              src="/assets/logos/logo_completa_horizontal_320.png"
+              src="/assets/logos/logo_completa_horizontal_600.png"
               alt="Qual o Plano?"
               className="auth-logo"
             />

@@ -14,6 +14,7 @@ import {
   votarSala,
 } from '../api/salasApi';
 import { fonteVerificavel } from '../utils/fonteVerificavel';
+import { BrasiliaMascote, type MascoteMood } from '../components/BrasiliaMascote';
 import { BrasiliaProgress } from '../components/BrasiliaProgress';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { ParticipantSwitcher } from '../components/ParticipantSwitcher';
@@ -185,6 +186,7 @@ export function VotacaoPage({
   const [selectedChoices, setSelectedChoices] = useState<string[]>([]);
   const [actionBusy, setActionBusy] = useState<null | 'generate' | 'vote' | 'close' | 'expected' | 'remove' | 'delete-room'>(null);
   const [agentStepIdx, setAgentStepIdx] = useState(0);
+  const [demoSimulatingSearch, setDemoSimulatingSearch] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [closeDialogOpen, setCloseDialogOpen] = useState(false);
   const [voteDialogOpen, setVoteDialogOpen] = useState(false);
@@ -205,18 +207,25 @@ export function VotacaoPage({
 
   // Avança visualmente os estágios do grafo multiagente enquanto gera sugestões
   useEffect(() => {
-    if (actionBusy !== 'generate') {
+    if (actionBusy !== 'generate' && !demoSimulatingSearch) {
       setAgentStepIdx(0);
       return;
     }
     setAgentStepIdx(0);
-    const t1 = window.setTimeout(() => setAgentStepIdx(1), 1800);
-    const t2 = window.setTimeout(() => setAgentStepIdx(2), 4200);
+    const t1 = window.setTimeout(() => setAgentStepIdx(1), 2200);
+    const t2 = window.setTimeout(() => setAgentStepIdx(2), 4600);
+    const tEnd = demoSimulatingSearch
+      ? window.setTimeout(() => {
+          setDemoSimulatingSearch(false);
+          onToast('Simulação multiagente concluída! Escolha sua opção.');
+        }, 7200)
+      : null;
     return () => {
       window.clearTimeout(t1);
       window.clearTimeout(t2);
+      if (tEnd !== null) window.clearTimeout(tEnd);
     };
-  }, [actionBusy]);
+  }, [actionBusy, demoSimulatingSearch, onToast]);
 
   // Polling da sala (#196): o callback e o painel chegam por props como objetos
   // novos a cada render/ciclo (o App recriava a arrow de onRefreshRoom e cada
@@ -577,6 +586,13 @@ export function VotacaoPage({
             <Stepper activeStep={3} inline roomStatus={panel?.status} isDemo={isDemo} onNavigate={onNavigate} />
           </header>
           <section className="panel-card status-state-card">
+            <BrasiliaMascote
+              mood="confused"
+              variant="inline"
+              size="sm"
+              badge={roomError.status === 404 ? 'Sala não encontrada' : 'Ops!'}
+              caption={roomError.message}
+            />
             <h2>{roomError.status === 404 ? 'Sala não encontrada' : 'Erro ao carregar sala'}</h2>
             <p className="card-sub">{roomError.message}</p>
             <div className="btn-row">
@@ -657,6 +673,43 @@ export function VotacaoPage({
   const expectedAtual = esperados ?? expectedMinimo;
   const showExpectedBar = !isDemo && panel != null && panel.status !== 'orquestrado';
   const canVoteReal = !isDemo && panel?.status === 'votacao' && Boolean(myView?.confirmado);
+
+  const votacaoMascote: { mood: MascoteMood; badge: string; caption: string } =
+    actionBusy === 'generate' || demoSimulatingSearch
+      ? agentStepIdx === 0
+        ? {
+            mood: 'searching',
+            badge: 'Agente de Pesquisa',
+            caption: 'Explorando lugares na base RAG e catálogo oficial do DF…',
+          }
+        : {
+            mood: 'searching-circle',
+            badge: agentStepIdx === 1 ? 'Logística & Justiça' : 'Redigindo cartões',
+            caption: 'Calculando trajetos justos pela regra da Menor Miséria…',
+          }
+      : panel?.status === 'orquestrado' || (isDemo && hasDemoVoted)
+        ? {
+            mood: 'celebrate',
+            badge: 'Rolê fechado!',
+            caption: 'Votos concluídos! A Brasília já chegou no destino da turma.',
+          }
+        : actionError || (panel?.avisos?.length ?? 0) > 0
+          ? {
+              mood: 'confused',
+              badge: 'Atenção na sala',
+              caption: 'Confira o aviso destacado — pode valer ajustar algum critério.',
+            }
+          : !isDemo && panel?.status === 'coletando'
+            ? {
+                mood: 'idle',
+                badge: 'Sala de espera',
+                caption: 'Aguardando a turma confirmar os dados secretos para gerar opções.',
+              }
+            : {
+                mood: 'idle',
+                badge: 'Hora do voto',
+                caption: 'Compare os cartões e marque 1 ou mais opções que curtiu!',
+              };
   const savedVotes = myView?.meus_votos ?? [];
   const voteChanged =
     [...selectedChoices].sort().join('|') !== [...savedVotes].sort().join('|');
@@ -775,6 +828,76 @@ export function VotacaoPage({
 
         {isDemo ? (
           <>
+            <div className="demo-mascote-toolbar" aria-label="Simulação rápida da busca multiagente">
+              <strong>Teste rápido DEMO:</strong>
+              <button
+                type="button"
+                className="btn-compact"
+                disabled={demoSimulatingSearch}
+                onClick={() => setDemoSimulatingSearch(true)}
+              >
+                {demoSimulatingSearch
+                  ? 'Rodando multiagente…'
+                  : '✨ Simular busca multiagente (7s)'}
+              </button>
+              <button
+                type="button"
+                className="btn-compact"
+                onClick={() => onNavigate('/resultado')}
+              >
+                Ir direto ao Resultado →
+              </button>
+            </div>
+
+            {demoSimulatingSearch && (
+              <div
+                className="multiagent-progress"
+                role="status"
+                aria-live="polite"
+                aria-busy="true"
+                style={{ marginBottom: '12px' }}
+              >
+                <div className="multiagent-progress-layout">
+                  <div className="multiagent-mascote-box">
+                    <BrasiliaMascote
+                      mood={agentStepIdx === 0 ? 'searching' : 'searching-circle'}
+                      variant="card"
+                      size="sm"
+                      badge={MULTIAGENT_STEPS[agentStepIdx]?.title ?? 'Orquestrando'}
+                      caption={MULTIAGENT_STEPS[agentStepIdx]?.detail}
+                    />
+                  </div>
+                  <div className="multiagent-progress-body">
+                    <div className="multiagent-progress-head">
+                      <span className="multiagent-spinner" aria-hidden="true" />
+                      <strong>Simulando orquestração multiagente…</strong>
+                    </div>
+                    <ol className="multiagent-steps">
+                      {MULTIAGENT_STEPS.map((step, idx) => {
+                        const stateClass =
+                          idx < agentStepIdx
+                            ? 'is-done'
+                            : idx === agentStepIdx
+                              ? 'is-active'
+                              : '';
+                        return (
+                          <li key={step.title} className={`multiagent-step ${stateClass}`}>
+                            <span className="multiagent-step-dot" aria-hidden="true">
+                              {idx < agentStepIdx ? '✓' : idx + 1}
+                            </span>
+                            <div>
+                              <strong>{step.title}</strong>
+                              <span>{step.detail}</span>
+                            </div>
+                          </li>
+                        );
+                      })}
+                    </ol>
+                  </div>
+                </div>
+              </div>
+            )}
+
             {hasDemoVoted && (
               <div className="finish-banner">
                 <span>4/4 votos fechados! A Brasília chegou no destino.</span>
@@ -1052,31 +1175,44 @@ export function VotacaoPage({
                     aria-live="polite"
                     aria-busy="true"
                   >
-                    <div className="multiagent-progress-head">
-                      <span className="multiagent-spinner" aria-hidden="true" />
-                      <strong>Orquestrando sugestões com o grafo multiagente…</strong>
+                    <div className="multiagent-progress-layout">
+                      <div className="multiagent-mascote-box">
+                        <BrasiliaMascote
+                          mood={agentStepIdx === 0 ? 'searching' : 'searching-circle'}
+                          variant="card"
+                          size="sm"
+                          badge={MULTIAGENT_STEPS[agentStepIdx]?.title ?? 'Orquestrando'}
+                          caption={MULTIAGENT_STEPS[agentStepIdx]?.detail}
+                        />
+                      </div>
+                      <div className="multiagent-progress-body">
+                        <div className="multiagent-progress-head">
+                          <span className="multiagent-spinner" aria-hidden="true" />
+                          <strong>Orquestrando sugestões com o grafo multiagente…</strong>
+                        </div>
+                        <ol className="multiagent-steps">
+                          {MULTIAGENT_STEPS.map((step, idx) => {
+                            const stateClass =
+                              idx < agentStepIdx
+                                ? 'is-done'
+                                : idx === agentStepIdx
+                                  ? 'is-active'
+                                  : '';
+                            return (
+                              <li key={step.title} className={`multiagent-step ${stateClass}`}>
+                                <span className="multiagent-step-dot" aria-hidden="true">
+                                  {idx < agentStepIdx ? '✓' : idx + 1}
+                                </span>
+                                <div>
+                                  <strong>{step.title}</strong>
+                                  <span>{step.detail}</span>
+                                </div>
+                              </li>
+                            );
+                          })}
+                        </ol>
+                      </div>
                     </div>
-                    <ol className="multiagent-steps">
-                      {MULTIAGENT_STEPS.map((step, idx) => {
-                        const stateClass =
-                          idx < agentStepIdx
-                            ? 'is-done'
-                            : idx === agentStepIdx
-                              ? 'is-active'
-                              : '';
-                        return (
-                          <li key={step.title} className={`multiagent-step ${stateClass}`}>
-                            <span className="multiagent-step-dot" aria-hidden="true">
-                              {idx < agentStepIdx ? '✓' : idx + 1}
-                            </span>
-                            <div>
-                              <strong>{step.title}</strong>
-                              <span>{step.detail}</span>
-                            </div>
-                          </li>
-                        );
-                      })}
-                    </ol>
                   </div>
                 )}
               </section>
@@ -1494,6 +1630,14 @@ export function VotacaoPage({
       </main>
 
       <aside className="right-panel" aria-label="Turma e progresso">
+        <BrasiliaMascote
+          mood={votacaoMascote.mood}
+          variant="card"
+          size="sm"
+          badge={votacaoMascote.badge}
+          caption={votacaoMascote.caption}
+        />
+
         <TurmaPanel
           title="Sua turma"
           members={isDemo ? demoMembers : realMembers}

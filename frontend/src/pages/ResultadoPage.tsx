@@ -5,6 +5,7 @@ import {
   safeHttpUrl,
 } from '../api/salasApi';
 import { fonteVerificavel } from '../utils/fonteVerificavel';
+import { BrasiliaMascote, type MascoteMood } from '../components/BrasiliaMascote';
 import { BrasiliaProgress } from '../components/BrasiliaProgress';
 import { ConfettiBurst } from '../components/ConfettiBurst';
 import { ParticipantSwitcher } from '../components/ParticipantSwitcher';
@@ -126,6 +127,17 @@ export function ResultadoPage({
   });
   const [activeTab, setActiveTab] = useState<'resultado' | 'pos-role'>('resultado');
   const [splitDecision, setSplitDecision] = useState<'sim' | 'nao' | null>(null);
+  const [posRoleHint, setPosRoleHint] = useState<{
+    mood: MascoteMood;
+    badge?: string;
+    caption?: string;
+  } | null>(null);
+  const [feedbackHint, setFeedbackHint] = useState<{
+    mood: MascoteMood;
+    badge?: string;
+    caption?: string;
+  } | null>(null);
+  const activePosRoleHint = feedbackHint ?? posRoleHint;
 
   useEffect(() => {
     if (isDemo) {
@@ -234,6 +246,13 @@ export function ResultadoPage({
             <Stepper activeStep={4} inline roomStatus={panel?.status} isDemo={isDemo} onNavigate={onNavigate} />
           </header>
           <section className="panel-card status-state-card">
+            <BrasiliaMascote
+              mood="confused"
+              variant="inline"
+              size="sm"
+              badge={roomError.status === 404 ? 'Sala não encontrada' : 'Ops!'}
+              caption={roomError.message}
+            />
             <h2>{roomError.status === 404 ? 'Sala não encontrada' : 'Erro ao carregar resultado'}</h2>
             <p className="card-sub">{roomError.message}</p>
             <div className="btn-row">
@@ -371,9 +390,13 @@ export function ResultadoPage({
                     {roleFinalizado && <span className="info-tag ok">Rolê finalizado ✓</span>}
                   </div>
                   <div className="winner-title-row">
-                    <div className="winner-badge-icon" aria-hidden="true">
-                      🏆
-                    </div>
+                    <BrasiliaMascote
+                      mood="celebrate"
+                      variant="medallion"
+                      size="md"
+                      badge="Rolê fechado!"
+                      caption="Destino vencedor escolhido pela turma!"
+                    />
                     <div>
                       <h2>{isDemo ? 'Beirute Bar · Sexta, 20h00' : `${winner?.nome} · ${winner?.horario}`}</h2>
                       <div className="winner-sub">
@@ -568,6 +591,13 @@ export function ResultadoPage({
 
             {splitDecision === 'nao' && (
               <section className="panel-card pos-role-prompt-card" aria-label="Rolê finalizado sem divisão">
+                <BrasiliaMascote
+                  mood="celebrate"
+                  variant="inline"
+                  size="sm"
+                  badge="Missão cumprida!"
+                  caption="Rolê encerrado com sucesso e sem conta pendente — até o próximo!"
+                />
                 <h3>Tudo certo! Rolê finalizado sem conta para dividir</h3>
                 <p className="card-sub">
                   Se alguém lembrar de alguma despesa depois, você pode abrir a divisão de conta a
@@ -601,6 +631,7 @@ export function ResultadoPage({
                 participantToken={participantToken}
                 organizerToken={organizerToken}
                 onToast={onToast}
+                onMascoteHint={setPosRoleHint}
               />
             )}
           </div>
@@ -611,12 +642,39 @@ export function ResultadoPage({
         className={`right-panel ${activeTab === 'pos-role' ? 'is-feedback-highlight' : ''}`}
         aria-label={activeTab === 'pos-role' ? 'Avaliação do rolê' : 'Turma confirmada e progresso'}
       >
+        <BrasiliaMascote
+          mood={
+            activeTab === 'pos-role' && activePosRoleHint
+              ? activePosRoleHint.mood
+              : activeTab === 'pos-role' && splitDecision === null
+                ? 'idle'
+                : 'celebrate'
+          }
+          variant="card"
+          size="sm"
+          badge={
+            activeTab === 'pos-role' && activePosRoleHint?.badge
+              ? activePosRoleHint.badge
+              : activeTab === 'pos-role' && splitDecision === null
+                ? 'Pós-Rolê'
+                : 'Rolê fechado!'
+          }
+          caption={
+            activeTab === 'pos-role' && activePosRoleHint?.caption
+              ? activePosRoleHint.caption
+              : activeTab === 'pos-role' && splitDecision === null
+                ? 'Divida a conta com Pix ou avalie o rolê para melhorar sua IA.'
+                : 'Destino confirmado! Compartilhe no WhatsApp ou adicione na agenda.'
+          }
+        />
+
         {activeTab === 'pos-role' ? (
           <PosRoleFeedbackCard
             roomCode={isDemo ? roomCode : (panel?.codigo ?? roomCode)}
             isDemo={isDemo}
             activeToken={participantToken ?? organizerToken ?? null}
             onToast={onToast}
+            onMascoteHint={setFeedbackHint}
           />
         ) : (
           <>

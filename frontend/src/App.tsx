@@ -6,7 +6,9 @@ import {
   clearAuthToken,
   clearParticipantCredentials,
   clearRoomCredentials,
+  confirmarDados,
   criarSala,
+  entrarSala,
   getActiveRoomCode,
   getAuthToken,
   getRoomCodeFromUrl,
@@ -405,6 +407,74 @@ export function App() {
     navigate(targetRoute);
   };
 
+  const handleCreateQuickTestRoom = async (): Promise<void> => {
+    const orgName = user?.nome?.trim() || 'Marina';
+    const created = await criarSala({
+      nome_role: 'Sextou da Turma (Teste Rápido)',
+      organizador: orgName,
+      maior_de_idade: true,
+    });
+    saveRoomCredentials(created.codigo, {
+      token_organizador: created.token_organizador,
+      nome_sugerido: orgName,
+    });
+
+    const presetFriends = [
+      {
+        nome: 'João',
+        origem: 'Águas Claras perto da estação',
+        horarios: 'Sexta das 19h às 23h ou sábado das 18h às 23h',
+        teto: '80',
+        preferencias: 'Barzinho ou restaurante, vou de Metrô DF',
+      },
+      {
+        nome: 'Bia',
+        origem: 'Asa Norte SQN 208',
+        horarios: 'Sexta das 19h às 23h ou sábado das 18h às 23h',
+        teto: '75',
+        preferencias: 'Barzinho calmo ou café, vou de Uber / 99',
+      },
+      {
+        nome: 'Pedro',
+        origem: 'Guará II',
+        horarios: 'Sexta das 19h às 23h ou sábado das 18h às 23h',
+        teto: '70',
+        preferencias: 'Barzinho, pizza ou hamburgueria, vou de Carro próprio',
+      },
+    ];
+
+    for (const friend of presetFriends) {
+      const joined = await entrarSala(created.codigo, {
+        nome: friend.nome,
+        maior_de_idade: true,
+        origem: friend.origem,
+        horarios: friend.horarios,
+        teto: friend.teto,
+        preferencias: friend.preferencias,
+      });
+      await confirmarDados(created.codigo, joined.participante_id, joined.token);
+    }
+
+    const updatedPanel = await obterPainel(created.codigo);
+    selectRoom(created.codigo);
+    setCreatedRoomCode(created.codigo);
+    setPanel(updatedPanel);
+    setMyView(null);
+    setSavedRooms(upsertSavedRoom(updatedPanel));
+    setFormState(INITIAL_SECRET_FORM);
+
+    if (authToken) {
+      vincularSalaConta(authToken, created.codigo, 'organizador', created.token_organizador)
+        .then((r) => setLinkedSalas(r.salas_vinculadas))
+        .catch(() => {});
+    }
+
+    showToast(
+      `Sala ${created.codigo} pronta com 3 amigos confirmados! Agora é só confirmar seus dados.`,
+    );
+    navigate('/meus-dados');
+  };
+
   const handleRoomUpdated = (nextPanel: PainelSala) => {
     setPanel(nextPanel);
     setSavedRooms(upsertSavedRoom(nextPanel));
@@ -554,7 +624,12 @@ export function App() {
 
       {route === '/como-funciona' && <ComoFuncionaPage onNavigate={navigate} />}
 
-      {route === '/teste' && <DemoPage onOpenDemoRoute={(target) => handleOpenDemo(target)} />}
+      {route === '/teste' && (
+        <DemoPage
+          onOpenDemoRoute={(target) => handleOpenDemo(target)}
+          onCreateQuickTestRoom={handleCreateQuickTestRoom}
+        />
+      )}
 
       {route === '/meus-dados' && (
         <MeusDadosPage

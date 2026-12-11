@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { ApiError, CODIGO_DEMO, buildInviteUrl, normalizeRoomCode } from '../api/salasApi';
+import { BrasiliaMascote } from '../components/BrasiliaMascote';
 import type { AppRoute, PainelSala, RoomModalTab, RoomStatus, SavedRoomMeta } from '../types/role';
 
 interface HomePageProps {
@@ -270,6 +271,13 @@ export function HomePage({
 
             {activeRooms.length === 0 ? (
               <div className="empty-state-box">
+                <BrasiliaMascote
+                  mood="idle"
+                  variant="inline"
+                  size="sm"
+                  badge="Pronta pro rolê"
+                  caption="Crie uma sala ou cole o código de um convite para ligar o motor!"
+                />
                 <strong>Você ainda não está em nenhuma sala ativa</strong>
                 <p>
                   Crie uma sala para sua turma ou cole o código de um convite para combinar o

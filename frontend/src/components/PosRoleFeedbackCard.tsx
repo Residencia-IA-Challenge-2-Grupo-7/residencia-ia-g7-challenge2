@@ -1,10 +1,11 @@
-import { type FormEvent, useId, useState } from 'react';
+import { type FormEvent, useEffect, useId, useState } from 'react';
 import {
   ApiError,
   confirmarFeedbackPosRole,
   getAuthToken,
   proporFeedbackPosRole,
 } from '../api/salasApi';
+import type { MascoteMood } from './BrasiliaMascote';
 import type {
   AspectoPosRole,
   AtualizacaoLogPosRole,
@@ -118,6 +119,7 @@ interface PosRoleFeedbackCardProps {
   isDemo: boolean;
   activeToken?: string | null;
   onToast: (message: string) => void;
+  onMascoteHint?: (hint: { mood: MascoteMood; badge?: string; caption?: string } | null) => void;
 }
 
 export function PosRoleFeedbackCard({
@@ -125,6 +127,7 @@ export function PosRoleFeedbackCard({
   isDemo,
   activeToken,
   onToast,
+  onMascoteHint,
 }: PosRoleFeedbackCardProps) {
   const feedbackHeadingId = useId();
   const feedbackTextareaId = useId();
@@ -140,6 +143,52 @@ export function PosRoleFeedbackCard({
 
   const hasAuthAccount = Boolean(getAuthToken());
   const canSendFeedback = isDemo || Boolean(activeToken) || hasAuthAccount;
+
+  useEffect(() => {
+    if (!onMascoteHint) return;
+    if (feedbackError || feedbackProposal?.tentativa_de_instrucao) {
+      onMascoteHint({
+        mood: 'confused',
+        badge: 'Algo fora do esperado',
+        caption: feedbackError || 'Esse comentário parecia uma instrução fora do escopo — nada foi salvo.',
+      });
+      return;
+    }
+    if (feedbackLoading || feedbackConfirming) {
+      onMascoteHint({
+        mood: 'searching',
+        badge: feedbackConfirming ? 'Salvando perfil' : 'Analisando avaliação',
+        caption: feedbackConfirming
+          ? 'Guardando suas preferências privadas com segurança…'
+          : 'Extraindo o que você curtiu ou quer evitar nos próximos rolês…',
+      });
+      return;
+    }
+    if (feedbackSavedMsg) {
+      onMascoteHint({
+        mood: 'celebrate',
+        badge: 'Aprendizado salvo!',
+        caption: 'Os próximos rolês vão ficar ainda mais a sua cara!',
+      });
+      return;
+    }
+    if (feedbackProposal) {
+      onMascoteHint({
+        mood: 'secret',
+        badge: 'Confirmação privada',
+        caption: 'Confira o que a IA entendeu — nada é salvo sem o seu OK.',
+      });
+      return;
+    }
+    onMascoteHint(null);
+  }, [
+    feedbackError,
+    feedbackProposal,
+    feedbackLoading,
+    feedbackConfirming,
+    feedbackSavedMsg,
+    onMascoteHint,
+  ]);
 
   const handleAnalyzeFeedback = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
