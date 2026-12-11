@@ -37,9 +37,25 @@ logger.setLevel(logging.INFO)
 atexit.register(lambda: metricas_operacionais.persistir(forcar=True))
 
 BASE_LUGARES_ESPERADO = 274
+# Headers de seguranca aplicados a toda resposta (middleware + tratadores de erro).
+# CSP derivada da auditoria do frontend: tudo self, exceto o CSS do Google Fonts
+# (fonts.googleapis.com, via @import em theme.css) e os arquivos de fonte dele
+# (fonts.gstatic.com); 'unsafe-inline' em style-src so pelos atributos style={{}} do React.
 _SECURITY_HEADERS = {
     "X-Content-Type-Options": "nosniff",
     "X-Frame-Options": "DENY",
+    "Content-Security-Policy": (
+        "default-src 'self'; base-uri 'self'; frame-ancestors 'none'; frame-src 'none'; "
+        "form-action 'self'; object-src 'none'; script-src 'self'; "
+        "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
+        "img-src 'self' data: blob:; font-src 'self' data: https://fonts.gstatic.com; "
+        "connect-src 'self'; media-src 'self' blob:; worker-src 'self' blob:; manifest-src 'self'"
+    ),
+    "Referrer-Policy": "no-referrer",
+    "Permissions-Policy": (
+        "microphone=(self), camera=(), geolocation=(), payment=(), usb=(), interest-cohort=()"
+    ),
+    "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
 }
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
