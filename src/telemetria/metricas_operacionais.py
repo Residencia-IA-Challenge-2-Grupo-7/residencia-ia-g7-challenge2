@@ -351,6 +351,12 @@ class ColetorMetricasOperacionais:
                 except (TypeError, ValueError):
                     n = 0
                 self._geracao_fallback_por_causa[causa] += n
+        # #215: janela legada persistida antes da causa (fallback_regras > soma das
+        # causas) fecha atribuindo o déficit a "outra" — a soma volta a fechar com
+        # o total sem inventar erro_grafo/sem_lugar_viavel retroativo.
+        deficit_causas = self._geracao_fallback_regras - sum(self._geracao_fallback_por_causa.values())
+        if deficit_causas > 0:
+            self._geracao_fallback_por_causa["outra"] += deficit_causas
 
         lat_ger_antigas = [
             float(v)
@@ -642,7 +648,10 @@ class ColetorMetricasOperacionais:
             ms = 0.0
         with self._lock:
             self._geracao_total += 1
-            if tentou_multiagente:
+            # #215: houve_fallback implica tentativa do multiagente. Sem isto, um
+            # chamador que passasse tentou=False + houve_fallback=True contava o
+            # fallback como regras_direto e a causa se perdia (produção: 25 x 0/0/0).
+            if bool(tentou_multiagente) or bool(houve_fallback):
                 if houve_fallback:
                     self._geracao_fallback_regras += 1
                     causa = causa_fallback if causa_fallback in CAUSAS_FALLBACK else "outra"

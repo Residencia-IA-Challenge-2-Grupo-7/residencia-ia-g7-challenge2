@@ -84,3 +84,26 @@ Duas camadas: **em cada execução**, no próprio grafo (o que reprova a saída 
 4. `@observe` em cada nó, `mask` no Langfuse e progresso na rota.
 5. Golden de salas, script de monitoramento e benchmark das configurações.
 6. Agente Pessoal com o log simulado, se o grupo aprovar para esta semana.
+
+## 6. Taxonomia de spans no Langfuse: nomes legados → canônicos (`SPANS_AGENTES`)
+
+Adicionado na issue #215 (11/12/2026) para quem lê traces antigos sem confundir o nome da época com o nome atual. A fonte é `SPANS_AGENTES` em `src/telemetria/langfuse_agentes.py`: todo nome à esquerda é aceito como entrada e vira o nome canônico à direita no Langfuse.
+
+| Nome legado / de entrada | Nome canônico no Langfuse |
+|---|---|
+| `no_pessoal`, `pessoal`, `agente_pessoal` | `agente_0_pessoal` |
+| `pessoal_pos_role` | `agente_0_pessoal_pos_role` |
+| `no_consolidar_grupo`, `consolidar_grupo` | `agente_orquestrador_consolidar` |
+| `no_pesquisa`, `pesquisa` | `agente_1_pesquisa` |
+| `pesquisa.buscar` | `agente_1_pesquisa_buscar` |
+| `no_logistica`, `logistica` | `agente_2_logistica` |
+| `no_validacao`, `validacao` | `agente_3_validacao` |
+| `validacao.vetos` | `agente_3_validacao_vetos` |
+| `no_comunicacao`, `comunicacao` | `agente_4_comunicacao` |
+| `no_validacao_textos`, `validacao_textos` | `agente_3_validacao_textos` |
+| `no_finalizar`, `finalizar` | `agente_orquestrador_finalizar` |
+| `sala_multiagente` | `grafo_sala_multiagente` (span raiz do trace) |
+
+Os próprios nomes canônicos também são chaves (mapeiam para si mesmos). Spans novos da #215, fora desse mapa de nós do grafo: `motor_regras_fallback` e `motor_regras_direto` (trace mínimo do motor de regras, só agregados) e a generation `embedding:busca_vetorial` (sem conteúdo).
+
+**Aviso de ambiente (importante para comparações):** o `environment=producao` só existe nos traces desde **09/12/2026** (antes disso produção entrava como `desenvolvimento` ou sem o filtro). Por isso, qualquer comparação antes/depois deve filtrar por `environment` **e** `version` (release do deploy) — comparar a janela inteira mistura traces de desenvolvimento com os de produção e conclusões sobre custo/latência/fallback ficam enviesadas. A mesma cautela vale para o `/metrics`: a janela persistida pode começar antes da mudança que se quer avaliar.

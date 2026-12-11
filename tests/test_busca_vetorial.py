@@ -398,6 +398,51 @@ def test_base_2fa_integridade_geografica_e_ras_resolvidas():
     assert "Centróide Oficial" in tradicional["fonte_validacao_fator2"]
 
 
+def test_embedding_emite_generation_sem_conteudo_com_modelo_tokens_e_custo(monkeypatch):
+    """Issue #215 item 5: o caminho de similaridades emite generation com modelo, latência,
+    tokens/custo e sem a pergunta em input/output/metadata."""
+    from contextlib import contextmanager
+    from unittest.mock import patch
+
+    class _Obs:
+        def __init__(self, kwargs):
+            self.init_kwargs = kwargs
+            self.updates = []
+
+        def update(self, **kwargs):
+            self.updates.append(kwargs)
+
+    class _ClienteFake:
+        def __init__(self):
+            self.observations = []
+
+        @contextmanager
+        def start_as_current_observation(self, **kwargs):
+            obs = _Obs(kwargs)
+            self.observations.append(obs)
+            yield obs
+
+    monkeypatch.setenv("LANGFUSE_TRACING_ENABLED", "true")
+    _com_embedding(monkeypatch, [0.1] * 3072)
+    fake = _ClienteFake()
+    pergunta = "rolê secreto fictício 215 com ZuleikaFicticia"
+    with patch("langfuse.get_client", return_value=fake):
+        vetor, meta = busca_vetorial.vetor_da_pergunta(pergunta)
+    assert vetor is not None and meta["erro"] is None
+    assert len(fake.observations) == 1
+    obs = fake.observations[0]
+    assert obs.init_kwargs["as_type"] == "generation"
+    assert obs.init_kwargs["model"] == "google/gemini-embedding-001"
+    assert obs.init_kwargs["input"] is None
+    texto = json.dumps([obs.init_kwargs, obs.updates], ensure_ascii=False)
+    assert "ZuleikaFicticia" not in texto and "segreto fictício" not in texto
+    upd = obs.updates[0]
+    assert upd["output"] is None
+    assert upd["usage_details"] == {"input": 8, "total": 8}
+    assert upd["cost_details"] == {"total": pytest.approx(1.2e-06)}
+    assert upd["metadata"]["latencia_ms"] >= 0
+
+
 def test_coletor_fecha_http_error_em_transcrever_audio(monkeypatch, tmp_path):
     """Garante que HTTPError capturado no coletor tem o handle fechado (evita ResourceWarning)."""
     audio = tmp_path / "amostra.mp3"

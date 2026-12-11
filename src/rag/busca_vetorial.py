@@ -25,6 +25,7 @@ import numpy as np
 import requests
 
 from src.interpretador.config import segredo
+from src.telemetria.langfuse_agentes import observar_geracao_llm
 
 RAIZ = Path(__file__).resolve().parents[2]
 CAMINHO_VETORES = RAIZ / "data" / "banco_vetorial_embeddings.json"
@@ -82,32 +83,62 @@ def vetor_da_pergunta(pergunta: str, sessao=None) -> tuple[np.ndarray | None, di
         return None, {"latencia_ms": 0.0, "custo_usd": 0.0, "cache_hit": False, "erro": f"sem {CHAVE_ENV}"}
     sessao = sessao or requests
     erros = []
-    for _ in range(TENTATIVAS):
-        t0 = time.perf_counter()
+    modelo = _modelo()
+
+    def _inteiro(valor):
         try:
-            r = sessao.post(URL, timeout=TIMEOUT_S, headers={"Authorization": f"Bearer {chave}"},
-                            json={"model": _modelo(), "input": pergunta, "provider": ROTEAMENTO})
-            ms = round((time.perf_counter() - t0) * 1000, 1)
-            if r.status_code >= 400:
-                erros.append(f"HTTP {r.status_code}")
-                if r.status_code in (400, 401, 402, 403, 404):
-                    break
-                continue
-            d = r.json()
-            vetor = np.array(d["data"][0]["embedding"], dtype=np.float32)
-            norma = float(np.linalg.norm(vetor))
-            if norma == 0.0 or not np.isfinite(norma):
-                erros.append("vetor_nulo")
-                continue
-            vetor /= norma
-            with _trava:
-                if len(_cache) >= MAXIMO_CACHE:
-                    _cache.pop(next(iter(_cache)))
-                _cache[chave_cache] = vetor
-            custo = float((d.get("usage") or {}).get("cost") or 0.0)
-            return vetor, {"latencia_ms": ms, "custo_usd": custo, "cache_hit": False, "erro": None}
-        except (requests.RequestException, ValueError, KeyError, IndexError, TypeError) as e:
-            erros.append(type(e).__name__)
+            return int(valor) if valor is not None else None
+        except (TypeError, ValueError):
+            return None
+
+    for tentativa in range(TENTATIVAS):
+        t0 = time.perf_counter()
+        # #215: generation de embedding sem conteúdo — modelo, latência, tokens e
+        # custo; a pergunta nunca entra como input/output/metadata da observação.
+        with observar_geracao_llm(
+            "embedding:busca_vetorial",
+            modelo=modelo,
+            entrada=None,
+            metadata={"modulo": "busca_vetorial", "tentativa": tentativa + 1},
+        ) as geracao:
+            try:
+                r = sessao.post(URL, timeout=TIMEOUT_S, headers={"Authorization": f"Bearer {chave}"},
+                                json={"model": modelo, "input": pergunta, "provider": ROTEAMENTO})
+                ms = round((time.perf_counter() - t0) * 1000, 1)
+                if r.status_code >= 400:
+                    erros.append(f"HTTP {r.status_code}")
+                    geracao.registrar_erro(erros[-1], metadata={"status_code": r.status_code, "latencia_ms": ms})
+                    if r.status_code in (400, 401, 402, 403, 404):
+                        break
+                    continue
+                d = r.json()
+                vetor = np.array(d["data"][0]["embedding"], dtype=np.float32)
+                norma = float(np.linalg.norm(vetor))
+                if norma == 0.0 or not np.isfinite(norma):
+                    erros.append("vetor_nulo")
+                    geracao.registrar_erro("vetor_nulo", metadata={"latencia_ms": ms})
+                    continue
+                vetor /= norma
+                with _trava:
+                    if len(_cache) >= MAXIMO_CACHE:
+                        _cache.pop(next(iter(_cache)))
+                    _cache[chave_cache] = vetor
+                uso = d.get("usage") or {}
+                custo = float(uso.get("cost") or 0.0)
+                geracao.registrar_sucesso(
+                    modelo_real=modelo,
+                    saida=None,
+                    tokens_entrada=_inteiro(uso.get("prompt_tokens")),
+                    tokens_saida=_inteiro(uso.get("completion_tokens")),
+                    tokens_total=_inteiro(uso.get("total_tokens")),
+                    custo_usd=custo,
+                    metadata={"latencia_ms": ms},
+                )
+                return vetor, {"latencia_ms": ms, "custo_usd": custo, "cache_hit": False, "erro": None}
+            except (requests.RequestException, ValueError, KeyError, IndexError, TypeError) as e:
+                erros.append(type(e).__name__)
+                geracao.registrar_erro(type(e).__name__,
+                                       metadata={"latencia_ms": round((time.perf_counter() - t0) * 1000, 1)})
     return None, {"latencia_ms": 0.0, "custo_usd": 0.0, "cache_hit": False,
                   "erro": "falha nos embeddings: " + "; ".join(erros[-2:])}
 

@@ -7,6 +7,7 @@ Concentra em `src/rag/` toda a lógica de carga da base oficial 2FA, pontuação
 from __future__ import annotations
 
 import json
+import logging
 import time
 from pathlib import Path
 from typing import Any, Dict, List, Optional
@@ -15,6 +16,8 @@ from langfuse import observe
 
 from src.rag import guardrails as gr
 from src.telemetria._env import carregar_env
+
+logger = logging.getLogger(__name__)
 
 # Garante que credenciais Langfuse no .env estejam carregadas antes dos decoradores @observe
 carregar_env()
@@ -47,7 +50,7 @@ def carregar_base_oficial_leticia() -> List[Dict[str, Any]]:
                 with open(p, "r", encoding="utf-8") as f:
                     return json.load(f)
             except Exception as e:
-                print(f"[RAG] Erro ao ler {p}: {e}")
+                logger.warning("[RAG] Erro ao ler %s (%s)", p, type(e).__name__)
 
     print("[RAG] Arquivo banco_aprovado_2fa.json não encontrado nas rotas esperadas.")
     return []
@@ -403,7 +406,7 @@ def simular_recuperacao_rag(
                 comment=f"Latência: {duracao_ms} ms (SLA <= 5000 ms)",
             )
         except Exception as exc:
-            print(f"[Telemetria] Falha ao registrar scores: {exc}")
+            logger.warning("[Telemetria] Falha ao registrar scores (%s)", type(exc).__name__)
 
     return {
         "pergunta": pergunta_usuario,

@@ -1000,3 +1000,65 @@ def test_persistencia_preserva_contadores_da_issue_189(tmp_path):
         assert snap["taxa_3_ou_mais_cartoes"] == pytest.approx(1 / 3, abs=1e-4)
     finally:
         cli2.fechar()
+
+
+def test_fallback_por_causa_fecha_mesmo_sem_flag_tentou_multiagente():
+    """Issue #215 item 3: houve_fallback=True com tentou_multiagente=False (chamador
+    inconsistente) também conta a causa — a soma das causas fecha com o total de fallbacks."""
+    coletor = ColetorMetricasOperacionais(relogio_monotonico=lambda: 1000.0)
+    registrar = coletor.registrar_geracao_sugestoes
+    for _ in range(2):
+        registrar(duracao_ms=1.0, tentou_multiagente=False, houve_fallback=True, qtd_sugestoes=1,
+                  causa_fallback="erro_grafo")
+    for _ in range(3):
+        registrar(duracao_ms=1.0, tentou_multiagente=False, houve_fallback=True, qtd_sugestoes=0,
+                  causa_fallback="sem_lugar_viavel")
+    registrar(duracao_ms=1.0, tentou_multiagente=False, houve_fallback=True, qtd_sugestoes=2,
+              causa_fallback=None)
+    registrar(duracao_ms=1.0, tentou_multiagente=False, houve_fallback=False, qtd_sugestoes=2)
+
+    ger = coletor.snapshot()["geracao_sugestoes"]
+    assert ger["fallback_regras"] == 6
+    assert ger["fallback_por_causa"] == {"erro_grafo": 2, "sem_lugar_viavel": 3, "outra": 1}
+    assert sum(ger["fallback_por_causa"].values()) == ger["fallback_regras"]
+    assert ger["motor_regras_direto"] == 1
+    assert ger["tentativas_multiagente"] == 6
+
+
+def test_janela_legada_sem_causas_hidrata_fechando_em_outra():
+    """Issue #215 item 3: estado persistido legado (25 fallbacks, causas 0/0/0, como em
+    produção) hidrata atribuindo o déficit a "outra", e novos eventos seguem fechando."""
+    class _RepoLegado:
+        modo = "sqlite"
+
+        def __init__(self):
+            self.registro = {
+                "janela_desde": None,
+                "estado": {
+                    "geracao_total": 25,
+                    "geracao_multiagente": 0,
+                    "geracao_fallback_regras": 25,
+                    "geracao_regras_direto": 0,
+                    "geracao_fallback_por_causa": {"erro_grafo": 0, "sem_lugar_viavel": 0, "outra": 0},
+                },
+            }
+            self.salvos = []
+
+        def carregar(self, chave):
+            return self.registro
+
+        def salvar(self, chave, janela_iso, estado):
+            self.salvos.append(estado)
+
+    coletor = ColetorMetricasOperacionais(persistencia=_RepoLegado())
+    ger = coletor.snapshot()["geracao_sugestoes"]
+    assert ger["fallback_regras"] == 25
+    assert ger["fallback_por_causa"] == {"erro_grafo": 0, "sem_lugar_viavel": 0, "outra": 25}
+    assert sum(ger["fallback_por_causa"].values()) == ger["fallback_regras"]
+
+    coletor.registrar_geracao_sugestoes(
+        duracao_ms=1.0, tentou_multiagente=True, houve_fallback=True, qtd_sugestoes=1,
+        causa_fallback="erro_grafo")
+    ger2 = coletor.snapshot()["geracao_sugestoes"]
+    assert ger2["fallback_por_causa"] == {"erro_grafo": 1, "sem_lugar_viavel": 0, "outra": 25}
+    assert sum(ger2["fallback_por_causa"].values()) == ger2["fallback_regras"] == 26

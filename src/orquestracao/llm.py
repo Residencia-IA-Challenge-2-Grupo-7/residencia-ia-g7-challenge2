@@ -57,6 +57,7 @@ class ClienteLLM:
     timeout_s: float = 40.0
     offline: bool = False                     # True: nenhum agente chama LLM (reservas por regras)
     chamadas: list[Chamada] = field(default_factory=list)
+    nomes_proibidos: list[str] | None = None  # nomes do Cofre p/ mascarar a generation (#215, RNF-02)
 
     def __post_init__(self):
         if not self.offline and self.chave is None and modo_offline():
@@ -71,7 +72,8 @@ class ClienteLLM:
     def json(self, agente: str, sistema: str, usuario: str, esquema: dict, *, modelo: str = MODELO_AGENTES,
              max_tokens: int = 2000, timeout_s: float | None = None, tentativas: int = 2,
              prompt_obj: object | None = None, ocultar_conteudo_telemetria: bool = False,
-             entrada_telemetria: dict | None = None) -> dict:
+             entrada_telemetria: dict | None = None,
+             nomes_proibidos: list[str] | tuple[str, ...] | None = None) -> dict:
         # entrada_telemetria (#188): o que gravar como input do span no lugar do
         # prompt completo. Para agentes cujos fatos são públicos (Comunicação),
         # grava só os fatos — o prompt inteiro tem trechos do grupo e o par
@@ -110,6 +112,10 @@ class ClienteLLM:
                 model_parameters=parametros_modelo,
                 prompt=prompt_obj,
                 metadata={"agente": agente, "tentativa": idx + 1},
+                # #215 (RNF-02): nomes do Cofre mascarados em entrada/saída/metadata
+                # da generation; ocultar_conteudo_telemetria (pós-rolê) segue vencendo.
+                nomes_proibidos=(nomes_proibidos if nomes_proibidos is not None
+                                 else getattr(self, "nomes_proibidos", None)),
             ) as geracao:
                 try:
                     r = self.sessao.post(L["url"], json=corpo, timeout=timeout,

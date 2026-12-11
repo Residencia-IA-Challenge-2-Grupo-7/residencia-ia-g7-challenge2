@@ -5,6 +5,7 @@ from src.telemetria.langfuse_agentes import (
     mascarar_pii,
     obter_trace_url,
     observar_agente,
+    registrar_motor_regras,
     registrar_span_agente,
 )
 
@@ -14,5 +15,6 @@ __all__ = [
     "mascarar_pii",
     "obter_trace_url",
     "observar_agente",
+    "registrar_motor_regras",
     "registrar_span_agente",
 ]

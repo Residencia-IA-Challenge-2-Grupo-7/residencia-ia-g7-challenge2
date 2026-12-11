@@ -159,6 +159,11 @@ def construir_grafo(cofre: Cofre, cliente: ClienteLLM, *, busca: str | None = No
     roda sempre (sem LLM, cai nas regras do próprio juiz)."""
     lugares = list(cofre.lugares.values())
     nomes_cofre = cofre.nomes()
+    # #215 (RNF-02): as generations dos agentes mascaram estes nomes, não só os spans.
+    try:
+        cliente.nomes_proibidos = list(nomes_cofre)
+    except Exception:
+        pass
     deadline = (time.perf_counter() + float(prazo_sla_s)) if prazo_sla_s is not None else None
 
     def _reg(entrada=None, saida=None, nome_agente: str = "", **metadados) -> None:
