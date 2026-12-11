@@ -86,7 +86,7 @@ Commit `201e134` sobre a `main` `26df533`; resultado completo em [`eval/resultad
 | `3b60374` | Fallback do multiagente com o veto de 75 min dos agentes | O fallback mostrava os lugares que os agentes vetaram por distância |
 | `ce3f99b` | `/metrics`: causa do fallback, fallback sem cartão e gerações com 3 ou mais cartões | Medir M3 em produção |
 
-As decisões estão no [ADR 0025](../decisoes/0025-funil-de-cartoes-triagem-grupo-inteiro-e-fallback.md).
+As decisões estão no [ADR 0026](../decisoes/0026-funil-de-cartoes-triagem-grupo-inteiro-e-fallback.md).
 
 ## Resultado ("depois")
 

@@ -1,4 +1,4 @@
-# 0025 — Funil de cartões: triagem antes da busca, grupo inteiro primeiro e fallback com o veto de distância
+# 0026 — Funil de cartões: triagem antes da busca, grupo inteiro primeiro e fallback com o veto de distância
 
 - **Status:** aceita
 - **Data:** 2026-12-10
