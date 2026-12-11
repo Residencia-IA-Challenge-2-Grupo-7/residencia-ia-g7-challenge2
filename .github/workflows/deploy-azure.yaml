@@ -3,11 +3,15 @@ name: Deploy - Azure Container Apps
 on:
   push:
     branches: [main]
+    # Push só de documentação não muda o app: não vale um deploy inteiro.
+    paths-ignore:
+      - 'docs/**'
   workflow_dispatch:
 
+# Mínimo global: só leitura do repositório. `packages: write` (push no GHCR)
+# fica restrito ao job `publicar`, único que publica a imagem.
 permissions:
   contents: read
-  packages: write
 
 concurrency:
   group: deploy-producao
@@ -24,10 +28,10 @@ jobs:
 
     steps:
       - name: 1. Checkout do Repositório
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: 2. Configurar Python 3.12
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
           cache: "pip"
@@ -38,7 +42,7 @@ jobs:
           if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
 
       - name: 4. Configurar Node.js e Compilar Front-end
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: "24"
           cache: "npm"
@@ -63,11 +67,19 @@ jobs:
   publicar:
     name: Build GHCR e Deploy no Azure Container Apps
     needs: testes
-    runs-on: ubuntu-latest
+    # Runner pinado (não ubuntu-latest): imagem ubuntu-26.04 observada com
+    # containerd image store (Docker 29), exigida p/ exportar cache GHA com
+    # o driver docker. Não voltar a latest sem revalidar o cache export.
+    runs-on: ubuntu-26.04
+    # Único job que escreve: push da imagem no GHCR. O job `testes` herda
+    # o top-level (`contents: read`) e não publica nada.
+    permissions:
+      contents: read
+      packages: write
 
     steps:
       - name: 1. Checkout do Repositório
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: 2. Validar Secret do Webhook
         env:
@@ -78,28 +90,59 @@ jobs:
             exit 1
           fi
 
-      - name: 3. Configurar Docker Buildx
-        uses: docker/setup-buildx-action@v3
-
-      - name: 4. Login no GitHub Container Registry (GHCR)
-        uses: docker/login-action@v3
+      # Sem docker/setup-buildx-action de propósito: o driver padrão dele
+      # (docker-container) puxa moby/buildkit do Docker Hub a cada run —
+      # esse pull anônimo já derrubou deploys com 504. O buildx pré-instalado
+      # no runner (driver docker, BuildKit do daemon) basta para a imagem
+      # single-arch; os pulls que restam (imagens-base do Dockerfile)
+      # acontecem dentro do passo de build retentado abaixo.
+      - name: 3. Login no GitHub Container Registry (GHCR)
+        uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: 5. Build e Push da Imagem para o GHCR
-        uses: docker/build-push-action@v5
+      - name: 4. Expor Variáveis do Cache GHA para o Shell
+        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7
         with:
-          context: .
-          push: true
-          build-args: |
-            GIT_SHA=${{ github.sha }}
-          tags: |
-            ${{ env.IMAGEM }}:${{ github.sha }}
-            ${{ env.IMAGEM }}:latest
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          script: |
+            // O runner entrega ACTIONS_* apenas a actions JS; um passo
+            // `run:` (shell) não os recebe. Exportar sem nunca imprimir
+            // os valores, para o buildx usar o backend type=gha do cache.
+            for (const nome of ['ACTIONS_CACHE_URL', 'ACTIONS_RESULTS_URL', 'ACTIONS_RUNTIME_TOKEN', 'ACTIONS_CACHE_SERVICE_V2']) {
+              if (process.env[nome]) {
+                core.exportVariable(nome, process.env[nome]);
+              }
+            }
+
+      - name: 5. Build e Push da Imagem para o GHCR (3 tentativas com backoff)
+        run: |
+          # Flags equivalentes às do antigo docker/build-push-action:
+          # contexto, tags por SHA + latest, GIT_SHA e cache GHA.
+          # `ignore-error=true` só tolera erro de exportação do cache;
+          # sem containerd image store o buildx falha ANTES do push
+          # (gate CacheExport do driver docker) — por isso o runner
+          # ubuntu-26.04 pinado acima, cuja imagem a tem ativa.
+          for tentativa in 1 2 3; do
+            if docker buildx build --push \
+                --build-arg GIT_SHA=${{ github.sha }} \
+                --tag "${IMAGEM}:${{ github.sha }}" \
+                --tag "${IMAGEM}:latest" \
+                --cache-from type=gha \
+                --cache-to type=gha,mode=max,ignore-error=true \
+                .; then
+              echo "Build e push concluídos na tentativa $tentativa."
+              exit 0
+            fi
+            if [ "$tentativa" -lt 3 ]; then
+              espera=$((tentativa * 15))
+              echo "Tentativa $tentativa falhou; aguardando ${espera}s antes de repetir..."
+              sleep "$espera"
+            fi
+          done
+          echo "Erro: build e push falharam após 3 tentativas."
+          exit 1
 
       - name: 6. Publicar Nova Revisão no Container App via Webhook
         env:

@@ -12,6 +12,11 @@ on:
     branches:
       - main
 
+# Mínimo: este pipeline só lê (checkout) e roda testes/build local — nenhum
+# job escreve no repositório, em pacotes ou em issues/PRs.
+permissions:
+  contents: read
+
 # ==============================================================================
 # JOBS (TRABALHOS)
 # Tarefas que serão executadas em máquinas virtuais limpas e isoladas na nuvem
