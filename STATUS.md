@@ -9,6 +9,12 @@
 
 ## Agora
 
+- **Rendimento de cartões do multiagente (Samara Letícia, 10/12), issue #189, branch `feat/189-rendimento-cartoes`:**
+  - diagnóstico agregado do funil (`eval/diagnosticar_funil.py`, só contagens) e experimento com metas fixadas antes das mudanças, em [2026-12-10-rendimento-cartoes.md](docs/experimentos/2026-12-10-rendimento-cartoes.md);
+  - triagem dos vetos certos antes da busca, cartões com o grupo inteiro antes dos de janela parcial, reserva da Pesquisa até 10 candidatos, explicação agregada quando saem menos de 3 cartões e fallback com o veto de 75 min ([ADR 0026](docs/decisoes/0026-funil-de-cartoes-triagem-grupo-inteiro-e-fallback.md), aceita);
+  - `/metrics` com `fallback_por_causa`, `fallback_sem_cartoes` e `taxa_3_ou_mais_cartoes`; suíte com **1391 passed**;
+  - nos cenários, o cenário padrão deixou de receber 4 cartões a 148–182 min e passou a receber a explicação; no grafo só com a base curada, o controle foi de 3 para 4 cartões com o grupo inteiro;
+  - **pendente:** reprocessar as salas do piloto (precisa do `DATABASE_URL`, antes do expurgo, ~08/01), conferir o estimador de ônibus/metrô contra uma fonte oficial e ver como a explicação aparece no frontend.
 - **Alinhamento completo de documentação, arquitetura, ADRs, portal MkDocs e CI/CD (10/12), issue #136, branch `docs/136-atualizar-docs-arquitetura-mkdocs`:**
   - atualizados `STATUS.md`, `AGENTS.md`, `docs/index.md`, `docs/arquitetura/index.html`, `docs/arquitetura/multiagente.md`, `docs/arquitetura/multiagente.html` e `scripts/gerar_grafo_multiagente_svg.py` (`docs/arquitetura/img/grafo_multiagente.svg`) refletindo a arquitetura final em produção no Azure Container Apps (React 19 + Vite, FastAPI, LangGraph + Cofre RNF-02, base 289 + 79 = 368 locais, Voz ZDR, Auth persistente, Pós-Rolê com Pix e Etapa 5, `/metrics` persistente e `JUIZ_LLM_MODELO=qwen/qwen3-32b`);
   - status dos ADRs já implementados (`0003`, `0007`, `0008`, `0009`, `0010`, `0011`, `0012`, `0013`, `0016`, `0017`, `0021`) atualizados para `aceita` e índice `docs/decisoes/README.md` sincronizado 1:1;

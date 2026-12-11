@@ -139,8 +139,13 @@ def _explicacao(jc: JanelaComum, desl: list[dict], teto: bool, pediram: int, com
 
 
 def gerar(perfis: dict[str, PerfilInterpretado], janelas: list[JanelaComum], lugares: tuple[dict, ...] | list[dict],
-          agora: datetime, maximo: int = 4) -> ResultadoSugestoes:
-    """{participante: perfil confirmado} + janelas comuns -> até `maximo` cartões, do melhor para o pior."""
+          agora: datetime, maximo: int = 4, *, vetar_deslocamento: bool = False) -> ResultadoSugestoes:
+    """{participante: perfil confirmado} + janelas comuns -> até `maximo` cartões, do melhor para o pior.
+
+    `vetar_deslocamento`: descarta o lugar que deixa alguém a mais de `TEMPO_ACEITAVEL_MIN` (75 min), o mesmo veto
+    do Agente 3. Fica desligado quando este motor é o principal (a distância entra na nota de justiça, como na
+    Tela 3) e ligado quando ele é o fallback do multiagente: aí não pode mostrar o lugar que os agentes vetaram por
+    deixar alguém longe demais (issue #189; na avaliação de 08/12, cartões com trajetos de 148 a 182 min)."""
     res = ResultadoSugestoes([])
     if not janelas:
         res.avisos.append("Não há horário em que pelo menos 2 pessoas possam. Que tal ampliar os dias?")
@@ -172,6 +177,9 @@ def gerar(perfis: dict[str, PerfilInterpretado], janelas: list[JanelaComum], lug
         desl_por = {p: _deslocamento(perfis[p], lugar, quando) for p in sorted(jc.presentes)
                     if p in perfis}
         conhecidos = [d for d in desl_por.values() if d]
+        if vetar_deslocamento and any(d["minutos"] > TEMPO_ACEITAVEL_MIN for d in conhecidos):
+            res.descartes["deslocamento"] += 1
+            continue
         consumo = Decimal(str(lugar.get("custo_medio_rs") or 0)).quantize(Decimal("0.01"))
         gastos = [consumo + d["custo_ida_volta"] for d in conhecidos] or [consumo]
         estoura = (teto is not None and consumo > teto) or any(

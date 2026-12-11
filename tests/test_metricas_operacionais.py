@@ -810,3 +810,93 @@ def test_workflow_monitorar_producao_valido_e_seguro():
     for passo in dados["jobs"]["monitorar"]["steps"]:
         run_cmd = passo.get("run") or ""
         assert "${{ inputs." not in run_cmd
+
+
+def test_geracao_separa_a_causa_do_fallback_e_conta_salas_com_3_cartoes():
+    """Issue #189: o /metrics diz se o fallback foi erro ou falta de lugar, se devolveu cartão e quantas gerações
+    chegaram a 3 cartões. Causa fora da lista vira "outra" (nada de texto livre no /metrics)."""
+    coletor = ColetorMetricasOperacionais(relogio_monotonico=lambda: 1000.0)
+    registrar = coletor.registrar_geracao_sugestoes
+    registrar(duracao_ms=1.0, tentou_multiagente=True, houve_fallback=False, qtd_sugestoes=4)
+    registrar(duracao_ms=1.0, tentou_multiagente=True, houve_fallback=False, qtd_sugestoes=2)
+    registrar(duracao_ms=1.0, tentou_multiagente=True, houve_fallback=True, qtd_sugestoes=3,
+              causa_fallback="sem_lugar_viavel")
+    registrar(duracao_ms=1.0, tentou_multiagente=True, houve_fallback=True, qtd_sugestoes=0,
+              causa_fallback="sem_lugar_viavel")
+    registrar(duracao_ms=1.0, tentou_multiagente=True, houve_fallback=True, qtd_sugestoes=0, causa_fallback="erro_grafo")
+    registrar(duracao_ms=1.0, tentou_multiagente=True, houve_fallback=True, qtd_sugestoes=1,
+              causa_fallback="sala ROLE-1234 do João")
+
+    ger = coletor.snapshot()["geracao_sugestoes"]
+    assert ger["fallback_por_causa"] == {"erro_grafo": 1, "sem_lugar_viavel": 2, "outra": 1}
+    assert ger["fallback_sem_cartoes"] == 2
+    assert ger["com_3_ou_mais_cartoes"] == 2
+    assert ger["taxa_3_ou_mais_cartoes"] == pytest.approx(2 / 6, abs=1e-4)
+    assert "João" not in json.dumps(ger, ensure_ascii=False)
+    assert ger["taxa_fallback_multiagente"] == pytest.approx(4 / 6, abs=1e-4)   # a taxa antiga não muda
+
+
+def test_gerenciador_registra_sem_lugar_viavel_quando_o_grafo_conclui_sem_cartao():
+    from src.orquestracao.cenarios import carregar_cenario
+    from src.orquestracao.llm import ClienteLLM
+
+    metricas_operacionais.resetar()
+    c = carregar_cenario("cenario_padrao_4_amigos")
+    ger = GerenciadorSalas(RepositorioMemoria(), relogio=lambda: datetime.fromisoformat(c["agora_referencia"]),
+                           cliente_llm=ClienteLLM(chave="", offline=True), usar_multiagente=True)
+    sala, token = ger.criar_sala("Teste", c["amigos"][0]["nome_ficticio"], maior_de_idade=True)
+    for a in c["amigos"]:
+        t = a["campos_tela2"]
+        p, tp = ger.entrar(sala.codigo, a["nome_ficticio"], origem=t["origem"], horarios=t["horarios"],
+                           teto=t["teto"], preferencias=t["preferencias"], maior_de_idade=True)
+        ger.confirmar(sala.codigo, p.id, tp)
+    ger.gerar_sugestoes(sala.codigo, token)
+    snap = metricas_operacionais.snapshot()["geracao_sugestoes"]
+    assert snap["fallback_por_causa"]["sem_lugar_viavel"] == 1 and snap["fallback_por_causa"]["erro_grafo"] == 0
+    assert snap["fallback_sem_cartoes"] == 1 and snap["com_3_ou_mais_cartoes"] == 0
+
+
+def test_persistencia_preserva_contadores_da_issue_189(tmp_path):
+    """Os contadores de causa de fallback (#189) sobrevivem ao estado persistido (#193).
+
+    Veio da junção das duas mudanças no mesmo coletor: sem exportar/restaurar
+    `geracao_fallback_por_causa`, `geracao_fallback_sem_cartoes` e
+    `geracao_3_ou_mais`, eles zeravam a cada cold start.
+    """
+    from src.db.supabase_client import RepositorioMetricasSQL, SupabaseClient
+
+    db_path = tmp_path / "metricas_189.db"
+    t0 = 1_765_000_000.0
+    cli1 = SupabaseClient(database_url="", db_path=db_path)
+    try:
+        c1 = ColetorMetricasOperacionais(persistencia=RepositorioMetricasSQL(cli1), relogio_wall=lambda: t0)
+        c1.registrar_geracao_sugestoes(
+            duracao_ms=1000.0, tentou_multiagente=True, houve_fallback=True,
+            qtd_sugestoes=0, causa_fallback="sem_lugar_viavel",
+        )
+        c1.registrar_geracao_sugestoes(
+            duracao_ms=1000.0, tentou_multiagente=True, houve_fallback=True,
+            qtd_sugestoes=2, causa_fallback="erro_grafo",
+        )
+        c1.registrar_geracao_sugestoes(
+            duracao_ms=1000.0, tentou_multiagente=True, houve_fallback=False,
+            qtd_sugestoes=4, causa_fallback=None,
+        )
+        # registrar_geracao_sugestoes já faz flush imediato dos eventos de IA
+        # (persistência da #193); persistir() aqui só confirmaria estado limpo.
+        c1.snapshot()
+    finally:
+        cli1.fechar()
+
+    cli2 = SupabaseClient(database_url="", db_path=db_path)
+    try:
+        c2 = ColetorMetricasOperacionais(persistencia=RepositorioMetricasSQL(cli2), relogio_wall=lambda: t0 + 60)
+        snap = c2.snapshot()["geracao_sugestoes"]
+        assert snap["fallback_por_causa"] == {
+            "erro_grafo": 1, "sem_lugar_viavel": 1, "outra": 0,
+        }
+        assert snap["fallback_sem_cartoes"] == 1
+        assert snap["com_3_ou_mais_cartoes"] == 1
+        assert snap["taxa_3_ou_mais_cartoes"] == pytest.approx(1 / 3, abs=1e-4)
+    finally:
+        cli2.fechar()

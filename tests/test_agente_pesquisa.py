@@ -12,6 +12,7 @@ import pytest
 import requests
 from pydantic import ValidationError
 
+from src.agentes import pesquisa
 from src.orquestracao import ferramentas
 from src.orquestracao.contratos import Consulta
 from src.orquestracao.llm import MODELO_AGENTES, ClienteLLM
@@ -167,6 +168,13 @@ def test_sem_llm_a_reserva_entrega_candidatos_da_busca():
     assert 3 <= len(cands) <= MAX_CANDIDATOS
     assert all(c["trecho_citado"] == POR_ID[c["fonte_id"]]["nome"] for c in cands)
     assert all(not re.search(r"\d", c["motivo"]) for c in cands)
+
+
+def test_reserva_completa_ate_o_maximo_de_candidatos():
+    """Com documentos de sobra, a reserva usa todas as vagas, como o LLM pode (issue #189)."""
+    r = pesquisa.pesquisar(GRUPO, None, LUGARES, ClienteLLM(offline=True))
+    assert len(r["documentos"]) > MAX_CANDIDATOS
+    assert len(r["candidatos"]) == MAX_CANDIDATOS
 
 
 def test_reserva_usa_os_vetos_para_ampliar_a_busca():

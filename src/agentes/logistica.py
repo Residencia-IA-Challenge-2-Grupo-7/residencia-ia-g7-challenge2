@@ -13,7 +13,9 @@ Para cada candidato da Pesquisa:
 4. **Pontuação:** 45% aderência ao que o grupo pediu, 35% justiça, 20% certeza do horário, de 0 a 1.
 
 A saída pública é uma lista de `CandidatoAvaliado` (só agregados: pior trajeto, média, diferença), do melhor
-para o pior. `gerar_parecer` resume essa lista num texto feito por regra, para a mensagem do agente no grafo.
+para o pior: primeiro os lugares avaliados numa janela em que o grupo inteiro pode, depois os de janela parcial,
+cada bloco pela pontuação (issue #189). A pontuação mede só quem vai, então sem essa ordem um lugar que deixa
+alguém de fora pontua mais que um em que todos cabem. `gerar_parecer` resume essa lista num texto feito por regra, para a mensagem do agente no grafo.
 """
 from __future__ import annotations
 
@@ -75,6 +77,12 @@ def _janela(lugar: dict, janelas: list[JanelaComum], agora: datetime):
     return primeira
 
 
+def janela_avaliada(lugar: dict, janelas: list[JanelaComum], agora: datetime):
+    """A janela em que a Logística avalia o lugar: a mesma de `_janela`. Pública para a triagem da Validação
+    (issue #189) usar exatamente a mesma regra, em vez de reescrevê-la."""
+    return _janela(lugar, janelas, agora)
+
+
 def _deslocamento(perfil: PerfilInterpretado, lugar: dict, quando: datetime) -> dict | None:
     modos = perfil.preferencias.transporte or [MODO_PADRAO]
     return escolher_meio([integ.deslocamento(perfil.ra, lugar, m, quando) for m in modos])
@@ -97,7 +105,7 @@ def executar_agente_logistica(candidatos: list[dict], origens_membros: Mapping[s
     """
     if not janelas:
         return []
-    avaliados = []
+    avaliados: list[tuple[bool, CandidatoAvaliado]] = []   # (todos podem na janela, avaliação)
     for cand in candidatos:
         lugar = lugares.get(cand["id"])
         if lugar is None:
@@ -113,7 +121,7 @@ def executar_agente_logistica(candidatos: list[dict], origens_membros: Mapping[s
         certeza = CERTEZA_HORARIO.get(situacao, 0.0)
         aderencia = _aderencia(lugar, [origens_membros[m] for m in presentes])
         pontuacao = PESOS["aderencia"] * aderencia + PESOS["justica"] * justica / 100 + PESOS["horario"] * certeza
-        avaliados.append(CandidatoAvaliado(
+        avaliados.append((len(jc.presentes) == jc.total, CandidatoAvaliado(
             id=cand["id"], nome=lugar.get("nome", ""),
             ra_do_lugar=integ.ra_do_lugar(lugar) or lugar.get("regiao_administrativa", ""),
             janela=jc.texto(), quantos_podem=jc.contagem, horario_situacao=situacao,
@@ -124,9 +132,9 @@ def executar_agente_logistica(candidatos: list[dict], origens_membros: Mapping[s
             estimativa_provisoria=len(conhecidos) < len(presentes)
             or any(d.get("estimado_por") == "reserva" for d in conhecidos),
             pontuacao=round(pontuacao, 3),
-        ))
-    avaliados.sort(key=lambda c: (-c.pontuacao, -c.nota_justica, c.id))
-    return [c.model_dump() for c in avaliados]
+        )))
+    avaliados.sort(key=lambda par: (not par[0], -par[1].pontuacao, -par[1].nota_justica, par[1].id))
+    return [c.model_dump() for _, c in avaliados]
 
 
 # ------------------------------------------------------------------ parecer (texto por regra, sem LLM)

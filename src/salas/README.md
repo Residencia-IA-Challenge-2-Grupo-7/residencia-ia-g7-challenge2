@@ -15,6 +15,7 @@ Tudo é calculado por código (RNF-04). O LLM só entra como reserva do campo de
 | `janelas.py` | Cruzamento das disponibilidades (RF-13): janelas com mais gente, de pelo menos 2 h |
 | `horario_lugar.py` | Lê o `horario_funcionamento` da base: aberto, provável, incerto, fechado ou encerrado (RF-17) |
 | `sugestoes.py` | Filtro de horário e orçamento, deslocamento, Menor Miséria e pontuação dos cartões |
+| `explicacao.py` | Aviso agregado e acionável quando saem menos de 3 cartões: o que mais pesou e o que o grupo pode mudar, sem citar ninguém (issue #189, RNF-02) |
 | `integracoes.py` | Onde entram as peças da Eduarda, da Samara e da Letícia (abaixo) |
 | `rotas.py` | Rotas FastAPI em `/api/salas` |
 
