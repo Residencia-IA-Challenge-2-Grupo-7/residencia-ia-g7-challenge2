@@ -18,6 +18,7 @@ import pytest
 from src.orquestracao.cenarios import CAMPOS_TELA2, carregar_cenario, carregar_cenarios
 from src.orquestracao.contratos import Cofre, Membro
 from src.orquestracao.estado import CandidatoAvaliado, dados_privados_no_estado
+from src.orquestracao.grafo import _todos
 from src.agentes.logistica import PESOS_ADERENCIA, executar_agente_logistica, gerar_parecer
 from src.interpretador.campos import ROTULOS_TRANSPORTE, PerfilInterpretado, Preferencias, interpretar_campos
 from src.logistica.transporte_df import TEMPO_ACEITAVEL_MIN, ponto_da_ra
@@ -282,8 +283,13 @@ def test_cenario_avalia_a_base_inteira_no_contrato_e_em_ordem(cenario_id):
     assert len(saida) == len(lugares) == len(analises)
     for c in saida:
         CandidatoAvaliado.model_validate(c)
-    pontos = [c["pontuacao"] for c in saida]
-    assert pontos == sorted(pontos, reverse=True)
+    # Primeiro os lugares em que o grupo inteiro pode, depois os de janela parcial; cada bloco pela pontuação (#189)
+    todos = [c for c in saida if _todos(c["quantos_podem"])]
+    parciais = [c for c in saida if not _todos(c["quantos_podem"])]
+    assert saida == todos + parciais
+    for bloco in (todos, parciais):
+        pontos = [c["pontuacao"] for c in bloco]
+        assert pontos == sorted(pontos, reverse=True)
 
 
 @pytest.mark.parametrize("cenario_id,lugar", LUGARES_DO_GABARITO,
@@ -343,3 +349,14 @@ def test_saida_e_parecer_dos_cenarios_passam_na_varredura_do_cofre(cenario_id):
               "mensagens": [{"de": "logistica", "para": "validacao", "texto": gerar_parecer(saida, analises),
                              "em": agora.isoformat()}]}
     assert dados_privados_no_estado(estado, cofre) == []
+
+
+def test_lugar_com_o_grupo_inteiro_vem_antes_de_janela_parcial_mesmo_pontuando_menos():
+    """Issue #189: a pontuação só mede quem vai, então "3 de 4" pontua mais; o ranking não pode deixar alguém de fora
+    na frente de um lugar em que todos cabem."""
+    _, _, _, _, saida, _ = _rodar_cenario("cenario_controle_viavel")
+    todos = [c for c in saida if _todos(c["quantos_podem"])]
+    parciais = [c for c in saida if not _todos(c["quantos_podem"])]
+    assert todos and parciais
+    assert max(c["pontuacao"] for c in parciais) > min(c["pontuacao"] for c in todos)  # o caso existe na base
+    assert saida.index(parciais[0]) == len(todos)

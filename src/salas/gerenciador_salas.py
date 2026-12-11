@@ -30,6 +30,7 @@ from decimal import Decimal
 from urllib.parse import urlencode
 
 from src.agentes import pessoal as agente_pessoal
+from src.agentes import validacao
 from src.orquestracao.contratos import AtualizacaoLog, ItemPreferencia, ItemRestricao, Membro
 from src.orquestracao.grafo import cofre_da_sala, executar, executar_fluxo_multiagente
 from src.orquestracao.llm import ClienteLLM, modo_offline
@@ -38,6 +39,7 @@ from src.financas.pix import ErroPix, gerar_pix, ler_campos, normalizar_chave
 from src.interpretador.campos import PerfilInterpretado, interpretar_campos, interpretar_preferencias
 from src.interpretador.numeros import canon
 from src.salas import integracoes as integ
+from src.salas import explicacao
 from src.salas import sugestoes as motor
 from src.salas.experimentos import metricas_experimentos, resolver_experimento_sala
 from src.telemetria.langfuse_agentes import observar_agente, registrar_score_trace, registrar_span_agente
@@ -131,6 +133,19 @@ def _validar_participantes_esperados(quantidade: object, minimo_atual: int = 0) 
     return quantidade
 
 
+def vetos_avaliados(final: dict, cofre) -> Counter:
+    """{motivo: lugares} somando todas as voltas do grafo: a Validação refeita sobre tudo o que a Pesquisa trouxe
+    (`vistos`), com os trajetos que a Logística já calculou no cofre (issue #189). A contagem da última volta não
+    serve: na volta final a Pesquisa costuma não ter candidato novo, e ela vem zerada. Sem nada avaliado, usa a
+    triagem da base. Só contagens: nada de quem barrou o quê (RNF-02)."""
+    vistos = [{"id": i} for i in (final.get("vistos") or []) if i in cofre.lugares]
+    if vistos:
+        contagem = validacao.validar_candidatos_regras(vistos, cofre=cofre).contagem
+        if any(contagem.values()):
+            return Counter({m: n for m, n in contagem.items() if n})
+    return Counter(validacao.triagem_sem_deslocamento(cofre).values())
+
+
 def _montar_motivo_sem_sugestoes(descartes: Counter, *, sem_janela: bool = False) -> str:
     """Razão agregada da geração vazia, sem atribuir nada a ninguém (RNF-02)."""
     if sem_janela:
@@ -147,6 +162,8 @@ def _montar_motivo_sem_sugestoes(descartes: Counter, *, sem_janela: bool = False
         )
     if descartes.get("orcamento"):
         partes.append(f"{descartes['orcamento']} ficaram acima do orçamento do grupo, transporte incluído")
+    if descartes.get("deslocamento"):
+        partes.append(f"{descartes['deslocamento']} ficavam longe demais para o grupo (mais de 75 min de viagem)")
     if not partes:
         return (
             "Nenhum lugar da base atendeu ao mesmo tempo ao horário, ao orçamento e às preferências "
@@ -782,7 +799,9 @@ class GerenciadorSalas:
         avisos: list[str] = []
         sugestoes: list[Sugestao] = []
         houve_fallback = False
+        causa_fallback: str | None = None   # /metrics: "erro_grafo" ou "sem_lugar_viavel" (issue #189)
         custo_usd = 0.0
+        explicacao_vazia = ""   # o grafo rodou e nenhum lugar fechou: o porquê, agregado (issue #189)
         descartes_vazio: Counter = Counter()
 
         if not sala.janelas_comuns:
@@ -854,34 +873,45 @@ class GerenciadorSalas:
                 if pede_gratuito and sugestoes:
                     # A Pesquisa pode reintroduzir pago vindo dos índices; a saída nunca devolve pago ao grupo.
                     sugestoes = [s for s in sugestoes if s.consumo_rs == 0]
+                if len(sugestoes) < explicacao.MINIMO_CARTOES:
+                    texto = explicacao.explicar_poucas_opcoes(vetos_avaliados(final, cofre), cartoes=len(sugestoes),
+                                                              pessoas=len(confirmados))
+                    if texto and sugestoes:
+                        avisos.append(texto)
+                    elif texto:
+                        explicacao_vazia = texto   # o fallback decide se vira aviso ou motivo_sem_sugestoes
                 if sugestoes:
                     motor_usado = MOTOR_MULTIAGENTE
-                    if len(sugestoes) < 3:
-                        avisos.append("Encontramos menos de 3 opções que atendem a todos os critérios do grupo.")
 
             if not sugestoes:
                 houve_fallback = True
+                causa_fallback = "erro_grafo" if erro_grafo is not None else "sem_lugar_viavel"
                 motor_usado = MOTOR_REGRAS
-                res = motor.gerar(perfis, sala.janelas_comuns, lugares, agora)
+                # Fallback com o mesmo veto de distância dos agentes: sem ele, mostraria o lugar que eles vetaram
+                res = motor.gerar(perfis, sala.janelas_comuns, lugares, agora, vetar_deslocamento=True)
                 descartes_vazio = Counter(res.descartes)
                 sugestoes = _enriquecer_fallback(res.sugestoes)
-                avisos.extend(res.avisos)
+                if sugestoes or not explicacao_vazia:   # sem cartões, a explicação do grafo diz mais que a contagem
+                    avisos.extend(res.avisos)
                 if erro_grafo is not None:
                     avisos.append(
                         "O fluxo multiagente ficou indisponível agora; usamos a seleção determinística "
-                        "respeitando orçamento e horários."
+                        "respeitando horários, orçamento e distância."
                     )
                 elif sugestoes:
+                    if explicacao_vazia:
+                        avisos.append(explicacao_vazia)
                     avisos.append(
                         "Nenhum local confirmou simultaneamente todas as travas estritas dos agentes; "
-                        "exibindo opções filtradas por orçamento e horário para confirmação no local."
+                        "exibindo opções filtradas por horário, orçamento e distância. Confirme no local o que "
+                        "o grupo pediu."
                     )
 
         duracao_ms = (time.perf_counter() - t0) * 1000.0
         sala.sugestoes = sugestoes
         sala.motivo_sem_sugestoes = (
             "" if sugestoes
-            else _montar_motivo_sem_sugestoes(descartes_vazio, sem_janela=not sala.janelas_comuns)
+            else explicacao_vazia or _montar_motivo_sem_sugestoes(descartes_vazio, sem_janela=not sala.janelas_comuns)
         )
         sala.avisos = avisos
         sala.motor = motor_usado
@@ -899,6 +929,7 @@ class GerenciadorSalas:
             houve_fallback=houve_fallback,
             qtd_sugestoes=len(sugestoes),
             custo_usd=custo_usd,
+            causa_fallback=causa_fallback,
         )
         if atribuicao_exp is not None:
             metricas_experimentos.registrar_execucao(

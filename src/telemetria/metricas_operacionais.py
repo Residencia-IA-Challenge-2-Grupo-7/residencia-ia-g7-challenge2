@@ -130,6 +130,14 @@ def obter_slos_configurados() -> dict[str, Any]:
     }
 
 
+CAUSAS_FALLBACK = ("erro_grafo", "sem_lugar_viavel", "outra")
+"""Por que o multiagente caiu no motor de regras (issue #189): o grafo falhou (exceção) ou rodou e nenhum cartão
+sobrou. Separar as duas é o que diz se o fallback é robustez (erro) ou falta de lugar (regra/base)."""
+
+MINIMO_CARTOES_META = 3
+"""A meta da issue #189: % de gerações com pelo menos 3 cartões."""
+
+
 def _deve_auto_persistir() -> bool:
     """Decide se o coletor global deve persistir em SQL/Supabase conforme variáveis de ambiente."""
     flag = (os.environ.get("METRICAS_PERSISTIR") or "").strip().lower()
@@ -308,6 +316,16 @@ class ColetorMetricasOperacionais:
         self._geracao_fallback_regras += _int_nao_neg("geracao_fallback_regras")
         self._geracao_regras_direto += _int_nao_neg("geracao_regras_direto")
         self._geracao_zero_sugestoes += _int_nao_neg("geracao_zero_sugestoes")
+        self._geracao_3_ou_mais += _int_nao_neg("geracao_3_ou_mais")
+        self._geracao_fallback_sem_cartoes += _int_nao_neg("geracao_fallback_sem_cartoes")
+        causas_salvas = estado.get("geracao_fallback_por_causa")
+        if isinstance(causas_salvas, Mapping):
+            for causa in CAUSAS_FALLBACK:
+                try:
+                    n = max(0, int(causas_salvas.get(causa) or 0))
+                except (TypeError, ValueError):
+                    n = 0
+                self._geracao_fallback_por_causa[causa] += n
 
         lat_ger_antigas = [
             float(v)
@@ -392,6 +410,9 @@ class ColetorMetricasOperacionais:
             "geracao_fallback_regras": self._geracao_fallback_regras,
             "geracao_regras_direto": self._geracao_regras_direto,
             "geracao_zero_sugestoes": self._geracao_zero_sugestoes,
+            "geracao_3_ou_mais": self._geracao_3_ou_mais,
+            "geracao_fallback_sem_cartoes": self._geracao_fallback_sem_cartoes,
+            "geracao_fallback_por_causa": dict(self._geracao_fallback_por_causa),
             "geracao_latencias_ms": list(self._geracao_latencias_ms)[-_MAX_AMOSTRAS_LATENCIA_PERSISTIDAS:],
             "rag_total": self._rag_total,
             "rag_vetorial_ok": self._rag_vetorial_ok,
@@ -483,6 +504,9 @@ class ColetorMetricasOperacionais:
             self._geracao_fallback_regras = 0
             self._geracao_regras_direto = 0
             self._geracao_zero_sugestoes = 0
+            self._geracao_3_ou_mais = 0
+            self._geracao_fallback_sem_cartoes = 0
+            self._geracao_fallback_por_causa = {c: 0 for c in CAUSAS_FALLBACK}
             self._geracao_latencias_ms: deque[float] = deque(maxlen=_MAX_AMOSTRAS_LATENCIA)
 
             # Busca RAG (vetorial vs léxica)
@@ -564,8 +588,12 @@ class ColetorMetricasOperacionais:
         houve_fallback: bool,
         qtd_sugestoes: int,
         custo_usd: float = 0.0,
+        causa_fallback: str | None = None,
     ) -> None:
-        """Registra uma execução da geração de sugestões em grupo."""
+        """Registra uma execução da geração de sugestões em grupo.
+
+        `causa_fallback` (issue #189): por que o multiagente caiu no motor de regras, uma de `CAUSAS_FALLBACK`.
+        Valor fora da lista conta como "outra", para nenhum texto livre chegar ao /metrics."""
         self._garantir_hidratado()
         ms = float(duracao_ms)
         if not math.isfinite(ms) or ms < 0.0:
@@ -575,12 +603,18 @@ class ColetorMetricasOperacionais:
             if tentou_multiagente:
                 if houve_fallback:
                     self._geracao_fallback_regras += 1
+                    causa = causa_fallback if causa_fallback in CAUSAS_FALLBACK else "outra"
+                    self._geracao_fallback_por_causa[causa] += 1
+                    if int(qtd_sugestoes) == 0:
+                        self._geracao_fallback_sem_cartoes += 1
                 else:
                     self._geracao_multiagente += 1
             else:
                 self._geracao_regras_direto += 1
             if int(qtd_sugestoes) == 0:
                 self._geracao_zero_sugestoes += 1
+            if int(qtd_sugestoes) >= MINIMO_CARTOES_META:
+                self._geracao_3_ou_mais += 1
             self._geracao_latencias_ms.append(ms)
             self._adicionar_custo_unlocked(custo_usd)
             self._sujo = True
@@ -711,6 +745,9 @@ class ColetorMetricasOperacionais:
             ger_fallback = self._geracao_fallback_regras
             ger_regras_direto = self._geracao_regras_direto
             ger_zero = self._geracao_zero_sugestoes
+            ger_3 = self._geracao_3_ou_mais
+            ger_fb_vazio = self._geracao_fallback_sem_cartoes
+            ger_fb_causa = dict(self._geracao_fallback_por_causa)
             ger_lat = list(self._geracao_latencias_ms)
 
             # RAG
@@ -1017,6 +1054,10 @@ class ColetorMetricasOperacionais:
                 "taxa_fallback_multiagente": taxa_fb_multi,
                 "zero_sugestoes": ger_zero,
                 "taxa_zero_sugestoes": taxa_zero,
+                "com_3_ou_mais_cartoes": ger_3,
+                "taxa_3_ou_mais_cartoes": round(ger_3 / ger_total, 4) if ger_total > 0 else 0.0,
+                "fallback_por_causa": ger_fb_causa,
+                "fallback_sem_cartoes": ger_fb_vazio,
                 "latencia_p50_ms": ger_p50,
                 "latencia_p95_ms": ger_p95,
                 "amostras_latencia": len(ger_lat),

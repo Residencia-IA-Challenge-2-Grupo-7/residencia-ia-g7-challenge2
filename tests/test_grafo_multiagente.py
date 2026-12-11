@@ -17,7 +17,7 @@ import pytest
 from src.orquestracao.contratos import SaidaJuizCartoes, esquema_estrito
 from src.orquestracao.estado import Veto, desserializar_estado, serializar_estado
 from src.agentes import validacao
-from src.orquestracao.grafo import (MAX_VOLTAS_PESQUISA, avaliar_convergencia, construir_grafo, cofre_da_sala,
+from src.orquestracao.grafo import (MAX_VOLTAS_PESQUISA, _todos, avaliar_convergencia, construir_grafo, cofre_da_sala,
                                cofre_dos_dados, executar, executar_fluxo_multiagente)
 from src.orquestracao.llm import ClienteLLM, MODELO_JUIZ
 from src.salas.gerenciador_salas import GerenciadorSalas
@@ -129,13 +129,19 @@ def test_volta_da_validacao_para_a_pesquisa_tem_limite(sala_e_lugares):
     assert 1 <= len(_mensagens_de(final, "Pesquisa")) == len(pedidos) + 1 <= MAX_VOLTAS_PESQUISA + 1
 
 
-@pytest.mark.parametrize("validados, iteracao, destino", [
-    (0, 0, "no_pesquisa"), (2, 0, "no_pesquisa"), (2, 1, "no_pesquisa"),
-    (2, 2, "no_comunicacao"),          # sem voltas: segue com o que passou
-    (3, 0, "no_comunicacao"), (4, 1, "no_comunicacao"),
+@pytest.mark.parametrize("completos, parciais, iteracao, destino", [
+    (0, 0, 0, "no_pesquisa"), (2, 0, 0, "no_pesquisa"), (2, 0, 1, "no_pesquisa"),
+    (2, 0, 2, "no_comunicacao"),       # sem voltas: segue com o que passou
+    (3, 0, 0, "no_comunicacao"), (4, 0, 1, "no_comunicacao"),
+    (2, 2, 0, "no_pesquisa"),          # #189: cartão de janela parcial não encerra a busca...
+    (0, 3, 1, "no_pesquisa"),
+    (2, 2, 2, "no_comunicacao"),       # ... só completa as vagas quando as voltas acabam
+    (0, 2, 2, "no_comunicacao"), (0, 0, 2, "no_finalizar"),
 ])
-def test_avaliar_convergencia(validados, iteracao, destino):
-    estado = {"candidatos_validados": [{"id": f"l{i}"} for i in range(validados)], "iteracao_pesquisa": iteracao}
+def test_avaliar_convergencia(completos, parciais, iteracao, destino):
+    validados = ([{"id": f"c{i}", "quantos_podem": "4 de 4 podem"} for i in range(completos)]
+                 + [{"id": f"p{i}", "quantos_podem": "3 de 4 podem"} for i in range(parciais)])
+    estado = {"candidatos_validados": validados, "iteracao_pesquisa": iteracao}
     assert avaliar_convergencia(estado) == destino
     assert MAX_VOLTAS_PESQUISA == 2 and validacao.MINIMO_CARTOES == 3
 
@@ -230,8 +236,11 @@ def test_grafo_preenche_o_estado_compartilhado_e_o_estado_serializa(sala_e_lugar
     assert estado["preferencias_grupo"]["tamanho"] == 4
     assert 0 <= estado["iteracao_pesquisa"] <= MAX_VOLTAS_PESQUISA
     aprovados = estado["relatorio_validacao"]["aprovados"]
-    assert [c["id"] for c in estado["candidatos_validados"]] == aprovados
-    assert [c["lugar_id"] for c in estado["resultado_final_cartoes"]] == aprovados
+    validados = [c["id"] for c in estado["candidatos_validados"]]
+    # Com mais aprovados que vagas (a triagem da #189 faz a Pesquisa achar mais), os cartões são os primeiros
+    # aprovados do ranking: até 4, no máximo 2 por RA
+    assert validados == [c["id"] for c in validacao.selecionar_cartoes(estado["candidatos_avaliados"], aprovados)]
+    assert [c["lugar_id"] for c in estado["resultado_final_cartoes"]] == validados
     for v in estado["relatorio_validacao"]["vetos"]:     # os vetos da última volta estão no histórico
         assert any(v["id"] in e and v["motivo"] in e for e in estado["historico_erros"])
     texto = serializar_estado(estado, cofre)              # recusaria nome, usuário, teto ou origem
@@ -372,7 +381,14 @@ def test_cenario_de_controle_da_66_so_tem_cartao_viavel():
     nunca = {l["id"] for l in esperados["nunca_sugerir"]}
     cartoes = final["resultado_final_cartoes"]
     assert cartoes, "o controle tem lugar viável"
-    assert {c["lugar_id"] for c in cartoes} <= viaveis
+    # O gabarito da #66 lista os viáveis só na janela em que os 4 podem. Cartão numa janela em que nem todos podem
+    # é regra desde a #71 (o cartão mostra "3 de 4 podem") e aparece quando a Pesquisa o encontra (#189): esse tem
+    # de ter passado pela Validação e dizer quantos podem.
+    completos = {c["lugar_id"] for c in cartoes if _todos(c["quantos_podem"])}
+    parciais = [c for c in cartoes if not _todos(c["quantos_podem"])]
+    assert completos <= viaveis
+    assert {c["lugar_id"] for c in parciais} <= set(final["relatorio_validacao"]["aprovados"])
+    assert all(re.fullmatch(r"\d+ de \d+ podem", c["quantos_podem"]) for c in parciais)
     assert not {c["lugar_id"] for c in cartoes} & nunca
     if len(cartoes) < 3:  # a Pesquisa ainda não acha os 5 viáveis (pendência registrada na Seção 8)
         assert "menos de 3" in final["mensagens"][-1]["texto"]

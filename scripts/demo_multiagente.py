@@ -43,7 +43,7 @@ from langgraph.store.memory import InMemoryStore  # noqa: E402
 
 from src.agentes import pessoal  # noqa: E402
 from src.orquestracao.cenarios import CAMPOS_TELA2, carregar_cenario  # noqa: E402
-from src.orquestracao.grafo import construir_grafo, cofre_da_sala, executar  # noqa: E402
+from src.orquestracao.grafo import _todos, construir_grafo, cofre_da_sala, executar  # noqa: E402
 from src.orquestracao.llm import MODELO_AGENTES, MODELO_JUIZ, ClienteLLM, versao_prompt  # noqa: E402
 from src.agentes.validacao import varrer_cartao  # noqa: E402
 from src.interpretador.campos import ROTULOS_TRANSPORTE  # noqa: E402
@@ -176,7 +176,11 @@ def ato_resultado(out: Saida, final: dict, tempos: dict, cofre, cliente: Cliente
     out(f"\nGabarito da #66 ({esperados['veredito']}):")
     ids = {c["lugar_id"] for c in cartoes}
     out(f"  Lugares viáveis esperados: {', '.join(viaveis.values()) or 'nenhum'}")
-    out(f"  Cartões fora dos viáveis: {[c['nome'] for c in cartoes if c['lugar_id'] not in viaveis] or 'nenhum'}"
+    # O gabarito só cobre a janela em que todos podem; cartão em janela parcial ("3 de 4 podem") sai à parte (#189)
+    completos = [c for c in cartoes if _todos(c["quantos_podem"])]
+    parciais = [f"{c['nome']} ({c['quantos_podem']})" for c in cartoes if not _todos(c["quantos_podem"])]
+    out(f"  Cartões fora dos viáveis: {[c['nome'] for c in completos if c['lugar_id'] not in viaveis] or 'nenhum'}"
+        f" · em janela parcial (fora do gabarito): {parciais or 'nenhum'}"
         f" · cartões do 'nunca_sugerir': {[nunca[i] for i in ids & nunca.keys()] or 'nenhum'}")
     out(f"  Viáveis que a Pesquisa chegou a ver: {len(viaveis.keys() & set(final.get('vistos', [])))} de {len(viaveis)}")
 

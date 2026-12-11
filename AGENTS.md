@@ -17,6 +17,16 @@ Programa de Residência em IA (Instituto Eldorado + UnB), metodologia CBL (Chall
 2. Leia apenas os documentos relevantes para a tarefa (mapa abaixo). Não carregue tudo.
 3. Antes de tomar uma decisão técnica relevante, confira [docs/decisoes/](docs/decisoes/) para não contradizer algo já decidido.
 
+## Sessões simultâneas (worktrees)
+
+Com mais de uma pessoa ou agente trabalhando no mesmo clone, **uma árvore de trabalho por branch/sessão** — nunca trocar de branch numa árvore com trabalho não commitado de outra sessão (o Git carrega as modificações para a branch errada ou bloqueia o switch). Para abrir outra árvore:
+
+```bash
+git worktree add ../residencia-ia-g7-challenge2-<slug> <branch>
+```
+
+Cada worktree tem índice e `HEAD` próprios (branches diferentes ao mesmo tempo, sem interferência); a lista de `stash` é compartilhada entre todas — não use `stash pop` numa árvore que não é a sua. A árvore principal continua em `residencia-ia-g7-challenge2/`; as demais ficam em pastas irmãs sufixadas pelo slug da branch.
+
 ## Mapa do repositório
 
 | Caminho | Conteúdo |
