@@ -702,19 +702,27 @@ class GerenciadorSalas:
         return self._painel(self._sala(codigo))
 
     def _painel(self, sala: Sala) -> dict:
-        """O que todo o grupo vê. Nunca inclui teto, origem, horários individuais nem quem votou em quê."""
+        """O que todo o grupo vê. Nunca inclui teto, origem, horários individuais nem quem votou em quê.
+
+        Estágio de cada pessoa (#217, RNF-02): expõe só fatos booleanos/agregados — ``preencheu``
+        (dados confirmados) e ``votou`` (já registrou voto, sem nunca revelar a escolha) — mais os
+        contadores ``confirmados_total``/``votaram_total``. Nenhum rótulo individual além desses.
+        """
         confirmados = sala.confirmados()
         placar = Counter(o for ops in sala.votos.values() for o in ops)
+        votaram_total = sum(1 for p in sala.participantes.values() if sala.votos.get(p.id))
         r = sala.resultado
         return {
             "codigo": sala.codigo, "nome_role": sala.nome_role, "organizador": sala.organizador_nome,
             "status": sala.status, "link_convite": f"/?codigo={sala.codigo}",
             "limite_participantes": LIMITE_PARTICIPANTES,
-            "participantes": [{"id": p.id, "nome": p.nome, "preencheu": p.confirmado}
+            "participantes": [{"id": p.id, "nome": p.nome, "preencheu": p.confirmado,
+                               "votou": bool(sala.votos.get(p.id))}
                               for p in sala.participantes.values()],
             "preencheram": f"{len(confirmados)} de {len(sala.participantes)}",
             "participantes_esperados": sala.participantes_esperados,
             "confirmados_total": len(confirmados),
+            "votaram_total": votaram_total,
             "gerando_sugestoes": self._esta_gerando(sala.codigo),
             "gerar_automaticamente": (
                 sala.status == COLETANDO and not sala.sugestoes and sala.motor is None
@@ -728,7 +736,7 @@ class GerenciadorSalas:
                                  if sala.janelas_comuns else None),
             "sugestoes": [s.publico() for s in sala.sugestoes],
             "placar": {s.id: placar.get(s.id, 0) for s in sala.sugestoes},
-            "votaram": f"{len(sala.votos)} de {len(confirmados)}",
+            "votaram": f"{votaram_total} de {len(confirmados)}",
             "resultado": ({"sugestao_id": r.sugestao_id, "votos": r.votos,
                            "desempate_por_justica": r.desempate_por_justica, "mensagem": r.mensagem,
                            "resumo_whatsapp": r.resumo_whatsapp,

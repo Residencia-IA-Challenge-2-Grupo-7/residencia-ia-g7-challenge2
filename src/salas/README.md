@@ -26,7 +26,7 @@ Criar a sala devolve o `token_organizador`; entrar devolve o `token` do particip
 | Rota | Quem | O que faz |
 |---|---|---|
 | `POST /api/salas` | qualquer um | `{nome_role, organizador, maior_de_idade, participantes_esperados?}` → código (`ROLE-7KQ2`), link de convite e token do organizador |
-| `GET /api/salas/{codigo}` | qualquer um | Painel: quem preencheu, "x de y", cartões, placar, resultado. Nunca mostra teto, origem nem horários |
+| `GET /api/salas/{codigo}` | qualquer um | Painel: quem preencheu e quem já votou (só booleanos `preencheu`/`votou` por participante, issue #217), "x de y" (`confirmados_total`/`votaram_total`), cartões, placar, resultado. Nunca mostra teto, origem, horários nem em quem cada pessoa votou |
 | `POST /api/salas/{codigo}/participantes` | quem tem o link | `{nome, maior_de_idade, origem, horarios, teto, preferencias}` → token e resumo para confirmar |
 | `PUT /api/salas/{codigo}/participantes/{id}` | o participante | Reenvia os 4 campos (resumo errado ou pergunta pendente) |
 | `POST /api/salas/{codigo}/participantes/{id}/confirmar` | o participante | "Confirmar em Segredo"; recusa se houver pendência |

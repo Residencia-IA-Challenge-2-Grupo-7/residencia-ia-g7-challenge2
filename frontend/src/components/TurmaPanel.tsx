@@ -1,11 +1,19 @@
 import type { FriendMember } from '../types/role';
 
+export interface StageSummaryItem {
+  id: string;
+  label: string;
+  value: string;
+}
+
 interface TurmaPanelProps {
   title: string;
   members: FriendMember[];
   privacyNote?: string;
   rightBadge?: string;
   onInvite?: () => void;
+  /** Contadores agregados do funil da sala (#217): só totais por etapa, sem dado individual novo. */
+  stageSummary?: StageSummaryItem[];
 }
 
 export function TurmaPanel({
@@ -14,6 +22,7 @@ export function TurmaPanel({
   privacyNote,
   rightBadge,
   onInvite,
+  stageSummary,
 }: TurmaPanelProps) {
   return (
     <div>
@@ -27,6 +36,16 @@ export function TurmaPanel({
           <span className="info-tag ok">{rightBadge}</span>
         ) : null}
       </div>
+
+      {stageSummary && stageSummary.length > 0 && (
+        <div className="btn-row" role="status" aria-label="Estágios da sala" style={{ marginBottom: '8px' }}>
+          {stageSummary.map((item) => (
+            <span key={item.id} className="info-tag">
+              {item.label}: <strong>{item.value}</strong>
+            </span>
+          ))}
+        </div>
+      )}
 
       <div className="friends-list">
         {members.map((member) => (

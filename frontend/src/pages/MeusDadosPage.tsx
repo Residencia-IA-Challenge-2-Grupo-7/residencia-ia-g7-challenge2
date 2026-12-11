@@ -316,14 +316,20 @@ export function MeusDadosPage({
 
   const realMembers: FriendMember[] = (panel?.participantes ?? []).map((p, idx) => {
     const isMe = myView?.participante_id === p.id;
+    // Estágio coerente com a votação (#217): quem já votou aparece "Votou" para todos.
+    const voted = p.votou ?? (isMe && (myView?.meus_votos.length ?? 0) > 0);
     return {
       id: p.id,
       initials: buildInitials(p.nome),
       avatarClass: AVATAR_CLASSES[idx % AVATAR_CLASSES.length],
       name: isMe ? `${p.nome} (Você)` : p.nome,
-      statusLine: p.preencheu ? 'Dados confirmados em segredo' : 'Preenchendo formulário',
-      tagText: p.preencheu ? 'Pronto' : 'Preenchendo',
-      tagTone: p.preencheu ? 'ok' : 'warn',
+      statusLine: voted
+        ? 'Voto registrado'
+        : p.preencheu
+          ? 'Dados confirmados em segredo'
+          : 'Preenchendo formulário',
+      tagText: voted ? 'Votou' : p.preencheu ? 'Pronto' : 'Preenchendo',
+      tagTone: voted || p.preencheu ? 'ok' : 'warn',
     };
   });
 

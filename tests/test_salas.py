@@ -222,6 +222,34 @@ def test_votacao_multipla_fecha_sozinha_e_desempata_pela_justica(g):
         g.entrar(codigo, "Atrasado", True, "Guará", "sábado", "50", "")
 
 
+def test_painel_expoe_estagio_votou_sem_revelar_escolha(g):
+    """#217: por participante só booleanos `preencheu`/`votou` + contadores agregados (RNF-02)."""
+    codigo, tok_org, (aid, ta), (bid, tb) = _sala_com_dois(g)
+    painel = g.painel(codigo)
+    por_id = {p["id"]: p for p in painel["participantes"]}
+    assert painel["confirmados_total"] == 2 and painel["votaram_total"] == 0
+    assert painel["votaram"] == "0 de 2"
+    assert por_id[aid]["preencheu"] is True and por_id[aid]["votou"] is False
+    assert por_id[bid]["votou"] is False
+
+    painel = g.gerar_sugestoes(codigo, tok_org)
+    escolhida = painel["sugestoes"][0]["id"]
+    painel = g.votar(codigo, aid, ta, [escolhida])
+    por_id = {p["id"]: p for p in painel["participantes"]}
+    # Só o fato booleano para cada pessoa; nenhum campo novo com a escolha.
+    assert por_id[aid]["votou"] is True and por_id[bid]["votou"] is False
+    assert painel["votaram_total"] == 1 and painel["votaram"] == "1 de 2"
+    for entrada in painel["participantes"]:
+        assert set(entrada) == {"id", "nome", "preencheu", "votou"}
+        assert isinstance(entrada["votou"], bool)
+    assert f'"{escolhida}"' not in json.dumps(painel["participantes"])
+
+    painel = g.votar(codigo, bid, tb, [painel["sugestoes"][-1]["id"]])
+    assert painel["status"] == ORQUESTRADO
+    assert painel["votaram_total"] == 2 and painel["votaram"] == "2 de 2"
+    assert all(p["votou"] is True for p in painel["participantes"])
+
+
 def test_organizador_fecha_sem_esperar_todos(g):
     codigo, tok_org, (aid, ta), _ = _sala_com_dois(g)
     painel = g.gerar_sugestoes(codigo, tok_org)
