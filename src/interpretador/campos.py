@@ -725,7 +725,7 @@ class Preferencias:
     restricoes: list[str] = field(default_factory=list)
     transporte: list[str] = field(default_factory=list)
     pet: bool = False
-    texto_busca: str = ""  # o próprio campo 4, para a busca por texto nos 93 lugares
+    texto_busca: str = ""  # o próprio campo 4, para a busca por texto nos 289 lugares
 
 
 def _achar(t: str, tabela: dict[str, str]) -> list[str]:
@@ -733,7 +733,7 @@ def _achar(t: str, tabela: dict[str, str]) -> list[str]:
 
 
 def interpretar_preferencias(texto: str) -> Preferencias:
-    """'Barzinho ou café calmo, sou vegetariana, vou de metrô/Uber' -> tags para buscar nos 93 lugares."""
+    """'Barzinho ou café calmo, sou vegetariana, vou de metrô/Uber' -> tags para buscar nos 289 lugares."""
     t = canon(texto or "")
     restricoes = _achar(t, RESTRICOES)
     if "alim_vegano" in restricoes and "alim_vegetariano" not in restricoes:

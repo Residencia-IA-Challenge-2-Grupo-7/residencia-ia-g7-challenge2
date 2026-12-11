@@ -1,4 +1,4 @@
-"""Lê o campo livre `horario_funcionamento` da base de 93 lugares e diz se o lugar abre numa janela (RF-17).
+"""Lê o campo livre `horario_funcionamento` da base de 289 lugares e diz se o lugar abre numa janela (RF-17).
 
 O campo vem da legenda e do áudio dos vídeos e não tem formato fixo: "Terça a domingo: 17h às 23h30",
 "Almoço de segunda a sexta", "8 a 10 de maio", "Consultar no local". Por isso a resposta tem cinco níveis:

@@ -42,7 +42,7 @@ Voz é dado pessoal. Antes de gravar, cada pessoa confirma por escrito, no chat 
 | Conjunto | O que é | Serve para medir acerto? |
 |---|---|---|
 | `gabarito` | 17 frases de disponibilidade de 05/11 ([frases.jsonl](../interpretador/frases.jsonl)) | Não mais: as regras foram corrigidas olhando para elas |
-| `desenvolvimento` | 24 frases coloquiais ([horarios_fala.jsonl](../interpretador/horarios_fala.jsonl)) | Não |
+| `desenvolvimento` | 57 frases coloquiais ([horarios_fala.jsonl](../interpretador/horarios_fala.jsonl); 57 linhas, 57 textos distintos) | Não |
 | `lido` | C01–C36: frases novas, escritas depois de congelar o interpretador (commit `2b90167`) e lidas em voz alta | Em parte: foram escritas com as regras já conhecidas |
 | `cego` | S01–S10: a pessoa recebe uma agenda e fala do seu jeito | **Sim.** Gabarito pronto, faltam os áudios |
 | `falha` | Silêncio, ruído, instrução falada, outro idioma, fala sem horário | Só para as falhas |

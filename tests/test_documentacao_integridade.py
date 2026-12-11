@@ -74,6 +74,12 @@ def test_adrs_indexados_e_implementados_aceitos():
     # Todo ADR criado precisa estar indexado em docs/decisoes/README.md
     for adr in adr_files:
         assert f"({adr.name})" in indice, f"ADR {adr.name} ausente do índice docs/decisoes/README.md"
+        # O rótulo visível [NNNN] precisa ser o par do arquivo NNNN-... (issue #237):
+        # só citar o nome do arquivo deixava passar rótulo trocado (ex.: [0025](0026-...)).
+        numero = adr.name[:4]
+        assert f"[{numero}]({adr.name})" in indice, (
+            f"ADR {adr.name} sem rótulo correspondente [{numero}] no índice docs/decisoes/README.md"
+        )
 
     # ADRs implementados em produção não podem ficar como 'proposta'
     implementados = (
@@ -144,7 +150,7 @@ def test_mapa_arquitetura_index_html_integridade_e_privacidade():
 
     assert "multiagente.html" not in html
     assert "onrender.com" not in dados
-    assert "const ATUALIZADO = '10/12/2026'" in dados
+    assert "const ATUALIZADO = '11/12/2026'" in dados
 
     # Regra de docs/arquitetura/AGENTS.md: site público não deve expor nomes reais de integrantes
     for nome_real in ("Cauan", "Letícia Miti", "Maria Carolina", "Maria Eduarda", "Samara Letícia"):

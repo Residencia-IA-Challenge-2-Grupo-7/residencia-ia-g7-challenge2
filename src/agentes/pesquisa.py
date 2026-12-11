@@ -12,7 +12,7 @@ parar (RNF-15).
 
 Interface da issue #70:
 
-- `buscar_lugares_rag(query, categorias)`: a ferramenta determinística, sobre a base oficial de 93 lugares (ADR 0008)
+- `buscar_lugares_rag(query, categorias)`: a ferramenta determinística, sobre a base oficial de 289 lugares (ADR 0008)
   e a busca do RAG (léxica ou vetorial, ADR 0012);
 - `executar_agente_pesquisa(perfil_grupo, feedback_validacao=None)`: o agente inteiro, com a saída
   `{fonte_id, nome, tipo, motivo, trecho_citado}` por candidato.

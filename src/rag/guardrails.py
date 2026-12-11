@@ -23,8 +23,8 @@ from src.interpretador.lugares import casar
 from src.interpretador.numeros import canon, extenso_para_digitos, valor_em_reais
 
 LIMIAR_SIMILARIDADE = 0.65
-# Mesmo guardrail 1b na escala do cosseno (busca vetorial e híbrida, gemini-embedding-001). Calibrado em 12/11
-# com eval/calibrar_busca.py: ver docs/experimentos/2026-11-12-busca-vetorial.md
+# Mesmo guardrail 1b na escala do cosseno (busca vetorial e híbrida, gemini-embedding-001).
+# Limiar calibrado em 12/11: ver docs/experimentos/2026-11-12-busca-vetorial.md
 LIMIAR_COSSENO = 0.63  # fora do tema: 0,574 a 0,624; golden do DF: 0,625 a 0,812 (margem pequena)
 # Abaixo disso, "luxo" é incompatível: o lugar marcado como "Caro ($$$)" mais barato da base custa R$ 50 (10/11)
 TETO_MINIMO_LUXO = Decimal("50")

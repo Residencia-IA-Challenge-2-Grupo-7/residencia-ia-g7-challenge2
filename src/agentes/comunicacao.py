@@ -64,6 +64,10 @@ class CartaoSugestaoValidado(BaseModel):
     pontuacao: float = Field(default=0.0, description="Pontuação composta do ranking")
     explicacao: str = Field(..., description="Explicação consolidada para a votação")
     tiktok_url: str | None = Field(default=None, description="Link do vídeo TikTok 2FA (só TikTok real, issue #221)")
+    # Populado ao validar os cartões do grafo: `Sugestao.publico()` expõe a
+    # fonte verificável em `fonte_url` (qualquer origem) e em `tiktok_url`
+    # só quando é TikTok real (#221) — o grafo guarda a fonte no campo
+    # persistido `tiktok_url` da `Sugestao` e o `publico()` a deriva daí.
     fonte_url: str | None = Field(default=None, description="URL pública verificável da fonte (TikTok ou oficial/OSM)")
     fonte: str = Field(..., description="Crédito e data da fonte 2FA")
     fonte_tipo: str = Field(default="tiktok", description="Tipo da fonte de origem (tiktok, gdf, ibram, secec, setur, osm)")

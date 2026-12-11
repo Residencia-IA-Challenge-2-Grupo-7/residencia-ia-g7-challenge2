@@ -1,4 +1,4 @@
-"""Busca vetorial na base de 93 lugares, com o mesmo modelo de embedding que gerou os vetores da base.
+"""Busca vetorial na base de 289 lugares, com o mesmo modelo de embedding que gerou os vetores da base.
 
 Os vetores de `data/banco_vetorial_embeddings.json` foram gerados com o `gemini-embedding-001` (3.072 dimensões,
 semana 2). A pergunta é convertida em vetor pelo mesmo modelo, pela OpenRouter, com a mesma chave do resto do
@@ -8,7 +8,7 @@ deram cosseno 1,0 com os guardados: o espaço é o mesmo.
     from src.rag.busca_vetorial import similaridades
     s = similaridades("rodízio de caldos com brinquedoteca em Águas Claras")   # {id do lugar: cosseno}
 
-Com 93 lugares, a matriz cabe na memória (cerca de 1 MB em float32) e a busca é um produto de matrizes, sem
+Com 289 lugares, a matriz cabe na memória (cerca de 3,5 MB em float32) e a busca é um produto de matrizes, sem
 banco vetorial. Sem chave ou com a API fora do ar, `similaridades` devolve None, e quem chama volta para a busca
 por palavras.
 """

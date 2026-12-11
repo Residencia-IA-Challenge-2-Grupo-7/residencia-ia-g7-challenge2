@@ -1,7 +1,7 @@
 """Motor da comparação A/B da semana 3 (issue #34): a mesma pergunta no Modo A e no Modo B, lado a lado.
 
 - **Modo A** (`modo_a_llm_pura`): DeepSeek V4.1 Flash sem nenhum documento (`src/rag/llm_pura.py`, ADR 0010).
-- **Modo B** (`modo_b_rag`): recuperação na base de 93 lugares com os guardrails da issue #33
+- **Modo B** (`modo_b_rag`): recuperação na base de 289 lugares com os guardrails da issue #33
   (`recuperar_com_guardrails`) e o mesmo modelo gerando a resposta só com os lugares recuperados
   (`src/rag/llm_rag.py`).
 
