@@ -413,6 +413,17 @@ export function VotacaoPage({
             : []),
         ]
       : undefined;
+  // #218: o ajuste de "Pessoas no rolê" fica visível no topo do painel, em
+  // `coletando` e em `votacao` (o backend só barra quando já `orquestrado`).
+  // As regras continuam no backend: mínimo = quem já entrou (nunca abaixo de
+  // 2, de confirmados ou de participantes) e teto 20 — aqui só exibição/ação.
+  const expectedMinimo = Math.max(
+    2,
+    confirmadosTotal,
+    panel?.participantes.length ?? 0,
+  );
+  const expectedAtual = esperados ?? expectedMinimo;
+  const showExpectedBar = !isDemo && panel != null && panel.status !== 'orquestrado';
   const canVoteReal = !isDemo && panel?.status === 'votacao' && Boolean(myView?.confirmado);
   const savedVotes = myView?.meus_votos ?? [];
   const voteChanged =
@@ -454,6 +465,64 @@ export function VotacaoPage({
           </div>
           <Stepper activeStep={3} inline roomStatus={panel?.status} isDemo={isDemo} onNavigate={onNavigate} />
         </header>
+
+        {showExpectedBar && (
+          <section className="expected-participants-bar" aria-label="Pessoas no rolê">
+            <div className="expected-participants-info">
+              <strong>Pessoas no rolê: {esperados ?? 'não definido'}</strong>
+              <span className="card-sub">
+                {esperados != null
+                  ? `${confirmadosTotal} de ${esperados} confirmaram. `
+                  : `${confirmadosTotal} confirmaram. `}
+                {isOrganizer
+                  ? panel?.status === 'votacao'
+                    ? 'Você ainda pode ajustar o número antes de encerrar a votação — as sugestões já foram geradas.'
+                    : 'As sugestões saem sozinhas quando todos confirmarem — aumente se mais gente for entrar.'
+                  : panel?.status === 'votacao'
+                    ? 'Número esperado definido por quem criou a sala; as sugestões já foram geradas.'
+                    : 'Número esperado definido por quem criou a sala; as sugestões saem sozinhas quando todos confirmarem.'}
+              </span>
+            </div>
+            {isOrganizer ? (
+              <div className="expected-participants-controls" aria-label="Ajustar número de pessoas no rolê">
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  aria-label="Diminuir número de pessoas"
+                  disabled={actionBusy === 'expected' || expectedAtual <= expectedMinimo}
+                  onClick={() =>
+                    void handleDefinirEsperados(
+                      Math.max(expectedMinimo, expectedAtual - 1),
+                    )
+                  }
+                >
+                  −
+                </button>
+                <strong aria-live="polite">{expectedAtual}</strong>
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  aria-label="Aumentar número de pessoas"
+                  disabled={actionBusy === 'expected' || expectedAtual >= 20}
+                  onClick={() =>
+                    void handleDefinirEsperados(Math.min(20, Math.max(2, expectedAtual + 1)))
+                  }
+                >
+                  +
+                </button>
+                <span className="card-sub" style={{ margin: 0 }} aria-live="polite">
+                  {actionBusy === 'expected' ? 'Salvando…' : 'Pessoas no rolê'}
+                </span>
+              </div>
+            ) : (
+              <span className="info-tag ok" aria-label="Pessoas esperadas no rolê">
+                {esperados != null
+                  ? `${confirmadosTotal}/${esperados} confirmaram`
+                  : `${confirmadosTotal} confirmaram`}
+              </span>
+            )}
+          </section>
+        )}
 
         {!isDemo && showParticipantSwitcher && (
           <ParticipantSwitcher
@@ -703,7 +772,7 @@ export function VotacaoPage({
                     : esperados
                       ? `Faltam ${Math.max(esperados - confirmadosTotal, 0)} de ${esperados} pessoas confirmarem para as sugestões serem geradas automaticamente.`
                       : panel?.pode_gerar_sugestoes
-                        ? 'Todo mundo que entrou já confirmou. Quem criou a sala pode gerar as sugestões agora — ou definir quantas pessoas vêm no rolê (botões abaixo) para a geração sair sozinha quando todos confirmarem.'
+                        ? 'Todo mundo que entrou já confirmou. Quem criou a sala pode gerar as sugestões agora — ou definir quantas pessoas vêm no rolê (controle “Pessoas no rolê” no topo do painel, acima) para a geração sair sozinha quando todos confirmarem.'
                         : 'Faltam pessoas: são necessárias pelo menos 2 pessoas com os dados confirmados para gerar as sugestões.'}
                 </p>
 
@@ -740,51 +809,6 @@ export function VotacaoPage({
                     Convidar amigos
                   </button>
                 </div>
-
-                {isOrganizer && panel?.status === 'coletando' && (
-                  <div className="btn-row" style={{ alignItems: 'center' }}>
-                    <span className="card-sub" style={{ margin: 0 }}>
-                      Pessoas no rolê:
-                    </span>
-                    <button
-                      type="button"
-                      className="btn-secondary"
-                      aria-label="Diminuir número de pessoas"
-                      disabled={
-                        actionBusy === 'expected' ||
-                        (esperados ?? confirmadosTotal) <=
-                          Math.max(2, confirmadosTotal, panel?.participantes.length ?? 0)
-                      }
-                      onClick={() =>
-                        void handleDefinirEsperados(
-                          Math.max(
-                            2,
-                            confirmadosTotal,
-                            panel?.participantes.length ?? 0,
-                            (esperados ?? confirmadosTotal) - 1,
-                          ),
-                        )
-                      }
-                    >
-                      −
-                    </button>
-                    <strong aria-live="polite">{esperados ?? confirmadosTotal}</strong>
-                    <button
-                      type="button"
-                      className="btn-secondary"
-                      aria-label="Aumentar número de pessoas"
-                      disabled={actionBusy === 'expected' || (esperados ?? confirmadosTotal) >= 20}
-                      onClick={() =>
-                        void handleDefinirEsperados(Math.min(20, (esperados ?? confirmadosTotal) + 1))
-                      }
-                    >
-                      +
-                    </button>
-                    <span className="card-sub" style={{ margin: 0 }}>
-                      {actionBusy === 'expected' ? 'Salvando…' : 'aumente se mais gente for entrar'}
-                    </span>
-                  </div>
-                )}
 
                 {actionBusy === 'generate' && (
                   <div
