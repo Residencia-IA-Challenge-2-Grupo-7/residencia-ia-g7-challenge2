@@ -128,7 +128,7 @@ export function AuthPage({ onAuthSuccess, onGuestJoinRoom, onToast }: AuthPagePr
         <aside className="auth-showcase" aria-label="Prévia do Qual o Plano?">
           <div className="auth-showcase-glow" aria-hidden="true" />
           <div className="auth-showcase-top">
-            <span className="showcase-pill">Brasília · 35 RAs · 289 lugares</span>
+            <span className="showcase-pill">Brasília · 35 RAs · lugares para todos os gostos</span>
             <h2 className="showcase-headline">
               Chega de 40 mensagens no grupo pra decidir onde sair.
             </h2>

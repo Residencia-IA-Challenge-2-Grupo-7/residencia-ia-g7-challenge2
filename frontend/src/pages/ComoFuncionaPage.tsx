@@ -103,7 +103,7 @@ export function ComoFuncionaPage({ onNavigate }: ComoFuncionaPageProps) {
           </div>
           <p className="card-sub">
             O cálculo considera distância, custo de transporte (Uber/99, Metrô, Ônibus ou carro) e
-            tempo de chegada para ordenar as opções e evitar que apenas uma pessoa enfrente o pior trajeto.
+            tempo de chegada para ordenar as opções e minimizar o pior trajeto para qualquer pessoa do grupo.
           </p>
         </section>
       </div>

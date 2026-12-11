@@ -82,7 +82,6 @@ html {
   touch-action: manipulation;
   -webkit-text-size-adjust: 100%;
   overflow-x: clip;
-  scroll-padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
 }
 
 body {
@@ -2111,6 +2110,8 @@ dialog.app-dialog::backdrop {
   position: fixed;
   bottom: 22px;
   left: 50%;
+  max-width: min(92vw, 480px);
+  text-align: center;
   transform: translateX(-50%) translateY(80px);
   background: var(--lilac-deep);
   color: #FFFFFF;

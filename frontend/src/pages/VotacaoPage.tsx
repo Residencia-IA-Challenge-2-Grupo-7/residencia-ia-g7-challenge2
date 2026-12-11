@@ -64,7 +64,7 @@ const AVATAR_CLASSES = ['av-1', 'av-2', 'av-3', 'av-4'] as const;
 const MULTIAGENT_STEPS = [
   {
     title: 'Buscando lugares',
-    detail: 'Procurando, entre 289 lugares do DF, os que combinam com o gosto e o bolso da turma…',
+    detail: 'Procurando lugares do DF que combinam com o gosto e o bolso da turma…',
   },
   {
     title: 'Equilibrando trajetos',
