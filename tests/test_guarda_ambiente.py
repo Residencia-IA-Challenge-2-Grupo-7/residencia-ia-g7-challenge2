@@ -14,6 +14,9 @@ from src.salas import repositorio as repo_salas
 
 REMOTO = "postgresql://postgres.abc:s3gr3d0@aws-0-sa-east-1.pooler.supabase.com:6543/postgres"
 HOST_REMOTO = "aws-0-sa-east-1.pooler.supabase.com"
+HOSTADDR_REMOTO = "203.0.113.10"
+DSN_LIBPQ_HOST = f"host={HOST_REMOTO} dbname=postgres user=u password=s3gr3d0"
+DSN_LIBPQ_HOSTADDR = f"hostaddr={HOSTADDR_REMOTO} dbname=postgres user=u password=s3gr3d0"
 
 
 @pytest.mark.parametrize(
@@ -27,6 +30,12 @@ HOST_REMOTO = "aws-0-sa-east-1.pooler.supabase.com"
         ("postgresql:///db?host=/var/run/postgresql", ["/var/run/postgresql"]),
         ("postgresql:///db", []),
         ("host=db.x.supabase.co dbname=postgres user=u password=p", ["db.x.supabase.co"]),
+        (f"hostaddr={HOSTADDR_REMOTO} dbname=postgres user=u password=p", [HOSTADDR_REMOTO]),
+        (f"hostaddr='{HOSTADDR_REMOTO}' dbname=postgres", [HOSTADDR_REMOTO]),
+        ("hostaddr=127.0.0.1 dbname=postgres", ["127.0.0.1"]),
+        ("hostaddr=/var/run/postgresql dbname=postgres", ["/var/run/postgresql"]),
+        ("host=localhost hostaddr=203.0.113.10 dbname=postgres", ["localhost", "203.0.113.10"]),
+        ("hostaddr= dbname=postgres", []),
         ("dbname=postgres", []),
     ],
 )
@@ -92,6 +101,80 @@ def test_um_host_remoto_entre_varios_ja_bloqueia():
     env = {"DATABASE_URL": f"postgresql://u:p@localhost:5432,{HOST_REMOTO}:6543/db"}
     with pytest.raises(BancoRemotoForaDeProducao):
         verificar_destino_do_banco(env)
+
+
+# --- libpq: `host=` e `hostaddr=` têm a mesma semântica (issue #239) --------------------------------------
+# Antes da #239, um DSN só com `hostaddr=<remoto>` voltava [] e passava como socket local.
+
+FORMAS_REMOTAS = [
+    (REMOTO, HOST_REMOTO),
+    (DSN_LIBPQ_HOST, HOST_REMOTO),
+    (DSN_LIBPQ_HOSTADDR, HOSTADDR_REMOTO),
+]
+
+
+@pytest.mark.parametrize(("dsn", "host_destino"), FORMAS_REMOTAS)
+def test_dsn_remoto_bloqueia_fora_de_producao_sem_mostrar_segredo(dsn, host_destino):
+    env = {"DATABASE_URL": dsn, "ENVIRONMENT": "desenvolvimento"}
+    with pytest.raises(BancoRemotoForaDeProducao) as erro:
+        verificar_destino_do_banco(env)
+    assert host_destino in str(erro.value)
+    assert "s3gr3d0" not in str(erro.value)
+
+
+@pytest.mark.parametrize(("dsn", "host_destino"), FORMAS_REMOTAS)
+@pytest.mark.parametrize("ambiente", ["producao", "PRODUCAO", " production "])
+def test_dsn_remoto_libpq_em_producao_passa(dsn, host_destino, ambiente):
+    env = {"DATABASE_URL": dsn, "ENVIRONMENT": ambiente}
+    assert host_destino in verificar_destino_do_banco(env)
+
+
+@pytest.mark.parametrize(("dsn", "host_destino"), FORMAS_REMOTAS)
+def test_confirmacao_exata_do_destino_libera(dsn, host_destino):
+    env = {"DATABASE_URL": dsn, "ENVIRONMENT": "desenvolvimento",
+           VARIAVEL_CONFIRMACAO: host_destino.upper()}
+    descricao = verificar_destino_do_banco(env)
+    assert "confirmado" in descricao
+    assert host_destino in descricao
+
+
+@pytest.mark.parametrize(("dsn", "host_destino"), FORMAS_REMOTAS)
+@pytest.mark.parametrize("confirmacao", ["1", "true", "db.outro-projeto.supabase.co", "203.0.113.9"])
+def test_confirmacao_generica_ou_errada_nao_libera_libpq(dsn, host_destino, confirmacao):
+    env = {"DATABASE_URL": dsn, "ENVIRONMENT": "desenvolvimento", VARIAVEL_CONFIRMACAO: confirmacao}
+    with pytest.raises(BancoRemotoForaDeProducao):
+        verificar_destino_do_banco(env)
+
+
+def test_hostaddr_remoto_com_host_local_tambem_bloqueia():
+    """`host=localhost` + `hostaddr=<remoto>`: o remoto da união bloqueia; a confirmação é a união."""
+    destino = f"localhost,{HOSTADDR_REMOTO}"
+    dsn = f"host=localhost hostaddr={HOSTADDR_REMOTO} dbname=postgres user=u password=s3gr3d0"
+    with pytest.raises(BancoRemotoForaDeProducao) as erro:
+        verificar_destino_do_banco({"DATABASE_URL": dsn, "ENVIRONMENT": "desenvolvimento"})
+    assert destino in str(erro.value)
+    env = {"DATABASE_URL": dsn, "ENVIRONMENT": "desenvolvimento", VARIAVEL_CONFIRMACAO: destino}
+    assert "confirmado" in verificar_destino_do_banco(env)
+
+
+@pytest.mark.parametrize(
+    ("dsn", "esperado"),
+    [
+        ("hostaddr=127.0.0.1 dbname=postgres", "Postgres local (127.0.0.1)"),
+        ("hostaddr=::1 dbname=postgres", "Postgres local (::1)"),
+        ("hostaddr=localhost dbname=postgres", "Postgres local (localhost)"),
+        ("hostaddr=/var/run/postgresql dbname=postgres", "Postgres local (/var/run/postgresql)"),
+    ],
+)
+def test_hostaddr_local_ou_socket_passa_em_desenvolvimento(dsn, esperado):
+    env = {"DATABASE_URL": dsn, "ENVIRONMENT": "desenvolvimento"}
+    assert verificar_destino_do_banco(env) == esperado
+
+
+def test_sem_host_nem_hostaddr_segue_socket_local():
+    for dsn in ["dbname=postgres user=u password=p", "dbname=postgres hostaddr=", "dbname=postgres host="]:
+        env = {"DATABASE_URL": dsn, "ENVIRONMENT": "desenvolvimento"}
+        assert verificar_destino_do_banco(env) == "Postgres local (socket Unix local)"
 
 
 # --- As duas fábricas de repositório chamam a trava -------------------------------------------------------
