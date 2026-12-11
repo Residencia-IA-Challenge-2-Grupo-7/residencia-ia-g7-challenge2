@@ -121,13 +121,34 @@ export function BrasiliaMascote({
     }
   }, [mood, isPaused, videoFailed]);
 
+  // Aba oculta: pausa o loop (o throttling do browser sozinho nao basta) e retoma ao voltar.
+  useEffect(() => {
+    const onVisibilityChange = () => {
+      const el = videoRef.current;
+      if (!el) return;
+      if (document.hidden) {
+        el.pause();
+      } else if (!isPaused && !videoFailed) {
+        el.play().catch(() => {});
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => document.removeEventListener('visibilitychange', onVisibilityChange);
+  }, [isPaused, videoFailed]);
+
   const labelBadge = badge ?? preset.badge;
   const labelCaption = caption ?? preset.caption;
+
+  // Nos variantes card/inline o badge + a caption vizinhos ja dizem o estado:
+  // a midia vira decorativa (aria-hidden) para nao repetir o alt ao leitor de tela.
+  // No medallion (sem texto vizinho) o alt continua sendo o nome acessivel.
+  const mediaDecorative = variant !== 'medallion';
 
   const mediaElement = videoFailed ? (
     <img
       src={posterSrc}
-      alt={preset.alt}
+      alt={mediaDecorative ? '' : preset.alt}
+      aria-hidden={mediaDecorative || undefined}
       className="mascote-media"
       loading="lazy"
       decoding="async"
@@ -143,7 +164,8 @@ export function BrasiliaMascote({
       muted
       playsInline
       preload="metadata"
-      aria-label={preset.alt}
+      aria-hidden={mediaDecorative || undefined}
+      aria-label={mediaDecorative ? undefined : preset.alt}
       onCanPlay={(e) => {
         if (!isPaused) {
           e.currentTarget.muted = true;

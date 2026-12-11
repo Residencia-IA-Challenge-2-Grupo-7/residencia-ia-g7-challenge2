@@ -193,11 +193,10 @@ export function AuthPage({ onAuthSuccess, onGuestJoinRoom, onToast }: AuthPagePr
             </p>
           </div>
 
-        <div className="modal-tabs modal-tabs--three" role="tablist" aria-label="Como você quer entrar">
+        <div className="modal-tabs modal-tabs--three" role="group" aria-label="Como você quer entrar">
           <button
             type="button"
-            role="tab"
-            aria-selected={tab === 'login'}
+            aria-pressed={tab === 'login'}
             className={`modal-tab-btn ${tab === 'login' ? 'active' : ''}`}
             onClick={() => {
               setTab('login');
@@ -209,8 +208,7 @@ export function AuthPage({ onAuthSuccess, onGuestJoinRoom, onToast }: AuthPagePr
           </button>
           <button
             type="button"
-            role="tab"
-            aria-selected={tab === 'signup'}
+            aria-pressed={tab === 'signup'}
             className={`modal-tab-btn ${tab === 'signup' ? 'active' : ''}`}
             onClick={() => {
               setTab('signup');
@@ -222,8 +220,7 @@ export function AuthPage({ onAuthSuccess, onGuestJoinRoom, onToast }: AuthPagePr
           </button>
           <button
             type="button"
-            role="tab"
-            aria-selected={tab === 'guest'}
+            aria-pressed={tab === 'guest'}
             className={`modal-tab-btn ${tab === 'guest' ? 'active' : ''}`}
             onClick={() => {
               setTab('guest');

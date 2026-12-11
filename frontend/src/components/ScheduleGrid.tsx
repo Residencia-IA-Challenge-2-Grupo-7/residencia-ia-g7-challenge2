@@ -418,15 +418,14 @@ export function ScheduleGrid({
           </div>
 
           <div className="cal-toolbar">
-            <div className="period-tabs" role="tablist" aria-label="Período do dia">
+            <div className="period-tabs" role="group" aria-label="Período do dia">
               {(Object.keys(PERIODS) as TimePeriod[]).map((key) => {
                 const count = countsByPeriod[key];
                 return (
                   <button
                     key={key}
                     type="button"
-                    role="tab"
-                    aria-selected={period === key}
+                    aria-pressed={period === key}
                     className={`period-btn ${period === key ? 'active' : ''}`}
                     onClick={() => setPeriod(key)}
                   >
@@ -475,9 +474,11 @@ export function ScheduleGrid({
                   onClick={onToggleVoice}
                   title="Falar seus dias e horários por áudio"
                   aria-label={
-                    voiceRecording
-                      ? 'Parar gravação e encerrar horários por voz'
-                      : 'Falar seus dias e horários por áudio'
+                    voiceBusy
+                      ? 'Lendo voz, aguarde'
+                      : voiceRecording
+                        ? 'Parar gravação e encerrar horários por voz'
+                        : 'Falar seus dias e horários por áudio'
                   }
                   aria-pressed={voiceRecording}
                   aria-describedby="horarios-voz-hint"

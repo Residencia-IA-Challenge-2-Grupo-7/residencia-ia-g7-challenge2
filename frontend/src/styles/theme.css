@@ -4988,7 +4988,7 @@ dialog.confirm-dialog {
 
 :root[data-theme='dark'] .chip-toggle.selected,
 :root[data-theme='dark'] .period-btn.active {
-  background: #6366F1;
+  background: #6063EC;
   color: #FFFFFF;
   border-color: #818CF8;
 }
@@ -5018,7 +5018,7 @@ dialog.confirm-dialog {
 
 :root[data-theme='dark'] .text-input::placeholder,
 :root[data-theme='dark'] .text-area::placeholder {
-  color: #64748B;
+  color: #72859E;
 }
 
 :root[data-theme='dark'] .group-item,
@@ -5141,7 +5141,7 @@ h1, h2, h3, h4,
 
 /* Botões 3D táteis estilo Duolingo (afundam ao clicar!) */
 .btn-primary {
-  background: linear-gradient(180deg, #8B5CF6 0%, #7C3AED 100%);
+  background: linear-gradient(180deg, #7E4BE0 0%, #7C3AED 100%);
   color: #FFFFFF;
   border: 2px solid #2E1D47;
   border-radius: 16px;
@@ -5227,7 +5227,7 @@ h1, h2, h3, h4,
 
 .btn-hero-primary {
   background: linear-gradient(180deg, #FF7E5F 0%, #F95738 100%);
-  color: #FFFFFF;
+  color: #2E1D47;
   border: 2px solid #2E1D47;
   border-radius: 16px;
   box-shadow: 0 4px 0 #2E1D47;
@@ -5996,5 +5996,58 @@ h1, h2, h3, h4,
   .mascote-stage--inline {
     width: 100%;
     max-width: 210px;
+  }
+}
+
+/* ===== Polimento #139 (auditoria teclado/toque 360px) =====
+   Foco visível em inputs: a regra `.text-input:focus { outline: none }` (sombra
+   como único sinal) vencia o outline global de :focus-visible por especificidade.
+   Restaurar o anel em :focus-visible mantém o visual e devolve o sinal padrão. */
+.text-input:focus-visible,
+.text-area:focus-visible,
+.compact-input:focus-visible,
+.pos-role-feedback-textarea:focus-visible {
+  outline: 3px solid var(--lilac-vivid);
+  outline-offset: 2px;
+}
+
+/* Alvos de toque ≥44px SOMENTE em ponteiro coarse, só para ações autônomas da
+   jornada (nunca para mouse fino, que mantém a densidade atual). Ficam de fora,
+   deliberadamente: .cal-slot (grade densa de 84 células; 28px no coarse já
+   supera o mínimo 24px do WCAG 2.5.8 e há atalhos/voz ≥44px para a mesma tarefa). */
+@media (pointer: coarse) {
+  .btn-compact,
+  .dialog-close,
+  .chip-toggle,
+  .quick-preset-chip,
+  .pos-role-check-chip,
+  .sort-pill-btn,
+  .period-btn,
+  .friend-action-btn,
+  .btn-danger-outline,
+  .nav-pill,
+  .modal-tab-btn,
+  .theme-toggle-pill,
+  .step-item,
+  .mobile-menu-toggle,
+  .mascote-pause-btn,
+  .skip-link,
+  .brand-link {
+    min-height: 44px;
+  }
+
+  .mascote-pause-btn,
+  .mobile-menu-toggle {
+    min-width: 44px;
+  }
+
+  .step-item {
+    min-width: 44px;
+    justify-content: center;
+  }
+
+  .skip-link {
+    display: inline-flex;
+    align-items: center;
   }
 }
