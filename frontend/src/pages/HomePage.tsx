@@ -183,7 +183,7 @@ export function HomePage({
 
         <div className="home-hero-content">
           <div className="home-hero-pills">
-            <span className="hero-stat-pill">📍 Brasília · 289 lugares</span>
+            <span className="hero-stat-pill">📍 Brasília · lugares para todos os gostos</span>
             <span className="hero-stat-pill">
               {activeRooms.length === 1 ? '1 sala ativa' : `${activeRooms.length} salas ativas`}
             </span>
