@@ -75,6 +75,47 @@ const MULTIAGENT_STEPS = [
   },
 ] as const;
 
+// Polling da sala (#196): cadência base de 8s (a mesma do antigo setInterval) e
+// backoff progressivo quando o conteúdo não muda — 8s → 16s → 32s (teto). O teto
+// de ~32s equilibra economia (de 7,5 para ~1,9 ciclos/min por aba visível sem
+// mudança; cada ciclo são 2 GETs) com latência: a votação é um processo humano
+// de minutos e o pior atraso para aparecer uma mudança é ~32s, com o botão
+// "↻ Atualizar" manual sempre disponível. Ao voltar à aba visível o refresh é
+// imediato, então o teto não penaliza quem estava fora.
+export const POLLING_BASE_MS = 8000;
+export const POLLING_MAX_MS = 32000;
+
+export function nextPollingDelay(currentDelayMs: number, changed: boolean): number {
+  if (changed) return POLLING_BASE_MS;
+  return Math.min(currentDelayMs * 2, POLLING_MAX_MS);
+}
+
+// Assinatura barata do conteúdo do painel que a turma vê mudar (status, quem
+// confirmou/votou, placar, sugestões, contadores e flags de geração). É ela que
+// decide o backoff: painel idêntico ao do ciclo anterior = nada mudou para
+// ninguém; qualquer campo diferente reseta a cadência para a base.
+export function painelPollingSignature(painel: PainelSala | null | undefined): string {
+  if (!painel) return '';
+  return JSON.stringify([
+    painel.codigo,
+    painel.status,
+    painel.preencheram,
+    painel.votaram,
+    painel.participantes_esperados ?? null,
+    painel.confirmados_total ?? null,
+    painel.votaram_total ?? null,
+    Boolean(painel.pode_gerar_sugestoes),
+    Boolean(painel.gerar_automaticamente),
+    Boolean(painel.gerando_sugestoes),
+    painel.motivo_sem_sugestoes ?? null,
+    painel.janela_escolhida,
+    painel.sugestoes.map((s) => s.id),
+    Object.entries(painel.placar ?? {}).sort(([a], [b]) => a.localeCompare(b)),
+    painel.participantes.map((p) => [p.id, Boolean(p.preencheu), Boolean(p.votou)]),
+    painel.avisos,
+  ]);
+}
+
 function formatMotorLabel(motor: string | null | undefined): string {
   if (!motor) return '';
   if (motor === 'multiagente_langgraph') return 'Multiagente LangGraph';
@@ -177,14 +218,84 @@ export function VotacaoPage({
     };
   }, [actionBusy]);
 
-  // Periodic polling while room is active
+  // Polling da sala (#196): o callback e o painel chegam por props como objetos
+  // novos a cada render/ciclo (o App recriava a arrow de onRefreshRoom e cada
+  // GET devolve um painel novo), então depender deles destruía e recriava o
+  // intervalo a cada ciclo. O agendador lê sempre o callback mais recente via
+  // ref e só depende de primitivos estáveis (modo demo, sala ativa, código).
+  const onRefreshRoomRef = useRef(onRefreshRoom);
   useEffect(() => {
-    if (isDemo || !panel || panel.status === 'orquestrado') return;
-    const id = window.setInterval(() => {
-      void onRefreshRoom(true);
-    }, 8000);
-    return () => window.clearInterval(id);
-  }, [isDemo, panel, onRefreshRoom]);
+    onRefreshRoomRef.current = onRefreshRoom;
+  });
+
+  // `panel` é objeto novo a cada ciclo; o booleano derivado é o mesmo enquanto
+  // a sala estiver ativa (nem demo, nem orquestrado, com painel carregado).
+  const pollingActive = !isDemo && panel !== null && panel.status !== 'orquestrado';
+  useEffect(() => {
+    if (!pollingActive) return;
+    let cancelled = false;
+    let timer: number | null = null;
+    let delayMs = POLLING_BASE_MS;
+    let lastSignature: string | null = null;
+
+    const clearTimer = () => {
+      if (timer !== null) {
+        window.clearTimeout(timer);
+        timer = null;
+      }
+    };
+
+    const schedule = () => {
+      if (cancelled || document.hidden) return;
+      clearTimer();
+      timer = window.setTimeout(() => {
+        void tick();
+      }, delayMs);
+    };
+
+    const tick = async () => {
+      timer = null;
+      if (cancelled || document.hidden) return;
+      const fetched = await onRefreshRoomRef.current(true);
+      if (cancelled || document.hidden) return;
+      // A 1ª amostra só estabelece a linha de base (não conta como "sem
+      // mudança"); depois disso, conteúdo igual ao do ciclo anterior dobra a
+      // espera até o teto e qualquer mudança volta à cadência base.
+      const isFirstSample = lastSignature === null;
+      const changed =
+        fetched !== null &&
+        !isFirstSample &&
+        painelPollingSignature(fetched) !== lastSignature;
+      if (fetched !== null) {
+        lastSignature = painelPollingSignature(fetched);
+      }
+      delayMs = nextPollingDelay(delayMs, changed || isFirstSample);
+      schedule();
+    };
+
+    const handleVisibilityChange = () => {
+      if (cancelled) return;
+      if (document.hidden) {
+        // Aba oculta/em segundo plano: pausa total — nenhum GET enquanto oculta.
+        clearTimer();
+        return;
+      }
+      // Voltou à aba: refresh imediato na cadência base (não espera o timer).
+      delayMs = POLLING_BASE_MS;
+      clearTimer();
+      void tick();
+    };
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    schedule();
+    return () => {
+      cancelled = true;
+      clearTimer();
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
+    // roomCode reinicia o agendador (e o delay) ao trocar de sala; panel e
+    // onRefreshRoom entram só via refs/primitivo acima, de propósito.
+  }, [pollingActive, roomCode]);
 
   const currentRound = VOTING_ROUNDS[roundIdx];
   const hasDemoVoted = demoVotedPlaceId !== null;
