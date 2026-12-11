@@ -81,6 +81,10 @@ properties:
             value: "10"
           - name: RATE_LIMIT_LOGIN_JANELA_S
             value: "60"
+          - name: RATE_LIMIT_CADASTRO_MAX
+            value: "10"
+          - name: RATE_LIMIT_CADASTRO_JANELA_S
+            value: "60"
           - name: RATE_LIMIT_COMPARATIVO_MAX
             value: "5"
           - name: RATE_LIMIT_COMPARATIVO_JANELA_S

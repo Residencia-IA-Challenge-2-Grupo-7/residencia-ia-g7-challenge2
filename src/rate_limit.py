@@ -1,6 +1,7 @@
 """Rate-limit simples em memória (janela deslizante) para endpoints sensíveis (Issue #129).
 
-Protege `POST /api/auth/login` contra força bruta e `POST /api/comparativo/executar` contra
+Protege `POST /api/auth/login` contra força bruta, `POST /api/auth/cadastro` contra o custo
+do PBKDF2 sem autenticação (issue #238) e `POST /api/comparativo/executar` contra
 abuso de créditos na OpenRouter, sem dependências externas.
 """
 from __future__ import annotations
@@ -126,6 +127,13 @@ limitador_login = LimitadorTaxa(
     janela_segundos=_ler_int_env("RATE_LIMIT_LOGIN_JANELA_S", 60),
 )
 
+# Cadastro (issue #238): sem autenticação, cada tentativa paga o PBKDF2 (600k iterações);
+# mesmos defaults do login, contador próprio para não misturar com o de login.
+limitador_cadastro = LimitadorTaxa(
+    max_requisicoes=_ler_int_env("RATE_LIMIT_CADASTRO_MAX", 10),
+    janela_segundos=_ler_int_env("RATE_LIMIT_CADASTRO_JANELA_S", 60),
+)
+
 limitador_comparativo = LimitadorTaxa(
     max_requisicoes=_ler_int_env("RATE_LIMIT_COMPARATIVO_MAX", 5),
     janela_segundos=_ler_int_env("RATE_LIMIT_COMPARATIVO_JANELA_S", 60),
@@ -147,6 +155,7 @@ limitador_remocao_sala = LimitadorTaxa(
 def limpar_limitadores() -> None:
     """Limpa todos os limitadores globais (usado entre testes automatizados)."""
     limitador_login.limpar()
+    limitador_cadastro.limpar()
     limitador_comparativo.limpar()
     limitador_pos_role.limpar()
     limitador_remocao_sala.limpar()
