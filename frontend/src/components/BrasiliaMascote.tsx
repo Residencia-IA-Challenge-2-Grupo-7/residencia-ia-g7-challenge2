@@ -83,7 +83,14 @@ export function BrasiliaMascote({
   className = '',
 }: BrasiliaMascoteProps) {
   const [videoFailed, setVideoFailed] = useState(false);
-  const [userPaused, setUserPaused] = useState(false);
+  // Respeita prefers-reduced-motion no primeiro render (WCAG 2.2.2); o botão do card pode retomar.
+  const [userPaused, setUserPaused] = useState(() => {
+    try {
+      return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    } catch {
+      return false;
+    }
+  });
   const videoRef = useRef<HTMLVideoElement | null>(null);
 
   const preset = MASCOTE_PRESETS[mood];
@@ -135,7 +142,7 @@ export function BrasiliaMascote({
       loop
       muted
       playsInline
-      preload="auto"
+      preload="metadata"
       aria-label={preset.alt}
       onCanPlay={(e) => {
         if (!isPaused) {
