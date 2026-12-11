@@ -1,0 +1,77 @@
+{
+  "gerado_em": "2026-12-11T16:58:53",
+  "resumo": {
+    "salas": 2,
+    "pct_salas_3_cartoes": 0.0,
+    "pct_salas_0_cartoes": 1.0,
+    "vetos_por_motivo": {
+      "horario": 90,
+      "encerrado": 0,
+      "restricao": 259,
+      "deslocamento": 258,
+      "orcamento": 546
+    },
+    "vetado_so_por": {
+      "horario": 0,
+      "encerrado": 0,
+      "restricao": 2,
+      "deslocamento": 0,
+      "orcamento": 118
+    },
+    "resgataveis_outra_janela": 0
+  },
+  "salas": [
+    {
+      "rotulo": "R1",
+      "membros": 3,
+      "janelas": 4,
+      "lugares_avaliados": 274,
+      "aprovados": 0,
+      "cartoes_possiveis": 0,
+      "vetos_por_motivo": {
+        "horario": 42,
+        "encerrado": 0,
+        "restricao": 0,
+        "deslocamento": 129,
+        "orcamento": 274
+      },
+      "vetado_so_por": {
+        "horario": 0,
+        "encerrado": 0,
+        "restricao": 0,
+        "deslocamento": 0,
+        "orcamento": 116
+      },
+      "resgataveis_outra_janela": 0,
+      "resgataveis_com_todos": 0,
+      "cartoes_possiveis_qualquer_janela": 0,
+      "cartoes_grafo_offline": 0
+    },
+    {
+      "rotulo": "R2",
+      "membros": 3,
+      "janelas": 4,
+      "lugares_avaliados": 274,
+      "aprovados": 0,
+      "cartoes_possiveis": 0,
+      "vetos_por_motivo": {
+        "horario": 48,
+        "encerrado": 0,
+        "restricao": 259,
+        "deslocamento": 129,
+        "orcamento": 272
+      },
+      "vetado_so_por": {
+        "horario": 0,
+        "encerrado": 0,
+        "restricao": 2,
+        "deslocamento": 0,
+        "orcamento": 2
+      },
+      "resgataveis_outra_janela": 0,
+      "resgataveis_com_todos": 0,
+      "cartoes_possiveis_qualquer_janela": 0,
+      "cartoes_grafo_offline": 0
+    }
+  ]
+}
