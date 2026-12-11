@@ -617,7 +617,9 @@ def test_no_finalizar_preserva_fonte_url_e_fonte_tipo_para_lugares_osm():
     assert painel["motor"] == "multiagente_langgraph"
     assert len(painel["sugestoes"]) == 1
     cartao = painel["sugestoes"][0]
-    assert cartao["tiktok_url"] == "https://www.openstreetmap.org/way/123456"
+    # Issue #221: fonte OSM verificável vai em `fonte_url`, nunca em `tiktok_url`.
+    assert cartao["fonte_url"] == "https://www.openstreetmap.org/way/123456"
+    assert cartao["tiktok_url"] is None
     assert cartao["fonte_tipo"] == "osm"
     assert "© openstreetmap contributors" in cartao["fonte"].lower()
     assert "autor desconhecido" not in cartao["fonte"].lower()

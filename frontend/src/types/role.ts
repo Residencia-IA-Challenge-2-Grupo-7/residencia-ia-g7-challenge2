@@ -86,6 +86,8 @@ export interface TikTokPreviewData {
   handle: string;
   description: string;
   url?: string | null;
+  /** Texto do link externo; sem ele, o modal assume o rótulo de vídeo TikTok. */
+  linkRotulo?: string;
 }
 
 export type RoomStatus = 'coletando' | 'votacao' | 'orquestrado';
@@ -119,6 +121,8 @@ export interface SugestaoPublica {
   nota_justica: number;
   explicacao: string;
   tiktok_url: string | null;
+  /** URL pública verificável da fonte (qualquer origem); ausente em cartões legados. */
+  fonte_url?: string | null;
   fonte: string;
   fonte_tipo?: string;
   texto_por?: string;

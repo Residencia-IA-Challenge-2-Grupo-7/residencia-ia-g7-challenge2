@@ -4,6 +4,7 @@ import {
   formatPriceRange,
   safeHttpUrl,
 } from '../api/salasApi';
+import { fonteVerificavel } from '../utils/fonteVerificavel';
 import { BrasiliaProgress } from '../components/BrasiliaProgress';
 import { ConfettiBurst } from '../components/ConfettiBurst';
 import { ParticipantSwitcher } from '../components/ParticipantSwitcher';
@@ -298,6 +299,8 @@ export function ResultadoPage({
   });
 
   const agendaLink = !isDemo ? safeHttpUrl(resultado?.link_agenda) : null;
+  // Link da fonte só com URL verificável, com rótulo da origem (issue #221).
+  const fonteWinner = !isDemo && winner ? fonteVerificavel(winner) : null;
   const mapsQuery = isDemo
     ? 'Beirute Bar CLS 109 Bloco A Asa Sul Brasilia DF'
     : `${winner?.nome ?? ''} ${winner?.endereco ?? ''} ${winner?.regiao_administrativa ?? ''} Brasilia DF`.trim();
@@ -422,6 +425,16 @@ export function ResultadoPage({
                 >
                   📍 Abrir no Maps ↗
                 </a>
+                {fonteWinner && (
+                  <a
+                    href={fonteWinner.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="btn-secondary on-dark"
+                  >
+                    {fonteWinner.linkRotulo}
+                  </a>
+                )}
                 <button type="button" className="btn-secondary on-dark" onClick={copySummary}>
                   Copiar resumo
                 </button>

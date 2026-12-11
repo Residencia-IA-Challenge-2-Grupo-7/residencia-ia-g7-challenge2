@@ -3,8 +3,8 @@ import {
   ApiError,
   atualizarMeuPerfil,
   buildInviteUrl,
-  safeHttpUrl,
 } from '../api/salasApi';
+import { urlFonteVerificavel } from '../utils/fonteVerificavel';
 import {
   TRANSPORT_MODES,
   type AuthUser,
@@ -239,7 +239,7 @@ export function AccountDialogs({
         title={tiktokData?.title ?? 'TikTok'}
       >
         {tiktokData && (() => {
-          const safeUrl = safeHttpUrl(tiktokData.url);
+          const safeUrl = urlFonteVerificavel(tiktokData.url);
           return (
             <>
               <div className="tiktok-mock">
@@ -257,7 +257,7 @@ export function AccountDialogs({
                     rel="noopener noreferrer"
                     className="btn-primary"
                   >
-                    Abrir vídeo no TikTok ↗
+                    {tiktokData.linkRotulo ?? 'Abrir vídeo no TikTok ↗'}
                   </a>
                 )}
                 <button type="button" className="btn-secondary" onClick={onClose}>

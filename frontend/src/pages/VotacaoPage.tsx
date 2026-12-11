@@ -10,6 +10,7 @@ import {
   safeHttpUrl,
   votarSala,
 } from '../api/salasApi';
+import { fonteVerificavel } from '../utils/fonteVerificavel';
 import { BrasiliaProgress } from '../components/BrasiliaProgress';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { ParticipantSwitcher } from '../components/ParticipantSwitcher';
@@ -622,20 +623,22 @@ export function VotacaoPage({
                               ? `Votar no ${firstWord}`
                               : 'Votar'}
                         </button>
-                        <button
-                          type="button"
-                          className={`btn-secondary ${option.featured ? 'on-dark' : ''}`}
-                          onClick={() =>
-                            onOpenTikTok({
-                              title: option.title,
-                              subtitle: option.address,
-                              handle: option.tiktokHandle,
-                              description: option.tiktokDesc,
-                            })
-                          }
-                        >
-                          Checar lugar
-                        </button>
+                        {(option.tiktokHandle?.trim() || option.tiktokDesc?.trim()) && (
+                          <button
+                            type="button"
+                            className={`btn-secondary ${option.featured ? 'on-dark' : ''}`}
+                            onClick={() =>
+                              onOpenTikTok({
+                                title: option.title,
+                                subtitle: option.address,
+                                handle: option.tiktokHandle,
+                                description: option.tiktokDesc,
+                              })
+                            }
+                          >
+                            Checar lugar
+                          </button>
+                        )}
                       </div>
                     </div>
                   </article>
@@ -908,6 +911,8 @@ export function VotacaoPage({
                         : s.tempo_medio_chegada_min != null
                           ? `Média: ~${s.tempo_medio_chegada_min} min`
                           : s.quantos_podem;
+                    // Só com fonte verificável (issue #221); sem fonte, o cartão segue sem o botão.
+                    const fonte = fonteVerificavel(s);
 
                     return (
                       <article
@@ -999,7 +1004,7 @@ export function VotacaoPage({
                             >
                               {isSelected ? `✓ Opção ${s.id} marcada` : `Marcar opção ${s.id}`}
                             </button>
-                            {s.tiktok_url && (
+                            {fonte && (
                               <button
                                 type="button"
                                 className={`btn-secondary ${featured ? 'on-dark' : ''}`}
@@ -1007,13 +1012,14 @@ export function VotacaoPage({
                                   onOpenTikTok({
                                     title: s.nome,
                                     subtitle: `${s.regiao_administrativa || 'DF'} · ${s.endereco}`,
-                                    handle: 'Vídeo conferido pela curadoria',
+                                    handle: fonte.modalRotulo,
                                     description: s.explicacao,
-                                    url: s.tiktok_url,
+                                    url: fonte.url,
+                                    linkRotulo: fonte.linkRotulo,
                                   })
                                 }
                               >
-                                Checar lugar
+                                {fonte.botaoRotulo}
                               </button>
                             )}
                           </div>

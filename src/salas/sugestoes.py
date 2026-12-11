@@ -25,7 +25,7 @@ from src.logistica.transporte_df import TEMPO_ACEITAVEL_MIN, escolher_meio  # no
 from src.salas import integracoes as integ
 from src.salas.horario_lugar import ano_do_lugar, funcionamento_do_lugar, ler_funcionamento
 from src.salas.janelas import JanelaComum, texto_intervalo
-from src.salas.modelos import Sugestao
+from src.salas.modelos import Sugestao, url_fonte_verificavel
 
 PESOS = {"aderencia": 0.45, "justica": 0.35, "horario": 0.20}
 CERTEZA_HORARIO = {"aberto": 1.0, "provavel": 0.7, "incerto": 0.4}
@@ -232,7 +232,7 @@ def gerar(perfis: dict[str, PerfilInterpretado], janelas: list[JanelaComum], lug
             gasto_max=max(gastos), tempo_medio_min=round(sum(tempos) / len(tempos)) if tempos else None,
             tempo_max_min=round(max(tempos)) if tempos else None, nota_justica=justica, pontuacao=round(pont, 3),
             explicacao=_explicacao(jc, conhecidos, res.teto_aplicado, pediram, com_tipo, tipo, sit, faltam),
-            tiktok_url=lugar.get("tiktok_url") or lugar.get("fonte_url"),
+            tiktok_url=url_fonte_verificavel(lugar.get("tiktok_url") or lugar.get("fonte_url")),
             fonte=integ.formatar_fonte_lugar(lugar),
             fonte_tipo=str(lugar.get("fonte_tipo") or "tiktok"),
             vibes=list(lugar.get("vibes") or []),
