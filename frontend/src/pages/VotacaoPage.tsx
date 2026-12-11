@@ -189,17 +189,42 @@ export function VotacaoPage({
   const [demoSimulatingSearch, setDemoSimulatingSearch] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [closeDialogOpen, setCloseDialogOpen] = useState(false);
-  const [voteDialogOpen, setVoteDialogOpen] = useState(false);
   // Último conteúdo sincronizado do servidor (sala + participante + votos ordenados).
-  // O polling de 8s entrega um array novo com o mesmo conteúdo: comparar por conteúdo
-  // (e não por identidade) preserva a seleção local ainda não salva (#219, pré-requisito da #220).
+  // O polling entrega um array novo com o mesmo conteúdo: comparar por conteúdo
+  // (e não por identidade) evita re-aplicar a mesma seleção a cada ciclo (#219).
   const lastSyncedVotesRef = useRef<string | null>(null);
+  // Voto salvo ao tocar, aguardando eco do servidor (chave sala|participante|votos
+  // ordenados): enquanto o servidor não ecoa exatamente esses votos, um ciclo de
+  // polling iniciado antes do POST não pode reverter a seleção otimista.
+  const awaitingVoteEchoRef = useRef<string | null>(null);
+  // Guarda síncrona contra toques concorrentes durante o POST de voto (o estado
+  // actionBusy só muda no próximo render; o ref vale já no mesmo tick).
+  const voteInFlightRef = useRef(false);
   const [pendingRemoval, setPendingRemoval] = useState<{ id: string; nome: string; propria: boolean } | null>(null);
   const [deleteRoomDialogOpen, setDeleteRoomDialogOpen] = useState(false);
 
   useEffect(() => {
     const serverVotes = myView?.meus_votos ?? [];
     const syncKey = `${roomCode}|${myView?.participante_id ?? ''}|${[...serverVotes].sort().join('|')}`;
+    const awaitingEcho = awaitingVoteEchoRef.current;
+    if (awaitingEcho !== null) {
+      const awaitingPrefix = awaitingEcho.split('|').slice(0, 2).join('|');
+      const myPrefix = `${roomCode}|${myView?.participante_id ?? ''}`;
+      if (awaitingPrefix !== myPrefix) {
+        // Trocou de sala/participante com um eco pendente: libera o sync normal.
+        awaitingVoteEchoRef.current = null;
+      } else if (awaitingEcho === syncKey) {
+        // O servidor ecoou exatamente o voto salvo ao tocar: atualiza a linha de
+        // base e libera o sync (a seleção otimista já é essa, nada muda na tela).
+        awaitingVoteEchoRef.current = null;
+        lastSyncedVotesRef.current = syncKey;
+        return;
+      } else {
+        // Polling pré-resposta (votos antigos): não reverte o toque otimista nem
+        // atualiza a linha de base enquanto o eco do voto salvo não chega.
+        return;
+      }
+    }
     if (lastSyncedVotesRef.current === syncKey) return;
     lastSyncedVotesRef.current = syncKey;
     setSelectedChoices(serverVotes);
@@ -308,8 +333,6 @@ export function VotacaoPage({
 
   const currentRound = VOTING_ROUNDS[roundIdx];
   const hasDemoVoted = demoVotedPlaceId !== null;
-  const demoSelectedOption =
-    currentRound.options.find((opt) => opt.id === demoVotedPlaceId) ?? null;
 
   const demoMembers: FriendMember[] = [
     {
@@ -386,15 +409,52 @@ export function VotacaoPage({
     }
   };
 
-  const toggleRealChoice = (optionId: string) => {
+  // Tocar salva na hora (sem barra de confirmação): aplica a seleção otimista,
+  // persiste com votarSala reusando a semântica do antigo confirmar (painel
+  // atualizado + refresh) e reverte para as escolhas anteriores se falhar.
+  const toggleRealChoice = async (optionId: string) => {
     if (!panel || panel.status !== 'votacao') return;
     if (!myView?.confirmado) {
       onToast('Confirme seus dados secretos antes de votar.');
       return;
     }
-    setSelectedChoices((prev) =>
-      prev.includes(optionId) ? prev.filter((id) => id !== optionId) : [...prev, optionId],
-    );
+    if (actionBusy === 'vote' || voteInFlightRef.current) return;
+    const creds = getRoomCredentials(roomCode);
+    if (!creds.participante_id || !creds.token) {
+      setActionError('Faltou a sua credencial desta sala neste aparelho. Atualize a página e tente de novo.');
+      return;
+    }
+    const previousChoices = selectedChoices;
+    const nextChoices = previousChoices.includes(optionId)
+      ? previousChoices.filter((id) => id !== optionId)
+      : [...previousChoices, optionId];
+    if (nextChoices.length === 0) {
+      // O backend rejeita voto vazio (422): desmarcar a última não esvazia.
+      onToast('Ao menos uma opção precisa ficar marcada — é ela que conta como seu voto.');
+      return;
+    }
+    voteInFlightRef.current = true;
+    awaitingVoteEchoRef.current = `${roomCode}|${creds.participante_id}|${[...nextChoices].sort().join('|')}`;
+    setActionError(null);
+    setActionBusy('vote');
+    setSelectedChoices(nextChoices);
+    try {
+      const updated = await votarSala(roomCode, creds.participante_id, creds.token, nextChoices);
+      onPanelUpdated(updated);
+      await onRefreshRoom(true);
+      onToast(
+        updated.status === 'orquestrado'
+          ? 'Todos votaram! Rolê fechado!'
+          : `Voto salvo (${nextChoices.join(', ')})!`,
+      );
+    } catch (err) {
+      awaitingVoteEchoRef.current = null;
+      setSelectedChoices(previousChoices);
+      setActionError(err instanceof ApiError ? err.message : 'Não foi possível registrar seu voto.');
+    } finally {
+      voteInFlightRef.current = false;
+      setActionBusy(null);
+    }
   };
 
   const handleGenerateSuggestions = async () => {
@@ -435,30 +495,6 @@ export function VotacaoPage({
     } catch (err) {
       setActionError(err instanceof ApiError ? err.message : 'Não foi possível ajustar o número de pessoas.');
     } finally {
-      setActionBusy(null);
-    }
-  };
-
-  const handleConfirmVote = async () => {
-    const creds = getRoomCredentials(roomCode);
-    if (!creds.participante_id || !creds.token || selectedChoices.length === 0) return;
-    setActionError(null);
-    setActionBusy('vote');
-    try {
-      const updated = await votarSala(roomCode, creds.participante_id, creds.token, selectedChoices);
-      onPanelUpdated(updated);
-      await onRefreshRoom(true);
-      onToast(
-        updated.status === 'orquestrado'
-          ? 'Todos votaram! Rolê fechado!'
-          : `Voto salvo (${selectedChoices.join(', ')})!`,
-      );
-    } catch (err) {
-      setActionError(err instanceof ApiError ? err.message : 'Não foi possível registrar seu voto.');
-    } finally {
-      // Fecha o modal tanto no sucesso (toast + "Voto registrado" na barra)
-      // quanto no erro (o alerta de erro fica visível atrás do modal se ele seguir aberto).
-      setVoteDialogOpen(false);
       setActionBusy(null);
     }
   };
@@ -707,22 +743,10 @@ export function VotacaoPage({
             : {
                 mood: 'idle',
                 badge: 'Hora do voto',
-                caption: 'Compare os cartões e marque 1 ou mais opções que curtiu!',
+                caption: 'Toque em “Votar na opção” para salvar na hora — dá para mudar até a votação encerrar.',
               };
-  const savedVotes = myView?.meus_votos ?? [];
-  const voteChanged =
-    [...selectedChoices].sort().join('|') !== [...savedVotes].sort().join('|');
-  // Durante a votação a barra fica sempre visível para quem pode votar (#220):
-  // sem seleção o botão fica desabilitado explicando o porquê, em vez de a barra sumir.
-  const showVoteBar = canVoteReal && realSuggestions.length > 0;
   const needsConfirmToVote =
     !isDemo && panel?.status === 'votacao' && realSuggestions.length > 0 && !myView?.confirmado;
-  const chosenNames = selectedChoices
-    .map((id) => {
-      const s = realSuggestions.find((opt) => opt.id === id);
-      return s ? `${s.id}. ${s.nome}` : id;
-    })
-    .join(' · ');
 
   return (
     <div className="workspace">
@@ -1248,6 +1272,12 @@ export function VotacaoPage({
                   </div>
                 </div>
 
+                {canVoteReal && (
+                  <p className="vote-hint">
+                    Tocar em “Votar na opção” salva seu voto na hora — você pode mudar a marcação até a votação encerrar.
+                  </p>
+                )}
+
                 {needsConfirmToVote && (
                   <div className="inline-feedback warn vote-locked-note" role="status">
                     <span>
@@ -1389,11 +1419,11 @@ export function VotacaoPage({
                             <button
                               type="button"
                               className={`btn-primary ${isSelected ? 'voted-state' : ''}`}
-                              disabled={!canVoteReal}
+                              disabled={!canVoteReal || actionBusy === 'vote'}
                               aria-pressed={isSelected}
-                              onClick={() => toggleRealChoice(s.id)}
+                              onClick={() => void toggleRealChoice(s.id)}
                             >
-                              {isSelected ? `✓ Opção ${s.id} marcada` : `Marcar opção ${s.id}`}
+                              {isSelected ? `✓ Voto na opção ${s.id}` : `Votar na opção ${s.id}`}
                             </button>
                             {fonte && (
                               <button
@@ -1464,59 +1494,6 @@ export function VotacaoPage({
           </>
         )}
 
-        {isDemo && demoSelectedOption && (
-          <div className="sticky-action-bar" role="region" aria-label="Confirmar voto DEMO">
-            <div className="sticky-action-info">
-              <strong>1 opção marcada</strong>
-              <span>{demoSelectedOption.title} · {demoSelectedOption.address}</span>
-            </div>
-            <button
-              type="button"
-              className="btn-primary"
-              onClick={() => {
-                onToast(`Voto confirmado em ${demoSelectedOption.title}! Abrindo resultado...`);
-                onNavigate('/resultado');
-              }}
-            >
-              Confirmar voto e ver resultado →
-            </button>
-          </div>
-        )}
-
-        {showVoteBar && (
-          <div className="sticky-action-bar" role="region" aria-label="Confirmar voto">
-            <div className="sticky-action-info">
-              <strong>
-                {selectedChoices.length === 0
-                  ? 'Nenhuma opção marcada'
-                  : selectedChoices.length === 1
-                    ? '1 opção marcada'
-                    : `${selectedChoices.length} opções marcadas`}
-              </strong>
-              <span id="vote-bar-hint">
-                {selectedChoices.length > 0
-                  ? chosenNames
-                  : 'Marque pelo menos uma opção para votar.'}
-              </span>
-            </div>
-            <button
-              type="button"
-              className="btn-primary"
-              disabled={selectedChoices.length === 0 || !voteChanged || actionBusy === 'vote'}
-              aria-describedby="vote-bar-hint"
-              onClick={() => setVoteDialogOpen(true)}
-            >
-              {actionBusy === 'vote'
-                ? 'Salvando voto…'
-                : !voteChanged && savedVotes.length > 0
-                  ? '✓ Voto registrado'
-                  : savedVotes.length > 0
-                    ? 'Atualizar meu voto →'
-                    : 'Confirmar voto →'}
-            </button>
-          </div>
-        )}
-
         <ConfirmDialog
           open={closeDialogOpen}
           title="Encerrar a votação agora?"
@@ -1540,45 +1517,6 @@ export function VotacaoPage({
             poderá mais escolher, e o lugar mais votado vira o rolê da turma.
           </p>
           <p>Essa ação não pode ser desfeita.</p>
-        </ConfirmDialog>
-
-        <ConfirmDialog
-          open={voteDialogOpen}
-          title={savedVotes.length > 0 ? 'Atualizar meu voto?' : 'Confirmar meu voto'}
-          confirmLabel={actionBusy === 'vote' ? 'Salvando voto…' : 'Salvar meu voto'}
-          cancelLabel="Voltar"
-          busy={actionBusy === 'vote' || selectedChoices.length === 0}
-          onConfirm={() => {
-            if (selectedChoices.length === 0) {
-              setVoteDialogOpen(false);
-              return;
-            }
-            void handleConfirmVote();
-          }}
-          onCancel={() => setVoteDialogOpen(false)}
-        >
-          <p>
-            {selectedChoices.length === 1
-              ? 'Você vai salvar esta opção marcada:'
-              : `Você vai salvar estas ${selectedChoices.length} opções marcadas:`}
-          </p>
-          <ul className="vote-review-list">
-            {selectedChoices.map((id) => {
-              const suggestion = realSuggestions.find((opt) => opt.id === id);
-              return (
-                <li key={id}>
-                  <strong>{suggestion ? `${suggestion.id}. ${suggestion.nome}` : id}</strong>
-                  {suggestion ? (
-                    <span>
-                      {' '}
-                      · {suggestion.horario} · {formatPriceRange(suggestion.faixa_gasto_rs)}
-                    </span>
-                  ) : null}
-                </li>
-              );
-            })}
-          </ul>
-          <p>Voltar mantém suas marcações. Só depois de salvar seu voto conta para a turma.</p>
         </ConfirmDialog>
 
         <ConfirmDialog
