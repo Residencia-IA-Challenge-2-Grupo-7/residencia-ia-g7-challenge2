@@ -632,6 +632,130 @@ def test_juiz_comunicacao_json_invalido_fallback_e_metrica(base_docs_mock):
         metricas_operacionais.resetar()
 
 
+def test_juiz_sem_cartoes_registra_pulo_sem_tentativa(base_docs_mock):
+    """Issue #225: cartões vazios pulam a tentativa (nem com LLM válido) e contam
+    como pulo sem_cartoes, sem inflar avaliacoes_total/taxa_erro_juiz."""
+    from src.telemetria.metricas_operacionais import metricas_operacionais
+
+    metricas_operacionais.resetar()
+    try:
+        spy = MockLLMSpyCartoes()
+        resultado, usou_llm = julgar_cartoes_comunicacao(
+            [], documentos=base_docs_mock, llm=spy, devolver_status=True
+        )
+        assert resultado.afirmacoes == []
+        assert resultado.exposicoes == []
+        assert usou_llm is False
+        assert spy.ultimo_usuario == ""  # LLM nem foi chamado
+
+        snap = metricas_operacionais.snapshot()
+        assert snap["juiz"]["avaliacoes_total"] == 0
+        assert snap["juiz"]["erros_total"] == 0
+        assert snap["juiz"]["taxa_erro_juiz"] == 0.0
+        assert snap["juiz"]["pulados_total"] == 1
+        assert snap["juiz"]["pulados_por_motivo"]["sem_cartoes"] == 1
+        assert snap["slos_status"]["slo_erro_juiz"]["pulados_total"] == 1
+        assert "1 avaliações puladas" in snap["slos_status"]["slo_erro_juiz"]["leitura"]
+    finally:
+        metricas_operacionais.resetar()
+
+
+def test_juiz_por_deadline_registra_pulo_deadline(base_docs_mock):
+    """Issue #225: llm=None por deadline <5 s no grafo (motivo_pulo_llm='deadline')
+    conta como pulo deadline — não llm_indisponivel — e o fallback segue ativo."""
+    from src.telemetria.metricas_operacionais import metricas_operacionais
+
+    metricas_operacionais.resetar()
+    try:
+        cartoes = [
+            CartaoTexto(
+                id="A",
+                titulo="Café da Manhã",
+                resumo_acesso="Acesso prático para todo o grupo.",
+                por_que_combina="Ambiente calmo e agradável para conversar.",
+            )
+        ]
+        resultado, usou_llm = julgar_cartoes_comunicacao(
+            cartoes,
+            fatos=[{"id": "A", "lugar_id": "lugar_01"}],
+            documentos=base_docs_mock,
+            llm=None,
+            devolver_status=True,
+            motivo_pulo_llm="deadline",
+        )
+        assert usou_llm is False
+        assert len(resultado.afirmacoes) == 1
+        assert resultado.afirmacoes[0].veredito == "confere"
+
+        snap = metricas_operacionais.snapshot()
+        assert snap["juiz"]["avaliacoes_total"] == 0
+        assert snap["juiz"]["taxa_erro_juiz"] == 0.0
+        assert snap["juiz"]["pulados_total"] == 1
+        assert snap["juiz"]["pulados_por_motivo"]["deadline"] == 1
+        assert snap["juiz"]["pulados_por_motivo"]["llm_indisponivel"] == 0
+    finally:
+        metricas_operacionais.resetar()
+
+
+def test_juiz_llm_indisponivel_registra_pulo_sem_tentativa(base_docs_mock):
+    """Issue #225: llm=None ou cliente offline/sem chave pulam a tentativa e contam
+    como pulo llm_indisponivel nas duas passagens, sem virar avaliação/erros."""
+    from src.telemetria.metricas_operacionais import metricas_operacionais
+
+    metricas_operacionais.resetar()
+    try:
+        cartoes = [
+            CartaoTexto(
+                id="A",
+                titulo="Café da Manhã",
+                resumo_acesso="Acesso prático para todo o grupo.",
+                por_que_combina="Ambiente calmo e agradável para conversar.",
+            )
+        ]
+        resultado_p2, usou_p2 = julgar_cartoes_comunicacao(
+            cartoes,
+            fatos=[{"id": "A", "lugar_id": "lugar_01"}],
+            documentos=base_docs_mock,
+            llm=None,
+            devolver_status=True,
+        )
+        assert usou_p2 is False
+        assert resultado_p2.afirmacoes[0].veredito == "confere"
+
+        resultado_off, usou_off = julgar_cartoes_comunicacao(
+            cartoes,
+            fatos=[{"id": "A", "lugar_id": "lugar_01"}],
+            documentos=base_docs_mock,
+            llm=ClienteLLM(offline=True),
+            devolver_status=True,
+        )
+        assert usou_off is False
+        assert resultado_off.afirmacoes[0].veredito == "confere"
+
+        candidatos = [
+            Candidato(
+                id="lugar_01",
+                motivo="Cafeteria com ambiente floral e agradável",
+                trecho="Ambiente floral maravilhoso",
+            )
+        ]
+        resultado_p1, usou_p1 = julgar_parecer_pesquisa(
+            candidatos, documentos=base_docs_mock, llm=None, devolver_status=True
+        )
+        assert usou_p1 is False
+        assert resultado_p1.afirmacoes[0].veredito == "confere"
+
+        snap = metricas_operacionais.snapshot()
+        assert snap["juiz"]["avaliacoes_total"] == 0
+        assert snap["juiz"]["erros_total"] == 0
+        assert snap["juiz"]["taxa_erro_juiz"] == 0.0
+        assert snap["juiz"]["pulados_total"] == 3
+        assert snap["juiz"]["pulados_por_motivo"]["llm_indisponivel"] == 3
+        assert sum(snap["juiz"]["erros_por_tipo"].values()) == 0
+    finally:
+        metricas_operacionais.resetar()
+
+
 @pytest.mark.parametrize(
     "modo_falha,tipo_esperado",
     [

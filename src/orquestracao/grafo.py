@@ -357,15 +357,18 @@ def construir_grafo(cofre: Cofre, cliente: ClienteLLM, *, busca: str | None = No
                                                                           cofre)["reprovados"].items()}
         llm_juiz: ClienteLLM | None = cliente
         timeout_juiz = 25.0
+        motivo_pulo_juiz: str | None = None
         if deadline is not None:
             restante = deadline - time.perf_counter()
             if restante < 5.0:
                 llm_juiz = None
+                motivo_pulo_juiz = "deadline"  # /metrics: pulo por deadline, não llm_indisponivel (#225)
             else:
                 timeout_juiz = min(26.0, restante)
         julgamento, usou_juiz = juiz.julgar_cartoes_comunicacao(estado["cartoes"], estado["fatos"], llm=llm_juiz,
                                                                  base_completa=cofre.lugares, devolver_status=True,
-                                                                 timeout_s=timeout_juiz, tentativas=1)
+                                                                 timeout_s=timeout_juiz, tentativas=1,
+                                                                 motivo_pulo_llm=motivo_pulo_juiz)
         for letra, motivos in juiz.avaliar_reprovacoes_cartoes(julgamento).items():
             reprovados.setdefault(letra, []).extend(m for m in motivos if m not in reprovados[letra])
         vereditos = dict(Counter(a.veredito for a in julgamento.afirmacoes))
