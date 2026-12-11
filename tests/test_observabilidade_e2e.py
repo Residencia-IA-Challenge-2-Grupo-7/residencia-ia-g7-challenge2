@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 
 from fastapi.testclient import TestClient
 
@@ -163,12 +164,31 @@ def test_fluxo_critico_salas_executa_flush_telemetria(monkeypatch):
     assert chamadas["count"] == 1
 
 
+_CSP_ESPERADA = (
+    "default-src 'self'; base-uri 'self'; frame-ancestors 'none'; frame-src 'none'; "
+    "form-action 'self'; object-src 'none'; script-src 'self'; "
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
+    "img-src 'self' data: blob:; font-src 'self' data: https://fonts.gstatic.com; "
+    "connect-src 'self'; media-src 'self' blob:; worker-src 'self' blob:; manifest-src 'self'"
+)
+
+
+def _assert_headers_seguranca_completos(resp):
+    assert resp.headers.get("X-Content-Type-Options") == "nosniff"
+    assert resp.headers.get("X-Frame-Options") == "DENY"
+    assert resp.headers.get("Content-Security-Policy") == _CSP_ESPERADA
+    assert resp.headers.get("Referrer-Policy") == "no-referrer"
+    assert resp.headers.get("Permissions-Policy") == (
+        "microphone=(self), camera=(), geolocation=(), payment=(), usb=(), interest-cohort=()"
+    )
+    assert resp.headers.get("Strict-Transport-Security") == "max-age=31536000; includeSubDomains"
+
+
 def test_logging_nivel_info_e_headers_seguranca():
     assert main_mod.logger.getEffectiveLevel() <= logging.INFO
     cliente = TestClient(main_mod.app)
     resp = cliente.get("/health")
-    assert resp.headers.get("X-Content-Type-Options") == "nosniff"
-    assert resp.headers.get("X-Frame-Options") == "DENY"
+    _assert_headers_seguranca_completos(resp)
 
 
 def test_http_exception_inclui_request_id_no_corpo_e_headers_seguranca():
@@ -176,11 +196,43 @@ def test_http_exception_inclui_request_id_no_corpo_e_headers_seguranca():
     resp = cliente.get("/api/salas/NAOEXISTE99", headers={"X-Request-ID": "req-404-teste"})
     assert resp.status_code == 404
     assert resp.headers.get("X-Request-ID") == "req-404-teste"
-    assert resp.headers.get("X-Content-Type-Options") == "nosniff"
-    assert resp.headers.get("X-Frame-Options") == "DENY"
+    _assert_headers_seguranca_completos(resp)
     corpo = resp.json()
     assert corpo["request_id"] == "req-404-teste"
     assert "detail" in corpo
+
+
+def test_headers_seguranca_presentes_em_home_asset_manifest_e_404():
+    """CSP/Referrer/Permissions/HSTS valem no SPA (/), em asset estatico, no manifest e em 404."""
+    cliente = TestClient(main_mod.app)
+
+    resp_home = cliente.get("/")
+    # 200 com frontend/dist presente; 503 (mesmos headers) sem o build -- ver _frontend_spa.
+    assert resp_home.status_code in (200, 503)
+    _assert_headers_seguranca_completos(resp_home)
+
+    resp_asset = cliente.get("/assets/logos/carro_icone_32.png")
+    # 200 quando o checkout traz frontend/public/assets; 404 sem o frontend (ex.: imagem Docker de `make test`).
+    asset_existe = os.path.isfile(
+        os.path.join(main_mod.FRONTEND_ASSETS_DIR or "", "logos", "carro_icone_32.png")
+    )
+    assert resp_asset.status_code == (200 if asset_existe else 404)
+    _assert_headers_seguranca_completos(resp_asset)
+
+    resp_manifest = cliente.get("/manifest.webmanifest")
+    manifest_existe = any(
+        os.path.isfile(caminho)
+        for caminho in (
+            os.path.join(main_mod.FRONTEND_DIST_DIR, "manifest.webmanifest"),
+            os.path.join(main_mod.FRONTEND_DIR, "public", "manifest.webmanifest"),
+        )
+    )
+    assert resp_manifest.status_code == (200 if manifest_existe else 404)
+    _assert_headers_seguranca_completos(resp_manifest)
+
+    resp_404 = cliente.get("/rota-que-nao-existe-404")
+    assert resp_404.status_code == 404
+    _assert_headers_seguranca_completos(resp_404)
 
 
 def test_health_retorna_503_degraded_quando_base_lugares_indisponivel(monkeypatch):
@@ -303,8 +355,7 @@ def test_headers_seguranca_presentes_em_todos_os_erros_422_503_504_e_500():
     cliente = TestClient(main_mod.app, raise_server_exceptions=False)
     r422 = cliente.post("/api/salas", json={"organizador": ""})
     assert r422.status_code == 422
-    assert r422.headers.get("X-Content-Type-Options") == "nosniff"
-    assert r422.headers.get("X-Frame-Options") == "DENY"
+    _assert_headers_seguranca_completos(r422)
 
     try:
         for exc, status_esperado in (
@@ -316,8 +367,7 @@ def test_headers_seguranca_presentes_em_todos_os_erros_422_503_504_e_500():
             resp = cliente.get("/api/salas/TESTE1")
             assert resp.status_code == status_esperado
             assert resp.headers.get("X-Request-ID")
-            assert resp.headers.get("X-Content-Type-Options") == "nosniff"
-            assert resp.headers.get("X-Frame-Options") == "DENY"
+            _assert_headers_seguranca_completos(resp)
     finally:
         main_mod.app.dependency_overrides.clear()
 
