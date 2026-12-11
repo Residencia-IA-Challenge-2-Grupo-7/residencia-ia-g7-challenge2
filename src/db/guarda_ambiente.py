@@ -38,19 +38,29 @@ class BancoRemotoForaDeProducao(RuntimeError):
 def _hosts_do_dsn(dsn: str) -> list[str]:
     """Hosts de destino de um DSN do Postgres, sem credenciais. Lista vazia = socket Unix padrão (local).
 
-    Aceita URL (`postgresql://usuario:senha@host:5432/banco`, com `?host=` opcional e vários hosts separados
-    por vírgula) e o formato chave=valor da libpq (`host=... dbname=...`).
+    Aceita URL (`postgresql://usuario:senha@host:5432/banco`, com `?host=`/`?hostaddr=` opcionais e vários
+    hosts separados por vírgula) e o formato chave=valor da libpq (`host=... dbname=...`, com `hostaddr=...`
+    valendo como host: um DSN só com `hostaddr=<IP remoto>` não é socket local). Com `host` e `hostaddr`
+    presentes — na query da URL ou no formato chave=valor —, todos entram na lista (na URL, o host da query,
+    ou o do netloc quando não há `?host=`, mais o `hostaddr`): qualquer remoto bloqueia (falha fechada) e a
+    confirmação é a união dos destinos.
     """
     dsn = dsn.strip()
     if "://" in dsn:
         partes = urlsplit(dsn)
-        hosts_query = parse_qs(partes.query).get("host", [])
+        consulta = parse_qs(partes.query)
+        hosts_query = consulta.get("host", [])
         if hosts_query:
             brutos = ",".join(hosts_query).split(",")
         else:
             # netloc sem o "usuario:senha@"; rsplit porque a senha pode conter "@".
             enderecos = partes.netloc.rsplit("@", 1)[-1]
             brutos = enderecos.split(",") if enderecos else []
+        # A libpq honra `hostaddr` (com precedência sobre o endereço de `host`) mesmo na forma URL:
+        # ele entra na união, senão `?hostaddr=<remoto>` com netloc/`?host=` local passaria como local.
+        hostaddr_query = consulta.get("hostaddr", [])
+        if hostaddr_query:
+            brutos += ",".join(hostaddr_query).split(",")
         hosts = []
         for bruto in brutos:
             bruto = bruto.strip()
@@ -59,11 +69,12 @@ def _hosts_do_dsn(dsn: str) -> list[str]:
             else:
                 hosts.append(bruto.rsplit(":", 1)[0] if bruto.count(":") == 1 else bruto)
         return [h for h in hosts if h]
+    hosts_libpq: list[str] = []
     for par in dsn.split():
         chave, _, valor = par.partition("=")
-        if chave.strip() == "host" and valor.strip():
-            return [h for h in valor.strip().strip("'\"").split(",") if h]
-    return []
+        if chave.strip() in ("host", "hostaddr"):
+            hosts_libpq.extend(h for h in valor.strip().strip("'\"").split(",") if h)
+    return hosts_libpq
 
 
 def host_e_local(host: str) -> bool:
