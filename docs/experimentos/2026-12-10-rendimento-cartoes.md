@@ -1,6 +1,6 @@
 # Experimento de 10/12: rendimento de cartões do multiagente em salas reais
 
-- **Status:** antes e depois nos cenários; salas do piloto pendentes (acesso ao Supabase)
+- **Status:** antes e depois nos cenários e nas salas do piloto (estas em 11/12, ver [diagnóstico do funil do piloto](2026-12-11-207-funil-piloto.md))
 - **Issue:** #189
 - **Semana do roadmap:** 6 — Aplicação funcional
 - **Requisitos envolvidos:** RF-13, RF-17, RF-18, RNF-02, RNF-04; [ADR 0013](../decisoes/0013-deslocamento-e-menor-miseria.md) (Menor Miséria)
@@ -41,7 +41,7 @@ Para cada sala, o instrumento roda em modo offline (sem LLM, busca léxica, Lang
 3. **Contrafactual de janela:** cada lugar vetado é reavaliado em cada janela comum, isoladamente, com as mesmas funções de produção.
 4. **Grafo completo:** o grafo roda de ponta a ponta e conta os cartões (`cartoes_grafo_offline`); 0 cartões equivale ao caso em que a sala cairia no motor de regras.
 
-**Conjunto:** os 2 cenários de [`data/cenarios_teste_multiagente.json`](../../data/cenarios_teste_multiagente.json) (sempre) e as 2 salas do piloto, R1 e R2, reprocessadas com o `agora` da criação (pendente: precisa de acesso ao Supabase antes do expurgo de 30 dias, por volta de 08/01). Os códigos das salas não entram no repositório.
+**Conjunto:** os 2 cenários de [`data/cenarios_teste_multiagente.json`](../../data/cenarios_teste_multiagente.json) (sempre) e as 2 salas do piloto, R1 e R2, reprocessadas com o `agora` da criação (feito em 11/12 — ver [`2026-12-11-207-funil-piloto.md`](2026-12-11-207-funil-piloto.md)). Os códigos das salas não entram no repositório.
 
 ## Métricas e metas
 
@@ -69,10 +69,10 @@ Commit `201e134` sobre a `main` `26df533`; resultado completo em [`eval/resultad
 | `cenario_controle_viavel` | 2 | 30 | 4 | 3 | 15 | 60 | 0 |
 
 - **M2 (cenários): 50%** (1 de 2 sem cartão; é o padrão, que deve continuar assim).
-- **H1 não se confirma nos cenários:** nenhum lugar é resgatado trocando de janela. Com só 2 janelas por cenário, a hipótese fica para as salas do piloto.
+- **H1 não se confirma nos cenários:** nenhum lugar é resgatado trocando de janela. Com só 2 janelas por cenário, a hipótese ficou para as salas do piloto — e lá deu 0 nos curados, mas 2 resgatáveis na R1 com os oficiais (11/12; ver o veredito condicional no arquivo de 11/12).
 - **H2 tem indício:** no cenário padrão, o deslocamento sozinho já veta os 289 lugares. O estimador dá de 107 a 120 min de ônibus/metrô de Ceilândia Centro ao Plano Piloto, e o lugar com o menor pior trajeto do grupo fica em cerca de 105 min. Falta comparar com tempos de uma fonte externa antes de concluir.
 - **H3 se confirma no controle:** dos 91 lugares vetados por um único motivo, 60 caíram por orçamento.
-- **Salas do piloto:** pendentes.
+- **Salas do piloto (medidas em 11/12, [#207](2026-12-11-207-funil-piloto.md)):** teto **0** aprovados nas duas salas, nas duas versões e nas duas fontes de lugares (289/274 só curados; 368/353 com os 79 oficiais); orçamento reconstruído domina (R1: vetado em 100% dos lugares nas 4 combinações, 114 → 142 só por orçamento; R2: restrição em 274 → 259 só curados e 353 → 338 com oficiais, sobreposta); `resgataveis_outra_janela` = 2 só na R1 com oficiais (0 com todos presentes; teto qualquer-janela = 2). Detalhes e vereditos no arquivo de 11/12.
 
 ## O que mudou (commits da #189)
 
@@ -109,7 +109,7 @@ Mesmo instrumento, mesma base (`main` `26df533` + os commits acima); resultado e
 
 **Métricas:**
 
-- **M1 (cenários): 2 de 2.** O controle tem 4 cartões; o padrão, sem lugar viável por construção, recebe a explicação acionável. **Salas do piloto: pendentes.**
+- **M1 (cenários): 2 de 2.** O controle tem 4 cartões; o padrão, sem lugar viável por construção, recebe a explicação acionável. **Salas do piloto (11/12, #207): 2 de 2 pela segunda via.** Sem ≥ 3 cartões nem no teto com Pesquisa perfeita nas 4 combinações (0 aprovados; teto qualquer-janela máximo de 2, só na R1 com oficiais); a explicação acionável registrada é a incompatibilidade teto de orçamento × (consumo + deslocamento) sobre os perfis reconstruídos — que veta 100% na R1 inclusive nos oficiais gratuitos — na R2 somada à restrição declarada, sem atribuir nada a nenhum participante. Ver [`2026-12-11-207-funil-piloto.md`](2026-12-11-207-funil-piloto.md), incluindo por que o teto 0 não contradiz o 1 cartão da R1 em produção.
 - **M2 (cenários): 50% → 50%.** A sala sem cartão é o padrão, que deve continuar assim.
 - **M3:** depende do deploy; o `/metrics` agora separa `fallback_por_causa` (`erro_grafo`, `sem_lugar_viavel`) e `fallback_sem_cartoes`.
 - **Guarda-corpos:** todos mantidos. O limite de 75 min, o orçamento pessoa a pessoa e o veto de restrição na Validação não mudaram; o cenário padrão continua sem cartão, agora também pelo caminho da API; os testes de RNF-02 passam (suíte com 1391 testes).
@@ -122,10 +122,11 @@ Mesmo instrumento, mesma base (`main` `26df533` + os commits acima); resultado e
 - A Pesquisa offline sai por regras, e não pelo LLM; `cartoes_grafo_offline` não é o número de produção, é a comparação entre versões.
 - Só a base curada (289 lugares); a base aberta oficial não entra no teto de cartões.
 - Dois cenários e duas salas: os números descrevem esses casos e não estimam a produção. M3 é o acompanhamento em produção.
+- **Salas do piloto (11/12):** o diagnóstico usa os 3 confirmados persistidos e os perfis salvos, sem o Agente Pessoal nem o log pessoal (fallback documentado no script); em produção a R1 recebeu 2 dos 3 membros e gerou 1 cartão com o perfil efetivo. O teto 0 vale para os perfis reconstruídos — a comparação antes/depois vale, o número absoluto não reproduz o histórico literal. Detalhes no [arquivo de 11/12](2026-12-11-207-funil-piloto.md).
 
 ## Desvios do protocolo
 
-1. **H1 descartada antes de virar código.** A linha de base não achou nenhum lugar resgatável em outra janela nos cenários, então a mudança da janela da Logística não foi feita. Reabrir só se as salas do piloto mostrarem `resgataveis_outra_janela` > 0.
+1. **H1 descartada antes de virar código.** A linha de base não achou nenhum lugar resgatável em outra janela nos cenários, então a mudança da janela da Logística não foi feita. Reabrir só se as salas do piloto mostrarem `resgataveis_outra_janela` > 0 — conferido em 11/12 (#207): 0 nos curados e na R2, mas **2 na R1 com os oficiais** (`resgataveis_com_todos` = 0; teto qualquer-janela = 2), então H1 **reabre condicionalmente só para a R1 na base completa** — sem prometer ≥ 3 cartões nem cartão com o grupo inteiro. Ver o arquivo de 11/12.
 2. **Dois commits fora do plano inicial**, motivados por medição durante o trabalho: a prioridade ao grupo inteiro (`bc9a2fd`), depois que a triagem trocou um cartão "4 de 4" por um "3 de 4", e o veto de distância no fallback (`3b60374`), depois que a explicação apareceu ao lado de cartões a 148–182 min.
 3. **Política do fallback.** A primeira proposta era o fallback só para erro do grafo. Ela deixaria quase todo grupo com alguém vegetariano sem cartão (nenhum dos 289 lugares passa para o grupo de `tests/test_salas_backend.py`; para 47, o único veto é a restrição). Ficou o fallback com o veto de 75 min, e a restrição continua como aviso no motor de regras.
 4. **Os vetos do `/metrics` deixam de ser comparáveis com os de antes:** a triagem tira os lugares fechados da busca, então os vetos de horário no Agente 3 caem sem que a base tenha mudado.
@@ -143,7 +144,7 @@ Para o "antes", o mesmo em `git checkout 26df533` (o diagnóstico entra com `git
 
 ## Pendências
 
-- **Salas do piloto (R1 e R2):** reprocessar com `--sala R1=… --sala R2=…` e `DATABASE_URL`, antes do expurgo (~08/01). É o que fecha M1.
+- **Salas do piloto (R1 e R2):** ~~reprocessar antes do expurgo (~08/01)~~ **feito em 11/12 (#207)** — resultados nos 4 JSONs [`piloto-antes-curados.json`](../../eval/resultados/funil/piloto-antes-curados.json), [`piloto-depois-curados.json`](../../eval/resultados/funil/piloto-depois-curados.json), [`piloto-antes-oficiais.json`](../../eval/resultados/funil/piloto-antes-oficiais.json) e [`piloto-depois-oficiais.json`](../../eval/resultados/funil/piloto-depois-oficiais.json), com a leitura em [`2026-12-11-207-funil-piloto.md`](2026-12-11-207-funil-piloto.md). É a medição que fecha M1 nas salas do piloto; a reabertura condicional de H1 (R1 com oficiais) fica como decisão de código separada, pela regra de medição deste protocolo.
 - **H2, estimador de ônibus/metrô:** comparar os tempos de `transporte_df` com uma fonte oficial (por exemplo, os tempos do Metrô-DF entre estações) antes de qualquer calibração.
 - **Motor de regras sozinho** (multiagente desligado) ainda ordena só pela pontuação e não prioriza o grupo inteiro.
 - **R1 do piloto:** o grafo recebeu 2 membros com 3 confirmações (issue à parte).
