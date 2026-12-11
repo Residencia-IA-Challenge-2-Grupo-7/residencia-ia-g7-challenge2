@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ApiError,
   definirParticipantesEsperados,
@@ -136,10 +136,19 @@ export function VotacaoPage({
   const [agentStepIdx, setAgentStepIdx] = useState(0);
   const [actionError, setActionError] = useState<string | null>(null);
   const [closeDialogOpen, setCloseDialogOpen] = useState(false);
+  const [voteDialogOpen, setVoteDialogOpen] = useState(false);
+  // Último conteúdo sincronizado do servidor (sala + participante + votos ordenados).
+  // O polling de 8s entrega um array novo com o mesmo conteúdo: comparar por conteúdo
+  // (e não por identidade) preserva a seleção local ainda não salva (#219, pré-requisito da #220).
+  const lastSyncedVotesRef = useRef<string | null>(null);
 
   useEffect(() => {
-    setSelectedChoices(myView?.meus_votos ?? []);
-  }, [myView?.meus_votos, roomCode]);
+    const serverVotes = myView?.meus_votos ?? [];
+    const syncKey = `${roomCode}|${myView?.participante_id ?? ''}|${[...serverVotes].sort().join('|')}`;
+    if (lastSyncedVotesRef.current === syncKey) return;
+    lastSyncedVotesRef.current = syncKey;
+    setSelectedChoices(serverVotes);
+  }, [myView?.meus_votos, myView?.participante_id, roomCode]);
 
   // Avança visualmente os estágios do grafo multiagente enquanto gera sugestões
   useEffect(() => {
@@ -309,6 +318,9 @@ export function VotacaoPage({
     } catch (err) {
       setActionError(err instanceof ApiError ? err.message : 'Não foi possível registrar seu voto.');
     } finally {
+      // Fecha o modal tanto no sucesso (toast + "Voto registrado" na barra)
+      // quanto no erro (o alerta de erro fica visível atrás do modal se ele seguir aberto).
+      setVoteDialogOpen(false);
       setActionBusy(null);
     }
   };
@@ -389,8 +401,9 @@ export function VotacaoPage({
   const savedVotes = myView?.meus_votos ?? [];
   const voteChanged =
     [...selectedChoices].sort().join('|') !== [...savedVotes].sort().join('|');
-  const showVoteBar =
-    canVoteReal && realSuggestions.length > 0 && (selectedChoices.length > 0 || savedVotes.length > 0);
+  // Durante a votação a barra fica sempre visível para quem pode votar (#220):
+  // sem seleção o botão fica desabilitado explicando o porquê, em vez de a barra sumir.
+  const showVoteBar = canVoteReal && realSuggestions.length > 0;
   const needsConfirmToVote =
     !isDemo && panel?.status === 'votacao' && realSuggestions.length > 0 && !myView?.confirmado;
   const chosenNames = selectedChoices
@@ -1068,7 +1081,7 @@ export function VotacaoPage({
                     ? '1 opção marcada'
                     : `${selectedChoices.length} opções marcadas`}
               </strong>
-              <span>
+              <span id="vote-bar-hint">
                 {selectedChoices.length > 0
                   ? chosenNames
                   : 'Marque pelo menos uma opção para votar.'}
@@ -1078,7 +1091,8 @@ export function VotacaoPage({
               type="button"
               className="btn-primary"
               disabled={selectedChoices.length === 0 || !voteChanged || actionBusy === 'vote'}
-              onClick={() => void handleConfirmVote()}
+              aria-describedby="vote-bar-hint"
+              onClick={() => setVoteDialogOpen(true)}
             >
               {actionBusy === 'vote'
                 ? 'Salvando voto…'
@@ -1114,6 +1128,45 @@ export function VotacaoPage({
             poderá mais escolher, e o lugar mais votado vira o rolê da turma.
           </p>
           <p>Essa ação não pode ser desfeita.</p>
+        </ConfirmDialog>
+
+        <ConfirmDialog
+          open={voteDialogOpen}
+          title={savedVotes.length > 0 ? 'Atualizar meu voto?' : 'Confirmar meu voto'}
+          confirmLabel={actionBusy === 'vote' ? 'Salvando voto…' : 'Salvar meu voto'}
+          cancelLabel="Voltar"
+          busy={actionBusy === 'vote' || selectedChoices.length === 0}
+          onConfirm={() => {
+            if (selectedChoices.length === 0) {
+              setVoteDialogOpen(false);
+              return;
+            }
+            void handleConfirmVote();
+          }}
+          onCancel={() => setVoteDialogOpen(false)}
+        >
+          <p>
+            {selectedChoices.length === 1
+              ? 'Você vai salvar esta opção marcada:'
+              : `Você vai salvar estas ${selectedChoices.length} opções marcadas:`}
+          </p>
+          <ul className="vote-review-list">
+            {selectedChoices.map((id) => {
+              const suggestion = realSuggestions.find((opt) => opt.id === id);
+              return (
+                <li key={id}>
+                  <strong>{suggestion ? `${suggestion.id}. ${suggestion.nome}` : id}</strong>
+                  {suggestion ? (
+                    <span>
+                      {' '}
+                      · {suggestion.horario} · {formatPriceRange(suggestion.faixa_gasto_rs)}
+                    </span>
+                  ) : null}
+                </li>
+              );
+            })}
+          </ul>
+          <p>Voltar mantém suas marcações. Só depois de salvar seu voto conta para a turma.</p>
         </ConfirmDialog>
       </main>
 

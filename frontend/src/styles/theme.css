@@ -3456,6 +3456,16 @@ dialog.confirm-dialog {
   flex-wrap: wrap;
 }
 
+/* Lista de opções marcadas no modal de revisão do voto (#220): quebra nomes longos em telas estreitas */
+.vote-review-list {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  overflow-wrap: anywhere;
+}
+
 /* Barra fixa de confirmação de voto (H1 / Lei de Fitts / Controles na rolagem) */
 .sticky-action-bar {
   position: sticky;
