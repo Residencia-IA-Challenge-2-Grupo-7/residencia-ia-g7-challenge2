@@ -3596,6 +3596,38 @@ dialog.confirm-dialog {
   margin: 0;
 }
 
+/* #218: "Pessoas no rolê" visível no topo do painel (coletando e votação) */
+.expected-participants-bar {
+  margin-top: 6px;
+  padding: 12px 16px;
+  background: var(--surface-alt);
+  border: 1.5px solid var(--border-soft);
+  border-radius: var(--radius-lg);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.expected-participants-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.expected-participants-info .card-sub {
+  margin: 0;
+}
+
+.expected-participants-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
 /* Progresso de sub-etapas e card de confirmação em MeusDadosPage */
 .form-phase-track {
   list-style: none;
@@ -3886,6 +3918,11 @@ dialog.confirm-dialog {
 
   .organizer-zone .btn-danger-outline {
     width: 100%;
+  }
+
+  .expected-participants-bar {
+    flex-direction: column;
+    align-items: stretch;
   }
 }
 
