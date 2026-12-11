@@ -8,6 +8,8 @@ Quem pode o quê:
 | Criar sala                   | declarar 18+                      | RF-01, RF-03                                     |
 | Entrar com os 4 campos       | código da sala, declarar 18+      | até 20 pessoas; menor de idade não é guardado    |
 | Corrigir, confirmar, ver o próprio perfil | token do participante | o teto só volta para o dono                    |
+| Sair da sala / remover participante | token do próprio participante ou do organizador (outro) | organizador não se remove por esta rota; em votação descarta sugestões/votos; bloqueado após orquestrado e com despesa lançada |
+| Apagar sala                  | token do organizador           | apaga a sala inteira e os vínculos `usuario_salas` |
 | Gerar sugestões              | token do organizador, ou automático ao completar o esperado | pelo menos 2 perfis confirmados                  |
 | Fechar votação               | token do organizador           | pelo menos 2 perfis confirmados                  |
 | Votar                        | token do participante confirmado  | votação múltipla; pode trocar o voto até fechar  |
@@ -63,6 +65,11 @@ AVISO_FALHA_GERACAO_AUTO = (
     "Quem criou a sala pode gerar as sugestões pelo botão."
 )
 AVISO_CONFERENCIA_PIX = "Confira o nome de quem recebe e o valor no app do seu banco antes de confirmar o Pix."
+# Issue #216: genérico de propósito — o painel é público e não nomeia quem saiu (RNF-02).
+AVISO_PARTICIPANTE_REMOVIDO_VOTACAO = (
+    "Um participante saiu ou foi removido durante a votação; as sugestões e os votos foram "
+    "descartados. Quem criou a sala pode gerar as sugestões de novo pelo botão."
+)
 MAX_VALOR_DESPESA_RS = Decimal("99999999.99")  # compatível com NUMERIC(10, 2) em schema.sql
 MOTOR_MULTIAGENTE = "multiagente_langgraph"
 MOTOR_REGRAS = "regras"
@@ -586,6 +593,22 @@ class GerenciadorSalas:
         self.repo.salvar(sala)
         return self._painel(sala)
 
+    def apagar_sala(self, codigo: str, token_organizador: str | None) -> dict:
+        """Apaga a sala inteira (issue #216), só com o token do organizador.
+
+        No banco, a remoção da linha de `salas` derruba participantes, sugestões, votos
+        e despesas/rateios em cascata, e os vínculos em `usuario_salas` saem junto (sem
+        órfãos); o log pessoal da conta não é tocado (memória opt-in entre salas, como
+        no expurgo LGPD). Depois daqui o código responde 404 como qualquer sala morta.
+        """
+        sala = self._sala(codigo)
+        self._organizador(sala, token_organizador)
+        if self._esta_gerando(sala.codigo):
+            raise ErroSala(409, "Aguarde a geração de sugestões terminar para apagar a sala.")
+        if not self.repo.apagar(sala.codigo):
+            raise ErroSala(404, "Sala não encontrada. Confira o código do convite.")
+        return {"codigo": sala.codigo, "apagada": True}
+
     def _completo_para_gerar(self, sala: Sala) -> bool:
         """O número esperado terminou de confirmar? Sem esperado definido não há disparo automático:
         'todos os que entraram até agora' dispararia cedo demais a cada nova confirmação.
@@ -698,6 +721,102 @@ class GerenciadorSalas:
             "perfil": p.perfil.para_dono() if p.perfil else None,
             "meus_votos": sala.votos.get(pid, []),
             "meu_custo_e_tempo": {s.id: s.por_participante.get(pid) for s in sala.sugestoes},
+        }
+
+    def remover_participante(self, codigo: str, pid: str, token: str | None) -> dict:
+        """Sair da sala (token do próprio) ou remoção pelo organizador (issue #216).
+
+        Auth sem sondagem, no padrão das rotas atuais: sem token, token de outro
+        participante ou participante inexistente com token que não é o do alvo nem o
+        do organizador recebem o mesmo 403 genérico. Com o token do organizador (que
+        já enxerga o painel público), participante inexistente é 404 — e o organizador
+        não é removido por esta rota: se o alvo é o participante de mesmo nome de quem
+        criou a sala, o caminho é sair com o token de participante ou apagar a sala.
+
+        Efeitos colaterais explícitos (decisão no ADR 0028):
+        - sai de `participantes`, dos confirmados/contadores derivados do painel e do voto;
+        - `participantes_esperados` NÃO muda sozinho (é a meta do organizador): os
+          contadores (`confirmados_total`, `preencheram`, `votaram`, `pode_gerar_sugestoes`
+          e a avaliação de geração automática) são recalculados do conjunto novo, então
+          uma geração automática pendente deixa de estar completa quando um confirmado sai;
+        - em votação, descarta sugestões, janelas, votos, resultado e motor e volta para
+          coleta — os cartões foram calculados com o grupo antigo (janela/teto/justiça);
+        - some do `por_participante` sigiloso dos cartões restantes e das listas de
+          presentes/excluídos das despesas;
+        - bloqueado (409) com geração em andamento, após o rolê orquestrado (as despesas
+          do pós-rolê dependem dos participantes) e se for pagador ou devedor em despesa
+          já lançada (apagar uma ponta da divisão quebraria a conta).
+
+        A resposta é só o painel público: nenhum teto, origem, horário ou voto individual
+        do removido (nem de ninguém) sai por aqui (RNF-02).
+        """
+        sala = self._sala(codigo)
+        alvo = sala.participantes.get(pid)
+        propria = alvo is not None and _confere(token, alvo.token_hash)
+        organizador = _confere(token, sala.token_organizador_hash)
+        if not propria and not organizador:
+            raise ErroSala(403, "Participante ou token inválido.")
+        if organizador and not propria:
+            if alvo is None:
+                raise ErroSala(404, "Participante não encontrado nesta sala.")
+            nome_alvo = " ".join(alvo.nome.split()).casefold()
+            nome_org = " ".join(sala.organizador_nome.split()).casefold()
+            if nome_alvo == nome_org:
+                raise ErroSala(
+                    403,
+                    "O organizador não remove a si mesmo por esta rota. "
+                    "Saia com o seu token de participante ou apague a sala.",
+                )
+        assert alvo is not None  # propria ou organizador-com-alvo conferidos acima
+        if sala.status == ORQUESTRADO:
+            raise ErroSala(
+                409,
+                "Este rolê já foi orquestrado e não aceita remoção de participante. "
+                "Quem criou a sala ainda pode apagá-la.",
+            )
+        if self._esta_gerando(sala.codigo):
+            raise ErroSala(409, "Aguarde a geração de sugestões terminar para remover o participante.")
+        for despesa in sala.despesas:
+            if despesa.pagador_participante_id == pid or any(
+                r.devedor_participante_id == pid for r in despesa.rateios
+            ):
+                raise ErroSala(
+                    409,
+                    "Este participante tem despesa lançada nesta sala e não pode sair "
+                    "ou ser removido agora. Quem criou a sala pode apagar a sala inteira.",
+                )
+
+        del sala.participantes[pid]
+        sala.votos.pop(pid, None)
+        for sugestao in sala.sugestoes:
+            sugestao.por_participante.pop(pid, None)
+        for despesa in sala.despesas:
+            despesa.participantes_presentes = [
+                x for x in despesa.participantes_presentes if x != pid
+            ]
+            for item in despesa.itens:
+                item.excluidos = [x for x in item.excluidos if x != pid]
+
+        if sala.status == VOTACAO:
+            sala.sugestoes = []
+            sala.janelas_comuns = []
+            sala.votos = {}
+            sala.resultado = None
+            sala.motor = None
+            sala.trace_url = None
+            sala.trace_id = None
+            sala.experimento_ativo = None
+            sala.experimento_variante = None
+            sala.motivo_sem_sugestoes = ""
+            sala.status = COLETANDO
+            sala.avisos.append(AVISO_PARTICIPANTE_REMOVIDO_VOTACAO)
+
+        self.repo.salvar(sala)
+        return {
+            "participante_id": pid,
+            "removido": True,
+            "saiu": bool(propria),
+            "sala": self._painel(sala),
         }
 
     # ------------------------------------------------------------ Tela 3: painel, sugestões e votação

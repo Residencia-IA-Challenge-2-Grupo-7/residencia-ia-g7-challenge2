@@ -136,9 +136,17 @@ limitador_pos_role = LimitadorTaxa(
     janela_segundos=_ler_int_env("RATE_LIMIT_POS_ROLE_JANELA_S", 60),
 )
 
+# Sair/remover participante e apagar sala (issue #216): operações raras e destrutivas;
+# o limite baixo também freia sondagem de códigos/tokens por essas rotas.
+limitador_remocao_sala = LimitadorTaxa(
+    max_requisicoes=_ler_int_env("RATE_LIMIT_REMOCAO_SALA_MAX", 10),
+    janela_segundos=_ler_int_env("RATE_LIMIT_REMOCAO_SALA_JANELA_S", 60),
+)
+
 
 def limpar_limitadores() -> None:
     """Limpa todos os limitadores globais (usado entre testes automatizados)."""
     limitador_login.limpar()
     limitador_comparativo.limpar()
     limitador_pos_role.limpar()
+    limitador_remocao_sala.limpar()

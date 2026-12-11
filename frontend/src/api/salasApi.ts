@@ -244,6 +244,67 @@ export function clearParticipantCredentials(codigo: string): void {
   }
 }
 
+/**
+ * Esquece um participante desta sala neste aparelho (issue #216): tira a entrada salva
+ * dele e, se ele era o ativo, limpa participante_id/token. O token de organizador (quando
+ * a mesma pessoa criou a sala aqui) é uma credencial distinta e fica — sair como
+ * participante não apaga o papel de organizador; apagar a sala usa `clearRoomCredentials`.
+ */
+export function forgetSavedParticipant(codigo: string, participanteId: string): void {
+  const norm = normalizeRoomCode(codigo);
+  if (!norm || norm === CODIGO_DEMO || !participanteId) return;
+  const all = readAllCredentials();
+  if (!all[norm]) return;
+  if (all[norm].saved_participants) {
+    all[norm].saved_participants = all[norm].saved_participants.filter(
+      (p) => p.participante_id !== participanteId,
+    );
+  }
+  if (all[norm].participante_id === participanteId) {
+    delete all[norm].participante_id;
+    delete all[norm].token;
+  }
+  try {
+    localStorage.setItem(getScopedSalasKey(), JSON.stringify(all));
+  } catch {
+    // private mode fallback
+  }
+}
+
+export function removeSavedRoom(codigo: string): SavedRoomMeta[] {
+  const norm = normalizeRoomCode(codigo);
+  if (!norm) return getSavedRooms();
+  const next = getSavedRooms().filter((item) => item.codigo !== norm);
+  try {
+    localStorage.setItem(STORAGE_SAVED_ROOMS_KEY, JSON.stringify(next));
+  } catch {
+    // private mode fallback
+  }
+  return next;
+}
+
+/**
+ * Limpa tudo que este aparelho guarda da sala (issue #216, ao apagar a sala): credenciais
+ * do escopo atual, atalho na Home e código ativo se for esta sala.
+ */
+export function clearRoomCredentials(codigo: string): void {
+  const norm = normalizeRoomCode(codigo);
+  if (!norm || norm === CODIGO_DEMO) return;
+  const all = readAllCredentials();
+  if (all[norm]) {
+    delete all[norm];
+    try {
+      localStorage.setItem(getScopedSalasKey(), JSON.stringify(all));
+    } catch {
+      // private mode fallback
+    }
+  }
+  removeSavedRoom(norm);
+  if (normalizeRoomCode(getActiveRoomCode()) === norm) {
+    clearActiveRoomCode();
+  }
+}
+
 export function getSavedRooms(): SavedRoomMeta[] {
   try {
     const raw = localStorage.getItem(STORAGE_SAVED_ROOMS_KEY);
@@ -306,7 +367,7 @@ export function buildWhatsappUrl(text: string): string {
 }
 
 async function apiFetch<T>(
-  method: 'GET' | 'POST' | 'PUT',
+  method: 'GET' | 'POST' | 'PUT' | 'DELETE',
   path: string,
   body?: unknown,
   token?: string,
@@ -442,6 +503,43 @@ export function obterMinhaVisao(
     undefined,
     token,
   );
+}
+
+export interface RemoverParticipanteResposta {
+  participante_id: string;
+  removido: boolean;
+  saiu: boolean;
+  sala: PainelSala;
+}
+
+/**
+ * Sair da sala (token do próprio participante) ou remoção pelo organizador (`X-Token`).
+ * Com a conta logada, manda também o `X-Auth-Token` para desligar o vínculo da conta
+ * quando é a própria partida. Em votação, o servidor volta para coleta (ADR 0028).
+ */
+export function removerParticipante(
+  codigo: string,
+  pid: string,
+  token: string,
+): Promise<RemoverParticipanteResposta> {
+  const authToken = getAuthToken();
+  return apiFetch<RemoverParticipanteResposta>(
+    'DELETE',
+    `/api/salas/${encodeURIComponent(codigo)}/participantes/${encodeURIComponent(pid)}`,
+    undefined,
+    token,
+    authToken ? { 'X-Auth-Token': authToken } : undefined,
+  );
+}
+
+export interface ApagarSalaResposta {
+  codigo: string;
+  apagada: boolean;
+}
+
+/** Apaga a sala inteira — só com o token de organizador no `X-Token` (issue #216). */
+export function apagarSala(codigo: string, tokenOrganizador: string): Promise<ApagarSalaResposta> {
+  return apiFetch<ApagarSalaResposta>('DELETE', `/api/salas/${encodeURIComponent(codigo)}`, undefined, tokenOrganizador);
 }
 
 export function definirParticipantesEsperados(

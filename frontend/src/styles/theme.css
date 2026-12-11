@@ -959,6 +959,43 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .av-3 { background: var(--coral); color: var(--coral-ink); }
 .av-4 { background: var(--lemon); color: var(--lemon-ink); }
 
+/* Sair/remover por pessoa (issue #216): botão pequeno ao lado da etiqueta da turma */
+.friend-action-btn {
+  flex-shrink: 0;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-crisp);
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+
+.friend-action-btn:hover:not(:disabled) {
+  background: var(--lilac);
+  color: var(--lilac-vivid);
+  border-color: var(--lilac-border);
+}
+
+.friend-action-btn.danger {
+  color: #b42318;
+  border-color: rgba(180, 35, 24, 0.35);
+}
+
+.friend-action-btn.danger:hover:not(:disabled) {
+  background: rgba(180, 35, 24, 0.08);
+  color: #b42318;
+  border-color: rgba(180, 35, 24, 0.5);
+}
+
+.friend-action-btn:disabled { opacity: 0.55; cursor: wait; }
+
+.turma-footer-actions { margin-top: 10px; display: flex; flex-direction: column; gap: 8px; }
+.turma-footer-actions .btn-danger-outline { width: 100%; justify-content: center; }
+
 .friend-info { flex: 1; min-width: 0; }
 .friend-info strong { display: block; font-size: 13px; font-weight: 700; color: var(--ink); line-height: 1.2; }
 .friend-info span { font-size: 11.5px; color: var(--muted); }

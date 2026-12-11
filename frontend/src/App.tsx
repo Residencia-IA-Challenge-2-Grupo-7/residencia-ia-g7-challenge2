@@ -5,6 +5,7 @@ import {
   clearActiveRoomCode,
   clearAuthToken,
   clearParticipantCredentials,
+  clearRoomCredentials,
   criarSala,
   getActiveRoomCode,
   getAuthToken,
@@ -18,6 +19,7 @@ import {
   obterMeuPerfil,
   obterMinhaVisao,
   obterPainel,
+  removeSavedRoom,
   saveRoomCredentials,
   setActiveRoomCode,
   setAuthToken,
@@ -421,6 +423,39 @@ export function App() {
     showToast('Preencha os dados de um novo participante!');
   };
 
+  // Issue #216: sair limpa a credencial de participante (e o atalho da Home se este
+  // aparelho não é o do organizador, cujo token é credencial distinta e fica).
+  const handleLeaveRoom = useCallback(() => {
+    if (isDemoCode(roomCode)) return;
+    const creds = getRoomCredentials(roomCode);
+    clearParticipantCredentials(roomCode);
+    if (!creds.token_organizador) {
+      removeSavedRoom(roomCode);
+      setSavedRooms(getSavedRooms());
+      clearActiveRoomCode();
+      setLinkedSalas((prev) => prev.filter((s) => s.codigo !== roomCode));
+    }
+    setPanel(null);
+    setMyView(null);
+    setRoomError(null);
+    navigate('/');
+  }, [navigate, roomCode]);
+
+  // Issue #216: apagar limpa tudo da sala neste aparelho (participante, organizador,
+  // atalho da Home e código ativo) e tira a sala dos vínculos mostrados na Home.
+  const handleRoomDeleted = useCallback(() => {
+    if (isDemoCode(roomCode)) return;
+    clearRoomCredentials(roomCode);
+    setSavedRooms(getSavedRooms());
+    setLinkedSalas((prev) => prev.filter((s) => s.codigo !== roomCode));
+    if (createdRoomCode === roomCode) setCreatedRoomCode(null);
+    setPanel(null);
+    setMyView(null);
+    setRoomError(null);
+    setRoomCodeState(CODIGO_DEMO);
+    navigate('/');
+  }, [createdRoomCode, navigate, roomCode]);
+
   const savedParticipants = roomCreds.saved_participants ?? [];
 
   // Conta logada vê apenas as próprias salas vinculadas (conta nova abre limpa); convidado usa histórico local
@@ -551,6 +586,8 @@ export function App() {
           onSwitchParticipant={handleSwitchParticipant}
           onNewParticipant={handleNewParticipant}
           onPanelUpdated={handleRoomUpdated}
+          onLeaveRoom={handleLeaveRoom}
+          onRoomDeleted={handleRoomDeleted}
           onRefreshRoom={(silent) => refreshRoom(roomCode, silent)}
           onOpenDemo={() => handleOpenDemo('/votacao')}
           onOpenTikTok={(preview) => {

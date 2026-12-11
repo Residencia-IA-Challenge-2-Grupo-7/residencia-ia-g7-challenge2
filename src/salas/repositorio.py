@@ -35,6 +35,15 @@ class Repositorio(ABC):
     def salvar(self, sala: Sala) -> None: ...
 
     @abstractmethod
+    def apagar(self, codigo: str) -> bool:
+        """Apaga a sala inteira pelo código (issue #216), com tudo o que é dela.
+
+        No banco, apagar a linha de `salas` derruba participantes, janelas, sugestões,
+        votos e despesas/rateios em cascata; os vínculos em `usuario_salas` não têm FK
+        para `salas` e são apagados junto na mesma operação. Devolve se a sala existia.
+        """
+
+    @abstractmethod
     def apagar_expiradas(self, agora: datetime) -> int:
         """Descarte LGPD (ADR 0008): apaga as salas criadas há mais de `RETENCAO_LGPD`, com tudo o que é delas.
 
@@ -61,6 +70,13 @@ class RepositorioMemoria(Repositorio):
     def salvar(self, sala: Sala) -> None:
         with self._trava:
             self._salas[sala.codigo] = copy.deepcopy(sala)
+
+    def apagar(self, codigo: str) -> bool:
+        cod = (codigo or "").strip().upper()
+        if not cod:
+            return False
+        with self._trava:
+            return self._salas.pop(cod, None) is not None
 
     def apagar_expiradas(self, agora: datetime) -> int:
         # Os dois lados viram instantes com fuso: comparar um datetime sem fuso com outro com fuso dá TypeError.

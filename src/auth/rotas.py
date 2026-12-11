@@ -26,6 +26,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from src.auth.repositorio import (
     BAIRRO_PADRAO,
     LIMITE_SALAS_VINCULADAS,
+    PAPEL_ORGANIZADOR,
     TRANSPORTE_PADRAO,
     EmailJaCadastrado,
     RepositorioAuth,
@@ -217,6 +218,29 @@ class GerenciadorAuth:
             )
         self._repo.vincular_sala(usuario.id, cod, papel, self._relogio())
         return self.salas_do_usuario(usuario.id)
+
+    def desvincular_sala(self, token: str | None, codigo: str) -> None:
+        """Desliga a sala da conta dona da sessão `token` (sair da sala, issue #216).
+
+        Exige sessão válida (401 sem ela, como `autenticar`); quem chama pela rota de
+        salas trata o erro como opcional — o `X-Token` da sala é a credencial principal.
+        Sair como participante não desliga o papel de organizador da mesma conta na
+        mesma sala (são credenciais distintas; apagar a sala limpa todos os vínculos).
+        """
+        usuario = self.autenticar(token)
+        cod = (codigo or "").strip().upper()
+        if not cod:
+            return
+        papel = next(
+            (s["papel"] for s in self._repo.listar_salas(usuario.id, limite=None) if s["codigo"] == cod),
+            None,
+        )
+        if papel is not None and papel != PAPEL_ORGANIZADOR:
+            self._repo.desvincular_sala(usuario.id, cod)
+
+    def apagar_vinculos_sala(self, codigo: str) -> int:
+        """Apaga os vínculos de todas as contas com a sala (apagar a sala, issue #216)."""
+        return self._repo.apagar_vinculos_sala((codigo or "").strip().upper())
 
 
 def _criar_repositorio_auth() -> RepositorioAuth:

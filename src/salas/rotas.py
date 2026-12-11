@@ -11,6 +11,8 @@ Os dois vão no cabeçalho `X-Token` das rotas que pedem. Nenhum token vai na UR
 | `PUT  /api/salas/{codigo}/participantes/{id}`                              | o participante         | 2    |
 | `POST /api/salas/{codigo}/participantes/{id}/confirmar`                    | o participante         | 2    |
 | `GET  /api/salas/{codigo}/participantes/{id}`                              | o participante         | 2 e 3 |
+| `DELETE /api/salas/{codigo}/participantes/{id}`                            | o participante (sair) ou o organizador (remover outro) | 3 |
+| `DELETE /api/salas/{codigo}`                                               | o organizador          | 1 e 3 |
 | `PUT  /api/salas/{codigo}/participantes-esperados`                         | o organizador          | 1 e 3 |
 | `POST /api/salas/{codigo}/gerar-sugestoes`                                 | o organizador (ou automático ao completar) | 3    |
 | `POST /api/salas/{codigo}/votar`                                           | o participante         | 3    |
@@ -25,6 +27,7 @@ Os dois vão no cabeçalho `X-Token` das rotas que pedem. Nenhum token vai na UR
 """
 from __future__ import annotations
 
+import logging
 from decimal import Decimal
 from typing import Literal
 
@@ -32,9 +35,11 @@ from fastapi import APIRouter, BackgroundTasks, Depends, Header, HTTPException, 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from src.orquestracao.contratos import ItemPreferencia, ItemRestricao
-from src.rate_limit import limitador_pos_role, verificar_rate_limit
+from src.rate_limit import limitador_pos_role, limitador_remocao_sala, verificar_rate_limit
 from src.salas.gerenciador_salas import ErroSala, GerenciadorSalas, chave_usuario_auth
 from src.telemetria.telemetria import flush_telemetria
+
+logger = logging.getLogger("orquestrador.salas.rotas")
 
 router = APIRouter(prefix="/api/salas", tags=["Salas"])
 _gerenciador: GerenciadorSalas | None = None
@@ -187,6 +192,38 @@ def _resolver_usuario_chave_auth(x_auth_token: str | None, *, opcional: bool = F
     return chave_usuario_auth(usuario.id)
 
 
+def _apagar_vinculos_conta_sala(codigo: str) -> None:
+    """Apaga os vínculos `usuario_salas` da sala apagada (issue #216), best-effort.
+
+    A sala já saiu do repositório de salas quando esta é chamada; se o repositório de
+    contas estiver fora do ar, os vínculos órfãos são ignorados na hidratação das
+    listas (`_hidratar_salas`) e a limpeza pode ser refeita. No Supabase os vínculos
+    já saíram junto com a sala; esta chamada é idempotente (zero linhas nesse caso).
+    """
+    try:
+        from src.auth.rotas import obter_auth
+
+        obter_auth().apagar_vinculos_sala(codigo)
+    except Exception as erro:  # noqa: BLE001 - best-effort: sucesso da sala não depende disto
+        logger.warning("Limpeza de vínculos da sala apagada falhou (%s).", type(erro).__name__)
+
+
+def _desvincular_conta_sala_opcional(x_auth_token: str | None, codigo: str) -> None:
+    """Desliga a sala da conta da sessão, se houver `X-Auth-Token` válido (sair, issue #216).
+
+    Opcional de propósito: a credencial da operação é o `X-Token` da sala; sessão de
+    conta ausente ou expirada não pode bloquear quem está saindo.
+    """
+    if not x_auth_token:
+        return
+    try:
+        from src.auth.rotas import obter_auth
+
+        obter_auth().desvincular_sala(x_auth_token, codigo)
+    except Exception as erro:  # noqa: BLE001 - best-effort, ver `_apagar_vinculos_conta_sala`
+        logger.warning("Desvínculo da conta ao sair da sala falhou (%s).", type(erro).__name__)
+
+
 @router.post("", status_code=201)
 def criar_sala(req: CriarSala, tarefas: BackgroundTasks, g: GerenciadorSalas = Depends(obter_gerenciador)):
     """Tela 1: cria a sala e devolve o link de convite e o token do organizador (guarde-o).
@@ -212,6 +249,23 @@ def painel(codigo: str, g: GerenciadorSalas = Depends(obter_gerenciador)):
         return g.painel(codigo)
     except ErroSala as e:
         raise _erro(e)
+
+
+@router.delete("/{codigo}")
+def apagar_sala(codigo: str, request: Request, x_token: str | None = Header(None),
+                g: GerenciadorSalas = Depends(obter_gerenciador)):
+    """Telas 1 e 3: só o organizador apaga a sala inteira (issue #216), com rate-limit.
+
+    Apaga também os vínculos em `usuario_salas`; despesas/rateios vão junto pela
+    cascata da sala e o log pessoal da conta não é tocado (memória entre salas).
+    """
+    verificar_rate_limit(limitador_remocao_sala, request, escopo="apagar_sala")
+    try:
+        resultado = g.apagar_sala(codigo, x_token)
+    except ErroSala as e:
+        raise _erro(e)
+    _apagar_vinculos_conta_sala(resultado["codigo"])
+    return resultado
 
 
 @router.post("/{codigo}/participantes", status_code=201)
@@ -289,6 +343,30 @@ def minha_visao(codigo: str, pid: str, x_token: str | None = Header(None),
         return g.visao_do_participante(codigo, pid, x_token)
     except ErroSala as e:
         raise _erro(e)
+
+
+@router.delete("/{codigo}/participantes/{pid}")
+def remover_participante(codigo: str, pid: str, request: Request,
+                         x_token: str | None = Header(None),
+                         x_auth_token: str | None = Header(None),
+                         g: GerenciadorSalas = Depends(obter_gerenciador)):
+    """Tela 3: sair da sala com o token do próprio participante ou ser removido pelo organizador.
+
+    Com rate-limit; o organizador não se remove por esta rota (apagar a sala é o
+    caminho) e, em votação, a remoção descarta sugestões/votos e volta para coleta
+    (ver `GerenciadorSalas.remover_participante`). Se quem saiu estava com a conta
+    logada (`X-Auth-Token`), o vínculo da conta com a sala também é desligado; a
+    remoção de outro pelo organizador não identifica a conta do removido, então o
+    vínculo dele só deixa de ser hidratado quando a sala é apagada.
+    """
+    verificar_rate_limit(limitador_remocao_sala, request, escopo="remover_participante")
+    try:
+        resultado = g.remover_participante(codigo, pid, x_token)
+    except ErroSala as e:
+        raise _erro(e)
+    if resultado.get("saiu"):
+        _desvincular_conta_sala_opcional(x_auth_token, codigo)
+    return resultado
 
 
 @router.post("/{codigo}/gerar-sugestoes")
