@@ -286,7 +286,11 @@ export function VotacaoPage({
     try {
       const updated = await definirParticipantesEsperados(roomCode, quantidade, creds.token_organizador);
       onPanelUpdated(updated);
-      onToast(`Rolê para ${quantidade} pessoas. As sugestões saem sozinhas quando todos confirmarem!`);
+      onToast(
+        panel?.status === 'votacao'
+          ? `Rolê para ${quantidade} pessoas.`
+          : `Rolê para ${quantidade} pessoas. As sugestões saem sozinhas quando todos confirmarem!`,
+      );
     } catch (err) {
       setActionError(err instanceof ApiError ? err.message : 'Não foi possível ajustar o número de pessoas.');
     } finally {
@@ -505,7 +509,7 @@ export function VotacaoPage({
                   aria-label="Aumentar número de pessoas"
                   disabled={actionBusy === 'expected' || expectedAtual >= 20}
                   onClick={() =>
-                    void handleDefinirEsperados(Math.min(20, Math.max(2, expectedAtual + 1)))
+                    void handleDefinirEsperados(Math.min(20, Math.max(expectedMinimo, expectedAtual + 1)))
                   }
                 >
                   +
