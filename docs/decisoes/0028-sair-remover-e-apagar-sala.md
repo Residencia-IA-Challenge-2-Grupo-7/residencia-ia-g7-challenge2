@@ -1,4 +1,4 @@
-# 0027 — Sair da sala, remover participante e apagar sala
+# 0028 — Sair da sala, remover participante e apagar sala
 
 - **Status:** aceita
 - **Data:** 2026-12-11

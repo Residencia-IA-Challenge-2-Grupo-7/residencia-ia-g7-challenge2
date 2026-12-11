@@ -3,7 +3,7 @@
 Cobre as regras no `GerenciadorSalas`, as rotas `DELETE` (com rate-limit) e a
 persistência nos dois repositórios de salas (memória e SQLite via
 `RepositorioSupabase`), além do contrato novo de vínculos (`usuario_salas`) nos
-dois repositórios de conta. Decisões de borda no ADR 0027: remoção em votação
+dois repositórios de conta. Decisões de borda no ADR 0028: remoção em votação
 volta para coleta descartando sugestões/votos; `participantes_esperados` não
 muda sozinho; remoção é bloqueada após o rolê orquestrado e com despesa lançada.
 """

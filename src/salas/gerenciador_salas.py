@@ -733,7 +733,7 @@ class GerenciadorSalas:
         não é removido por esta rota: se o alvo é o participante de mesmo nome de quem
         criou a sala, o caminho é sair com o token de participante ou apagar a sala.
 
-        Efeitos colaterais explícitos (decisão no ADR 0027):
+        Efeitos colaterais explícitos (decisão no ADR 0028):
         - sai de `participantes`, dos confirmados/contadores derivados do painel e do voto;
         - `participantes_esperados` NÃO muda sozinho (é a meta do organizador): os
           contadores (`confirmados_total`, `preencheram`, `votaram`, `pode_gerar_sugestoes`

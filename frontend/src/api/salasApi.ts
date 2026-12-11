@@ -515,7 +515,7 @@ export interface RemoverParticipanteResposta {
 /**
  * Sair da sala (token do próprio participante) ou remoção pelo organizador (`X-Token`).
  * Com a conta logada, manda também o `X-Auth-Token` para desligar o vínculo da conta
- * quando é a própria partida. Em votação, o servidor volta para coleta (ADR 0027).
+ * quando é a própria partida. Em votação, o servidor volta para coleta (ADR 0028).
  */
 export function removerParticipante(
   codigo: string,
