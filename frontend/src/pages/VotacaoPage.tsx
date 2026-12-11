@@ -211,7 +211,9 @@ export function VotacaoPage({
 
   const realMembers: FriendMember[] = (panel?.participantes ?? []).map((p, idx) => {
     const isMe = myView?.participante_id === p.id;
-    const voted = isMe && (myView?.meus_votos.length ?? 0) > 0;
+    // `votou` vem do painel para todas as pessoas (#217); o fallback por `meus_votos`
+    // cobre painéis antigos/cache em que o campo ainda não existe.
+    const voted = p.votou ?? (isMe && (myView?.meus_votos.length ?? 0) > 0);
     return {
       id: p.id,
       initials: buildInitials(p.nome),
@@ -385,6 +387,32 @@ export function VotacaoPage({
   const esperados = panel?.participantes_esperados ?? null;
   const confirmadosTotal =
     panel?.confirmados_total ?? panel?.participantes.filter((p) => p.preencheu).length ?? 0;
+  const votaramTotal =
+    panel?.votaram_total ?? panel?.participantes.filter((p) => p.votou).length ?? 0;
+  // Contadores agregados do funil (#217): totais por etapa no painel da turma.
+  // "Resultado" só aparece quando a votação fecha (`orquestrado`).
+  const stageSummary = isDemo
+    ? [
+        { id: 'meus-dados', label: 'Meus dados', value: '4 de 4' },
+        { id: 'votacao', label: 'Votação', value: `${hasDemoVoted ? 4 : 3} de 4` },
+      ]
+    : panel
+      ? [
+          {
+            id: 'meus-dados',
+            label: 'Meus dados',
+            value: `${confirmadosTotal} de ${panel.participantes.length}`,
+          },
+          {
+            id: 'votacao',
+            label: 'Votação',
+            value: `${votaramTotal} de ${confirmadosTotal}`,
+          },
+          ...(panel.status === 'orquestrado'
+            ? [{ id: 'resultado', label: 'Resultado', value: '✓ fechado' }]
+            : []),
+        ]
+      : undefined;
   const canVoteReal = !isDemo && panel?.status === 'votacao' && Boolean(myView?.confirmado);
   const savedVotes = myView?.meus_votos ?? [];
   const voteChanged =
@@ -1121,6 +1149,7 @@ export function VotacaoPage({
         <TurmaPanel
           title="Sua turma"
           members={isDemo ? demoMembers : realMembers}
+          stageSummary={stageSummary}
           onInvite={onInvite}
         />
 

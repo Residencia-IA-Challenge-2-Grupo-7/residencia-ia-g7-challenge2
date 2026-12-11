@@ -94,6 +94,8 @@ export interface ParticipanteResumo {
   id: string;
   nome: string;
   preencheu: boolean;
+  /** Só o fato de já ter votado (#217) — nunca em quê. Ausente em painéis antigos/cache. */
+  votou?: boolean;
 }
 
 export interface SugestaoPublica {
@@ -143,6 +145,7 @@ export interface PainelSala {
   preencheram: string;
   participantes_esperados?: number | null;
   confirmados_total?: number;
+  votaram_total?: number;
   gerar_automaticamente?: boolean;
   gerando_sugestoes?: boolean;
   motivo_sem_sugestoes?: string | null;
