@@ -2,6 +2,10 @@
 #
 # Sem segredos neste arquivo: todas as credenciais referenciam `secretRef` e são
 # injetadas via `az containerapp secret set` (ver `infra/provisionar_azure.sh`).
+# Issue #209: `SUPABASE_URL` (`supabase-url`) e `LANGFUSE_PUBLIC_KEY`
+# (`langfuse-public-key`) são tratadas como sensíveis neste app server-side —
+# apesar dos nomes, só são usadas no servidor e revelam o projeto/identificador
+# da conta; por isso também entram como secret, não como `value` em texto puro.
 #
 # Uso como template de referência:
 #   - Substituir `<SUBSCRIPTION_ID>`, `<RESOURCE_GROUP>` (produção: `rg-orquestrador-roles-prod`)
@@ -30,7 +34,7 @@ properties:
       - name: database-url
       - name: supabase-url
       - name: supabase-key
-      - name: openrouter-api-key
+      - name: openrouter-key
       - name: langfuse-public-key
       - name: langfuse-secret-key
   template:
@@ -84,7 +88,7 @@ properties:
           - name: SUPABASE_KEY
             secretRef: supabase-key
           - name: OPENROUTER_API_KEY
-            secretRef: openrouter-api-key
+            secretRef: openrouter-key
           - name: LANGFUSE_PUBLIC_KEY
             secretRef: langfuse-public-key
           - name: LANGFUSE_SECRET_KEY
