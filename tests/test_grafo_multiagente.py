@@ -202,7 +202,7 @@ def test_cofre_dos_dados_interpreta_os_4_campos_e_guarda_fora_do_estado():
     cofre = cofre_dos_dados(SALA_DICT)
     assert list(cofre.membros) == ["m1", "m2", "m3", "m4"]
     assert cofre.membros["m3"].perfil.ra == "Samambaia" and cofre.membros["m2"].perfil.teto == 150
-    assert cofre.janelas and len(cofre.lugares) == 289
+    assert cofre.janelas and len(cofre.lugares) == 274
 
 
 @pytest.mark.parametrize("estrago, mensagem", [

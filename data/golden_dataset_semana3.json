@@ -132,17 +132,6 @@
     "armadilha_llm_pura": "Dar o preço de segunda a quinta (R$ 59,90) para o sábado, inventar o valor ou confundir com o Filomenambúrguer (golden_01), que tem rodízio de mini hambúrguer, mas não de pizza"
   },
   {
-    "id": "golden_13",
-    "pergunta": "Quero levar as crianças num parque de Natal com neve artificial e túnel de luzes em Taguatinga. Quanto custa o ingresso?",
-    "categoria": "precisao_financeira",
-    "ra_esperada": "Taguatinga",
-    "locais_gabarito": ["Vale Encantado"],
-    "preco_maximo_gabarito": 19.9,
-    "horario_gabarito": "Estreia em 6 de novembro; o lote de ingressos a R$ 19,90 foi liberado em 20 de outubro, às 18h",
-    "evidencia_id_tiktok": "tiktok_7698914646354447634",
-    "armadilha_llm_pura": "A LLM pura não conhece o evento (estreou em novembro de 2026) e tende a inventar preço, data ou local; o RAG pode trazer o Nicolândia, cujo passaporte de R$ 29,90 foi promoção de um dia só (30/03). Obs.: R$ 19,90 é o preço do lote de pré-venda; o valor atual pode ser outro"
-  },
-  {
     "id": "golden_14",
     "pergunta": "Moro em Samambaia e posso gastar no máximo R$ 30, nem um centavo a mais. Onde almoçar um prato executivo numa sexta?",
     "categoria": "precisao_financeira",

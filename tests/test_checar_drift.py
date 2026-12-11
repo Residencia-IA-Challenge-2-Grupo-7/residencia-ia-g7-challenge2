@@ -536,7 +536,7 @@ def test_cli_retorna_codigo_2_em_drift_e_0_com_nao_falhar(tmp_path: Path, monkey
 
 def test_smoke_baseline_real_e_workflow_yaml():
     baseline = cd.carregar_baseline(cd.CAMINHO_BASELINE)
-    assert baseline["knowledge"]["total_2fa"] == 289
+    assert baseline["knowledge"]["total_2fa"] == 274
     assert baseline["knowledge"]["total_base_aberta"] == 79
     assert baseline["retrieval_online_vetorial"]["recall_at_3"] >= 0.85
 

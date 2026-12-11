@@ -125,8 +125,8 @@ def test_health_e_status_informam_estado_real_dos_componentes(monkeypatch):
     assert comp["repositorio"] == "memoria"
     assert comp["supabase"] == "nao_configurado"
     assert comp["supabase_conectado"] is False
-    assert comp["base_lugares"]["total"] >= 289
-    assert comp["base_lugares"]["esperado"] == 289
+    assert comp["base_lugares"]["total"] >= 274
+    assert comp["base_lugares"]["esperado"] == 274
     assert comp["base_lugares"]["ok"] is True
 
     monkeypatch.setenv("GIT_SHA", "abc1234teste")
@@ -146,8 +146,8 @@ def test_health_e_status_informam_estado_real_dos_componentes(monkeypatch):
     assert s["repositorio"] == "memoria"
     assert s["componentes"]["supabase"] == "conectado"
     assert s["componentes"]["supabase_conectado"] is True
-    assert s["base_lugares"]["total"] >= 289
-    assert s["base_lugares"]["esperado"] == 289
+    assert s["base_lugares"]["total"] >= 274
+    assert s["base_lugares"]["esperado"] == 274
 
 
 def test_fluxo_critico_salas_executa_flush_telemetria(monkeypatch):
@@ -198,7 +198,7 @@ def test_health_retorna_503_degraded_quando_base_lugares_indisponivel(monkeypatc
     assert corpo["status"] == "degraded"
     assert "base_lugares_indisponivel" in corpo["motivos"]
     assert corpo["componentes"]["base_lugares"]["ok"] is False
-    assert corpo["componentes"]["base_lugares"]["esperado"] == 289
+    assert corpo["componentes"]["base_lugares"]["esperado"] == 274
 
 
 def test_health_retorna_503_degraded_quando_supabase_obrigatorio_falha(monkeypatch):

@@ -16,7 +16,7 @@
 | Persistência (Supabase) | `componentes.supabase_conectado` | `true` (PostgreSQL persistente) |
 | LLM (OpenRouter) | `componentes.llm_openrouter_configurada` | `true` |
 | Telemetria (Langfuse Cloud) | `componentes.langfuse_conectado` | `true` |
-| Base curada do DF | `base_lugares` | `289 / 289` (`ok: true`) |
+| Base curada do DF | `base_lugares` | `274 / 274` (`ok: true`) |
 
 ---
 

@@ -36,7 +36,7 @@ logger = logging.getLogger(__name__)
 logger.setLevel(logging.INFO)
 atexit.register(lambda: metricas_operacionais.persistir(forcar=True))
 
-BASE_LUGARES_ESPERADO = 289
+BASE_LUGARES_ESPERADO = 274
 _SECURITY_HEADERS = {
     "X-Content-Type-Options": "nosniff",
     "X-Frame-Options": "DENY",
@@ -493,7 +493,7 @@ def comparativo_golden():
 @app.post("/api/comparativo/executar")
 def comparativo_executar(requisicao: ComparativoRequest, request: Request):
     """
-    Roda a mesma pergunta no Modo A (LLM pura, sem documentos) e no Modo B (RAG sobre a base oficial de 289 lugares,
+    Roda a mesma pergunta no Modo A (LLM pura, sem documentos) e no Modo B (RAG sobre a base oficial de 274 lugares,
     com guardrails), lado a lado (issue #34). Com `id_golden`, devolve também o gabarito do caso.
     `raciocinio` liga o raciocínio do modelo nos dois modos; `busca` escolhe a busca do Modo B (por palavras,
     por embeddings `gemini-embedding-001` ou as duas juntas).

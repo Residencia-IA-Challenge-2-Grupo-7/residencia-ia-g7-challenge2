@@ -104,7 +104,7 @@ O grupo fechou em 10/11 o [guia oficial](../../GUIA_OFICIAL_PROJETO.md), que pas
 | RF-13 | Cruzamento de disponibilidades | Must | Implementado (`janelas.cruzar`) | | Cadu, Rafaela | |
 | RF-14 | Regra de preferência de datas do organizador | Must | Adiado (Onda 2 · P2 — ADR 0025) | | Rafaela | |
 | RF-15 | Planos completos com custo por pessoa | Must | Implementado (3–4 cartões + `meu_custo_e_tempo`) | R-03 | Rafaela, Cadu | |
-| RF-16 | Fundamentação na base de conhecimento | Must | Implementado (289 2FA + 79 oficiais DF) | R-03 | Rafaela | |
+| RF-16 | Fundamentação na base de conhecimento | Must | Implementado (274 2FA + 79 oficiais DF) | R-03 | Rafaela | |
 | RF-17 | Filtro de restrições duras | Must | Implementado (Agente 3 + motor determinístico) | R-02 | Cadu, Bia | |
 | RF-18 | Negociação privada de orçamento | Must | Adiado (Onda 2 · P2 — ADR 0025) | R-02 | Cadu | |
 | RF-19 | Ranqueamento justo e explicação | Must | Implementado (Menor Miséria, ADR 0013) | R-02 | Cadu | |

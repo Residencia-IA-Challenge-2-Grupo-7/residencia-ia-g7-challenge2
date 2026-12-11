@@ -47,7 +47,7 @@ flowchart LR
 ```
 
 - **Privacidade por construção (RNF-02):** tetos individuais de gasto e dados pessoais ficam no cofre privado no servidor; nenhum prompt, resposta da API ou log expõe quanto cada participante pode gastar.
-- **RAG híbrido com base curada do DF:** combina busca léxica + busca vetorial (embeddings Gemini) sobre 289 lugares curados 2FA do TikTok (`data/banco_aprovado_2fa.json` + embeddings de 3.072 dimensões conferidos) e 79 lugares oficiais do DF (GDF/SECEC/IBRAM) versionados e integrados à busca (`data/base_aberta/lugares_oficiais_df.json`) — 368 locais no total. **Nota:** uma coleta OSM com 719 lugares aprovados existiu na branch `feat/coleta-dados-abertos-df` (03/12) e foi removida na auditoria de 09–10/12; ela **não** é a base de runtime nem está versionada na `main`.
+- **RAG híbrido com base curada do DF:** combina busca léxica + busca vetorial (embeddings Gemini) sobre 274 lugares curados 2FA do TikTok (`data/banco_aprovado_2fa.json` + embeddings de 3.072 dimensões conferidos) e 79 lugares oficiais do DF (GDF/SECEC/IBRAM) versionados e integrados à busca (`data/base_aberta/lugares_oficiais_df.json`) — 353 locais no total. **Nota:** uma coleta OSM com 719 lugares aprovados existiu na branch `feat/coleta-dados-abertos-df` (03/12) e foi removida na auditoria de 09–10/12; ela **não** é a base de runtime nem está versionada na `main`.
 - **Resiliência e LLMOps:** fallback determinístico automático em caso de indisponibilidade de LLM, teste A/B determinístico por sala (`ADR 0020`), detecção automatizada de drift (`eval/checar_drift.py`) e pipeline de retreino RAG (`scripts/atualizar_e_validar_indice.py`).
 
 ---

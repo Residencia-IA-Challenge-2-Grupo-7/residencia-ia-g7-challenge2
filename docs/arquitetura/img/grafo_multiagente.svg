@@ -89,7 +89,7 @@
     <text x="18" y="64" font-size="15" font-weight="700" fill="#ffffff">no_pesquisa · curador da cena do DF</text>
     <text x="18" y="88" font-size="12" fill="#bae6fd">• O LLM escreve até 3 consultas; o código executa buscar_lugares_rag</text>
     <text x="30" y="106" font-size="12" fill="#bae6fd">(sem tool calling nativo, decisão da #70)</text>
-    <text x="18" y="124" font-size="12" fill="#bae6fd">• Base 289 locais 2FA + 79 oficiais DF (368): vetorial/léxico + filtro gratuito</text>
+    <text x="18" y="124" font-size="12" fill="#bae6fd">• Base 274 locais 2FA + 79 oficiais DF (353): vetorial/léxico + filtro gratuito</text>
     <text x="18" y="142" font-size="12" fill="#bae6fd">• 8 a 10 candidatos, cada motivo com trecho_citado conferido no documento</text>
     <text x="18" y="160" font-size="12" fill="#bae6fd">• Não recebe teto, origem nem nome de ninguém (RNF-02)</text>
     <rect x="18" y="168" width="464" height="22" rx="4" fill="#0c4a6e"/>

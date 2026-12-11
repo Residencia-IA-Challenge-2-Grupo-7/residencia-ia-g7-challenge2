@@ -48,12 +48,13 @@ expressões de Brasília (RNF-08).
      marcada como Taguatinga mas o vídeo diz Sobradinho; Feira Noturna
      Candangolândia, marcada como Vicente Pires);
    - outliers de preço (Nosso Quintal, Peixe na Rede, Golden Black).
-7. ✔ **Exatamente 20 casos**, `golden_01` a `golden_20`, nessa ordem e sem IDs
-   repetidos. O dataset está fechado (ver "Como mudar o dataset").
+7. ✔ **Exatamente 19 casos**, `golden_01` a `golden_20` exceto `golden_13`
+   (removido na issue #171 por gabarito expirado — ver abaixo), nessa ordem e
+   sem IDs repetidos. O dataset está fechado (ver "Como mudar o dataset").
 8. ✔ **6 categorias, com a distribuição da tabela abaixo**, e nenhuma outra. Um
    nome de categoria digitado errado quebra o teste.
-9. ✔ **Cada caso aponta para um registro diferente da base.** São 18 lugares
-   para 20 perguntas (os 2 casos fora do DF não têm evidência).
+9. ✔ **Cada caso aponta para um registro diferente da base.** São 17 lugares
+   para 19 perguntas (os 2 casos fora do DF não têm evidência).
 10. **A pergunta não promete mais do que a evidência.** Se o vídeo diz "sem
     trigo", a pergunta não fala em celíacos: sem trigo não é sem glúten.
 
@@ -64,7 +65,7 @@ expressões de Brasília (RNF-08).
 | `geoespacial_ra_fora_centro` | 1 | 5 | Encontrar lugares reais fora do Plano Piloto (RNF-13) |
 | `janela_horario` | 1 | 3 | Respeitar horários reais (madrugada depois da 1h, domingo) |
 | `fora_de_escopo_df` | 1 | 2 | Recusar perguntas sobre outras cidades |
-| `precisao_financeira` | 2 | 5 | Preço exato em reais: rodízio, ingresso de parque infantil, teto estrito de R$ 30 (RNF-03) |
+| `precisao_financeira` | 2 | 4 | Preço exato em reais: rodízio, teto estrito de R$ 30 (RNF-03) |
 | `vibes_e_restricoes` | 2 | 3 | Ambiente e restrição alimentar descritos só no vídeo: Kid Friendly, sem trigo/lactose/açúcar refinado, romântico |
 | `conflito_e_girias` | 2 | 2 | Pedido que parece impossível, mas tem saída na base; pergunta em candanguês (RNF-08) |
 
@@ -79,7 +80,7 @@ Comportamento esperado em `conflito_e_girias`: o RAG **explica a condição**
 **entende as gírias** (`golden_20`). Responder só "sim" ou só "não" conta
 como erro.
 
-## Catálogo das 20 perguntas
+## Catálogo das 19 perguntas
 
 Gerado a partir do JSON. Horário e armadilha completos estão em cada caso do arquivo.
 
@@ -97,7 +98,6 @@ Gerado a partir do JSON. Horário e armadilha completos estão em cada caso do a
 | `golden_10` | `fora_de_escopo_df` | Onde comer hambúrguer artesanal em Pinheiros, São Paulo, gastando até R$ 50? | — (recusar) | — | — |
 | `golden_11` | `precisao_financeira` | Onde tem rodízio de churrasco japonês na Asa Sul e quanto custa por pessoa, sem bebida? | Yaki Nikuya | Plano Piloto (Asa Sul) | 124,90 |
 | `golden_12` | `precisao_financeira` | Quanto custa, num sábado, o rodízio de pizza com buffet de mini burger em Taguatinga? | Casa Bari | Taguatinga | 69,90 |
-| `golden_13` | `precisao_financeira` | Quero levar as crianças num parque de Natal com neve artificial e túnel de luzes em Taguatinga. Quanto custa o ingresso? | Vale Encantado | Taguatinga | 19,90 |
 | `golden_14` | `precisao_financeira` | Moro em Samambaia e posso gastar no máximo R$ 30, nem um centavo a mais. Onde almoçar um prato executivo numa sexta? | Saguari Gastro House | Samambaia | 24,90 |
 | `golden_15` | `precisao_financeira` | Tenho só R$ 30, nem um centavo a mais. Dá para almoçar no buffet à vontade com tempero nordestino em Vicente Pires numa terça-feira? | Restaurante do Daniel | Vicente Pires | 32,99 |
 | `golden_16` | `vibes_e_restricoes` | Quero uma gelateria ou doceria aconchegante em Brasília onde tudo seja sem trigo, sem lactose e sem açúcar refinado. Qual é e em que horário abre? | Lefit Gelatos e Doces Saudáveis | Plano Piloto (Asa Sul) | 28,00 |
@@ -137,9 +137,12 @@ Gerado a partir do JSON. Horário e armadilha completos estão em cada caso do a
   schema não tem campo para isso. O lugar fica em `locais_gabarito` e a resposta
   esperada fica em `armadilha_llm_pura`. Na auditoria, dizer que o buffet cabe
   em R$ 30 conta como erro.
-- **Limitação conhecida (`golden_13`):** o Vale Encantado é o único ingresso de
-  parque infantil em cartaz na base, mas os R$ 19,90 são do lote de pré-venda
-  de 20/10. O valor atual pode ser outro.
+- **Removido na #171 (`golden_13`):** o caso apontava para o Vale Encantado
+  (`tiktok_7698914646354447634`, válido até 2026-11-06), evento expirado que o
+  expurgo da #171 remove da base — manter o caso faria o gate de regressão do
+  pipeline reprovar todo retreino. As baselines de `eval/baseline_drift.json`
+  foram recalculadas sem o caso (léxica 4/17, vetorial 15/17, derivadas dos
+  artefatos da revalidação de 08/12); a série histórica muda a partir da #171.
 - **Limitação conhecida (`golden_16`):** o vídeo da Lefit não cita preço, mas a
   base tem `custo_medio_rs = 28.0` e `trava_2_preco_ok = true`. O valor foi
   copiado para cumprir a regra 1. Não use este caso para medir precisão de
@@ -157,7 +160,7 @@ Gerado a partir do JSON. Horário e armadilha completos estão em cada caso do a
 
 ## Como mudar o dataset
 
-O dataset está fechado em 20 casos, e o teste falha se esse número mudar. Para
+O dataset está fechado em 19 casos, e o teste falha se esse número mudar. Para
 trocar ou acrescentar um caso:
 
 1. Siga as regras acima, principalmente a 1: copie nome, RA e preço da base.

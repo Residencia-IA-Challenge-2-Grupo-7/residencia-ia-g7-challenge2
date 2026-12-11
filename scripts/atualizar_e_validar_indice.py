@@ -95,13 +95,23 @@ def _numero_finito(valor: Any) -> bool:
 
 
 def _detectar_expiracao_horario(item: dict[str, Any], hoje: date) -> date | None:
-    """Reutiliza `funcionamento_do_lugar` (mesmo parser do runtime) para detectar datas encerradas."""
+    """Reutiliza `funcionamento_do_lugar` (mesmo parser do runtime) para detectar datas encerradas.
+
+    Espelha `eval/checar_drift.py:_validade_do_lugar` (#171): a última data
+    válida é `valido_ate` combinada com o teto de `datas` (o menor dos dois).
+    Só olhar `func.datas` perdia expirados só-via-`valido_ate`
+    (ex.: "Somente até o final de julho" → `datas=set()`, `valido_ate` passado).
+    """
     try:
         func = funcionamento_do_lugar(item, hoje.year)
     except Exception:
         return None
-    if func.datas and all(d < hoje for d in func.datas):
-        return max(func.datas)
+    ultima = func.valido_ate
+    if func.datas:
+        ultima_datas = max(func.datas)
+        ultima = min(ultima, ultima_datas) if ultima else ultima_datas
+    if ultima is not None and ultima < hoje:
+        return ultima
     return None
 
 
