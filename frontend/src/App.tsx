@@ -124,6 +124,14 @@ export function App() {
   // recente iniciada. Sem isso, um polling iniciado antes do POST de voto que
   // resolve depois reaplicava os votos antigos por cima do voto confirmado.
   const refreshSeqRef = useRef(0);
+  // Refreshes NÃO-silenciosos em voo, para o roomLoading: incrementa ao iniciar
+  // um refreshRoom manual/inicial e decrementa no finally de TODOS os términos
+  // (inclusive o retorno stale de um manual supersedido por um silencioso ou
+  // por um POST) — ao zerar, limpa o loading. Silenciosos não entram no
+  // contador nem limpam o loading: quem ligou o loading é quem desliga, ao
+  // terminar, mesmo stale. Isso substitui o antigo "só o mais recente limpa",
+  // que deixava o botão "Atualizando…" preso quando o manual era supersedido.
+  const nonSilentInFlightRef = useRef(0);
   const [guestRoomMode, setGuestRoomMode] = useState<boolean>(
     () =>
       Boolean(initialUrlCode && !isDemoCode(initialUrlCode)) ||
@@ -241,7 +249,10 @@ export function App() {
         return null;
       }
 
-      if (!silent) setRoomLoading(true);
+      if (!silent) {
+        nonSilentInFlightRef.current += 1;
+        setRoomLoading(true);
+      }
       setRoomError(null);
 
       try {
@@ -285,7 +296,17 @@ export function App() {
         setRoomError({ status: apiErr.status, message: apiErr.message });
         return null;
       } finally {
-        if (!silent && !isStale()) setRoomLoading(false);
+        // Um decremento por início não-silencioso (este finally roda uma única
+        // vez por chamada, em qualquer caminho — sucesso, catch ou retorno
+        // stale), então não há double-decrement nem loading órfão: supersedido
+        // ou não, quem ligou desliga ao terminar, e só quando o último acaba.
+        if (!silent) {
+          nonSilentInFlightRef.current -= 1;
+          if (nonSilentInFlightRef.current <= 0) {
+            nonSilentInFlightRef.current = 0;
+            setRoomLoading(false);
+          }
+        }
       }
     },
     [roomCode],
