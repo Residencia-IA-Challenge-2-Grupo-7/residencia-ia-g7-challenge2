@@ -13,6 +13,14 @@
 #   - Ao aplicar via `az containerapp update --yaml`, configurar os segredos antes com
 #     `az containerapp secret set` e omitir o bloco `properties.configuration.secrets`
 #     vazio abaixo (a API ARM exige `value` ou `keyVaultUrl` quando `secrets` é enviado).
+#   - NÃO aplicar este arquivo na produção sem antes: (a) a migração de segredos da #209
+#     ter criado os `secretRef` com os nomes abaixo (`openrouter-key`, `supabase-key`,
+#     `langfuse-secret-key` — coordenação #209/#224); (b) trocar a imagem `:latest` pela
+#     tag com o SHA completo da revisão viva (pin por SHA do `deploy-azure.yaml`, ver
+#     `infra/README.md`). O runbook seguro (#224) está em `infra/README.md`.
+#
+# Região (#224): `location: northcentralus` vale para app/environment. O RG vivo está
+# em `eastus2` — divergência aceita (região do RG é metadado; ADR 0021, §4).
 
 name: orquestrador-roles
 location: northcentralus
@@ -40,6 +48,8 @@ properties:
   template:
     containers:
       - name: orquestrador-roles
+        # Template/bootstrap: em produção a revisão viva usa a tag com o SHA completo do
+        # commit (`:<git_sha>`, pin do deploy-azure.yaml — ver cabeçalho e infra/README.md).
         image: ghcr.io/residencia-ia-challenge-2-grupo-7/residencia-ia-g7-challenge2:latest
         resources:
           # Perfil ativo em produção no Azure (piloto com scale-to-zero = US$ 0/mês no grant gratuito).
@@ -93,7 +103,14 @@ properties:
             secretRef: langfuse-public-key
           - name: LANGFUSE_SECRET_KEY
             secretRef: langfuse-secret-key
-        # Probes HTTP recomendadas para aplicar via `--yaml` (a revisão inicial criada pelo portal usa probes padrão)
+        # Probes HTTP em /health (#224): Startup tolera até ~70 s (initialDelay 10 s +
+        # 12 falhas × period 5 s) — margem ~8× sobre o cold start medido de ~8,5 s em
+        # 11/12/2026. Readiness/Liveness só são avaliadas após o Startup passar;
+        # limiares efetivos: ~45 s (readiness) e ~90 s (liveness) até agir.
+        # Ressalva: /health retorna 503 se base_lugares/Supabase estiverem degradados
+        # (src/main.py), então as probes acoplam a vida do container ao Supabase —
+        # aceito com os limiares acima (uma queda transitória curta não derruba a revisão).
+        # Aplicar via `--yaml` (a revisão viva criada pelo portal tem `probes: null`).
         probes:
           - type: Startup
             httpGet:

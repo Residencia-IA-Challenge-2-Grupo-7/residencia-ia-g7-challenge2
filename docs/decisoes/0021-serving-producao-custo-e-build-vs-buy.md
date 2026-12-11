@@ -113,6 +113,16 @@ Para garantir reprodutibilidade ponta a ponta sem dependência de cliques manuai
 - `infra/azure-containerapp.yaml`: template declarativo de referência do Container App (imagem GHCR, porta `8000`, perfil ativo `1,0 vCPU / 2,0 GiB`, regra `http-scaler` com `concurrentRequests: 10`, probes HTTP `Startup`/`Readiness`/`Liveness` em `/health`, variáveis de ambiente não sensíveis e mapeamento de `secretRef` sem nenhum valor em texto claro);
 - `infra/provisionar_azure.sh`: script idempotente usando Azure CLI (`az containerapp env create` + `az containerapp create/update` com regra de escala HTTP) para recriar do zero o ambiente (`rg-orquestrador-roles-prod` / `env-orquestrador`) e o aplicativo em qualquer assinatura Azure.
 
+### Adendo 11/12/2026 — Alinhamento IaC × vivo (Issue #224)
+
+Auditoria somente-leitura (`az containerapp show` em `orquestrador-roles`/`rg-orquestrador-roles-prod`) encontrou a IaC versionada divergente do estado vivo em quatro pontos, aqui decididos (aplicação ao vivo pendente de permissão expressa + migração de segredos da Issue #209; runbook em [`infra/README.md`](../../infra/README.md)):
+
+1. **11 envs declaradas na IaC ausentes no app vivo** (`PORT`, `ROLES_USAR_MULTIAGENTE`, `AUTH_SESSAO_DIAS`, `LANGFUSE_TRACING_ENVIRONMENT`, `LANGFUSE_PROMPTS_ENABLED`, `RATE_LIMIT_LOGIN_MAX`, `RATE_LIMIT_LOGIN_JANELA_S`, `RATE_LIMIT_COMPARATIVO_MAX`, `RATE_LIMIT_COMPARATIVO_JANELA_S`, `EXPERIMENTO_ATIVO`, `EXPERIMENTO_PERCENTUAL_B`): **declarar explicitamente** — cada valor IaC coincide com o default atual do código (tabela em `infra/README.md` com referência arquivo a arquivo), logo declarar não muda comportamento, só torna o estado auditável/reproduzível.
+2. **`JUIZ_LLM_MODELO=qwen/qwen3-32b` no script:** estava no YAML e no app vivo, mas não no `provisionar_azure.sh`; sem declará-lo, reprovisionar voltaria o juiz ao default de código `z-ai/glm-5.3-flash` (ADR 0014). Script passa a declará-lo com esse default (sobrescrevível).
+3. **Probes `/health`:** mantidos os limiares do YAML — Startup tolera ~70 s (`initialDelay 10 s + 12 × 5 s`), margem ~8× sobre o cold start medido de ~8,5 s em 11/12/2026 (revê a estimativa de 3–6 s do §2/risco 1); Readiness ~45 s e Liveness ~90 s só após o Startup. Ressalva aceita: `/health` retorna 503 com base/Supabase degradados, acoplando a vida do container a essas dependências — transitórias curtas não derrubam a revisão com esses limiares. Aplicação na revisão viva (`probes: null` hoje) via runbook, após a #209.
+4. **Região — divergência aceita:** RG `rg-orquestrador-roles-prod` em `eastus2` × app/environment em North Central US. A região do RG é metadado de agrupamento (não move recursos; `az group create` não realoca RG existente); `northcentralus` na IaC vale para environment/app. Mover exigiria recriar recursos — fora de escopo.
+5. **Imagem pinada por SHA:** o vivo usa a tag com o SHA completo do commit (pin do `deploy-azure.yaml` via webhook); `:latest` no YAML/script é só bootstrap. Documentado nos três arquivos de `infra/` para nenhum alinhamento rebaixar a revisão a um `:latest` não rastreável.
+
 ---
 
 ## 5. Garantias e limites de `/metrics` no scale-to-zero (Issue #193)
@@ -135,7 +145,7 @@ Como o Azure Container Apps opera com `minReplicas: 0, maxReplicas: 1`, contador
 1. **Cold start com `minReplicas: 0`:** economiza ~US$ 34/mês no piloto, mas adiciona 3–6 s à primeira requisição após inatividade (mitigável subindo `minReplicas: 1` em produção comercial ou com monitoramento periódico de `/health`).
 2. **Pausa automática do Supabase Free após 7 dias sem tráfego:** mitigada em produção pelo monitoramento agendado (Issue #159) e eliminada ao migrar para o plano Pro (`US$ 25/mês`).
 3. **Dependência de disponibilidade/preço da OpenRouter:** mitigada pelo contrato de provedor trocável (RNF-12), fallback determinístico `multiagente → regras` e busca vetorial → léxica (RNF-15).
-4. **Probes HTTP customizadas pendentes de aplicação via `--yaml`:** a revisão atual em produção foi criada via portal com probes padrão (`probes: null`); as probes `Startup`/`Readiness`/`Liveness` em `/health` estão versionadas em `infra/azure-containerapp.yaml` prontas para aplicação via `az containerapp update --yaml`.
+4. **Probes HTTP customizadas pendentes de aplicação via `--yaml`:** a revisão atual em produção foi criada via portal com probes padrão (`probes: null`); as probes `Startup`/`Readiness`/`Liveness` em `/health` estão versionadas em `infra/azure-containerapp.yaml` (limiares validados contra o cold start medido de ~8,5 s — adendo da #224 no §4) prontas para aplicação via runbook em `infra/README.md`, após a migração de segredos da Issue #209 e com permissão expressa para mutar o Azure.
 5. **Preços de nuvem sujeitos a variação cambial e reajustes dos provedores:** os valores em BRL usam câmbio fixo de `R$ 5,80/USD` (dezembro/2026) como referência comparativa.
 
 ---
