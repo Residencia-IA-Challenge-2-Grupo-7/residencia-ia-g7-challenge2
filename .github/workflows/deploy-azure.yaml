@@ -67,7 +67,10 @@ jobs:
   publicar:
     name: Build GHCR e Deploy no Azure Container Apps
     needs: testes
-    runs-on: ubuntu-latest
+    # Runner pinado (não ubuntu-latest): imagem ubuntu-26.04 observada com
+    # containerd image store (Docker 29), exigida p/ exportar cache GHA com
+    # o driver docker. Não voltar a latest sem revalidar o cache export.
+    runs-on: ubuntu-26.04
     # Único job que escreve: push da imagem no GHCR. O job `testes` herda
     # o top-level (`contents: read`) e não publica nada.
     permissions:
@@ -117,9 +120,10 @@ jobs:
         run: |
           # Flags equivalentes às do antigo docker/build-push-action:
           # contexto, tags por SHA + latest, GIT_SHA e cache GHA.
-          # `ignore-error=true`: com o driver docker, exportar cache
-          # exige a containerd image store do runner; sem ela, exportar
-          # o cache não pode derrubar um push já concluído.
+          # `ignore-error=true` só tolera erro de exportação do cache;
+          # sem containerd image store o buildx falha ANTES do push
+          # (gate CacheExport do driver docker) — por isso o runner
+          # ubuntu-26.04 pinado acima, cuja imagem a tem ativa.
           for tentativa in 1 2 3; do
             if docker buildx build --push \
                 --build-arg GIT_SHA=${{ github.sha }} \
