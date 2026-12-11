@@ -22,6 +22,21 @@
 # Nota: probes HTTP customizadas em `/health` não são expostas como flags diretas
 # em `az containerapp create/update`; para aplicá-las, utilize `infra/azure-containerapp.yaml`
 # com `az containerapp update --yaml` após configurar os segredos via este script.
+# Ver runbook de alinhamento IaC × vivo (#224) em `infra/README.md` — não executado
+# automaticamente por este script.
+#
+# Região (#224): `AZURE_LOCATION` (default `northcentralus`) vale para o Managed
+# Environment e o Container App. A região do Resource Group é metadado de agrupamento
+# e não precisa coincidir: o RG vivo `rg-orquestrador-roles-prod` está em `eastus2`
+# (divergência aceita e documentada no ADR 0021); `az group create` sobre RG existente
+# não o realoca. Greenfield: usar a mesma região no RG e no environment.
+#
+# Imagem (#224): o default `:latest` abaixo é só para bootstrap/manual. Em produção o
+# deploy contínuo (`.github/workflows/deploy-azure.yaml`) pina a revisão pela tag com o
+# SHA completo do commit (`:<git_sha>`, publicada também como `:latest` no GHCR, mas a
+# revisão do ACA usa a tag SHA). Ao reprovisionar produção, passe explicitamente
+# `AZURE_IMAGE=ghcr.io/residencia-ia-challenge-2-grupo-7/residencia-ia-g7-challenge2:<GIT_SHA>`
+# com o SHA da revisão viva antes de rodar este script.
 
 set -euo pipefail
 
@@ -91,6 +106,9 @@ ENV_VARS=(
   "ENVIRONMENT=producao"
   "ROLES_REPOSITORIO=supabase"
   "ROLES_USAR_MULTIAGENTE=1"
+  # Juiz independente (#191/#224): sem isto o script divergia do YAML e do app vivo
+  # (qwen/qwen3-32b, ZDR+fp8); o default de código é z-ai/glm-5.3-flash (ADR 0014).
+  "JUIZ_LLM_MODELO=${JUIZ_LLM_MODELO:-qwen/qwen3-32b}"
   "AUTH_SESSAO_DIAS=30"
   "LANGFUSE_BASE_URL=${LANGFUSE_BASE_URL:-https://cloud.langfuse.com}"
   "LANGFUSE_TRACING_ENVIRONMENT=${LANGFUSE_TRACING_ENVIRONMENT:-producao}"

@@ -30,6 +30,122 @@ Todas as credenciais são **obrigatórias** no provisionamento de produção (`p
 - **Classificação de `SUPABASE_URL` e `LANGFUSE_PUBLIC_KEY`:** a URL do projeto Supabase, sozinha, não é uma credencial equivalente à chave, e a `LANGFUSE_PUBLIC_KEY` tem "public" no nome — mas **neste app as duas só são usadas no servidor** (nunca vão ao navegador) e revelam, respectivamente, o ref do projeto e o identificador da conta de telemetria. Registrar as duas como secrets custa zero (já estão assim no `azure-containerapp.yaml` e no script) e mantém o critério simples e auditável: *nenhuma* credencial/identificador de conta em texto puro nas env vars do Container App. Se um dia alguma delas precisar ir ao front-end, ela deixa de ser segredo por definição e esta classificação deve ser revista.
 - **Entrada dos valores:** sempre por variáveis de ambiente do operador local (exportadas a partir da fonte segura habitual — cofre/`.env` local/consoles dos provedores) ou, se um dia o provisionamento rodar em CI, por secrets do CI injetados como env vars mascaradas no passo. Nunca colar valor em comando versionado, issue, PR ou log; nunca rodar com `set -x`/`--debug` (ecoaria os valores). O workflow de deploy atual **não** recebe essas chaves nem reconcilia env/secrets: ele só troca a imagem via webhook, então a migração abaixo é um passo operacional único, não contínuo.
 - **Variáveis não sensíveis:** alinhadas a [`.env.example`](../.env.example), incluindo `ENVIRONMENT=producao`, `ROLES_REPOSITORIO=supabase`, `ROLES_USAR_MULTIAGENTE=1`, `AUTH_SESSAO_DIAS=30`, rate limits e flags de experimento A/B (`EXPERIMENTO_ATIVO`, `EXPERIMENTO_PERCENTUAL_B`).
+- **Coordenação com a #209 (segredos em `secretRef`):** esta IaC referencia os segredos pelos nomes definidos na #209 — `database-url`, `supabase-url`, `supabase-key`, **`openrouter-key`**, `langfuse-public-key`, `langfuse-secret-key`. A migração dos valores em texto puro para esses `secretRef` é escopo da #209; a #224 não a duplica (só alinha nomes e não-sensíveis).
+
+### Envs declaradas × default de código (#224)
+
+As 11 variáveis abaixo estavam na IaC mas **ausentes no app vivo** em 11/12/2026 (`az containerapp show`, leitura): valiam só o default do código, sem registro auditável. Declaradas explicitamente, o valor coincide com o default atual — **declarar não muda comportamento**, só torna o estado reproduzível. `JUIZ_LLM_MODELO` é a exceção: já vivo no app/YAML, faltava no script (default de código diferente — ver nota).
+
+| Variável | Valor IaC | Default no código (se ausente)                  | Referência no código |
+| :--- | :--- | :--- | :--- |
+| `PORT` | `8000` | `8000`                                       | `Dockerfile` (`uvicorn --port ${PORT:-8000}`) |
+| `ROLES_USAR_MULTIAGENTE` | `1` | ativo (só `0/false/off/nao` desliga) | `src/salas/gerenciador_salas.py` (`_flag_multiagente_ativa`) |
+| `AUTH_SESSAO_DIAS` | `30` | `30` | `src/auth/rotas.py` (`DIAS_SESSAO_PADRAO`) |
+| `LANGFUSE_TRACING_ENVIRONMENT` | `producao` | `ENVIRONMENT` (→ `producao` em prod), senão `desenvolvimento` | `src/telemetria/langfuse_agentes.py` (`obter_ambiente_langfuse`) |
+| `LANGFUSE_PROMPTS_ENABLED` | `true` | `true` | `src/telemetria/langfuse_agentes.py` |
+| `RATE_LIMIT_LOGIN_MAX` | `10` | `10` | `src/rate_limit.py` |
+| `RATE_LIMIT_LOGIN_JANELA_S` | `60` | `60` | `src/rate_limit.py` |
+| `RATE_LIMIT_COMPARATIVO_MAX` | `5` | `5` | `src/rate_limit.py` |
+| `RATE_LIMIT_COMPARATIVO_JANELA_S` | `60` | `60` | `src/rate_limit.py` |
+| `EXPERIMENTO_ATIVO` | `desligado` | `desligado` | `src/salas/experimentos.py` |
+| `EXPERIMENTO_PERCENTUAL_B` | `0` | `0` | `src/salas/experimentos.py` |
+| `JUIZ_LLM_MODELO` | `qwen/qwen3-32b` | `z-ai/glm-5.3-flash` ⚠️ diferente | `src/orquestracao/llm.py` (`MODELO_JUIZ`, ADR 0014); o vivo usa `qwen/qwen3-32b` (ZDR+fp8, #191) |
+
+> ⚠️ `JUIZ_LLM_MODELO`: reprovisionar sem declará-lo voltaria silenciosamente o juiz ao default de código (`z-ai/glm-5.3-flash`). Por isso o script agora o declara com default `qwen/qwen3-32b` (sobrescrevível via variável de ambiente), em paridade com o YAML e com o app vivo.
+
+## Probes `/health` (#224)
+
+A revisão viva criada pelo portal tinha `probes: null`; as probes Startup/Readiness/Liveness em `/health` foram **aplicadas na revisão viva em 11/12/2026** (pós-#209, validadas — ver runbook abaixo). Limiares do YAML × cold start medido de **~8,5 s** (11/12/2026):
+
+- **Startup:** `initialDelaySeconds: 10` + `failureThreshold: 12 × periodSeconds: 5` ⇒ tolera **~70 s** até derrubar a revisão (~8× o cold start medido), com `timeoutSeconds: 3` por tentativa.
+- **Readiness:** só avaliada após o Startup passar; `15 s + 3 × 15 s` ⇒ ~45 s de falhas antes de sair do balanceamento.
+- **Liveness:** `30 s + 3 × 30 s` ⇒ ~90 s de falhas antes de reiniciar o container.
+
+Ressalva registrada: `/health` retorna `503` quando base de lugares ou Supabase estão degradados (`src/main.py`), então as probes acoplam a vida do container à saúde dessas dependências. Com os limiares acima, uma indisponibilidade transitória curta não derruba a revisão; uma queda longa do Supabase reiniciaria containers sem resolver a causa (aceito neste piloto; endpoint rasa dedicado é evolução futura, fora do escopo da #224). Aplicação na revisão viva: **executada em 11/12/2026** (após a #209) — ver runbook abaixo.
+
+## Região (#224) — divergência aceita
+
+| Recurso | Região viva (11/12/2026) | Região na IaC |
+| :--- | :--- | :--- |
+| Resource Group `rg-orquestrador-roles-prod` | `eastus2` | — (metadado de agrupamento) |
+| Managed Environment `env-orquestrador` | North Central US | `northcentralus` |
+| Container App `orquestrador-roles` | North Central US | `northcentralus` |
+
+**Decisão:** aceitar a divergência. A região do RG não afeta o app (não é região de recurso, não move nada e `az group create` sobre RG existente não o realoca); trocar a região do app/environment exigiria recriar os recursos (fora do escopo). Em greenfield, usar a mesma região nos três por tidiness. Registrado no ADR 0021 (§4).
+
+## Pin da imagem por SHA (#224)
+
+- **Produção contínua:** `.github/workflows/deploy-azure.yaml` publica `:<git_sha>` **e** `:latest` no GHCR, mas aciona o webhook com a tag SHA completo — a revisão viva fica pinada por SHA (ex.: `…:321920e73445f775636c9961ac235f031f3bcf8c` em 11/12/2026). `:latest` no GHCR é só conveniência de tag.
+- **IaC (YAML/script):** `:latest` é default de bootstrap/manual. **Nunca** aplicar o YAML nem rodar o script contra produção sem passar a tag SHA da revisão viva (`AZURE_IMAGE=…:<GIT_SHA>` no script; substituir no YAML) — senão o alinhamento rebaixaria a revisão para um `:latest` não rastreável a um commit.
+
+## Runbook de alinhamento ao vivo (#224) — executado em 11/12/2026
+
+> Estado em 11/12/2026: **executado e validado** (após permissão expressa e com a migração de segredos da **#209** já aplicada — foi essa ordem que permitiu o passo B sem quebrar `secretRef` nem rebaixar a imagem; aplicar probes/`--yaml` antes disso quebraria referências ou rebaixaria a imagem). Os comandos abaixo ficam como registro reproduzível da execução; evidência em `docs/status/2026-12-11-224-iac-vivo.md`.
+
+```bash
+RG=rg-orquestrador-roles-prod
+APP=orquestrador-roles
+
+# 0) Snapshot SOMENTE LEITURA (antes/depois) — conferir envs, probes, imagem, nomes de secrets
+az containerapp show --name "$APP" --resource-group "$RG" \
+  --query "{location:location,image:properties.template.containers[0].image,probes:properties.template.containers[0].probes,envs:properties.template.containers[0].env[].name,secrets:properties.configuration.secrets[].name}" \
+  -o json
+az containerapp revision list --name "$APP" --resource-group "$RG" \
+  --query "[].{name:name,active:isActive,health:properties.healthState,provisioning:properties.provisioningState}" -o json
+# Snapshot completo para rollback (arquivo local sensível: pode conter valores de env;
+# NÃO commitar, apagar ao final):
+az containerapp show --name "$APP" --resource-group "$RG" -o yaml > /tmp/app-pre-224.yaml
+
+# A) Declarar as 11 envs não sensíveis (+ JUIZ já vivo, por idempotência) — cria nova revisão,
+#    sem tocar segredos nem imagem; valores = defaults atuais (sem mudança de comportamento)
+az containerapp update --name "$APP" --resource-group "$RG" \
+  --set-env-vars PORT=8000 ROLES_USAR_MULTIAGENTE=1 AUTH_SESSAO_DIAS=30 \
+    LANGFUSE_TRACING_ENVIRONMENT=producao LANGFUSE_PROMPTS_ENABLED=true \
+    RATE_LIMIT_LOGIN_MAX=10 RATE_LIMIT_LOGIN_JANELA_S=60 \
+    RATE_LIMIT_COMPARATIVO_MAX=5 RATE_LIMIT_COMPARATIVO_JANELA_S=60 \
+    EXPERIMENTO_ATIVO=desligado EXPERIMENTO_PERCENTUAL_B=0 \
+    JUIZ_LLM_MODELO=qwen/qwen3-32b
+
+# B) Probes /health — partir do YAML exportado do vivo (preserva imagem pinada por SHA e
+#    o estado de segredos deixado pela #209) e injetar só o bloco probes do YAML versionado:
+az containerapp show --name "$APP" --resource-group "$RG" -o yaml > /tmp/app-pre-probes.yaml
+python3 - <<'PY'
+import yaml
+app = yaml.safe_load(open('/tmp/app-pre-probes.yaml'))
+ref = yaml.safe_load(open('infra/azure-containerapp.yaml'))
+app['properties']['template']['containers'][0]['probes'] = \
+    ref['properties']['template']['containers'][0]['probes']
+yaml.safe_dump(app, open('/tmp/app-com-probes.yaml', 'w'), sort_keys=False)
+PY
+az containerapp update --name "$APP" --resource-group "$RG" \
+  --yaml /tmp/app-com-probes.yaml --revision-suffix probes-health-224
+# Fallback: se o update rejeitar campos read-only do `show`, gerar o YAML a partir de
+# infra/azure-containerapp.yaml substituindo placeholders, a imagem pela tag SHA viva e
+# omitindo o bloco `secrets:` vazio (padrão já descrito em "Relação com o CI/CD" acima).
+```
+
+**Validação pós-aplicação** (critérios da #224):
+
+```bash
+# revisão Provisioned/Healthy + envs/probes/imagem conferidos no snapshot do passo 0
+az containerapp revision list --name "$APP" --resource-group "$RG" \
+  --query "[].{name:name,health:properties.healthState,provisioning:properties.provisioningState}" -o json
+FQDN=$(az containerapp show --name "$APP" --resource-group "$RG" \
+  --query 'properties.configuration.ingress.fqdn' -o tsv)
+curl -sS -o /dev/null -w "health %{http_code} %{time_total}s\n" "https://$FQDN/health"  # 1ª chamada pode levar ~8,5 s (cold start)
+curl -fsS "https://$FQDN/status" | grep -q "<GIT_SHA_DA_REVISAO_VIVA>" && echo "status+sha ok"
+curl -fsS "https://$FQDN/metrics" > /dev/null && echo "metrics ok"
+```
+
+**Rollback/recuperação:** `az containerapp revision activate`/`revision copy` da revisão prévia **não se aplica** a estas mudanças: na execução observada (updates da #209 e da #224), o ACA manteve **uma única revisão** (`orquestrador-roles--latest`) — não há snapshot de revisão anterior nomeada para ativar/copiar. A recuperação é **redeploy da imagem com o SHA anterior + IaC versionada** correspondente (os `secretRef` registrados não mudam com o update de imagem):
+
+```bash
+az containerapp update --name "$APP" --resource-group "$RG" \
+  --image "ghcr.io/residencia-ia-challenge-2-grupo-7/residencia-ia-g7-challenge2:<GIT_SHA_ANTERIOR>"
+# Reaplicar em seguida envs/probes declarados na IaC versionada da época
+# (infra/provisionar_azure.sh + infra/azure-containerapp.yaml) e revalidar
+# /health, /status (SHA esperado) e /metrics conforme "Validação pós-aplicação".
+```
 
 ## Modos de Escala (Custo × Latência)
 
@@ -113,12 +229,12 @@ curl -fsS -X POST https://orquestrador-roles.livelymushroom-c97826bd.northcentra
   -d '{"pergunta": "O que fazer no fim de semana em Brasília?"}'
 ```
 
-**Rollback (se o passo 5 falhar):** a revisão anterior é um snapshot imutável e continua existindo com as envs como estavam — copiar dela restaura o serviço **sem precisar digitar nenhum valor**:
+**Rollback/recuperação (se o passo 5 falhar):** `az containerapp revision copy`/`activate` da revisão anterior **não se aplica** a esta mudança: na execução observada (updates da #209 e da #224), o ACA manteve **uma única revisão** (`orquestrador-roles--latest`) — não há snapshot de revisão anterior nomeada para copiar/ativar. A recuperação é **redeploy da imagem com o SHA anterior + IaC versionada** correspondente (os `secretRef` registrados persistem; as envs em `secretref:` são as declaradas na IaC):
 
 ```bash
-az containerapp revision copy -n orquestrador-roles -g rg-orquestrador-roles-prod \
-  --from-revision <NOME-DA-REVISAO-ANOTADO-NO-PASSO-0> --revision-suffix rollback-209
-# Depois: repetir /health e /status do Passo 5.
+az containerapp update -n orquestrador-roles -g rg-orquestrador-roles-prod \
+  --image "ghcr.io/residencia-ia-challenge-2-grupo-7/residencia-ia-g7-challenge2:<GIT_SHA_ANTERIOR>"
+# Depois: reaplicar a IaC versionada da época (infra/) e repetir /health e /status do Passo 5.
 ```
 
 Os cinco secrets criados podem ficar registrados durante a investigação (a revisão de rollback não os referencia); removê-los é um passo separado (`az containerapp secret remove`), não parte do rollback. Reverter as envs para texto puro digitando valores de novo no CLI é o último recurso — expõe os valores em histórico/processo e não deve ser o caminho normal.
