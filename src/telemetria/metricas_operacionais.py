@@ -1205,8 +1205,8 @@ class ColetorMetricasOperacionais:
                 "vetos_por_motivo": a3_motivos,
                 "leitura_deslocamento": (
                     "Série histórica pré-ADR 0030: deslocamento não veta mais desde o deploy "
-                    "sem teto de deslocamento; o valor acumulado tende a zero sem novos vetos "
-                    "e não representa veto atual."
+                    "sem teto de deslocamento; o valor acumulado não soma mais desde o ADR 0030 "
+                    "e está congelado como histórico pré-corte — não representa veto atual."
                 ),
             },
             "juiz": {

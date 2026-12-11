@@ -1109,9 +1109,11 @@ def test_latencia_por_motor_separa_grafo_fallback_e_regras_direto_sem_tocar_agre
     validacao = snap["validacao_agente3"]
     assert validacao["vetos_por_motivo"]["deslocamento"] == 0
     leitura = validacao["leitura_deslocamento"]
-    assert "pré-ADR 0030" in leitura
-    assert "tende a zero" in leitura
-    assert "não representa veto atual" in leitura
+    assert leitura == (
+        "Série histórica pré-ADR 0030: deslocamento não veta mais desde o deploy "
+        "sem teto de deslocamento; o valor acumulado não soma mais desde o ADR 0030 "
+        "e está congelado como histórico pré-corte — não representa veto atual."
+    )
 
 
 def test_latencia_por_motor_fallback_sem_flag_tentou_conta_como_regras():
