@@ -5670,6 +5670,8 @@ h1, h2, h3, h4,
   object-fit: contain;
   object-position: center;
   display: block;
+  background: transparent;
+  filter: drop-shadow(0 8px 14px rgba(24, 16, 42, 0.22));
 }
 
 .mascote-card {
@@ -5730,14 +5732,9 @@ h1, h2, h3, h4,
   width: 100%;
   aspect-ratio: 16 / 9;
   border-radius: 14px;
-  overflow: hidden;
-  border: 1.5px solid var(--border-soft);
-  background: #F7F7FA;
-}
-
-.mascote-mood-celebrate .mascote-stage,
-.mascote-mood-celebrate.mascote-medallion {
-  background: #F5E8E6;
+  overflow: visible;
+  border: none;
+  background: radial-gradient(ellipse at 50% 68%, rgba(123, 70, 184, 0.08) 0%, transparent 72%);
 }
 
 .mascote-caption {
@@ -5750,10 +5747,10 @@ h1, h2, h3, h4,
 .mascote-medallion {
   aspect-ratio: 16 / 9;
   border-radius: 16px;
-  overflow: hidden;
-  border: 2px solid #FFFFFF;
-  box-shadow: 0 3px 0 rgba(59, 24, 104, 0.25);
-  background: #F7F7FA;
+  overflow: visible;
+  border: none;
+  box-shadow: none;
+  background: transparent;
   flex-shrink: 0;
 }
 
@@ -5762,13 +5759,11 @@ h1, h2, h3, h4,
 }
 
 .mascote-medallion--md {
-  width: 128px;
+  width: 132px;
 }
 
 .mascote-medallion--lg {
   width: 210px;
-  border-color: var(--border-crisp);
-  box-shadow: 0 4px 0 rgba(59, 24, 104, 0.14);
 }
 
 .mascote-inline {
@@ -5951,7 +5946,7 @@ h1, h2, h3, h4,
 }
 
 :root[data-theme='dark'] .mascote-stage {
-  border-color: #594482;
+  background: radial-gradient(ellipse at 50% 68%, rgba(167, 139, 250, 0.14) 0%, transparent 72%);
 }
 
 @media (max-width: 720px) {

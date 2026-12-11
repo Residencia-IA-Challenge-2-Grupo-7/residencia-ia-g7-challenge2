@@ -207,7 +207,7 @@ export function DemoPage({ onOpenDemoRoute, onCreateQuickTestRoom }: DemoPagePro
                 <div className="mascote-stage">
                   <img
                     className="mascote-media"
-                    src={`/assets/mascote/${mood}.webp?v=2`}
+                    src={`/assets/mascote/${mood}.webp?v=3`}
                     alt={preset.alt}
                     loading="lazy"
                     decoding="async"

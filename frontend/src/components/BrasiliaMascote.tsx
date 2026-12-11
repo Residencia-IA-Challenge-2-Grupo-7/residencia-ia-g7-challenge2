@@ -95,7 +95,8 @@ export function BrasiliaMascote({
 
   const preset = MASCOTE_PRESETS[mood];
   const basePath = `/assets/mascote/${mood}`;
-  const posterSrc = `${basePath}.webp?v=2`;
+  const posterSrc = `${basePath}.webp?v=3`;
+  const webmSrc = `${basePath}.webm?v=3`;
   const mp4Src = `${basePath}.mp4?v=2`;
   const isPaused = paused || userPaused;
 
@@ -135,7 +136,6 @@ export function BrasiliaMascote({
     <video
       key={mood}
       ref={videoRef}
-      src={mp4Src}
       className="mascote-media"
       poster={posterSrc}
       autoPlay={!isPaused}
@@ -151,7 +151,10 @@ export function BrasiliaMascote({
         }
       }}
       onError={() => setVideoFailed(true)}
-    />
+    >
+      <source src={webmSrc} type="video/webm" />
+      <source src={mp4Src} type="video/mp4" />
+    </video>
   );
 
   if (variant === 'medallion') {
