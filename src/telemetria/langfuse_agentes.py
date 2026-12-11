@@ -189,7 +189,7 @@ def registrar_span_agente(
 
         c.update_current_span(**kw)
     except Exception as e:
-        logger.debug("Não foi possível atualizar o span no Langfuse (%s: %s)", type(e).__name__, e)
+        logger.debug("Não foi possível atualizar o span no Langfuse (%s)", type(e).__name__)
 
 
 def observar_agente(nome: str, tipo: str = "agent"):
@@ -291,7 +291,7 @@ class _GeracaoHandle:
                 kw["metadata"] = mascarar_pii(dict(metadata), self._nomes)
             self._obs.update(**kw)
         except Exception as exc:
-            logger.debug("Não foi possível atualizar generation no Langfuse (%s: %s)", type(exc).__name__, exc)
+            logger.debug("Não foi possível atualizar generation no Langfuse (%s)", type(exc).__name__)
 
     def registrar_erro(
         self,
@@ -310,7 +310,7 @@ class _GeracaoHandle:
                 kw["metadata"] = mascarar_pii(dict(metadata), self._nomes)
             self._obs.update(**kw)
         except Exception as exc:
-            logger.debug("Não foi possível registrar erro na generation (%s: %s)", type(exc).__name__, exc)
+            logger.debug("Não foi possível registrar erro na generation (%s)", type(exc).__name__)
 
 
 @contextmanager
@@ -355,7 +355,7 @@ def observar_geracao_llm(
             kw["metadata"] = mascarar_pii(dict(metadata), nomes_proibidos)
         cm = client.start_as_current_observation(**kw)
     except Exception as exc:
-        logger.debug("Não foi possível abrir generation no Langfuse (%s: %s)", type(exc).__name__, exc)
+        logger.debug("Não foi possível abrir generation no Langfuse (%s)", type(exc).__name__)
         yield _GeracaoHandle(None, nomes_proibidos=nomes_proibidos)
         return
 
@@ -401,7 +401,65 @@ def registrar_score_trace(
             return True
         return False
     except Exception as exc:
-        logger.debug("Não foi possível registrar score '%s' no Langfuse (%s: %s)", nome, type(exc).__name__, exc)
+        logger.debug("Não foi possível registrar score '%s' no Langfuse (%s)", nome, type(exc).__name__)
+        return False
+
+
+MOTIVOS_MOTOR_REGRAS = ("erro_grafo", "sem_lugar_viavel", "motor_direto", "outra")
+"""Motivos agregados do span mínimo do motor de regras (#215): conjunto fechado, sem atribuir nada a ninguém."""
+
+
+def registrar_motor_regras(
+    nome: str,
+    *,
+    motivo: str,
+    qtd_cartoes: int,
+    latencia_ms: float,
+) -> bool:
+    """Registra span mínimo + scores quando o motor de regras responde (#215, RNF-02).
+
+    Cobre o fallback do multiagente (`motor_regras_fallback`) e o motor direto
+    (`motor_regras_direto`): só agregados — motor, motivo de um conjunto fechado,
+    nº de cartões, latência da geração e custo zero do motor. Nenhum conteúdo do
+    usuário (input/output ficam None). No-op (False) com tracing desligado.
+    """
+    if not langfuse_habilitado():
+        return False
+    motivo_canonico = motivo if motivo in MOTIVOS_MOTOR_REGRAS else "outra"
+    metadados: dict[str, Any] = {
+        "motor": "regras",
+        "motivo": motivo_canonico,
+        "qtd_cartoes": max(0, int(qtd_cartoes)),
+        "latencia_ms": round(max(0.0, float(latencia_ms)), 3),
+        "custo_usd": 0.0,
+    }
+    try:
+        from langfuse import get_client
+
+        client = get_client()
+        with client.start_as_current_observation(
+            name=nome,
+            as_type="span",
+            input=None,
+            output=None,
+            metadata=metadados,
+        ):
+            trace_id = client.get_current_trace_id()
+            registrar_score_trace(
+                nome, 1.0, trace_id=str(trace_id) if trace_id else None,
+                data_type="NUMERIC", metadata=metadados,
+            )
+            registrar_score_trace(
+                "motor_regras_cartoes", metadados["qtd_cartoes"],
+                trace_id=str(trace_id) if trace_id else None, data_type="NUMERIC",
+            )
+            registrar_score_trace(
+                "motor_regras_custo_usd", 0.0,
+                trace_id=str(trace_id) if trace_id else None, data_type="NUMERIC",
+            )
+        return True
+    except Exception as exc:
+        logger.debug("Não foi possível registrar span do motor de regras (%s)", type(exc).__name__)
         return False
 
 
@@ -443,5 +501,5 @@ def obter_prompt_langfuse(
         texto = prompt_obj.compile() if hasattr(prompt_obj, "compile") else str(getattr(prompt_obj, "prompt", fallback_texto))
         return (texto or fallback_texto), prompt_obj
     except Exception as exc:
-        logger.debug("Fallback local para prompt '%s' (%s: %s)", nome, type(exc).__name__, exc)
+        logger.debug("Fallback local para prompt '%s' (%s)", nome, type(exc).__name__)
         return fallback_texto, None

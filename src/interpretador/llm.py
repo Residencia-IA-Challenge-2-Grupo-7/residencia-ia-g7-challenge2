@@ -50,7 +50,8 @@ class OpenRouter:
             "usage": {"include": True},
         }
 
-    def interpretar(self, sistema: str, usuario: str) -> tuple[dict, Meta]:
+    def interpretar(self, sistema: str, usuario: str, *,
+                    nomes_proibidos=None) -> tuple[dict, Meta]:
         erros = []
         parametros_modelo = {
             "temperature": L["temperatura"],
@@ -66,6 +67,8 @@ class OpenRouter:
                     entrada={"sistema": sistema, "usuario": usuario},
                     model_parameters=parametros_modelo,
                     metadata={"modulo": "interpretador", "tentativa": idx + 1},
+                    # #215 (RNF-02): defesa em profundidade sobre a pseudonimização.
+                    nomes_proibidos=nomes_proibidos,
                 ) as geracao:
                     try:
                         r = self.sessao.post(L["url"], json=self._corpo(modelo, sistema, usuario), timeout=L["timeout_s"],

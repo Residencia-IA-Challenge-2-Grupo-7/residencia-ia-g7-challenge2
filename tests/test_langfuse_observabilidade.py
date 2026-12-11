@@ -36,6 +36,7 @@ from src.salas.repositorio import RepositorioMemoria
 from src.telemetria.langfuse_agentes import (
     observar_geracao_llm,
     obter_prompt_langfuse,
+    registrar_motor_regras,
     registrar_score_trace,
 )
 
@@ -263,6 +264,174 @@ def test_openrouter_interpretar_emite_generation(monkeypatch):
     assert len(fake_client.observations) == 1
     assert fake_client.observations[0].init_kwargs["name"] == "llm:interpretador"
     assert fake_client.observations[0].updates[0]["usage_details"] == {"input": 120, "output": 30, "total": 150}
+
+
+def test_cliente_llm_json_mascara_nome_proibido_do_cofre_na_generation(monkeypatch):
+    """#215 item 1: nome do Cofre digitado no texto não aparece na entrada da generation;
+    conteúdo normal passa; a saída do LLM também é mascarada."""
+    monkeypatch.setenv("LANGFUSE_TRACING_ENABLED", "true")
+    fake_client = _FakeLangfuseClient()
+    sessao = _FakeSession([
+        _FakeHTTPResponse(200, {
+            "model": "m1",
+            "choices": [{"message": {"content": json.dumps({"texto": "ZuleikaFicticia vai amar o bar"})}}],
+            "usage": {"prompt_tokens": 10, "completion_tokens": 5, "total_tokens": 15, "cost": 0.0001},
+        })
+    ])
+    cliente = ClienteLLM(sessao=sessao, chave="sk-fake-test")
+    cliente.nomes_proibidos = ["ZuleikaFicticia"]  # como o grafo faz a partir do Cofre
+    with patch("langfuse.get_client", return_value=fake_client):
+        cliente.json("pesquisa", "sistema", "procure um bar tranquilo para ZuleikaFicticia", {"type": "object"})
+    obs = fake_client.observations[0]
+    entrada = json.dumps(obs.init_kwargs["input"], ensure_ascii=False)
+    assert "ZuleikaFicticia" not in entrada
+    # A chave "usuario" já é redigida inteira pela máscara (#188); o conteúdo normal
+    # passa nas demais chaves e na saída (só o nome proibido é trocado).
+    assert obs.init_kwargs["input"]["sistema"] == "sistema"
+    saida = json.dumps(obs.updates[0]["output"], ensure_ascii=False)
+    assert "ZuleikaFicticia" not in saida
+    assert "vai amar o bar" in saida
+
+
+def test_cliente_llm_json_ocultar_conteudo_vence_nomes_proibidos(monkeypatch):
+    """#215 item 1: a exceção do pós-rolê fica intacta — ocultar=True grava None mesmo com nomes."""
+    monkeypatch.setenv("LANGFUSE_TRACING_ENABLED", "true")
+    fake_client = _FakeLangfuseClient()
+    cliente = _cliente_fake_para_entrada()
+    with patch("langfuse.get_client", return_value=fake_client):
+        cliente.json("pessoal_pos_role", "sistema", "comentário com ZuleikaFicticia", {"type": "object"},
+                     ocultar_conteudo_telemetria=True, nomes_proibidos=["ZuleikaFicticia"])
+    obs = fake_client.observations[0]
+    assert obs.init_kwargs["input"] is None
+    assert obs.updates[0]["output"] is None
+
+
+def test_openrouter_interpretar_mascara_nome_proibido_no_texto_livre(monkeypatch):
+    """#215 item 1: nome fictício no texto livre não aparece na entrada registrada do interpretador."""
+    monkeypatch.setenv("LANGFUSE_TRACING_ENABLED", "true")
+    monkeypatch.setenv("OPENROUTER_API_KEY", "sk-fake-test")
+    fake_client = _FakeLangfuseClient()
+    or_cli = OpenRouter(modelo="deepseek/deepseek-v4.1-flash-1017")
+    or_cli.sessao = _FakeSession([
+        _FakeHTTPResponse(200, {
+            "model": "m1",
+            "choices": [{"message": {"content": json.dumps({"dias": ["sabado"]})}}],
+            "usage": {"prompt_tokens": 10, "completion_tokens": 5, "total_tokens": 15, "cost": 0.0001},
+        })
+    ])
+    with patch("langfuse.get_client", return_value=fake_client):
+        or_cli.interpretar("sys", "sábado com ZuleikaFicticia no bar", nomes_proibidos=["ZuleikaFicticia"])
+    entrada = json.dumps(fake_client.observations[0].init_kwargs["input"], ensure_ascii=False)
+    assert "ZuleikaFicticia" not in entrada
+    # Chave "usuario" redigida inteira pela máscara; conteúdo normal da saída passa.
+    assert fake_client.observations[0].init_kwargs["input"]["sistema"] == "sys"
+    assert fake_client.observations[0].updates[0]["output"] == {"dias": ["sabado"]}
+
+
+def test_registrar_motor_regras_emite_span_minimo_sem_pii_e_noop_desligado(monkeypatch):
+    """#215 item 4: span/scores só com agregados; desligado, nada é registrado."""
+    monkeypatch.setenv("LANGFUSE_TRACING_ENABLED", "true")
+    fake_client = _FakeLangfuseClient()
+    with patch("langfuse.get_client", return_value=fake_client):
+        assert registrar_motor_regras("motor_regras_fallback", motivo="erro_grafo",
+                                      qtd_cartoes=2, latencia_ms=123.456) is True
+    obs = fake_client.observations[0]
+    assert obs.init_kwargs["name"] == "motor_regras_fallback"
+    assert obs.init_kwargs["as_type"] == "span"
+    assert obs.init_kwargs["input"] is None and obs.init_kwargs["output"] is None
+    assert obs.init_kwargs["metadata"] == {
+        "motor": "regras", "motivo": "erro_grafo", "qtd_cartoes": 2,
+        "latencia_ms": 123.456, "custo_usd": 0.0,
+    }
+    scores = {s["name"]: s["value"] for s in fake_client.scores}
+    assert scores["motor_regras_fallback"] == 1.0
+    assert scores["motor_regras_cartoes"] == 2
+    assert scores["motor_regras_custo_usd"] == 0.0
+    assert "ZuleikaFicticia" not in json.dumps(fake_client.observations[0].init_kwargs, ensure_ascii=False)
+
+    with patch("langfuse.get_client", return_value=fake_client):
+        registrar_motor_regras("motor_regras_fallback", motivo="sala da ZuleikaFicticia",
+                               qtd_cartoes=0, latencia_ms=1.0)
+    assert fake_client.observations[-1].init_kwargs["metadata"]["motivo"] == "outra"
+
+    monkeypatch.setenv("LANGFUSE_TRACING_ENABLED", "false")
+    fake2 = _FakeLangfuseClient()
+    with patch("langfuse.get_client", return_value=fake2):
+        assert registrar_motor_regras("motor_regras_fallback", motivo="texto livre com nome",
+                                      qtd_cartoes=0, latencia_ms=1.0) is False
+    assert fake2.observations == [] and fake2.scores == []
+
+
+def _sala_dois_participantes(ger):
+    sala_criada, tok_org = ger.criar_sala("Sextou215", "AnaFicticia215", maior_de_idade=True)
+    codigo = sala_criada.codigo
+    p1, tok1 = ger.entrar(codigo, "AnaFicticia215", True, "Asa Norte, de carro",
+                          "hoje das 19h às 23h", "150 reais", "bar ou hamburgueria")
+    p2, tok2 = ger.entrar(codigo, "BrunoFicticio215", True, "Asa Sul, de uber",
+                          "hoje das 19h às 23h", "150 reais", "bar animado")
+    ger.confirmar(codigo, p1.id, tok1)
+    ger.confirmar(codigo, p2.id, tok2)
+    return codigo, tok_org
+
+
+def test_gerar_motor_direto_emite_trace_minimo_sem_pii(monkeypatch):
+    """#215 item 4: motor direto (:943) emite span mínimo; nenhum nome de participante nele."""
+    monkeypatch.setenv("LANGFUSE_TRACING_ENABLED", "true")
+    fake_client = _FakeLangfuseClient(trace_id="trace-motor-direto")
+    ger = GerenciadorSalas(
+        repo=RepositorioMemoria(),
+        relogio=lambda: datetime(2026, 12, 11, 14, 0),
+        cliente_llm=ClienteLLM(offline=True),
+        usar_multiagente=False,
+        incluir_base_aberta=False,
+    )
+    codigo, tok_org = _sala_dois_participantes(ger)
+    with patch("langfuse.get_client", return_value=fake_client):
+        painel = ger.gerar_sugestoes(codigo, tok_org)
+    spans = [o for o in fake_client.observations if o.init_kwargs["name"] == "motor_regras_direto"]
+    assert len(spans) == 1
+    meta = spans[0].init_kwargs["metadata"]
+    assert meta["motor"] == "regras" and meta["motivo"] == "motor_direto"
+    assert meta["qtd_cartoes"] == len(painel["sugestoes"]) >= 1
+    assert meta["custo_usd"] == 0.0 and spans[0].init_kwargs["input"] is None
+    texto = json.dumps(spans[0].init_kwargs, ensure_ascii=False)
+    assert "AnaFicticia215" not in texto and "BrunoFicticio215" not in texto
+
+
+def test_gerar_fallback_emite_trace_minimo_sem_pii(monkeypatch):
+    """#215 item 4: fallback (:1018) emite span mínimo com o motivo agregado da causa."""
+    from src.orquestracao.cenarios import carregar_cenario
+
+    monkeypatch.setenv("LANGFUSE_TRACING_ENABLED", "true")
+    fake_client = _FakeLangfuseClient(trace_id="trace-fallback-215")
+    c = carregar_cenario("cenario_padrao_4_amigos")
+
+    @contextmanager
+    def _fake_propagate(**kwargs):
+        yield
+
+    ger = GerenciadorSalas(RepositorioMemoria(), relogio=lambda: datetime.fromisoformat(c["agora_referencia"]),
+                           cliente_llm=ClienteLLM(chave="", offline=True), usar_multiagente=True,
+                           incluir_base_aberta=False)
+    sala, token = ger.criar_sala("Teste215", c["amigos"][0]["nome_ficticio"], maior_de_idade=True)
+    for a in c["amigos"]:
+        t = a["campos_tela2"]
+        p, tp = ger.entrar(sala.codigo, a["nome_ficticio"], origem=t["origem"], horarios=t["horarios"],
+                           teto=t["teto"], preferencias=t["preferencias"], maior_de_idade=True)
+        ger.confirmar(sala.codigo, p.id, tp)
+    with (
+        patch("langfuse.get_client", return_value=fake_client),
+        patch("langfuse.propagate_attributes", side_effect=_fake_propagate),
+    ):
+        ger.gerar_sugestoes(sala.codigo, token)
+    spans = [o for o in fake_client.observations if o.init_kwargs["name"] == "motor_regras_fallback"]
+    assert len(spans) == 1
+    meta = spans[0].init_kwargs["metadata"]
+    assert meta["motivo"] == "sem_lugar_viavel" and meta["motor"] == "regras"
+    assert meta["qtd_cartoes"] == 0 and meta["custo_usd"] == 0.0
+    assert spans[0].init_kwargs["input"] is None
+    for a in c["amigos"]:
+        assert a["nome_ficticio"] not in json.dumps(spans[0].init_kwargs, ensure_ascii=False)
 
 
 def test_grafo_executar_propaga_session_id_tags_e_emite_scores(monkeypatch):

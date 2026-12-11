@@ -4,6 +4,7 @@ Fluxo: pseudonimizar -> LLM preenche o esquema -> validação Pydantic -> códig
 casa lugares, monta a ConsultaBusca, decide confirmação, pergunta e destino. O LLM nunca vê a data de hoje
 nem escreve SQL; nenhum valor em reais sai de texto gerado (RNF-04).
 """
+import inspect
 import time
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
@@ -183,7 +184,17 @@ def interpretar(mensagem: str, *, contexto: str = "privado", autor: str | None =
     res = Interpretacao(mensagem=mensagem, contexto=contexto, origem=origem, intencoes=[])
     try:
         llm = llm or OpenRouter()
-        bruto, meta = llm.interpretar(SISTEMA, f"<mensagem>{texto_llm}</mensagem>")
+        # #215 (RNF-02): membros/autor mascarados também na generation; clientes
+        # falsos de teste sem o parâmetro seguem chamados com os 2 args de sempre.
+        parametros = inspect.signature(llm.interpretar).parameters
+        aceita_nomes = "nomes_proibidos" in parametros or any(
+            p.kind is inspect.Parameter.VAR_KEYWORD for p in parametros.values())
+        nomes_proibidos = [m for m in membros if m] + ([autor] if autor else [])
+        if aceita_nomes:
+            bruto, meta = llm.interpretar(SISTEMA, f"<mensagem>{texto_llm}</mensagem>",
+                                          nomes_proibidos=nomes_proibidos)
+        else:
+            bruto, meta = llm.interpretar(SISTEMA, f"<mensagem>{texto_llm}</mensagem>")
         saida = SaidaLLM.model_validate(bruto)
         res.modelo, res.tokens_entrada, res.tokens_saida, res.custo_usd = (
             meta.modelo, meta.tokens_entrada, meta.tokens_saida, meta.custo_usd)

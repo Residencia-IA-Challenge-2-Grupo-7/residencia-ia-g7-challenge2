@@ -44,7 +44,8 @@ from src.salas import integracoes as integ
 from src.salas import explicacao
 from src.salas import sugestoes as motor
 from src.salas.experimentos import metricas_experimentos, resolver_experimento_sala
-from src.telemetria.langfuse_agentes import observar_agente, registrar_score_trace, registrar_span_agente
+from src.telemetria.langfuse_agentes import (observar_agente, registrar_motor_regras, registrar_score_trace,
+                                             registrar_span_agente)
 from src.salas.janelas import JanelaComum, cruzar
 from src.salas.modelos import (COLETANDO, LIMITE_PARTICIPANTES, MINIMO_PARTICIPANTES, ORQUESTRADO, VOTACAO,
                                DespesaPosRole, ItemDespesa, Participante, RateioDespesa, Resultado, Sala, Sugestao,
@@ -933,6 +934,7 @@ class GerenciadorSalas:
         sugestoes: list[Sugestao] = []
         houve_fallback = False
         causa_fallback: str | None = None   # /metrics: "erro_grafo" ou "sem_lugar_viavel" (issue #189)
+        span_motor_regras: tuple[str, str] | None = None  # (nome, motivo agregado) do trace mínimo (#215)
         custo_usd = 0.0
         explicacao_vazia = ""   # o grafo rodou e nenhum lugar fechou: o porquê, agregado (issue #189)
         descartes_vazio: Counter = Counter()
@@ -944,6 +946,7 @@ class GerenciadorSalas:
             descartes_vazio = Counter(res.descartes)
             sugestoes = _enriquecer_fallback(res.sugestoes, texto_por="motor_deterministico")
             avisos.extend(res.avisos)
+            span_motor_regras = ("motor_regras_direto", "motor_direto")
         else:
             store_log = self._obter_store()
             usuarios_por_pid = {p.id: p.usuario_chave for p in confirmados if p.usuario_chave}
@@ -1020,6 +1023,7 @@ class GerenciadorSalas:
                 houve_fallback = True
                 causa_fallback = "erro_grafo" if erro_grafo is not None else "sem_lugar_viavel"
                 motor_usado = MOTOR_REGRAS
+                span_motor_regras = ("motor_regras_fallback", causa_fallback)
                 # Fallback com o mesmo veto de distância dos agentes: sem ele, mostraria o lugar que eles vetaram
                 res = motor.gerar(perfis, sala.janelas_comuns, lugares, agora, vetar_deslocamento=True)
                 descartes_vazio = Counter(res.descartes)
@@ -1064,6 +1068,15 @@ class GerenciadorSalas:
             custo_usd=custo_usd,
             causa_fallback=causa_fallback,
         )
+        if span_motor_regras is not None:
+            # #215: trace mínimo sem PII quando quem responde é o motor de regras
+            # (fallback ou direto); no-op com tracing desligado.
+            registrar_motor_regras(
+                span_motor_regras[0],
+                motivo=span_motor_regras[1],
+                qtd_cartoes=len(sugestoes),
+                latencia_ms=duracao_ms,
+            )
         if atribuicao_exp is not None:
             metricas_experimentos.registrar_execucao(
                 sala.codigo,
