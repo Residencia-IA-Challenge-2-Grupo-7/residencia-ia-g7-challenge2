@@ -1557,7 +1557,13 @@ class GerenciadorSalas:
         usuario_vinculado_auth: bool = False,
         frase_de_confirmacao: str = "",
     ) -> dict:
-        """Persiste apenas os itens explicitamente confirmados pelo usuário no log pessoal (apenas enumerações)."""
+        """Persiste apenas os itens explicitamente confirmados pelo usuário no log pessoal (apenas enumerações).
+
+        Opt-in granular (issue #194): `preferencias`/`restricoes` são a *seleção*
+        da revisão — o front envia só os itens marcados nos chips. Item omitido
+        (desmarcado ou descartado) nunca chega a `gravar_no_log`; seleção vazia
+        não grava nada nem conta um rolê avaliado.
+        """
         sala = self._obter_sala_pos_role(codigo, token, usuario_chave_auth, usuario_vinculado_auth)
         usuario_chave = self._autenticar_pos_role(
             sala,
@@ -1586,12 +1592,31 @@ class GerenciadorSalas:
             if len(canon(r.trecho)) >= 3:
                 restrs_validadas.append(r)
 
+        # Deduplica a seleção (mesmo aspecto:sentido / tipo repetido conta uma vez)
+        vistas_prefs: set[tuple[str, str]] = set()
+        prefs_unicas: list[ItemPreferencia] = []
+        for p in prefs_validadas:
+            chave_p = (p.aspecto, p.sentido)
+            if chave_p not in vistas_prefs:
+                vistas_prefs.add(chave_p)
+                prefs_unicas.append(p)
+        prefs_validadas = prefs_unicas
+        vistos_tipos: set[str] = set()
+        restrs_unicas: list[ItemRestricao] = []
+        for r in restrs_validadas:
+            if r.tipo not in vistos_tipos:
+                vistos_tipos.add(r.tipo)
+                restrs_unicas.append(r)
+        restrs_validadas = restrs_unicas
+
         if not prefs_validadas and not restrs_validadas:
             return {
                 "salvo": False,
                 "itens_salvos": 0,
                 "preferencias_salvas": 0,
                 "restricoes_salvas": 0,
+                "preferencias_confirmadas": [],
+                "restricoes_confirmadas": [],
                 "mensagem": "Nenhuma preferência ou restrição válida para salvar.",
             }
 
@@ -1619,6 +1644,11 @@ class GerenciadorSalas:
             "itens_salvos": len(prefs_validadas) + len(restrs_validadas),
             "preferencias_salvas": len(prefs_validadas),
             "restricoes_salvas": len(restrs_validadas),
+            # Exatamente o que foi gravado (só enumerações, sem trecho/PII — RNF-02):
+            # o front confirma à pessoa o subconjunto salvo e os testes travam que
+            # itens desmarcados não aparecem aqui nem no log.
+            "preferencias_confirmadas": [f"{p.aspecto}:{p.sentido}" for p in prefs_validadas],
+            "restricoes_confirmadas": [r.tipo for r in restrs_validadas],
             "roles_avaliados": log.get("roles_avaliados", 0),
             "persistente_entre_salas": persistente_entre_salas,
             "mensagem": mensagem,

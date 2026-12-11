@@ -3269,6 +3269,36 @@ dialog.app-dialog::backdrop {
   border-color: var(--lilac-border, rgba(139, 92, 246, 0.35));
 }
 
+/* Opt-in granular (#194): chips são botões de ligar/desligar na revisão */
+button.pos-role-feedback-chip {
+  font: inherit;
+  cursor: pointer;
+}
+
+button.pos-role-feedback-chip:disabled {
+  cursor: wait;
+}
+
+.pos-role-feedback-chip.is-deselected {
+  opacity: 0.55;
+  border-style: dashed;
+}
+
+.pos-role-feedback-chip.is-deselected strong {
+  text-decoration: line-through;
+}
+
+.pos-role-feedback-chip:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.pos-role-feedback-selection-hint {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--ink-soft, var(--ink));
+}
+
 .pos-role-feedback-actions {
   display: flex;
   flex-wrap: wrap;

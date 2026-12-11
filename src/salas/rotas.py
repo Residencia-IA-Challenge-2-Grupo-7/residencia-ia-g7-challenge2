@@ -136,6 +136,9 @@ class FeedbackPosRoleReq(_Base):
 
 
 class ConfirmarFeedbackPosRoleReq(_Base):
+    # Opt-in granular (issue #194): as listas são a seleção da revisão — só os
+    # itens presentes aqui são gravados; os desmarcados ficam de fora do payload
+    # e nunca chegam a `gravar_no_log`. Lista vazia = nada salvo.
     preferencias: list[ItemPreferencia] = Field(default_factory=list, max_length=20)
     restricoes: list[ItemRestricao] = Field(default_factory=list, max_length=10)
     frase_de_confirmacao: str = Field("", max_length=400)
