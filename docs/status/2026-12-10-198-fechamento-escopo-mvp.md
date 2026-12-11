@@ -1,0 +1,7 @@
+# Fechamento de escopo do MVP e backlog priorizado (2026-12-10, issue #198 / PR #205)
+
+- **O que mudou:**
+  - criado [ADR 0025](../decisoes/0025-fechamento-escopo-mvp-e-backlog-pos-entrega.md) (renumerado após a entrada do ADR 0024 no #204 e indexado em `docs/decisoes/README.md`) formalizando o fechamento de escopo do MVP e a matriz de priorização pós-entrega (Valor × Esforço × Risco/LGPD) para o Relatório Técnico Final (#138);
+  - atualizado [docs/produto/requisitos.md](../produto/requisitos.md) para **v1.0**: todos os 47 RFs com status explícito (sem reutilizar IDs e sem `Must` silenciosamente ausente) — `RF-42` reenquadrado no MVP (e-mail + senha com baseline OWASP na #195 + convidado `X-Token`; OTP/Google na Onda 1), `RF-02` parcial (`exportar/apagar conta` como **Onda 1 · P0 LGPD**), `RF-05`, `RF-30` e `RF-37` marcados como **Parcial** explicitando a equivalência entregue (sala + convite, formulário Pós-Rolê e feedback livre opt-in), `RF-24/26/36` na **Onda 1 · P1**, `RF-06/12/14/18/41` na **Onda 2 · P2**, `RF-31` (OCR) formalmente removido do MVP, `RF-45` alinhado ao guia oficial e Seção 6 totalmente reconciliada (incluindo ADR 0013 já aceita).
+- **Pendente:** consolidação semanal de fragmentos em `STATUS.md` e incorporação do resumo de limitações/trabalhos futuros no Relatório Técnico Final (#138).
+- **Próximos passos:** validar CI do PR #205 e integrar o recorte da v1.0 / ADR 0025 no Relatório Técnico Final (#138).
