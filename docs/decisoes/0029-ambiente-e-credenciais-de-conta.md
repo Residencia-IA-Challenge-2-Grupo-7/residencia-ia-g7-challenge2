@@ -1,4 +1,4 @@
-# 0027 — Trava de banco remoto fora de produção e credenciais no baseline OWASP
+# 0029 — Trava de banco remoto fora de produção e credenciais no baseline OWASP
 
 - **Status:** aceita (implementada na issue #195, PR #213)
 - **Data:** 2026-12-10

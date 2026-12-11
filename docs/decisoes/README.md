@@ -36,7 +36,7 @@ Não apague nem reescreva uma decisão antiga: se ela mudar, crie uma nova e mar
 | [0025](0026-funil-de-cartoes-triagem-grupo-inteiro-e-fallback.md) | Funil de cartões: triagem antes da busca, grupo inteiro primeiro e fallback com o veto de distância | aceita |
 | [0027](0027-rls-usuario-log-pessoal-e-opt-in-granular.md) | RLS explícito em `usuario_log_pessoal` (só `service_role`; `anon` negado) e opt-in granular no pós-rolê | aceita |
 | [0028](0028-sair-remover-e-apagar-sala.md) | Sair da sala, remover participante e apagar sala: descarte em votação, bloqueios 409 e limpeza de vínculos | aceita |
-| [0027](0027-ambiente-e-credenciais-de-conta.md) | Trava de banco remoto fora de produção e credenciais no baseline OWASP (PBKDF2 600 mil, senha de 8, sessão de 7 dias) | aceita |
+| [0029](0029-ambiente-e-credenciais-de-conta.md) | Trava de banco remoto fora de produção e credenciais no baseline OWASP (PBKDF2 600 mil, senha de 8, sessão de 7 dias) | aceita |
 
 
 A pasta [revisoes/](revisoes/) guarda as críticas feitas por outros agentes ou pessoas a um ADR (`NNNN-critica.md`), as respostas do autor e o prompt usado para pedir a crítica.
