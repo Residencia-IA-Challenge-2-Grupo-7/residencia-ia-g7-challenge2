@@ -284,7 +284,7 @@ def gerar_svg_multiagente() -> str:
     svg, h_log = _card(
         y_log, "code", "2. AGENTE DE LOGÍSTICA E JUSTIÇA", "⚙️ Código (RNF-04)",
         "no_logistica · trajeto de cada um, medido no cofre",
-        ["• Meio mais barato que chega em até 75 min, para cada membro",
+        ["• Meio mais barato que chega em até 75 min (escolha do meio), para cada membro",
          "• Regra da Menor Miséria (ADR 0013): nota de justiça pelo pior trajeto",
          "• Pontuação: 45% aderência + 35% justiça + 20% horário",
          "• Trajeto de cada pessoa fica em Cofre.analises; o parecer só tem agregados"],
@@ -299,7 +299,7 @@ def gerar_svg_multiagente() -> str:
     svg, h_val = _card(
         y_val, "hybrid", "3. AGENTE DE VALIDAÇÃO", "🛡️ Código + juiz LLM (opcional)",
         "no_validacao · vetos em código e convergência",
-        ["• Vetos em código (RNF-04): horário, orçamento, restrição, encerrado, > 75 min e gratuitos",
+        ["• Vetos em código (RNF-04): horário, orçamento, restrição, encerrado e gratuitos (sem teto de deslocamento)",
          "• Juiz 1ª passagem (#72): desligado por padrão (juiz_parecer=False, ADR 0023);",
          "  conferência literal de trechos garante RNF-03 sem latência extra",
          "• Escolhe até 4 cartões na ordem do ranking"],
