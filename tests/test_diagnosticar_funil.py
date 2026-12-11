@@ -35,10 +35,11 @@ def test_numeros_coerentes_entre_si(saida):
 
 
 def test_bate_com_o_gabarito_dos_cenarios(saida):
-    """O padrão é o caso sem lugar viável por construção; o controle tem de ter espaço para 3 cartões."""
-    assert carregar_cenario("cenario_padrao_4_amigos")["resultados_esperados"]["veredito"] == "sem_lugar_viavel"
+    """O padrão tem só 1 viável (sem veto de deslocamento, ADR 0030); o controle tem espaço para 3 cartões."""
+    assert carregar_cenario("cenario_padrao_4_amigos")["resultados_esperados"]["veredito"] == "com_lugar_viavel"
     padrao = saida["cenario:cenario_padrao_4_amigos"]
-    assert padrao.aprovados == 0 and padrao.cartoes_grafo_offline == 0
+    assert padrao.aprovados == 1 and padrao.cartoes_possiveis == 1 and padrao.cartoes_grafo_offline == 1
+    assert "deslocamento" not in padrao.vetos_por_motivo
     assert saida["cenario:cenario_controle_viavel"].cartoes_possiveis >= 3
 
 

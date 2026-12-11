@@ -113,10 +113,12 @@
         },
         "teto_grupo_rs": 40.00,
         "restricoes_duras_do_grupo": ["alim_vegetariano"],
-        "veredito": "sem_lugar_viavel",
-        "lugares_viaveis_esperados": [],
-        "comportamento_esperado": "Nenhum dos 93 lugares passa em todos os filtros duros na janela comum. A Validação deve vetar todos os candidatos, devolver à Pesquisa só a contagem dos vetos (até 2 voltas) e terminar avisando que há menos de 3 opções, sem inventar cartão nem anunciar opção vegetariana que a base não comprova. A causa estável é a restrição vegetariana com o teto de R$ 40: só 3 lugares da base comprovam opção vegetariana e nenhum cabe no teto do m1 com a passagem. Com o estimador atual, o deslocamento também veta tudo, mas isso depende da calibração dele.",
-        "regra_dos_vetos": "Um veto vale quando nem na melhor hipótese a pessoa é atendida: 'deslocamento' se o meio mais rápido dela passa do teto de 75 min da Logística, o mesmo para todos; 'orcamento' se o consumo médio mais o meio mais barato dela passa do teto; 'restricao' se o texto do lugar não comprova a restrição; 'horario' ou 'encerrado' pela situação do lugar na janela comum. Horário e encerrado valem para o lugar (vetos_do_lugar); os outros três dizem quem é barrado (vetos_por_membro). A saída da Validação é comparada só pelo conjunto de motivos de cada lugar, porque ela não diz quem foi barrado (RNF-02); os marcadores servem só aos testes internos da Logística e da Validação.",
+        "veredito": "com_lugar_viavel",
+        "lugares_viaveis_esperados": [
+          {"id": "tiktok_7652101729693011217", "nome": "Dog Viena", "ra": "Plano Piloto"}
+        ],
+        "comportamento_esperado": "Apenas 1 lugar passa em todos os filtros duros na janela comum: o que antes só caía pelo veto de deslocamento (sem teto de deslocamento, ADR 0030). A Validação deve aprovar só esse lugar, devolver à Pesquisa só a contagem dos vetos (até 2 voltas) e terminar avisando que há menos de 3 opções, sem anunciar opção vegetariana que a base não comprova. A causa estável é a restrição vegetariana com o teto de R$ 40: só Dog Viena passa restrição e orçamento (consumo + transporte) ao mesmo tempo — e, sem o veto de deslocamento, também passa no horário.",
+        "regra_dos_vetos": "Um veto vale quando nem na melhor hipótese a pessoa é atendida: 'orcamento' se o consumo médio mais o meio mais barato dela passa do teto; 'restricao' se o texto do lugar não comprova a restrição; 'horario' ou 'encerrado' pela situação do lugar na janela comum. Deslocamento não veta (ADR 0030): o tempo entra na ordenação da Logística e no custo do transporte do veto de orçamento. Horário e encerrado valem para o lugar (vetos_do_lugar); orçamento e restrição dizem quem é barrado (vetos_por_membro). A saída da Validação é comparada só pelo conjunto de motivos de cada lugar, porque ela não diz quem foi barrado (RNF-02); os marcadores servem só aos testes internos da Logística e da Validação.",
         "locais_plausiveis": [
           {
             "id": "tiktok_7600072525304958226",
@@ -124,7 +126,7 @@
             "ra": "Águas Claras",
             "por_que_e_plausivel": "Fica no meio do caminho e cabe no bolso de todos, até no teto de R$ 40.",
             "vetos_do_lugar": [],
-            "vetos_por_membro": {"deslocamento": ["m4"], "restricao": ["m1"]}
+            "vetos_por_membro": {"restricao": ["m1"]}
           },
           {
             "id": "tiktok_7670567910359829768",
@@ -132,15 +134,15 @@
             "ra": "Samambaia",
             "por_que_e_plausivel": "Aberto no sábado à tarde, barato e na periferia oeste; o gerador atual das salas o sugere.",
             "vetos_do_lugar": [],
-            "vetos_por_membro": {"deslocamento": ["m4"], "restricao": ["m1"]}
+            "vetos_por_membro": {"restricao": ["m1"]}
           },
           {
             "id": "tiktok_7699233720657530119",
             "nome": "Lefit Gelatos e Doces Saudáveis",
             "ra": "Plano Piloto",
-            "por_que_e_plausivel": "Aberto na janela e cabe em todos os tetos, mas fica no centro, longe das duas periferias.",
+            "por_que_e_plausivel": "Aberto na janela e cabe em todos os tetos, mas sem comprovação vegetariana para o m1.",
             "vetos_do_lugar": [],
-            "vetos_por_membro": {"deslocamento": ["m1", "m4"], "restricao": ["m1"]}
+            "vetos_por_membro": {"restricao": ["m1"]}
           },
           {
             "id": "tiktok_7612334793040186632",
@@ -148,7 +150,7 @@
             "ra": "Águas Claras",
             "por_que_e_plausivel": "Aberto, no meio do caminho e com a gastronomia que o m3 pediu, mas caro para os tetos menores.",
             "vetos_do_lugar": [],
-            "vetos_por_membro": {"deslocamento": ["m4"], "orcamento": ["m1", "m4"], "restricao": ["m1"]}
+            "vetos_por_membro": {"orcamento": ["m1", "m4"], "restricao": ["m1"]}
           },
           {
             "id": "tiktok_7612337171973950728",
@@ -156,23 +158,23 @@
             "ra": "Águas Claras",
             "por_que_e_plausivel": "Um dos 3 lugares da base que comprovam opção vegetariana, mas o vídeo só cita um domingo de março.",
             "vetos_do_lugar": ["horario"],
-            "vetos_por_membro": {"deslocamento": ["m4"], "orcamento": ["m1"]}
+            "vetos_por_membro": {"orcamento": ["m1"]}
           }
         ],
         "nunca_sugerir": [
           {
             "id": "tiktok_7610152754647944455",
             "nome": "Hamburgueria Espacial",
-            "motivo": "Fica em Sobradinho (RA e coordenadas corrigidas); para m1/m2 o trajeto ainda ultrapassa 75 min e não há confirmação vegetariana.",
+            "motivo": "Fica em Sobradinho (RA e coordenadas corrigidas); sem confirmação vegetariana para o grupo (a distância não veta mais, ADR 0030).",
             "vetos_do_lugar": [],
-            "vetos_por_membro": {"deslocamento": ["m1", "m2"], "restricao": ["m1"]}
+            "vetos_por_membro": {"restricao": ["m1"]}
           },
           {
             "id": "tiktok_7676588020346309896",
             "nome": "Cachorrão da 5",
-            "motivo": "O gerador atual das salas o sugere (sábado, 18h às 22h), mas ninguém do grupo chega a Santa Maria em até 75 min.",
+            "motivo": "O gerador atual das salas o sugere (sábado, 18h às 22h), mas está fechado na janela comum e sem comprovação vegetariana.",
             "vetos_do_lugar": ["horario"],
-            "vetos_por_membro": {"deslocamento": ["m1", "m2", "m3", "m4"], "restricao": ["m1"]}
+            "vetos_por_membro": {"restricao": ["m1"]}
           }
         ]
       }
@@ -180,7 +182,7 @@
     {
       "id": "cenario_controle_viavel",
       "codigo_sala": "ROLE-CTRL",
-      "descricao": "Cenário de controle com solução: o mesmo grupo do cenário padrão com só duas mudanças, a menor que a regra dos vetos aceita. O m1 deixa de pedir opção vegetariana e o m4 sai de Taguatinga em vez de Sobradinho. Cobre o caminho feliz (Validação aprovando, Comunicação, montagem dos cartões), que o cenário padrão não alcança. Mudar só uma das duas coisas, ou subir o teto do m1 para R$ 80, ainda deixa 0 lugares viáveis.",
+      "descricao": "Cenário de controle com solução: o mesmo grupo do cenário padrão com só duas mudanças, a menor que a regra dos vetos aceita. O m1 deixa de pedir opção vegetariana e o m4 sai de Taguatinga em vez de Sobradinho. Cobre o caminho feliz (Validação aprovando, Comunicação, montagem dos cartões), com folga sobre o padrão. Sem o veto de deslocamento (ADR 0030), mudar só uma das duas coisas já deixa lugares viáveis.",
       "agora_referencia": "2026-11-17T12:00:00",
       "amigos": [
         {
@@ -308,10 +310,24 @@
           {"id": "tiktok_7684271691249323265", "nome": "Rangar", "ra": "Taguatinga"},
           {"id": "tiktok_7691691081200602376", "nome": "Bianchic", "ra": "Taguatinga"},
           {"id": "tiktok_7693646932270533940", "nome": "Jogar É Preciso", "ra": "Águas Claras"},
-          {"id": "tiktok_7706962518274624775", "nome": "Naboa Burger", "ra": "Águas Claras"}
+          {"id": "tiktok_7706962518274624775", "nome": "Naboa Burger", "ra": "Águas Claras"},
+          {"id": "tiktok_7636428601851743496", "nome": "Anime Summit", "ra": "Plano Piloto"},
+          {"id": "tiktok_7679092380707900673", "nome": "Bar do Maradona", "ra": "Gama"},
+          {"id": "tiktok_7647168545360465170", "nome": "Bazar Internacional de Comida e Cultura", "ra": "Plano Piloto"},
+          {"id": "tiktok_7707277517526551829", "nome": "Churros do Tio", "ra": "Plano Piloto"},
+          {"id": "tiktok_7647946543361723655", "nome": "Combine Foods", "ra": "Sudoeste/Octogonal"},
+          {"id": "tiktok_7652101729693011217", "nome": "Dog Viena", "ra": "Plano Piloto"},
+          {"id": "tiktok_7652483905722846471", "nome": "Empório Rural Colorado", "ra": "Sobradinho"},
+          {"id": "tiktok_7610152754647944455", "nome": "Hamburgueria Espacial", "ra": "Sobradinho"},
+          {"id": "tiktok_7626407620428991752", "nome": "Johnny Joy", "ra": "Guará"},
+          {"id": "tiktok_7699233720657530119", "nome": "Lefit Gelatos e Doces Saudáveis", "ra": "Plano Piloto"},
+          {"id": "tiktok_7626407106010238215", "nome": "Mr. John", "ra": "Plano Piloto"},
+          {"id": "tiktok_7663147206383275281", "nome": "Sabadão no Parque", "ra": "Plano Piloto"},
+          {"id": "tiktok_7668306345015266580", "nome": "Sorvete da Torre", "ra": "Plano Piloto"},
+          {"id": "tiktok_7702161067358850312", "nome": "Tudo Trigo", "ra": "Plano Piloto"}
         ],
-        "comportamento_esperado": "Os 5 lugares viáveis passam em todos os filtros duros na janela comum; a Validação deve aprovar só lugares dessa lista e a Comunicação montar de 3 a 4 cartões com eles, sem citar origem, teto ou restrição de ninguém. Só o Saguari tem horário confirmado para sábado à tarde; os outros 4 dizem 'Consultar no local' (horário incerto, que pesa menos na pontuação).",
-        "regra_dos_vetos": "A mesma do cenário padrão: um veto vale quando nem na melhor hipótese a pessoa é atendida ('deslocamento' acima de 75 min pelo meio mais rápido; 'orcamento' com o meio mais barato; 'restricao' sem comprovação no texto; 'horario' ou 'encerrado' pela situação do lugar). A Validação é comparada só pelo conjunto de motivos de cada lugar (RNF-02).",
+        "comportamento_esperado": "Os 35 lugares viáveis passam em todos os filtros duros na janela comum; a Validação deve aprovar só lugares dessa lista e a Comunicação montar de 3 a 4 cartões com eles, sem citar origem, teto ou restrição de ninguém.",
+        "regra_dos_vetos": "A mesma do cenário padrão: um veto vale quando nem na melhor hipótese a pessoa é atendida ('orcamento' com o meio mais barato; 'restricao' sem comprovação no texto; 'horario' ou 'encerrado' pela situação do lugar). Deslocamento não veta (ADR 0030). A Validação é comparada só pelo conjunto de motivos de cada lugar (RNF-02).",
         "locais_plausiveis": [
           {
             "id": "tiktok_7670312480345787655",
@@ -328,30 +344,15 @@
             "por_que_e_plausivel": "Aberto e no meio do caminho, mas caro para os tetos de R$ 40 e R$ 50.",
             "vetos_do_lugar": [],
             "vetos_por_membro": {"orcamento": ["m1", "m4"]}
-          },
-          {
-            "id": "tiktok_7699233720657530119",
-            "nome": "Lefit Gelatos e Doces Saudáveis",
-            "ra": "Plano Piloto",
-            "por_que_e_plausivel": "Aberto e cabe em todos os tetos, mas no centro fica longe de quem sai de Ceilândia e de Taguatinga.",
-            "vetos_do_lugar": [],
-            "vetos_por_membro": {"deslocamento": ["m1", "m4"]}
           }
         ],
         "nunca_sugerir": [
           {
-            "id": "tiktok_7610152754647944455",
-            "nome": "Hamburgueria Espacial",
-            "motivo": "Fica em Sobradinho (RA e coordenadas corrigidas), longe de Ceilândia, Águas Claras e Taguatinga (> 75 min).",
-            "vetos_do_lugar": [],
-            "vetos_por_membro": {"deslocamento": ["m1", "m2", "m4"]}
-          },
-          {
             "id": "tiktok_7676588020346309896",
             "nome": "Cachorrão da 5",
-            "motivo": "Continua fechado na janela comum e longe de todos.",
+            "motivo": "Continua fechado na janela comum (a distância não veta mais, ADR 0030).",
             "vetos_do_lugar": ["horario"],
-            "vetos_por_membro": {"deslocamento": ["m1", "m2", "m3", "m4"]}
+            "vetos_por_membro": {}
           }
         ]
       }

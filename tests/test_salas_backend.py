@@ -30,6 +30,15 @@ PARTICIPANTES = [
      "teto": "55", "preferencias": "barzinho barato, vou de metrô"},
 ]
 RA_ESPERADA = {"Rafaela": "Plano Piloto", "Bia": "Águas Claras", "Cadu": "Ceilândia"}
+# Caminho feliz da votação: sem restrição alimentar e com teto folgado. Com PARTICIPANTES (vegetariana,
+# teto baixo), sem o veto de deslocamento (ADR 0030) o grafo entrega 1 cartão longo e não cai no fallback
+# que enchia 3-4 — esse caso é coberto em test_explicacao_poucas_opcoes.
+PARTICIPANTES_VOTACAO = [
+    {**PARTICIPANTES[0], "teto": "120"},
+    {"nome": "Bia", "origem": "Águas Claras perto da estação", "horarios": "sexta e sábado à noite",
+     "teto": "120", "preferencias": "Barzinho ou café calmo, vou de metrô/Uber"},
+    {**PARTICIPANTES[2], "teto": "120"},
+]
 
 
 @pytest.fixture(params=["memoria", "supabase"])
@@ -49,7 +58,8 @@ def cliente(request):
         cli_db.fechar()
 
 
-def _sala_com_tres(cliente):
+def _sala_com_tres(cliente, participantes=None):
+    participantes = participantes or PARTICIPANTES
     r = cliente.post("/api/salas", json={"nome_role": "Aniversário da Galera", "organizador": "Rafaela",
                                          "maior_de_idade": True})
     assert r.status_code == 201
@@ -59,7 +69,7 @@ def _sala_com_tres(cliente):
     codigo = sala["codigo"]
 
     pessoas = {}
-    for p in PARTICIPANTES:
+    for p in participantes:
         r = cliente.post(f"/api/salas/{codigo}/participantes", json={**p, "maior_de_idade": True})
         assert r.status_code == 201, r.text
         corpo = r.json()
@@ -75,7 +85,7 @@ def _sala_com_tres(cliente):
 
 
 def test_fluxo_completo_com_tres_participantes(cliente):
-    codigo, tok_org, pessoas = _sala_com_tres(cliente)
+    codigo, tok_org, pessoas = _sala_com_tres(cliente, PARTICIPANTES_VOTACAO)
     painel = cliente.get(f"/api/salas/{codigo}").json()
     assert painel["preencheram"] == "3 de 3" and painel["pode_gerar_sugestoes"]
 
@@ -90,7 +100,7 @@ def test_fluxo_completo_com_tres_participantes(cliente):
 
     # Cada cartão sai da base de 93, cabe no teto de todos e traz os campos do guia
     base = {str(x["id"]): x for x in carregar_lugares()}
-    menor_teto = min(float(p["teto"]) for p in PARTICIPANTES)
+    menor_teto = min(float(p["teto"]) for p in PARTICIPANTES_VOTACAO)
     for c in cartoes:
         assert c["lugar_id"] in base and c["nome"] == base[c["lugar_id"]]["nome"]
         assert float(c["consumo_estimado_rs"]) <= menor_teto
@@ -100,7 +110,7 @@ def test_fluxo_completo_com_tres_participantes(cliente):
             assert campo in c
     for nome, (pid, tok) in pessoas.items():
         meu = cliente.get(f"/api/salas/{codigo}/participantes/{pid}", headers={"X-Token": tok}).json()
-        teto = float(next(p["teto"] for p in PARTICIPANTES if p["nome"] == nome))
+        teto = float(next(p["teto"] for p in PARTICIPANTES_VOTACAO if p["nome"] == nome))
         for custo in meu["meu_custo_e_tempo"].values():
             assert custo is None or float(custo["gasto_total_rs"]) <= teto  # RF-17: transporte incluído
 
@@ -127,7 +137,7 @@ def test_fluxo_completo_com_tres_participantes(cliente):
     # Sigilo (RNF-02): nada dos 4 campos de ninguém aparece no painel público
     texto = json.dumps(cliente.get(f"/api/salas/{codigo}").json(), ensure_ascii=False)
     texto_sem_tempos = re.sub(r'"tempo_(?:medio|maximo)_chegada_min":\s*\d+|~\d+\s*min', "", texto)
-    for p in PARTICIPANTES:
+    for p in PARTICIPANTES_VOTACAO:
         # o teto como número isolado, sem casar com tempos de deslocamento ("55 min"), ids aleatórios nem URLs
         assert not re.search(rf'(?<![\w.%]){p["teto"]}(?:[.,]00?)?(?![\w.%])', texto_sem_tempos), p["nome"]
         assert p["origem"] not in texto and p["horarios"] not in texto and p["preferencias"] not in texto

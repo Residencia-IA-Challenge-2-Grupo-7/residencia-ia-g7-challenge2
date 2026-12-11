@@ -416,8 +416,9 @@ def test_gerar_fallback_emite_trace_minimo_sem_pii(monkeypatch):
     sala, token = ger.criar_sala("Teste215", c["amigos"][0]["nome_ficticio"], maior_de_idade=True)
     for a in c["amigos"]:
         t = a["campos_tela2"]
+        # Teto de R$ 1: cenário vazio real por orçamento (o padrão não fica mais vazio sem o veto de deslocamento, ADR 0030).
         p, tp = ger.entrar(sala.codigo, a["nome_ficticio"], origem=t["origem"], horarios=t["horarios"],
-                           teto=t["teto"], preferencias=t["preferencias"], maior_de_idade=True)
+                           teto="1", preferencias=t["preferencias"], maior_de_idade=True)
         ger.confirmar(sala.codigo, p.id, tp)
     with (
         patch("langfuse.get_client", return_value=fake_client),

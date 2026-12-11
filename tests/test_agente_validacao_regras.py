@@ -5,10 +5,10 @@ Cobre:
 - Veto 2: Horário de funcionamento sobreposto à janela comum (RF-12);
 - Veto 3: Eventos com data passada ou promoções encerradas;
 - Veto 4: Restrições alimentares duras e inegociáveis (sem evidência no texto/vídeo);
-- Veto de Deslocamento: Menor Miséria (> 75 min, TEMPO_ACEITAVEL_MIN, ADR 0013);
+- Deslocamento não veta (ADR 0030): trajeto longo ou sem estimativa só cai por horário, orçamento ou restrição;
 - Suporte a saídas reais da Logística com 'None' (cofre.analises);
 - Relatório estruturado de validação e feedback de busca (RelatorioValidacao e PedidoNovaBusca);
-- Integração com cenários reais da issue #66 (cenário padrão e cenário de controle com 5 viáveis).
+- Integração com cenários reais da issue #66 (cenário padrão e cenário de controle viável).
 """
 import json
 from datetime import datetime
@@ -22,7 +22,6 @@ from src.agentes.validacao import (
     dentro_do_orcamento_individual,
     validar_horario_e_evento,
     atende_restricoes_duras,
-    validar_deslocamento_membros,
     validar_candidatos_regras,
     gerar_pedido_nova_busca,
 )
@@ -191,29 +190,42 @@ def test_restricao_dura_aprova_se_ninguem_no_grupo_tiver_restricoes():
 
 
 # -------------------------------------------------------------------------
-# Testes do Veto de Deslocamento (ADR 0013 / Menor Miséria)
+# Sem veto de deslocamento (ADR 0030): tempo longo ordena, não veta
 # -------------------------------------------------------------------------
 
-def test_validar_deslocamento_aprova_dentro_do_limite():
-    """Cenário 10: Trajetos até 75 minutos são aprovados."""
-    analises = {
-        "m1": {"minutos": 45, "custo_ida_volta": Decimal("11.00")},
-        "m2": {"minutos": 70, "custo_ida_volta": Decimal("11.00")},
-    }
-    valido, motivo = validar_deslocamento_membros(analises)
-    assert valido is True
-    assert motivo is None
+def _relatorio_simples(analises_lugar, teto=Decimal("80.00")):
+    lugar = {"id": "x", "nome": "Lugar Longe", "custo_medio_rs": 30.0,
+             "horario_funcionamento": "Todos os dias: 10h às 23h",
+             "tipo_de_role": "Restaurante / Gastronomia"}
+    janela = JanelaComum(
+        inicio=datetime(2026, 11, 21, 19, 0), fim=datetime(2026, 11, 21, 22, 0),
+        presentes=frozenset({"m1", "m2"}), total=2,
+    )
+    return validar_candidatos_regras(
+        candidatos=[lugar], janelas=[janela], agora=datetime(2026, 11, 17, 12, 0),
+        tetos={"m1": teto, "m2": teto}, lugares_base={"x": lugar},
+        analises_completas={"x": analises_lugar}, restricoes=[],
+    )
 
 
-def test_validar_deslocamento_veta_quando_excede_75_min():
-    """Cenário 11: Trajeto superior a 75 minutos é vetado por deslocamento."""
+def test_trajeto_de_120_min_passa_quando_horario_e_orcamento_fecham():
+    """Cenário 10 (ADR 0030): 120 min não veta; o veto vivo continua sendo o orçamento."""
     analises = {
-        "m1": {"minutos": 45, "custo_ida_volta": Decimal("11.00")},
-        "m2": {"minutos": 120, "custo_ida_volta": Decimal("11.00")},  # 120 > 75
+        "m1": {"minutos": 40, "custo_ida_volta": Decimal("11.00")},
+        "m2": {"minutos": 120, "custo_ida_volta": Decimal("11.00")},
     }
-    valido, motivo = validar_deslocamento_membros(analises)
-    assert valido is False
-    assert motivo == "deslocamento"
+    rel = _relatorio_simples(analises)
+    assert rel.aprovados == ["x"]
+    assert "deslocamento" not in rel.contagem
+    # Com teto apertado, o mesmo trajeto longo cai pelo orçamento (transporte incluído), vivo.
+    assert _relatorio_simples(analises, teto=Decimal("40.00")).aprovados == []
+
+
+def test_lugar_sem_nenhuma_estimativa_de_trajeto_passa_nos_vetos_vivos():
+    """Cenário 11 (ADR 0030): todos None (sem coordenadas) não veta mais no grafo."""
+    rel = _relatorio_simples({"m1": None, "m2": None})
+    assert rel.aprovados == ["x"]
+    assert "deslocamento" not in rel.contagem
 
 
 def test_validar_candidatos_regras_trata_none_na_saida_da_logistica():
@@ -245,8 +257,8 @@ def test_validar_candidatos_regras_trata_none_na_saida_da_logistica():
 # Testes com os Cenários Reais da Issue #66 (Gabarito Oficial)
 # -------------------------------------------------------------------------
 
-def test_cenario_controle_viavel_aprova_exatamente_os_5_esperados():
-    """Cenário 13: No cenario_controle_viavel da issue #66, passam exatamente os 5 lugares viáveis."""
+def test_cenario_controle_viavel_aprova_exatamente_os_esperados():
+    """Cenário 13: No cenario_controle_viavel da issue #66, passam exatamente os viáveis do gabarito (35 sem o veto de deslocamento, ADR 0030)."""
     cenario = carregar_cenario("cenario_controle_viavel")
     caminho_base = Path("data/banco_aprovado_2fa.json")
     with open(caminho_base, encoding="utf-8") as f:
@@ -294,12 +306,13 @@ def test_cenario_controle_viavel_aprova_exatamente_os_5_esperados():
 
     esperados_viaveis = sorted(l["id"] for l in cenario["resultados_esperados"]["lugares_viaveis_esperados"])
     assert sorted(relatorio.aprovados) == esperados_viaveis
-    assert len(relatorio.aprovados) == 21
-    assert relatorio.contagem["deslocamento"] > 0
+    assert len(relatorio.aprovados) == 35
+    assert "deslocamento" not in relatorio.contagem
 
 
-def test_cenario_padrao_sem_lugares_viaveis():
-    """Cenário 14: No cenario_padrao_4_amigos da issue #66, nenhum lugar passa e há múltiplos vetos."""
+def test_cenario_padrao_aprova_so_o_lugar_que_so_caia_por_deslocamento():
+    """Cenário 14: No cenario_padrao_4_amigos da issue #66, sem o veto de deslocamento (ADR 0030)
+    só passa o lugar que antes só caía por tempo; restrição e orçamento seguem vetando o resto."""
     cenario = carregar_cenario("cenario_padrao_4_amigos")
     caminho_base = Path("data/banco_aprovado_2fa.json")
     with open(caminho_base, encoding="utf-8") as f:
@@ -344,20 +357,15 @@ def test_cenario_padrao_sem_lugares_viaveis():
         analises_completas=analises,
     )
 
-    # No cenário padrão, nenhum lugar é viável
-    assert len(relatorio.aprovados) == 0
+    # 0 -> 1: só o Dog Viena, que passava restrição+orçamento e caía só por deslocamento
+    assert [lugares_reais[i]["nome"] for i in relatorio.aprovados] == ["Dog Viena"]
+    assert "deslocamento" not in relatorio.contagem
     assert relatorio.contagem["restricao"] > 0
     assert relatorio.contagem["orcamento"] > 0
 
 
 
 # ------------------------------------------------------------------ ajustes da issue #71
-
-def test_lugar_sem_nenhum_trajeto_estimado_e_vetado_por_deslocamento():
-    """Sem coordenadas, a Logística grava None para todos: não dá para saber se alguém chega, então não aprova."""
-    assert validar_deslocamento_membros({"m1": None, "m3": None}) == (False, "deslocamento")
-    assert validar_deslocamento_membros({"m1": None, "m2": {"minutos": 30}}) == (True, None)
-
 
 def test_orcamento_so_conta_quem_esta_na_janela_do_lugar():
     """Na janela parcial (m2 fora), o teto do m2 não veta o lugar; o dos presentes continua valendo."""
