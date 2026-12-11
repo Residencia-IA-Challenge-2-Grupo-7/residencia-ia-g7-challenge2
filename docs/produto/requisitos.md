@@ -14,6 +14,15 @@ Fechamento formal de escopo do MVP após auditoria produto × requisitos (10/12/
 - **Removido formalmente do MVP:** **RF-31** (foto da nota fiscal / OCR) — multimodalidade entregue é texto + voz (`RF-47`); divisão pós-rolê opera por lançamento determinístico de gastos + Pix BR Code (#133/#134).
 - **Seção 6 reconciliada:** questões 3 (Menor Miséria, ADR 0013) e 5 (visibilidade de votos/dívidas, #133) fechadas como implementadas; questões 1, 2, 6 (`RF-23`), 7 (`RF-20`), 8 (GTFS real) e 9 (`RF-46`) formalmente adiadas para extensões pós-MVP.
 
+## Correções factuais de 11/12/2026 (#138)
+
+Preparação documental do relatório final — só fato desatualizado, sem mudar status sem evidência no código:
+
+- **RF-04:** sair/remover/apagar sala (#216, [ADR 0028](../decisoes/0028-sair-remover-e-apagar-sala.md)) registrados no resumo e no corpo; status segue **Parcial** porque transferência/configs continuam adiadas (ADR 0025).
+- **RF-25:** modal de confirmação de voto (#220) registrado no resumo e no corpo; status segue **Implementado**.
+- **RF-16/contagens:** runtime atual **274 + 79 = 353** após o expurgo #171/#242; menções a 289 ficam como total pré-expurgo (evolução registrada, sem reescrever história).
+- **RF-45:** contradição entre a nota v0.4 (“fica para o grupo decidir”) e o status Implementado eliminada por nota de estado em 11/12 (etapa/`votou` por nome visíveis, escolhas privadas — ADR 0025 + #217); a tensão privacidade × coordenação fica registrada como **decisão de produto pendente do grupo**, sem decidir comportamento novo.
+
 ## Mudanças da v0.5
 
 Proposta, depende do acordo do grupo sobre o [ADR 0017](../decisoes/0017-voz-no-campo-de-horarios.md).
@@ -30,7 +39,7 @@ O grupo fechou em 10/11 o [guia oficial](../../GUIA_OFICIAL_PROJETO.md), que pas
 - **4 campos de texto no lugar da conversa privada:** a coleta do RF-07 e do RF-08 (e o orçamento do RF-11) acontece na Tela 2, em 4 campos secretos (de onde sai, dias e horários, teto em R$, o que quer fazer e como vai), com resumo para confirmar ([ADR 0009](../decisoes/0009-entrada-pelos-4-campos-de-texto.md)).
 - **Base oficial de 93 lugares** ([ADR 0008](../decisoes/0008-base-2fa-de-93-lugares-e-lgpd.md)): o RF-16 passa a valer sobre ela.
 - **Votação múltipla (RF-25)** e **3 a 4 cartões** de sugestão no lugar de 2 ou 3 planos (RF-15).
-- **Status de preenchimento (RF-45):** o painel do guia mostra quem já preencheu ("Já preencheu" ou "Falta preencher"), o que contraria o "sem mostrar quem ainda não respondeu" do RF-45. Fica para o grupo decidir.
+- **Status de preenchimento (RF-45):** o painel do guia mostra quem já preencheu ("Já preencheu" ou "Falta preencher"), o que contraria o "sem mostrar quem ainda não respondeu" do RF-45. Fica para o grupo decidir. **Estado em 11/12/2026 (#138):** o comportamento implementado e documentado ([ADR 0025](../decisoes/0025-fechamento-escopo-mvp-e-backlog-pos-entrega.md) + #217) exibe etapa e `votou` por nome, com escolhas privadas; a contradição factual acima fica eliminada por esta nota, mas a tensão privacidade × coordenação segue **decisão de produto pendente do grupo** — nenhuma decisão de comportamento novo é tomada aqui.
 
 ## Como ler
 
@@ -92,7 +101,7 @@ O grupo fechou em 10/11 o [guia oficial](../../GUIA_OFICIAL_PROJETO.md), que pas
 | RF-01 | Cadastro e perfil | Must | Implementado | R-01 | Todas | |
 | RF-02 | Consentimento e controle dos dados | Must | Parcial (exportar/apagar conta: Onda 1 · P0) | R-01, R-09 | Márcio, Cadu | |
 | RF-03 | Sala e convites (2 a 20 membros) | Must | Implementado | | Rafaela | |
-| RF-04 | Gestão da sala pelo organizador | Must | Parcial (criação, esperado, fechamento; transferência/configs: Onda 2) | | Rafaela | |
+| RF-04 | Gestão da sala pelo organizador | Must | Parcial (criação, esperado, fechamento, sair/remover/apagar #216; transferência/configs: Onda 2) | | Rafaela | |
 | RF-05 | Pedido de rolê por qualquer membro | Must | Parcial (equivalente no MVP: criação de sala + convite; sem pedido em linguagem natural) | | Rafaela | |
 | RF-06 | Iniciativa da IA | Must | Adiado (Onda 2 · P2 — ADR 0025) | R-04 | Rafaela | |
 | RF-07 | Conversa privada com cada participante | Must | Implementado (4 campos secretos, ADR 0009) | R-01 | Cadu, Rafaela | |
@@ -113,7 +122,7 @@ O grupo fechou em 10/11 o [guia oficial](../../GUIA_OFICIAL_PROJETO.md), que pas
 | RF-22 | Aviso de volta para casa | Should | Adiado (extensão futura / GTFS — ADR 0025) | R-05 | Cadu, Rafaela | |
 | RF-23 | Caronas otimizadas | Should | Adiado (extensão futura — ADR 0025) | R-05 | Rafaela, Márcio | |
 | RF-24 | Modo de decisão da sala | Must | Adiado (Onda 1 · P1 — ADR 0025; votação ativa) | | Rafaela | |
-| RF-25 | Votação | Must | Implementado (votação múltipla + desempate por justiça) | | Rafaela, Márcio | |
+| RF-25 | Votação | Must | Implementado (votação múltipla + desempate por justiça + modal de confirmação #220) | | Rafaela, Márcio | |
 | RF-26 | Confirmação de presença | Must | Adiado (Onda 1 · P1 — ADR 0025) | | Cadu, Bia | |
 | RF-27 | Compartilhar no WhatsApp | Should | Implementado (resumo sem PII na Tela 4) | R-01 | Márcio | |
 | RF-28 | Adicionar à agenda | Should | Implementado (`link_agenda` na Tela 4) | | Cadu | |
@@ -178,6 +187,8 @@ O sistema DEVE permitir que qualquer usuário crie uma sala, da qual passa a ser
 - **ENTÃO** não é possível iniciar um rolê, e o app sugere convidar alguém
 
 #### RF-04 · Gestão da sala (Must)
+
+> **Atualização 11/12/2026 (#138, #216):** sair da sala (token próprio), remover participante (organizador) e apagar a sala (organizador) estão implementados, com confirmação em modal (`ConfirmDialog`), rate-limit dedicado e bloqueios 409 sem vazar dados privados — [ADR 0028](../decisoes/0028-sair-remover-e-apagar-sala.md) (PR #236). O status geral segue **Parcial**: transferência do papel e configurações (RF-24, RF-14, RF-12, RF-06) continuam adiadas ([ADR 0025](../decisoes/0025-fechamento-escopo-mvp-e-backlog-pos-entrega.md)).
 
 O sistema DEVE permitir que o organizador transfira o papel para outro membro, remova membros e configure a sala: modo de decisão (RF-24), regra de preferência de datas (RF-14), prazos de resposta (RF-12) e iniciativa da IA (RF-06). Qualquer membro pode sair da sala.
 
@@ -316,6 +327,8 @@ O sistema DEVE associar a cada pergunta que trava o rolê (disponibilidade, orç
 #### RF-45 · Status de preenchimento (Should — Implementado, alinhado ao guia oficial)
 
 > **v1.0 ([ADR 0025](../decisoes/0025-fechamento-escopo-mvp-e-backlog-pos-entrega.md)):** consolidada a regra de [GUIA_OFICIAL_PROJETO.md](../../GUIA_OFICIAL_PROJETO.md) implementada na Tela 3: o painel exibe quem confirmou (`Já preencheu` / `Falta preencher`) para destravar o grupo (`R-04`), sem nunca revelar o conteúdo dos 4 campos secretos (`RNF-02`).
+>
+> **Atualização 11/12/2026 (#138, #217):** o estado implementado exibe etapa e `votou` por nome (pills “Meus dados: X de N”, “Votação: Y de X” e “Resultado: ✓ fechado” quando orquestrado) e contadores agregados, **sem revelar as escolhas** de voto nem o conteúdo dos 4 campos. A tensão privacidade × coordenação (pressionar quem ainda falta × destravar o grupo) segue **decisão de produto pendente do grupo**; esta nota apenas elimina a contradição factual com a seção v0.4, sem decidir comportamento novo.
 
 O sistema DEVE mostrar aos participantes, e em destaque ao organizador, quantas pessoas já responderam cada etapa do rolê (disponibilidade, orçamento, voto, presença) e quanto falta para o prazo, sem mostrar o conteúdo das respostas nem quem ainda não respondeu.
 
@@ -366,6 +379,8 @@ O sistema DEVE propor 2 ou 3 planos para o rolê, cada um com atividade e local 
 - **ENTÃO** a IA apresenta esse plano e explica por que não há outros
 
 #### RF-16 · Fundamentação na base de conhecimento (Must)
+
+> **Atualização 11/12/2026 (#138, #242):** runtime atual **274 curados 2FA + 79 oficiais DF (ibram 28, secec 22, gdf 15, setur 14) = 353 locais**; os 289 são o total pré-expurgo (15 expirados removidos pelo pipeline do [ADR 0022](../decisoes/0022-estrategia-retreino-rag-llmops.md) na #171, drift 0%).
 
 O sistema DEVE montar planos só com lugares, eventos, preços e horários da base de conhecimento (RAG) e mostrar, em cada item, a fonte e a data da última verificação.
 
@@ -472,6 +487,8 @@ O sistema DEVE oferecer dois modos de decisão, escolhidos pelo organizador: vot
 #### RF-25 · Votação (Must)
 
 > **v0.4:** a votação é múltipla (cada participante pode votar em mais de um cartão), e a votação fecha sozinha quando todos os confirmados votam ou quando o organizador a fecha. O desempate continua sendo o ranking de justiça.
+>
+> **Atualização 11/12/2026 (#138, #220):** confirmar o voto abre um modal de revisão (`ConfirmDialog`, “Salvar meu voto”) antes de o voto ser registrado; sem seleção, a barra de ação fica visível com “Marque pelo menos uma opção para votar.” (PR #227).
 
 O sistema DEVE permitir que cada participante vote em um plano até o prazo. Vence o plano mais votado; em empate, vence o plano mais bem colocado no ranking de justiça. Quem não vota não trava o resultado.
 
@@ -854,7 +871,7 @@ O sistema DEVE evitar incentivar o consumo de álcool, incluir uma opção sem f
 1. ~~**Prazos de resposta:**~~ adiados para a Onda 2 pós-entrega junto com `RF-12` e `RF-41` ([ADR 0025](../decisoes/0025-fechamento-escopo-mvp-e-backlog-pos-entrega.md)).
 2. ~~**Iniciativa da IA:**~~ adiada para a Onda 2 pós-entrega junto com `RF-06` ([ADR 0025](../decisoes/0025-fechamento-escopo-mvp-e-backlog-pos-entrega.md)).
 3. ~~**Regra de justiça do ranqueamento:**~~ decidida e implementada com o algoritmo determinístico da **Menor Miséria** no [ADR 0013](../decisoes/0013-deslocamento-e-menor-miseria.md) (aceita — `RF-19`, `RNF-13`).
-4. ~~**Fonte de lugares, eventos e preços.**~~ Decidida nos ADRs [0004](../decisoes/0004-fonte-e-manutencao-da-base.md) e [0008](../decisoes/0008-base-2fa-de-93-lugares-e-lgpd.md) (base curada 2FA expandida para 289 locais + 79 equipamentos públicos oficiais do DF — `RF-16`, `RNF-03`).
+4. ~~**Fonte de lugares, eventos e preços.**~~ Decidida nos ADRs [0004](../decisoes/0004-fonte-e-manutencao-da-base.md) e [0008](../decisoes/0008-base-2fa-de-93-lugares-e-lgpd.md) (base curada 2FA expandida para 289 locais; após o expurgo de expirados de 11/12/2026 (#171/#242), **274 locais + 79 equipamentos públicos oficiais do DF = 353 em runtime** — `RF-16`, `RNF-03`).
 5. ~~**Visibilidade de votos e dívidas:**~~ implementada no MVP: contagem agregada de votos visível com voto individual secreto (`RF-25`) e rateio/Pix individualizados sem exposição no painel público (`RF-32`–`RF-34`, Issue #133).
 6. ~~**Caronas (`RF-23`):**~~ formalmente adiadas para extensão futura (exigem otimizador VRP/capacidade — [ADR 0025](../decisoes/0025-fechamento-escopo-mvp-e-backlog-pos-entrega.md)).
 7. ~~**Rolê em casa (`RF-20`):**~~ formalmente adiado para extensão futura (fora do catálogo 2FA — [ADR 0025](../decisoes/0025-fechamento-escopo-mvp-e-backlog-pos-entrega.md)).

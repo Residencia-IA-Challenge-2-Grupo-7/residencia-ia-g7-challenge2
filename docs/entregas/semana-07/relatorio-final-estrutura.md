@@ -1,0 +1,32 @@
+# Estrutura do relatório final — mapa seção ABNT → fonte → dado faltante
+
+Preparação documental (issue #138, Lote 3, 11/12/2026). Este arquivo apenas
+mapeia onde está cada fonte; **não** gera LaTeX/PDF. O PDF final em ABNT só é
+gerado na onda final, depois das re-medições de #188 e #223 — por isso as
+linhas dependentes dessas issues estão marcadas como dado faltante, em vez de
+número fechado.
+
+| Seção ABNT | Fonte no repositório | Dado que falta (issue dona) |
+|---|---|---|
+| Capa / folha de rosto | [GUIA_OFICIAL_PROJETO.md](../../../GUIA_OFICIAL_PROJETO.md) (título do app, grupo, instituição) | Dados institucionais finais (orientador, local/data da defesa) — preencher na onda final (#138) |
+| Resumo / Abstract | [STATUS.md](../../../STATUS.md) (bloco de 11/12) + [experimentos/2026-12-09-validacao-usuarios-producao.md](../../experimentos/2026-12-09-validacao-usuarios-producao.md) (piloto) | Números finais de fidelidade e fallback — `[PENDENTE re-medição]` (#188, #223) |
+| 1. Introdução (desafio, Essential Question, recorte) | [docs/desafio/challenge-2.md](../../desafio/challenge-2.md), [visão do produto](../../produto/visao.md), [ADR 0001](../../decisoes/0001-escolha-do-orquestrador-de-roles.md), [ADR 0002](../../decisoes/0002-recorte-do-mvp.md) | — |
+| 2. Problema, stakeholders, riscos e métricas | [semana-01](../../semanas/semana-01.md), [requisitos.md](../../produto/requisitos.md) (riscos referenciados, RNFs), atas em [docs/atas/](../../atas/) | — |
+| 3. Requisitos e escopo do MVP | [requisitos.md](../../produto/requisitos.md) v1.0 + correções de 11/12 (#138), [ADR 0025](../../decisoes/0025-fechamento-escopo-mvp-e-backlog-pos-entrega.md) (ondas de backlog) | Decisão de produto do grupo sobre a tensão privacidade × coordenação do RF-45 (registrada como pendente; não bloqueia o relato do estado implementado) |
+| 4. Arquitetura do sistema | [arquitetura/multiagente.md](../../arquitetura/multiagente.md), mapa em [docs/arquitetura/index.html](../../arquitetura/index.html), [ADR 0023](../../decisoes/0023-separacao-orquestracao-e-consolidacao-rag.md), [ADR 0024](../../decisoes/0024-ssot-base-rag-e-paridade-schema-supabase.md), `src/orquestracao/` | Republicação manual do site público do mapa (#237) — não bloqueia o texto |
+| 5. Base de conhecimento e RAG | [ADR 0008](../../decisoes/0008-base-2fa-de-93-lugares-e-lgpd.md), [guia de curadoria](../../dados/guia-curadoria.md), [ADR 0022](../../decisoes/0022-estrategia-retreino-rag-llmops.md), expurgo #171/#242 em [experimento do drift](../../experimentos/2026-12-11-drift-171-diagnostico.md) (274 curados + 79 oficiais = 353; SETUR 14) | Ligar `--remover-expirados-texto` no cron exige PR separado (#171) — citar como limitação/trabalho futuro, sem número novo |
+| 6. Sistema multiagente e fronteira determinístico × LLM | `src/agentes/`, `src/orquestracao/grafo.py`, [ADR 0013](../../decisoes/0013-deslocamento-e-menor-miseria.md) (Menor Miséria), [ADR 0014](../../decisoes/0014-juiz-glm-5.3-flash.md), [ADR 0015](../../decisoes/0015-orquestracao-com-langgraph.md), [ADR 0026](../../decisoes/0026-funil-de-cartoes-triagem-grupo-inteiro-e-fallback.md), [experimento de rendimento](../../experimentos/2026-12-10-rendimento-cartoes.md) | Causa dominante do fallback — `[PENDENTE re-medição]` (#223); reprocessamento das salas do piloto com o funil novo (#189) |
+| 7. Interface, voz/multimodal e pós-rolê | [ADR 0017](../../decisoes/0017-voz-no-campo-de-horarios.md), [ADR 0018](../../decisoes/0018-frontend-definitivo-react-vite.md), [ADR 0019](../../decisoes/0019-persistencia-de-contas-e-sessoes.md), [semana-05](../../semanas/semana-05.md), feedbacks do piloto em [STATUS.md](../../../STATUS.md) (#197, #216–#221) | Rodada externa pós-deploy de privacidade percebida/voz (#197) — relatar piloto + mitigação, sem número novo |
+| 8. Experimentos e avaliação (benchmark, SLA, drift) | [benchmark semana 3](../../experimentos/2026-11-13-benchmark-semana3.md), [avaliação consolidada 08/12](../../experimentos/2026-12-08-avaliacao-final-consolidada.md), [E2E/SLA 08/12](../../experimentos/2026-12-08-e2e-rnf02-sla-multiagente.md), drift #160/#171 | Fidelidade dos cartões em produção — `[PENDENTE re-medição]` (#188) |
+| 9. Validação com usuários reais (piloto) | [experimento de validação 09/12](../../experimentos/2026-12-09-validacao-usuarios-producao.md), adendo pós-coleta #202 no mesmo arquivo, dados em `eval/resultados/validacao-usuarios/` | — (anomalia da R1 concluída como erro de anotação, #202) |
+| 10. LLMOps, observabilidade e custo | [análises Langfuse 09/12](../../experimentos/2026-12-09-analise-observabilidade-langfuse-pos-otimizacao.md), [perfil de custo #190](../../experimentos/2026-12-11-190-perfil-custo.md), [observação do fallback #223](../../experimentos/2026-12-11-223-observacao-fallback.md), `/metrics` (#159/#193/#215/#225) | Quebra de custo por etapa dos traces de produção e precificação no workspace (#190); causa do fallback (#223) |
+| 11. Segurança, privacidade e LGPD | RNF-02 em [requisitos.md](../../produto/requisitos.md), Cofre em `src/orquestracao/contratos.py`, [ADR 0027](../../decisoes/0027-rls-usuario-log-pessoal-e-opt-in-granular.md), [ADR 0028](../../decisoes/0028-sair-remover-e-apagar-sala.md), [ADR 0029](../../decisoes/0029-ambiente-e-credenciais-de-conta.md), rate-limit de cadastro (#238) e guarda `hostaddr=` (#239) | Exportar/apagar conta segue Onda 1 · P0 (#198/ADR 0025) — citar como limitação |
+| 12. Limitações e trabalhos futuros | [ADR 0025](../../decisoes/0025-fechamento-escopo-mvp-e-backlog-pos-entrega.md) (matriz Valor × Esforço × Risco/LGPD), [semana-07](../../semanas/semana-07.md) (pendências da onda final) | Fechar após #188/#223 (#138, onda final) |
+| 13. Considerações finais | [STATUS.md](../../../STATUS.md), conclusões do piloto (§9) e dos benchmarks (§8) | Síntese final só na onda final (#138) |
+| Referências | Fontes citadas em cada experimento/ADR acima; [docs/desafio/](../../desafio/) (enunciado) | Montar a lista ABNT na geração do PDF (#138, onda final) |
+
+## Como usar na onda final
+
+1. Re-medir #188 e #223 e substituir os marcadores `[PENDENTE re-medição]` pelos números medidos (com método e amostra).
+2. Gerar o LaTeX/PDF ABNT a partir deste mapa, reaproveitando o preâmbulo dos relatórios das semanas 2–4 em `docs/entregas/`.
+3. Atualizar [`slides.md`](slides.md) com os mesmos números finais antes de montar os slides binários.
