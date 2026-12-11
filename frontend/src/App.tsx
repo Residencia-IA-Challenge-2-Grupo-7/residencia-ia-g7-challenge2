@@ -266,6 +266,15 @@ export function App() {
     [roomCode],
   );
 
+  // #196: callback estável para a VotacaoPage — a arrow inline passada antes
+  // era recriada a cada render do App e, na dependência do effect de polling,
+  // destruía/recriava o intervalo a cada ciclo. Semântica idêntica à inline:
+  // refreshRoom(roomCode, silent) com o código vigente.
+  const handleRefreshRoomForPolling = useCallback(
+    (silent?: boolean) => refreshRoom(roomCode, silent),
+    [refreshRoom, roomCode],
+  );
+
   useEffect(() => {
     if (!authReady) return;
     if ((route === '/meus-dados' || route === '/votacao' || route === '/resultado') && !isDemo) {
@@ -588,7 +597,7 @@ export function App() {
           onPanelUpdated={handleRoomUpdated}
           onLeaveRoom={handleLeaveRoom}
           onRoomDeleted={handleRoomDeleted}
-          onRefreshRoom={(silent) => refreshRoom(roomCode, silent)}
+          onRefreshRoom={handleRefreshRoomForPolling}
           onOpenDemo={() => handleOpenDemo('/votacao')}
           onOpenTikTok={(preview) => {
             setTiktokData(preview);
