@@ -200,6 +200,15 @@ export function VotacaoPage({
   // Guarda síncrona contra toques concorrentes durante o POST de voto (o estado
   // actionBusy só muda no próximo render; o ref vale já no mesmo tick).
   const voteInFlightRef = useRef(false);
+  // Espelho síncrono do POST de encerramento, para voto×encerrar serem
+  // mutuamente exclusivos já no mesmo tick (o estado actionBusy chega depois).
+  const closeInFlightRef = useRef(false);
+  // Token do dono atual de actionBusy: o finally de voto/encerrar só limpa o
+  // busy se ainda for o seu token — o término de um não zera o busy do outro.
+  const actionBusyTokenRef = useRef(0);
+  // Opção com POST de voto em voo: o botão dela mostra "Salvando…" e nunca
+  // afirma "✓ salvo" antes da resposta do servidor.
+  const [pendingVoteOptionId, setPendingVoteOptionId] = useState<string | null>(null);
   const [pendingRemoval, setPendingRemoval] = useState<{ id: string; nome: string; propria: boolean } | null>(null);
   const [deleteRoomDialogOpen, setDeleteRoomDialogOpen] = useState(false);
 
@@ -287,24 +296,34 @@ export function VotacaoPage({
       }, delayMs);
     };
 
+    // Um tick por vez: o visibilitychange pode disparar tick() com outro ainda
+    // em voo (ex.: logo após tocar). O refreshRoom do App já descarta resposta
+    // tardia por sequência; aqui o tick concorrente nem dispara um segundo GET.
+    let tickInFlight = false;
     const tick = async () => {
+      if (tickInFlight) return;
+      tickInFlight = true;
       timer = null;
-      if (cancelled || document.hidden) return;
-      const fetched = await onRefreshRoomRef.current(true);
-      if (cancelled || document.hidden) return;
-      // A 1ª amostra só estabelece a linha de base (não conta como "sem
-      // mudança"); depois disso, conteúdo igual ao do ciclo anterior dobra a
-      // espera até o teto e qualquer mudança volta à cadência base.
-      const isFirstSample = lastSignature === null;
-      const changed =
-        fetched !== null &&
-        !isFirstSample &&
-        painelPollingSignature(fetched) !== lastSignature;
-      if (fetched !== null) {
-        lastSignature = painelPollingSignature(fetched);
+      try {
+        if (cancelled || document.hidden) return;
+        const fetched = await onRefreshRoomRef.current(true);
+        if (cancelled || document.hidden) return;
+        // A 1ª amostra só estabelece a linha de base (não conta como "sem
+        // mudança"); depois disso, conteúdo igual ao do ciclo anterior dobra a
+        // espera até o teto e qualquer mudança volta à cadência base.
+        const isFirstSample = lastSignature === null;
+        const changed =
+          fetched !== null &&
+          !isFirstSample &&
+          painelPollingSignature(fetched) !== lastSignature;
+        if (fetched !== null) {
+          lastSignature = painelPollingSignature(fetched);
+        }
+        delayMs = nextPollingDelay(delayMs, changed || isFirstSample);
+        schedule();
+      } finally {
+        tickInFlight = false;
       }
-      delayMs = nextPollingDelay(delayMs, changed || isFirstSample);
-      schedule();
     };
 
     const handleVisibilityChange = () => {
@@ -419,9 +438,15 @@ export function VotacaoPage({
       return;
     }
     if (actionBusy === 'vote' || voteInFlightRef.current) return;
+    if (actionBusy === 'close' || closeInFlightRef.current) {
+      onToast('A votação está sendo encerrada — aguarde um instante.');
+      return;
+    }
     const creds = getRoomCredentials(roomCode);
     if (!creds.participante_id || !creds.token) {
-      setActionError('Faltou a sua credencial desta sala neste aparelho. Atualize a página e tente de novo.');
+      const msg = 'Faltou a sua credencial desta sala neste aparelho. Atualize a página e tente de novo.';
+      setActionError(msg);
+      onToast(`Voto não salvado: ${msg}`);
       return;
     }
     const previousChoices = selectedChoices;
@@ -435,11 +460,19 @@ export function VotacaoPage({
     }
     voteInFlightRef.current = true;
     awaitingVoteEchoRef.current = `${roomCode}|${creds.participante_id}|${[...nextChoices].sort().join('|')}`;
+    const busyToken = ++actionBusyTokenRef.current;
     setActionError(null);
     setActionBusy('vote');
+    setPendingVoteOptionId(optionId);
     setSelectedChoices(nextChoices);
     try {
       const updated = await votarSala(roomCode, creds.participante_id, creds.token, nextChoices);
+      // O POST bem-sucedido já é a confirmação do servidor (devolve o painel):
+      // libera o eco aqui, sem depender do refresh seguinte. Se esse refresh
+      // falhar (minha-visão transitória), o próximo poll corrige sem travar o
+      // sync; a linha de base (lastSyncedVotesRef) NÃO avança para a chave nova,
+      // então uma entrega antiga intermediária não reverte a seleção otimista.
+      awaitingVoteEchoRef.current = null;
       onPanelUpdated(updated);
       await onRefreshRoom(true);
       onToast(
@@ -450,10 +483,17 @@ export function VotacaoPage({
     } catch (err) {
       awaitingVoteEchoRef.current = null;
       setSelectedChoices(previousChoices);
-      setActionError(err instanceof ApiError ? err.message : 'Não foi possível registrar seu voto.');
+      const msg = err instanceof ApiError ? err.message : 'Não foi possível registrar seu voto.';
+      setActionError(msg);
+      // Toast visível de onde a pessoa está (o card): o erro no topo da página
+      // não alcança quem acabou de tocar — rollback silencioso nunca mais.
+      onToast(`Voto não salvado: ${msg}`);
     } finally {
       voteInFlightRef.current = false;
-      setActionBusy(null);
+      if (actionBusyTokenRef.current === busyToken) {
+        setActionBusy(null);
+        setPendingVoteOptionId(null);
+      }
     }
   };
 
@@ -500,8 +540,17 @@ export function VotacaoPage({
   };
 
   const handleCloseVoting = async () => {
+    // Exclusão mútua voto×encerrar: encerrar com voto em voo é a corrida que
+    // devolvia 409 ao cartão de quem votava — avisa e mantém o diálogo aberto.
+    if (voteInFlightRef.current || actionBusy === 'vote') {
+      onToast('Aguarde o voto terminar de salvar para encerrar a votação.');
+      return;
+    }
+    if (closeInFlightRef.current || actionBusy === 'close') return;
     const creds = getRoomCredentials(roomCode);
     if (!creds.token_organizador) return;
+    const busyToken = ++actionBusyTokenRef.current;
+    closeInFlightRef.current = true;
     setActionError(null);
     setActionBusy('close');
     try {
@@ -514,7 +563,8 @@ export function VotacaoPage({
       setCloseDialogOpen(false);
       setActionError(err instanceof ApiError ? err.message : 'Erro ao encerrar votação.');
     } finally {
-      setActionBusy(null);
+      closeInFlightRef.current = false;
+      if (actionBusyTokenRef.current === busyToken) setActionBusy(null);
     }
   };
 
@@ -1318,6 +1368,7 @@ export function VotacaoPage({
                     .map((s, idx) => {
                     const featured = idx === 0;
                     const isSelected = selectedChoices.includes(s.id);
+                    const isSavingThis = pendingVoteOptionId === s.id;
                     const votes = panel?.placar[s.id] ?? 0;
                     const totalVotes = Object.values(panel?.placar ?? {}).reduce(
                       (acc, n) => acc + n,
@@ -1416,14 +1467,24 @@ export function VotacaoPage({
                           </div>
 
                           <div className="card-actions">
+                            {/* Durante o POST: aria-disabled (não disabled) para não
+                                tirar o foco do teclado — a guarda síncrona
+                                voteInFlightRef no toggle impede o duplo envio. O
+                                rótulo só afirma "salvo" depois da resposta. */}
                             <button
                               type="button"
                               className={`btn-primary ${isSelected ? 'voted-state' : ''}`}
-                              disabled={!canVoteReal || actionBusy === 'vote'}
+                              disabled={!canVoteReal}
+                              aria-disabled={actionBusy === 'vote'}
+                              aria-busy={isSavingThis}
                               aria-pressed={isSelected}
                               onClick={() => void toggleRealChoice(s.id)}
                             >
-                              {isSelected ? `✓ Voto na opção ${s.id}` : `Votar na opção ${s.id}`}
+                              {isSavingThis
+                                ? `Salvando opção ${s.id}…`
+                                : isSelected
+                                  ? `✓ Voto na opção ${s.id}`
+                                  : `Votar na opção ${s.id}`}
                             </button>
                             {fonte && (
                               <button
@@ -1462,7 +1523,7 @@ export function VotacaoPage({
                     <button
                       type="button"
                       className="btn-danger-outline"
-                      disabled={actionBusy === 'close'}
+                      disabled={actionBusy === 'close' || actionBusy === 'vote'}
                       onClick={() => setCloseDialogOpen(true)}
                     >
                       Encerrar votação…

@@ -118,6 +118,12 @@ export function App() {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [linkedSalas, setLinkedSalas] = useState<LinkedSala[]>([]);
   const autoLinkedRef = useRef<Set<string>>(new Set());
+  // Sequência anti-corrida do refreshRoom: cada refresh iniciado (e cada
+  // substituição autoritativa do painel — resposta de POST / troca de sala)
+  // incrementa o contador; a resposta de um GET só aplica se ainda for a mais
+  // recente iniciada. Sem isso, um polling iniciado antes do POST de voto que
+  // resolve depois reaplicava os votos antigos por cima do voto confirmado.
+  const refreshSeqRef = useRef(0);
   const [guestRoomMode, setGuestRoomMode] = useState<boolean>(
     () =>
       Boolean(initialUrlCode && !isDemoCode(initialUrlCode)) ||
@@ -211,6 +217,8 @@ export function App() {
   }, []);
 
   const selectRoom = useCallback((nextCode: string) => {
+    // Troca de sala invalida qualquer GET da sala anterior ainda em voo.
+    refreshSeqRef.current += 1;
     const normalized = setActiveRoomCode(nextCode);
     setRoomCodeState(normalized);
     setRoomError(null);
@@ -223,6 +231,8 @@ export function App() {
 
   const refreshRoom = useCallback(
     async (targetCode?: string, silent = false): Promise<PainelSala | null> => {
+      const seq = ++refreshSeqRef.current;
+      const isStale = () => seq !== refreshSeqRef.current;
       const code = normalizeRoomCode(targetCode ?? roomCode) || CODIGO_DEMO;
       if (isDemoCode(code)) {
         setPanel(null);
@@ -236,6 +246,9 @@ export function App() {
 
       try {
         const fetchedPanel = await obterPainel(code);
+        // GET iniciado antes de um refresh/POST mais novo: descarta em vez de
+        // reaplicar o painel (e os votos) antigos por cima do estado atual.
+        if (isStale()) return null;
         setPanel(fetchedPanel);
         setSavedRooms(upsertSavedRoom(fetchedPanel));
 
@@ -243,12 +256,16 @@ export function App() {
         if (creds.participante_id && creds.token) {
           try {
             const view = await obterMinhaVisao(code, creds.participante_id, creds.token);
+            if (isStale()) return null;
             setMyView(view);
           } catch (err) {
+            if (isStale()) return null;
             if (err instanceof ApiError && (err.status === 403 || err.status === 404)) {
               clearParticipantCredentials(code);
               setMyView(null);
             }
+            // Demais erros: preserva a minha visão anterior (o próximo ciclo
+            // de polling tenta de novo); nunca trava o sync por falha transitória.
           }
         } else {
           setMyView(null);
@@ -256,13 +273,19 @@ export function App() {
 
         return fetchedPanel;
       } catch (err) {
+        if (isStale()) return null;
+        // Refresh silencioso (polling / pós-voto) sobre um estado já carregado:
+        // falha transitória NÃO anula panel/myView nem vira tela de erro — o
+        // próximo ciclo corrige. O load inicial/manual (não silencioso) segue
+        // virando tela de erro como antes.
+        if (silent) return null;
         const apiErr = err instanceof ApiError ? err : new ApiError('Erro ao carregar a sala.', 0);
         setPanel(null);
         setMyView(null);
         setRoomError({ status: apiErr.status, message: apiErr.message });
         return null;
       } finally {
-        if (!silent) setRoomLoading(false);
+        if (!silent && !isStale()) setRoomLoading(false);
       }
     },
     [roomCode],
@@ -476,6 +499,10 @@ export function App() {
   };
 
   const handleRoomUpdated = (nextPanel: PainelSala) => {
+    // A resposta de um POST (votar/gerar/encerrar/…) é mais nova que qualquer
+    // GET iniciado antes dela: invalida esses GETs para não reaplicarem o
+    // painel anterior por cima do confirmado pelo servidor.
+    refreshSeqRef.current += 1;
     setPanel(nextPanel);
     setSavedRooms(upsertSavedRoom(nextPanel));
     setLinkedSalas((prev) =>
