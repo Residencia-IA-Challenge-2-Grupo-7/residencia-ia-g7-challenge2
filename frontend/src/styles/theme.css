@@ -206,10 +206,9 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 }
 
 .brand-icon {
-  width: 36px;
+  width: auto;
   height: 36px;
-  border-radius: 11px;
-  object-fit: cover;
+  object-fit: contain;
   display: block;
   flex-shrink: 0;
 }
@@ -222,6 +221,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
   display: block;
   flex-shrink: 0;
 }
+
 
 .brand-divider {
   width: 1.5px;
@@ -2261,6 +2261,18 @@ dialog.app-dialog::backdrop {
   gap: 10px;
 }
 
+/* Senha x Confirmar senha: linhas de rótulo com a mesma altura (o botão Mostrar tem 44px)
+   para os dois inputs ficarem alinhados. */
+.auth-two-cols .field-label-row {
+  min-height: 44px;
+}
+
+.auth-two-cols .field > label {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+}
+
 .auth-guest-strip {
   margin-top: 4px;
   padding-top: 12px;
@@ -2406,7 +2418,6 @@ dialog.app-dialog::backdrop {
   }
 
   .brand-icon {
-    width: 38px;
     height: 38px;
   }
 
@@ -4094,6 +4105,13 @@ dialog.confirm-dialog {
   max-width: 44ch;
 }
 
+.showcase-mascote {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  justify-content: center;
+}
+
 .showcase-preview-card {
   position: relative;
   z-index: 1;
@@ -4621,7 +4639,6 @@ dialog.confirm-dialog {
   }
 
   .brand-icon {
-    width: 34px;
     height: 34px;
   }
 
@@ -5789,12 +5806,6 @@ h1, h2, h3, h4,
 .mascote-copy .mascote-caption {
   font-size: 12.5px;
   color: var(--ink);
-}
-
-.auth-mascote-wrap {
-  display: flex;
-  justify-content: center;
-  margin-bottom: 10px;
 }
 
 .multiagent-progress-layout {

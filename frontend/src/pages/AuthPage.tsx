@@ -138,6 +138,10 @@ export function AuthPage({ onAuthSuccess, onGuestJoinRoom, onToast }: AuthPagePr
             </p>
           </div>
 
+          <div className="showcase-mascote" aria-hidden="true">
+            <BrasiliaMascote mood="idle" variant="medallion" size="lg" />
+          </div>
+
           <div className="showcase-preview-card" aria-hidden="true">
             <div className="showcase-preview-head">
               <span className="showcase-match-pill">✨ Match fechado</span>
@@ -179,20 +183,6 @@ export function AuthPage({ onAuthSuccess, onGuestJoinRoom, onToast }: AuthPagePr
         <div className="auth-card panel-card">
           <div className="auth-brand">
             <h1 className="visually-hidden">Entrar ou criar conta no Qual o Plano?</h1>
-            <div className="auth-mascote-wrap">
-              <BrasiliaMascote
-                mood={error || guestError ? 'confused' : busy || guestBusy ? 'searching' : 'idle'}
-                variant="medallion"
-                size="lg"
-                caption={
-                  error || guestError
-                    ? 'Confira os campos para entrar na sala.'
-                    : busy || guestBusy
-                      ? 'Verificando sua conta e abrindo a sala…'
-                      : 'Brasília pronta para combinar o próximo rolê no DF!'
-                }
-              />
-            </div>
             <img
               src="/assets/logos/logo_completa_horizontal_600.png"
               alt="Qual o Plano?"

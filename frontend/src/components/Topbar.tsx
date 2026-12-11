@@ -79,7 +79,7 @@ export function Topbar({
             aria-label="Qual o Plano? — Ir para o início"
             onClick={() => go('/')}
           >
-            <img src="/assets/logos/carro_icone_192.png" alt="" aria-hidden="true" className="brand-icon" />
+            <img src="/assets/logos/carro_lateral_160.png" alt="" aria-hidden="true" className="brand-icon" />
             <img src="/assets/logos/logo_nome_220.png" alt="Qual o Plano?" className="brand-wordmark" />
           </button>
           <div className="brand-divider" aria-hidden="true" />
