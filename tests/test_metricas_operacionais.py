@@ -1065,3 +1065,63 @@ def test_janela_legada_sem_causas_hidrata_fechando_em_outra():
     ger2 = coletor.snapshot()["geracao_sugestoes"]
     assert ger2["fallback_por_causa"] == {"erro_grafo": 1, "sem_lugar_viavel": 0, "outra": 25}
     assert sum(ger2["fallback_por_causa"].values()) == ger2["fallback_regras"] == 26
+
+
+def test_latencia_por_motor_separa_grafo_fallback_e_regras_direto_sem_tocar_agregado():
+    """Split por motor (aditivo): o agregado e o SLO ficam iguais; cada motor tem seu
+    p50/p95. Sem amostras, os três motores aparecem zerados (estrutura estável)."""
+    coletor = ColetorMetricasOperacionais(relogio_monotonico=lambda: 1000.0)
+    vazio = coletor.snapshot()
+    assert vazio["geracao_sugestoes"]["latencia_por_motor"] == {
+        "multiagente_langgraph": {"amostras": 0, "p50_ms": 0.0, "p95_ms": 0.0},
+        "regras": {"amostras": 0, "p50_ms": 0.0, "p95_ms": 0.0},
+        "regras_direto": {"amostras": 0, "p50_ms": 0.0, "p95_ms": 0.0},
+    }
+    assert vazio["slis"]["geracao_multiagente_latencia_p95_ms"] == 0.0
+
+    registrar = coletor.registrar_geracao_sugestoes
+    for ms in (10000.0, 20000.0, 30000.0, 40000.0):
+        registrar(duracao_ms=ms, tentou_multiagente=True, houve_fallback=False, qtd_sugestoes=3)
+    registrar(duracao_ms=50000.0, tentou_multiagente=True, houve_fallback=True,
+              qtd_sugestoes=1, causa_fallback="erro_grafo")
+    for ms in (100.0, 200.0, 300.0):
+        registrar(duracao_ms=ms, tentou_multiagente=False, houve_fallback=False, qtd_sugestoes=3)
+
+    snap = coletor.snapshot()
+    por_motor = snap["geracao_sugestoes"]["latencia_por_motor"]
+    assert por_motor["multiagente_langgraph"] == {"amostras": 4, "p50_ms": 20000.0, "p95_ms": 40000.0}
+    assert por_motor["regras"] == {"amostras": 1, "p50_ms": 50000.0, "p95_ms": 50000.0}
+    assert por_motor["regras_direto"] == {"amostras": 3, "p50_ms": 200.0, "p95_ms": 300.0}
+    assert sum(m["amostras"] for m in por_motor.values()) == snap["geracao_sugestoes"]["total_execucoes"] == 8
+
+    # Agregado inalterado: 8 amostras misturadas, p50/p95 como antes do split.
+    assert snap["geracao_sugestoes"]["latencia_p50_ms"] == 10000.0
+    assert snap["geracao_sugestoes"]["latencia_p95_ms"] == 50000.0
+    assert snap["geracao_sugestoes"]["amostras_latencia"] == 8
+    assert snap["slis"]["geracao_latencia_p50_ms"] == 10000.0
+    assert snap["slis"]["geracao_latencia_p95_ms"] == 50000.0
+    assert snap["slos_status"]["slo_latencia_p95_geracao"]["valor_atual"] == 50000.0
+    # SLI aditivo do multiagente: só as raízes do grafo, com sua contagem de amostras.
+    assert snap["slis"]["geracao_multiagente_latencia_p95_ms"] == 40000.0
+    assert snap["amostras_por_sli"]["geracao_multiagente_latencia_p95_ms"] == 4
+
+    # Corte do deslocamento (ADR 0030): chave histórica mantida + leitura explícita no payload.
+    validacao = snap["validacao_agente3"]
+    assert validacao["vetos_por_motivo"]["deslocamento"] == 0
+    leitura = validacao["leitura_deslocamento"]
+    assert "pré-ADR 0030" in leitura
+    assert "tende a zero" in leitura
+    assert "não representa veto atual" in leitura
+
+
+def test_latencia_por_motor_fallback_sem_flag_tentou_conta_como_regras():
+    """Mesma classificação dos contadores (#215): houve_fallback sozinho vai para
+    ``regras`` (fallback), nunca para ``regras_direto`` nem para o multiagente."""
+    coletor = ColetorMetricasOperacionais(relogio_monotonico=lambda: 1000.0)
+    coletor.registrar_geracao_sugestoes(
+        duracao_ms=60000.0, tentou_multiagente=False, houve_fallback=True, qtd_sugestoes=1,
+        causa_fallback="erro_grafo")
+    por_motor = coletor.snapshot()["geracao_sugestoes"]["latencia_por_motor"]
+    assert por_motor["regras"] == {"amostras": 1, "p50_ms": 60000.0, "p95_ms": 60000.0}
+    assert por_motor["multiagente_langgraph"]["amostras"] == 0
+    assert por_motor["regras_direto"]["amostras"] == 0
