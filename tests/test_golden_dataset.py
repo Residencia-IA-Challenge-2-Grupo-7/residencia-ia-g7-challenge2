@@ -4,7 +4,8 @@ Testes do golden dataset da Semana 3 (issues #31 e #32).
 Garante que data/golden_dataset_semana3.json segue o contrato JSON das issues
 e que todo gabarito esta ancorado em um registro real da base 2FA (RNF-03):
 
-- exatamente 20 casos, golden_01 a golden_20, sem IDs duplicados;
+- exatamente 19 casos, golden_01 a golden_20 exceto golden_13 (removido na
+  #171: gabarito Vale Encantado expirado), sem IDs duplicados;
 - as 6 categorias representadas, na distribuicao combinada para cada parte;
 - nome, RA e preco de cada gabarito iguais ao registro de evidencia.
 """
@@ -44,14 +45,14 @@ CAMPOS_NULOS_FORA_DE_ESCOPO = (
     "horario_gabarito",
     "evidencia_id_tiktok",
 )
-IDS_ESPERADOS = [f"golden_{n:02d}" for n in range(1, 21)]
+IDS_ESPERADOS = [f"golden_{n:02d}" for n in range(1, 21) if n != 13]
 DISTRIBUICAO_PARTE_1 = {
     "geoespacial_ra_fora_centro": 5,
     "janela_horario": 3,
     "fora_de_escopo_df": 2,
 }
 DISTRIBUICAO_PARTE_2 = {
-    "precisao_financeira": 5,
+    "precisao_financeira": 4,
     "vibes_e_restricoes": 3,
     "conflito_e_girias": 2,
 }
@@ -74,14 +75,14 @@ def _ids(casos):
     return [caso.get("id", "sem_id") for caso in casos]
 
 
-def test_golden_tem_exatamente_20_ids_em_sequencia():
-    """O dataset fechado tem golden_01 a golden_20, nessa ordem e sem IDs repetidos."""
+def test_golden_tem_exatamente_19_ids_em_sequencia():
+    """O dataset tem golden_01 a golden_20 exceto golden_13 (#171), nessa ordem e sem IDs repetidos."""
     ids = [caso.get("id") for caso in GOLDEN]
 
     duplicados = sorted(str(id_) for id_, n in Counter(ids).items() if n > 1)
     assert not duplicados, f"IDs duplicados: {duplicados}"
-    assert len(GOLDEN) == 20, f"Esperados 20 casos, encontrados {len(GOLDEN)}"
-    assert ids == IDS_ESPERADOS, "IDs fora da sequencia golden_01 a golden_20"
+    assert len(GOLDEN) == 19, f"Esperados 19 casos, encontrados {len(GOLDEN)}"
+    assert ids == IDS_ESPERADOS, "IDs fora da sequencia golden_01 a golden_20 sem golden_13"
 
 
 def test_golden_todas_as_categorias_representadas():

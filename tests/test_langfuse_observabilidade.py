@@ -644,7 +644,7 @@ def test_sincronizar_langfuse_dry_run_e_mock():
     prompts = carregar_prompts_locais()
     golden = carregar_golden_dataset()
     assert len(prompts) == 5
-    assert len(golden) == 20
+    assert len(golden) == 19
 
     assert sync_main(["--dry-run"]) == 0
 
@@ -654,8 +654,8 @@ def test_sincronizar_langfuse_dry_run_e_mock():
     assert len(res_p) == 5
     assert len(fake_client.prompts_created) == 5
     assert all(p["labels"] == ["production"] for p in fake_client.prompts_created)
-    assert res_d == {"dataset": NOME_DATASET_GOLDEN, "total_itens": 20, "status": "sincronizado"}
-    assert len(fake_client.dataset_items) == 20
+    assert res_d == {"dataset": NOME_DATASET_GOLDEN, "total_itens": 19, "status": "sincronizado"}
+    assert len(fake_client.dataset_items) == 19
 
 
 def test_resiliencia_quando_langfuse_desabilitado_ou_com_erro(monkeypatch):
