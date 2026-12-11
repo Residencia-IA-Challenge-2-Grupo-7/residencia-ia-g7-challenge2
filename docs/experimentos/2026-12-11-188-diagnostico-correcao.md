@@ -22,7 +22,7 @@ Nenhuma correção foi aplicada: isto é diagnóstico docs-only, só GETs.
 | Hipótese | Veredito |
 |---|---|
 | (iii) Mapping/renderização/truncamento do input do juiz | **Refutada** (10/10 completos em JSON compacto) |
-| (iii′) Input completo, mas vazio de pedido (`{membros, busca}`) | **Confirmada como fato** (35 chars, 10/10, por desenho RNF-02) |
+| (iii′) Input completo, mas vazio de pedido (`{membros, busca}`) | **Confirmada como fato** (32 chars na forma compacta, 10/10, por desenho RNF-02) |
 | (i) Cartões mal-fundados explicam 0,35–0,72 | **Refutada como causa principal** (0/27 contradiz a base; ver §2) |
 | (ii) Rubrica holística sem âncoras + campos derivados sem rastro | **Compatível/explicativa** (teto em cartões fundados; §3) |
 | Anomalia `privacidade_rnf02=0` em `c45ceecf` | **Inconclusiva** via metadados (§4) |
@@ -85,10 +85,10 @@ JSON compacto integral da raiz (`cartoes` + `cartoes_publicos` com
 `evidencia`). A hipótese (iii) na forma “o mapping/renderização perde
 dados” está **refutada**.
 
-### O achado: o `{{input}}` tem 35 caracteres e não contém o pedido
+### O achado: o `{{input}}` tem 32 caracteres (forma compacta) e não contém o pedido
 
 ```
-input da raiz (10/10): len=35  {"membros": 3, "busca": "vetorial"}  (forma)
+input da raiz (10/10): len=32  {"membros":3,"busca":"vetorial"}  (forma compacta; a forma com espaços tem 35)
 ```
 
 Em código, a raiz registra como input apenas a contagem de membros e o
@@ -104,7 +104,7 @@ e conceitos de input vazio/ausente em 9/10 — o juiz está, de fato,
 tentando julgar dimensões que o input não contém.
 
 **Veredito (iii): mapping/renderização/truncamento refutados; esvaziamento
-semântico do input confirmado (10/10, 35 chars, por desenho).** É um fato
+semântico do input confirmado (10/10, 32 chars na forma compacta, por desenho).** É um fato
 do payload, não um bug de entrega — corrigir exige decisão de produto
 sobre o que pode entrar no span (ver plano, §5).
 
