@@ -386,11 +386,10 @@ export function HomePage({
           </button>
         </div>
 
-        <div className="modal-tabs" role="tablist" aria-label="Ação na sala">
+        <div className="modal-tabs" role="group" aria-label="Ação na sala">
           <button
             type="button"
-            role="tab"
-            aria-selected={modalTab === 'create'}
+            aria-pressed={modalTab === 'create'}
             className={`modal-tab-btn ${modalTab === 'create' ? 'active' : ''}`}
             onClick={() => {
               setModalTab('create');
@@ -401,8 +400,7 @@ export function HomePage({
           </button>
           <button
             type="button"
-            role="tab"
-            aria-selected={modalTab === 'join'}
+            aria-pressed={modalTab === 'join'}
             className={`modal-tab-btn ${modalTab === 'join' ? 'active' : ''}`}
             onClick={() => {
               setModalTab('join');

@@ -251,7 +251,6 @@ export function ResultadoPage({
               variant="inline"
               size="sm"
               badge={roomError.status === 404 ? 'Sala não encontrada' : 'Ops!'}
-              caption={roomError.message}
             />
             <h2>{roomError.status === 404 ? 'Sala não encontrada' : 'Erro ao carregar resultado'}</h2>
             <p className="card-sub">{roomError.message}</p>

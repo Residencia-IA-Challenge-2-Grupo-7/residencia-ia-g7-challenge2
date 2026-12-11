@@ -28,7 +28,8 @@ export function BrasiliaProgress({
         </div>
         <img
           src="/assets/logos/carro_lateral_160.png"
-          alt="Brasília Amarela"
+          alt=""
+          aria-hidden="true"
           className="road-car"
           style={{ left: `calc(${clamped}% - 22px)` }}
         />
