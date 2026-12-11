@@ -495,6 +495,50 @@ def construir_grafo(cofre: Cofre, cliente: ClienteLLM, *, busca: str | None = No
     return g.compile(checkpointer=checkpointer if checkpointer is not None else InMemorySaver())
 
 
+# Campos públicos do cartão completo (`Sugestao.publico()`, em salas/modelos.py) que o span raiz
+# `grafo_sala_multiagente` exporta para o juiz fidelidade_rag (#188). Além dos descritivos, entram os
+# determinísticos que explicam `horario`/`faixa_gasto_rs` sem dado atribuível: `horario_situacao`, o
+# custo-base `custo_medio_rs` (a chave pública do atributo `consumo_rs` da Sugestao) e os tempos
+# agregados médio/máx de chegada. Nunca entram `por_participante` (origem/modal/gasto por membro),
+# teto individual nem nome de membro (RNF-02).
+CAMPOS_PUBLICOS_SPAN = (
+    "id",
+    "lugar_id",
+    "nome",
+    "tipo",
+    "vibes",
+    "regiao_administrativa",
+    "horario",
+    "horario_situacao",
+    "custo_medio_rs",
+    "faixa_gasto_rs",
+    "tempo_medio_chegada_min",
+    "tempo_maximo_chegada_min",
+    "titulo",
+    "resumo_acesso",
+    "por_que_combina",
+)
+
+
+def _cartoes_publicos_span(cartoes_finais, fatos):
+    """Cartões públicos do span raiz: só `CAMPOS_PUBLICOS_SPAN` presentes no completo (ausente, `None`
+    ou vazio fica de fora — cartão legado sem o campo não quebra) + `evidencia` com os trechos da base.
+    O avaliador fidelidade_rag só via campos públicos e, sem os trechos-fonte que a Comunicação viu,
+    não tinha como conferir as afirmações e pontuava ~0,49 cartões fiéis (#188); `fatos` é o que
+    `montar_fatos` deu ao agente (trechos do documento da base, públicos)."""
+    fatos_por_lugar = {f.get("lugar_id"): f for f in fatos or [] if f.get("lugar_id")}
+    fatos_por_letra = {f.get("id"): f for f in fatos or []}
+    cartoes_publicos = []
+    for c in cartoes_finais or []:
+        pub = {k: c.get(k) for k in CAMPOS_PUBLICOS_SPAN if c.get(k) not in (None, "")}
+        fato = fatos_por_lugar.get(c.get("lugar_id")) or fatos_por_letra.get(c.get("id")) or {}
+        trechos = [str(t) for t in fato.get("trechos_do_documento") or [] if t]
+        if trechos:
+            pub["evidencia"] = trechos
+        cartoes_publicos.append(pub)
+    return cartoes_publicos
+
+
 def executar(cofre: Cofre, cliente: ClienteLLM, *, busca: str | None = None, juiz_parecer: bool = False,
              ao_atualizar: Callable[[str, dict], None] | None = None, thread_id: str = "sala",
              incluir_base_aberta: bool = False, prazo_sla_s: float | None = 54.0,
@@ -558,34 +602,9 @@ def executar(cofre: Cofre, cliente: ClienteLLM, *, busca: str | None = None, jui
             final = dict(grafo.get_state(config).values)
             metricas_finais = _metricas_chamadas(cliente.chamadas[n0:])
             cartoes_finais = final.get("resultado_final_cartoes", [])
-            campos_publicos_span = (
-                "id",
-                "lugar_id",
-                "nome",
-                "tipo",
-                "vibes",
-                "regiao_administrativa",
-                "horario",
-                "faixa_gasto_rs",
-                "titulo",
-                "resumo_acesso",
-                "por_que_combina",
-            )
-            # Evidência (#188): o avaliador fidelidade_rag lê o span raiz, mas
-            # só via os campos públicos — sem os trechos-fonte que a
-            # Comunicação viu, ele não tem como conferir as afirmações e
-            # pontuava ~0,49 cartões fiéis. `fatos` é o que montar_fatos deu
-            # ao agente (trechos do documento da base, públicos).
-            fatos_por_lugar = {f.get("lugar_id"): f for f in final.get("fatos") or [] if f.get("lugar_id")}
-            fatos_por_letra = {f.get("id"): f for f in final.get("fatos") or []}
-            cartoes_publicos = []
-            for c in cartoes_finais:
-                pub = {k: c.get(k) for k in campos_publicos_span if c.get(k) not in (None, "")}
-                fato = fatos_por_lugar.get(c.get("lugar_id")) or fatos_por_letra.get(c.get("id")) or {}
-                trechos = [str(t) for t in fato.get("trechos_do_documento") or [] if t]
-                if trechos:
-                    pub["evidencia"] = trechos
-                cartoes_publicos.append(pub)
+            # Cartões públicos do span raiz (#188): só os campos públicos
+            # determinísticos (+ evidencia); ver CAMPOS_PUBLICOS_SPAN.
+            cartoes_publicos = _cartoes_publicos_span(cartoes_finais, final.get("fatos") or [])
             _registrar(
                 None,
                 {"cartoes": [c["nome"] for c in cartoes_finais], "cartoes_publicos": cartoes_publicos},

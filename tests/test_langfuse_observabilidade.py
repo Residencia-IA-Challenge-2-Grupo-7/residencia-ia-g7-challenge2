@@ -544,7 +544,7 @@ def test_grafo_root_span_inclui_cartoes_publicos_sem_pii(monkeypatch):
     }
 
     with patch.object(grafo, "_registrar", side_effect=_capturar_registrar):
-        grafo.executar_fluxo_multiagente(
+        final = grafo.executar_fluxo_multiagente(
             dados_sala,
             cliente=ClienteLLM(offline=True),
             busca="lexica",
@@ -563,9 +563,79 @@ def test_grafo_root_span_inclui_cartoes_publicos_sem_pii(monkeypatch):
         # não tem como conferir as afirmações do cartão.
         assert cartao.get("evidencia"), "span raiz sem evidencia para o avaliador de fidelidade"
         assert all(isinstance(t, str) and t for t in cartao["evidencia"])
+    # Derivados determinísticos (#188, etapa 2): presentes no span quando existem no
+    # cartão completo, ausentes quando o completo não traz (`None`/ausente) — e nenhuma
+    # chave fora da lista pública (+evidencia) sai no span.
+    completos = final["resultado_final_cartoes"]
+    assert len(completos) == len(out["cartoes_publicos"])
+    campos_derivados = ("horario_situacao", "custo_medio_rs",
+                        "tempo_medio_chegada_min", "tempo_maximo_chegada_min")
+    for completo, cartao in zip(completos, out["cartoes_publicos"]):
+        assert set(cartao) <= set(grafo.CAMPOS_PUBLICOS_SPAN) | {"evidencia"}
+        assert cartao.get("horario_situacao") in ("aberto", "provavel", "incerto", "fechado")
+        for campo in campos_derivados:
+            if completo.get(campo) not in (None, ""):
+                assert cartao.get(campo) == completo[campo], campo
+            else:
+                assert campo not in cartao, campo
+    # O cenário precisa exercer a exportação dos tempos (senão a checagem acima passa vazia).
+    assert any(c.get("tempo_medio_chegada_min") is not None for c in out["cartoes_publicos"])
     texto = str(out)
     for nome_secreto in ("FernandaSecreta", "GustavoSecreto", "CaioSecreto", "DudaSecreta"):
         assert nome_secreto not in texto
+
+
+def test_cartoes_publicos_span_exporta_derivados_sem_privados_e_tolera_legado():
+    """#188 (etapa 2): o span raiz exporta os determinísticos públicos que explicam
+    horário/faixa/tempos, sem nada atribuível, e cartão legado sem os campos não quebra."""
+    base = {
+        "id": "A", "lugar_id": "L1", "nome": "Lugar Teste", "tipo": "parque",
+        "vibes": ["calmo"], "regiao_administrativa": "Plano Piloto",
+        "horario": "sábado, 10h-14h", "faixa_gasto_rs": {"min": "11.00", "max": "11.00"},
+        "titulo": "Lugar Teste", "resumo_acesso": "entrada livre",
+        "por_que_combina": "combina com o grupo",
+    }
+    completo = {
+        **base,
+        "horario_situacao": "aberto",
+        "custo_medio_rs": 0.0,
+        "tempo_medio_chegada_min": 25,
+        "tempo_maximo_chegada_min": 40,
+        # Privados que moram no cartão interno e nunca podem sair no span (RNF-02):
+        # por membro (origem indireta via modal/tempo/gasto), teto e nome.
+        "por_participante": {"m1": {"modo": "onibus", "minutos": 40, "gasto_total_rs": "11.00"},
+                             "m2": {"modo": "metro", "minutos": 10, "gasto_total_rs": "11.00"}},
+        "teto": "987", "origem": "OrigemSecretaXYZ", "nome_membro": "FernandaSecreta",
+        "consumo_rs": "0.00",  # atributo da Sugestao; a chave pública dele é custo_medio_rs
+    }
+    legado = {**base, "id": "B", "lugar_id": "L2", "nome": "Lugar Legado"}  # sem os derivados
+    sem_tempos = {**base, "id": "C", "lugar_id": "L3", "nome": "Lugar Sem Tempos",
+                  "horario_situacao": "incerto", "custo_medio_rs": 50.0,
+                  "tempo_medio_chegada_min": None, "tempo_maximo_chegada_min": None}
+    fatos = [{"lugar_id": "L1", "trechos_do_documento": ["trecho público da base"]}]
+
+    pubs = grafo._cartoes_publicos_span([completo, legado, sem_tempos], fatos)
+
+    # (a) Derivados presentes e iguais aos do completo quando existem — 0.0 inclusive
+    # (lugar gratuito: o custo-base zero é a fonte da faixa, não pode cair no filtro).
+    assert pubs[0]["horario_situacao"] == "aberto"
+    assert pubs[0]["custo_medio_rs"] == 0.0
+    assert pubs[0]["tempo_medio_chegada_min"] == 25
+    assert pubs[0]["tempo_maximo_chegada_min"] == 40
+    assert pubs[0]["evidencia"] == ["trecho público da base"]
+    # (b) Nada privado/atribuível no público do span: nem chave, nem valor.
+    assert set(pubs[0]) <= set(grafo.CAMPOS_PUBLICOS_SPAN) | {"evidencia"}
+    texto = str(pubs[0])
+    for segredo in ("por_participante", "onibus", "metro", "987",
+                    "OrigemSecretaXYZ", "FernandaSecreta", "consumo_rs"):
+        assert segredo not in texto
+    # (c) Legado sem os campos (e completo com tempos None) não quebra nem ganha campo vazio.
+    for pub in pubs[1:]:
+        assert set(pub) <= set(grafo.CAMPOS_PUBLICOS_SPAN) | {"evidencia"}
+        assert "tempo_medio_chegada_min" not in pub
+        assert "tempo_maximo_chegada_min" not in pub
+    assert "horario_situacao" not in pubs[1] and "custo_medio_rs" not in pubs[1]
+    assert pubs[2]["horario_situacao"] == "incerto" and pubs[2]["custo_medio_rs"] == 50.0
 
 
 def test_fechar_votacao_envia_scores_para_trace_id_da_sala(monkeypatch):
