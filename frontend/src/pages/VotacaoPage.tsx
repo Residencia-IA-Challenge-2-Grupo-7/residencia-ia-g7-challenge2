@@ -1641,6 +1641,7 @@ export function VotacaoPage({
         <TurmaPanel
           title="Sua turma"
           members={isDemo ? demoMembers : realMembers}
+          privacyNote="🔒 Seus valores, restrições e escolhas de voto não aparecem ligados ao seu nome. A turma vê só a etapa de cada pessoa (preencheu/votou), os contadores e o resultado agregado; o sistema cruza sem mostrar o valor de ninguém."
           stageSummary={stageSummary}
           onInvite={onInvite}
           memberAction={renderMemberAction}

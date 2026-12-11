@@ -1010,6 +1010,19 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
   margin-top: 6px;
 }
 
+/* Resumo único de privacidade da Tela 2, junto da confirmação (#197) */
+.form-footer-privacy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-width: 560px;
+}
+
+.privacy-summary {
+  margin-top: 0;
+  line-height: 1.45;
+}
+
 /* BARRA DE VOTOS COM BRASÍLIA */
 .vote-status-card {
   background: var(--lemon);
@@ -2196,10 +2209,24 @@ dialog.app-dialog::backdrop {
   margin-top: 6px;
 }
 
+/* Botão de voz (#197): alvo de toque ≥44px sem alterar o .btn-compact global
+   (34px, usado por Limpar/Convidar/atalhos do mascote). Especificidade de duas
+   classes vence o min-height:38px de `@media (pointer: coarse)` adiante. */
+.btn-compact.btn-voice {
+  min-height: 44px;
+  height: 44px;
+  padding: 0 16px;
+  font-size: 13px;
+}
+
 .btn-compact.is-recording {
   background: var(--coral);
   border-color: var(--coral-border);
   color: var(--coral-ink);
+}
+
+.voice-field-hint {
+  margin: 0;
 }
 
 .participant-switcher {
