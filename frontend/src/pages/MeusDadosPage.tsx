@@ -863,13 +863,20 @@ export function MeusDadosPage({
             </div>
 
             <div className="form-footer">
-              <span className="form-footer-hint">
-                {readyToConfirm && !myView?.confirmado
-                  ? 'Tudo certo? Falta só confirmar em segredo.'
-                  : alreadyJoined
-                    ? 'Alterou algo? Envie de novo e confirme antes da votação.'
-                    : 'Ninguém da turma vê seus valores — só o resumo final do grupo.'}
-              </span>
+              <div className="form-footer-privacy">
+                {(readyToConfirm && !myView?.confirmado) || alreadyJoined ? (
+                  <span className="form-footer-hint">
+                    {readyToConfirm && !myView?.confirmado
+                      ? 'Tudo certo? Falta só confirmar em segredo.'
+                      : 'Alterou algo? Envie de novo e confirme antes da votação.'}
+                  </span>
+                ) : null}
+                <p className="privacy-note privacy-summary">
+                  🔒 Só você vê seus valores e restrições — orçamento, origem, horários e o que
+                  procura não aparecem por pessoa para a turma. A turma vê só nome e etapa
+                  (preencheu/votou) e os totais; o sistema cruza sem mostrar o valor de ninguém.
+                </p>
+              </div>
               <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
                 <button type="button" className="btn-secondary" onClick={() => onNavigate('/')}>
                   ← Voltar
@@ -918,12 +925,7 @@ export function MeusDadosPage({
           caption={mascoteState.caption}
         />
 
-        <TurmaPanel
-          title="Sua turma"
-          members={members}
-          privacyNote="🔒 Só você vê os valores exatos do seu formulário."
-          onInvite={onInvite}
-        />
+        <TurmaPanel title="Sua turma" members={members} onInvite={onInvite} />
 
         <BrasiliaProgress
           title="Preenchimento da turma"

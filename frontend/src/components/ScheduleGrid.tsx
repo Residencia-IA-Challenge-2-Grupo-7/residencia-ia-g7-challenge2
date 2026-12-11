@@ -391,6 +391,11 @@ export function ScheduleGrid({
           4. Horários que consigo{' '}
           <span className="hint">(clique e arraste nos quadrados · 30 min)</span>
         </label>
+        {voiceAvailable && onToggleVoice && (
+          <p className="hint voice-field-hint" id="horarios-voz-hint">
+            ou dite com o microfone
+          </p>
+        )}
 
         <div className="cal-box">
           <div className="quick-slot-presets" role="group" aria-label="Atalhos rápidos de horário">
@@ -465,10 +470,17 @@ export function ScheduleGrid({
               {voiceAvailable && onToggleVoice && (
                 <button
                   type="button"
-                  className={`btn-compact ${voiceRecording ? 'is-recording' : ''}`}
+                  className={`btn-compact btn-voice ${voiceRecording ? 'is-recording' : ''}`}
                   disabled={voiceBusy}
                   onClick={onToggleVoice}
                   title="Falar seus dias e horários por áudio"
+                  aria-label={
+                    voiceRecording
+                      ? 'Parar gravação e encerrar horários por voz'
+                      : 'Falar seus dias e horários por áudio'
+                  }
+                  aria-pressed={voiceRecording}
+                  aria-describedby="horarios-voz-hint"
                 >
                   {voiceBusy ? 'Lendo voz…' : voiceRecording ? '⏹ Parar' : '🎙 Falar'}
                 </button>
