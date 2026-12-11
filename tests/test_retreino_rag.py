@@ -15,11 +15,13 @@ from datetime import date
 import json
 from pathlib import Path
 
+from eval.checar_drift import _validade_do_lugar
 from scripts.atualizar_e_validar_indice import (
     BANCO_APROVADO_PADRAO,
     BANCO_VETORIAL_PADRAO,
     BASELINE_DRIFT_PADRAO,
     GOLDEN_DATASET_PADRAO,
+    _detectar_expiracao_horario,
     _resolver_min_lugares,
     avaliar_regressao_golden,
     executar_pipeline_retreino,
@@ -379,3 +381,80 @@ def test_invariantes_e_regressao_golden_na_base_real():
     assert res_reg["aprovado"] is True
     assert res_reg["recall_at_3"] >= res_reg["limiar_minimo"]
     assert res_reg["mrr"] >= res_reg["limiar_minimo_mrr"]
+
+
+def _expirado_pelo_checar_drift(registro, hoje):
+    """(expirado?, última data válida) pelo critério de `eval/checar_drift.py`."""
+    ultima, _origem = _validade_do_lugar(registro, hoje)
+    return (ultima is not None and ultima < hoje), ultima
+
+
+def test_paridade_detectores_expiracao_casos_escritos():
+    """Pipeline e checar_drift concordam nos casos que motivaram a correção (#171).
+
+    Caso divergente original: "Somente até o final de julho" gera
+    `datas=set()` + `valido_ate` passado — só o `valido_ate` denuncia a expiração.
+    """
+    hoje = date(2026, 12, 11)
+    casos = [
+        # (registro, expirado esperado, última data válida esperada)
+        (
+            {"id": "casa", "ano_mes": "2026-06", "horario_funcionamento": "Somente até o final de julho"},
+            True,
+            date(2026, 7, 31),
+        ),
+        (
+            {"id": "vale", "ano_mes": "2026-10", "horario_funcionamento": "Estreia dia 6 de novembro"},
+            True,
+            date(2026, 11, 6),
+        ),
+        (
+            {"id": "futuro", "ano_mes": "2026-10", "horario_funcionamento": "Estreia dia 6 de novembro"},
+            False,
+            date(2026, 11, 6),
+        ),
+        (
+            {"id": "permanente", "horario_funcionamento": "Terça a domingo, das 18h às 23h"},
+            False,
+            None,
+        ),
+        (
+            {"id": "sem_horario", "horario_funcionamento": "Consultar no local"},
+            False,
+            None,
+        ),
+    ]
+    refs = [hoje, hoje, date(2026, 10, 1), hoje, hoje]
+    for (registro, expirado_esperado, ultima_esperada), ref in zip(casos, refs, strict=True):
+        expirado_drift, ultima_drift = _expirado_pelo_checar_drift(registro, ref)
+        assert expirado_drift is expirado_esperado, registro["id"]
+        assert ultima_drift == ultima_esperada, registro["id"]
+
+        detectado = _detectar_expiracao_horario(registro, ref)
+        assert (detectado is not None) is expirado_esperado, registro["id"]
+        assert detectado == (ultima_esperada if expirado_esperado else None), registro["id"]
+
+    # E o expurgo por texto do pipeline remove o caso só-via-`valido_ate`.
+    ativos, resumo = filtrar_expirados_e_validar_esquema(
+        [casos[0][0]], hoje=hoje, remover_expirados_texto=True
+    )
+    assert ativos == []
+    assert resumo["expirados_horario_detectados"] == 1
+    assert resumo["expirados_ids"] == ["casa"]
+
+
+def test_paridade_detectores_expiracao_na_base_real():
+    """Sobre a base real versionada, os dois detectores concordam em todos os registros."""
+    hoje = date(2026, 12, 11)
+    aprovados = json.loads(BANCO_APROVADO_PADRAO.read_text(encoding="utf-8"))
+    assert aprovados, "base real vazia não exercita a paridade"
+
+    divergentes = []
+    for registro in aprovados:
+        expirado_drift, ultima_drift = _expirado_pelo_checar_drift(registro, hoje)
+        detectado = _detectar_expiracao_horario(registro, hoje)
+        if (detectado is not None) != expirado_drift or (
+            expirado_drift and detectado != ultima_drift
+        ):
+            divergentes.append(registro.get("id"))
+    assert divergentes == [], f"detectores divergentes em: {divergentes}"
