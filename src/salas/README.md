@@ -51,7 +51,7 @@ curl -s -X POST localhost:8000/api/salas/ROLE-7KQ2/participantes -H 'content-typ
 
 1. **Janela:** as melhores janelas comuns (mais gente, depois a mais próxima). O grupo vê só "4 de 5 podem".
 2. **Horário do lugar:** primeira janela em que o lugar não está fechado nem encerrado. Eventos com data passada saem.
-3. **Deslocamento:** para cada pessoa, entre os meios que ela disse que usa, o mais barato que chega em até 75 min.
+3. **Deslocamento:** para cada pessoa, entre os meios que ela disse que usa, o mais barato que chega em até 75 min; senão o mais rápido — não é teto de entrega ([ADR 0030](../../docs/decisoes/0030-sem-teto-maximo-de-deslocamento.md)).
 4. **Orçamento:** consumo ≤ teto do grupo, e consumo + transporte de cada pessoa ≤ teto dela. O descarte é "fora do orçamento do grupo". Se o pedido traz "gratuito/grátis/de graça", só lugares gratuitos (custo 0) entram — no fallback determinístico, a base aberta oficial do DF é somada aos candidatos.
 5. **Pontuação:** 45% aderência ao pedido (tipos, vibes, restrições e a busca da Letícia), 35% nota de justiça (Menor Miséria), 20% certeza do horário. No máximo 2 cartões por RA.
 6. **Desempate da votação:** melhor nota de justiça, depois a posição no ranking (RF-25).
