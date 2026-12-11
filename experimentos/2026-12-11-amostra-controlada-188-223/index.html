@@ -1,0 +1,2083 @@
+
+<!doctype html>
+<html lang="pt" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Documentação Oficial de Engenharia, DevOps e Arquitetura do Grupo 7 (Residência em IA Eldorado/UnB)">
+      
+      
+        <meta name="author" content="Grupo 7">
+      
+      
+        <link rel="canonical" href="https://residencia-ia-challenge-2-grupo-7.github.io/residencia-ia-g7-challenge2/experimentos/2026-12-11-amostra-controlada-188-223/">
+      
+      
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>Amostra controlada em produção para destravar #188/#223 (11/12, Lote 3) - Orquestrador de Rolês — Docs</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="deep-purple" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#amostra-controlada-em-producao-para-destravar-188223-1112-lote-3" class="md-skip">
+          Pular para conteúdo
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Cabeçalho">
+    <a href="../.." title="Orquestrador de Rolês — Docs" class="md-header__button md-logo" aria-label="Orquestrador de Rolês — Docs" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Orquestrador de Rolês — Docs
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Amostra controlada em produção para destravar #188/#223 (11/12, Lote 3)
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="default" data-md-color-primary="deep-purple" data-md-color-accent="indigo"  aria-label="Mudar para modo escuro"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Mudar para modo escuro" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="slate" data-md-color-primary="deep-purple" data-md-color-accent="indigo"  aria-label="Mudar para modo claro"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Mudar para modo claro" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Buscar" placeholder="Buscar" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Pesquisar">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Limpar" aria-label="Limpar" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Inicializando busca
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/Residencia-IA-Challenge-2-Grupo-7/residencia-ia-g7-challenge2" title="Ir para repositório" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    Residencia-IA-Challenge-2-Grupo-7/residencia-ia-g7-challenge2
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navegação" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="Orquestrador de Rolês — Docs" class="md-nav__button md-logo" aria-label="Orquestrador de Rolês — Docs" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Orquestrador de Rolês — Docs
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/Residencia-IA-Challenge-2-Grupo-7/residencia-ia-g7-challenge2" title="Ir para repositório" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    Residencia-IA-Challenge-2-Grupo-7/residencia-ia-g7-challenge2
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Início
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Arquitetura & Decisões
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Arquitetura & Decisões
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquitetura/multiagente/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Arquitetura Multiagente
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../produto/visao/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Visão do Produto
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../produto/requisitos/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Requisitos
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../decisoes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Decisões Técnicas (ADRs)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../auditoria_repositorio/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Auditoria do Repositório
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dados & RAG
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Dados & RAG
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../dados/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Visão Geral de Dados
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../dados/esquema-base/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Esquema da Base
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../dados/guia-curadoria/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Guia de Curadoria
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../dados/golden-dataset-semana3/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Golden Dataset (Semana 3)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Semanas & Entregas
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Semanas & Entregas
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../semanas/semana-01/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Semana 01
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../semanas/semana-02/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Semana 02
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../entregas/semana-02/RELATORIO_TECNICO_RAG_SEMANA_02/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Relatório Semana 2 (RAG)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../semanas/semana-03/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Semana 03
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../entregas/semana-03/RELATORIO_TECNICO_SEMANA_03/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Relatório Semana 3
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../semanas/semana-04/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Semana 04
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../entregas/semana-04/RELATORIO_TECNICO_SEMANA_04/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Relatório Semana 4 (Multiagente)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../semanas/semana-05/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Semana 05
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../entregas/semana-05/ASSISTENTE_MULTIMODAL/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Assistente Multimodal (Semana 5)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../entregas/semana-05/RELATORIO_TECNICO_SEMANA_05/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Relatório Semana 5
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../semanas/semana-06/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Semana 06
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../semanas/semana-07/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Semana 07
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../entregas/roteiro-demo-e-checklist-release/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Roteiro de Demo e Release
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Experimentos & Pesquisa
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Experimentos & Pesquisa
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../2026-12-08-avaliacao-final-consolidada/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Avaliação Final Consolidada (289 + 79)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../2026-12-08-e2e-rnf02-sla-multiagente/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    E2E, RNF-02 e SLA Multiagente
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../2026-12-09-analise-observabilidade-langfuse/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Observabilidade Langfuse (Pré)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../2026-12-09-analise-observabilidade-langfuse-pos-otimizacao/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Observabilidade Langfuse (Pós)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../2026-12-09-validacao-usuarios-producao/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Validação com Usuários em Produção
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../2026-11-13-benchmark-semana3/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Benchmark Semana 3
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../2026-11-24-horarios-fala/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Voz — Campo de Horários (Fala)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../2026-11-24-voz-horarios/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Voz — Horários (Sintética)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../2026-11-26-voz-real-m2/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Voz Real (m2)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../pesquisa/questionario-validacao/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Questionário de Validação
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Índice">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Índice
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#veredito" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Veredito
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#metodo" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Método
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Método">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#contratos-inspecionados-antes-em-originmain" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Contratos inspecionados antes (em origin/main)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#baseline-zero-snapshot-get-metrics-as-183814z" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Baseline (Δ-zero) — snapshot GET /metrics às 18:38:14Z
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#fluxo-executado-por-sala-script-auxiliar-so-em-tmpopencode-nunca-commitado" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Fluxo executado por sala (script auxiliar só em /tmp/opencode, nunca commitado)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#perfis-4-rodados-em-rotacao-para-nao-repetir-a-mesma-amostra" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Perfis (4, rodados em rotação para não repetir a mesma amostra)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#scores-online-somente-leitura-get-v2v3" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Scores online (somente leitura, GET v2/v3)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#tentativas" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Tentativas
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#metrics-antes-depois-183814z-184737z" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Δ /metrics (antes → depois, 18:38:14Z → 18:47:37Z)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#amostra-188-resultante" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Amostra #188 resultante
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#limitacoes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Limitações
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#proximo-passo-concreto" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Próximo passo concreto
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#como-reproduzir" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Como reproduzir
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="amostra-controlada-em-producao-para-destravar-188223-1112-lote-3">Amostra controlada em produção para destravar #188/#223 (11/12, Lote 3)<a class="headerlink" href="#amostra-controlada-em-producao-para-destravar-188223-1112-lote-3" title="Permanent link">&para;</a></h1>
+<ul>
+<li><strong>Natureza:</strong> salas fictícias geradas em produção sob autorização expressa da usuária, com teto
+  rígido (parar em ≥10 salas com cartões <strong>ou</strong> 15 tentativas, erro de infra repetido, ou custo
+  Δ ≈ US$ 0,20). Relatório <strong>docs-only</strong> (<code>Refs #188</code>, <code>Refs #223</code> — não fecha nenhuma das duas).
+  Nenhum código de produto foi alterado.</li>
+<li><strong>Produção observada:</strong> versão <code>0063273</code> (<code>GET /status</code>), ambiente <code>producao</code>.</li>
+<li><strong>Janela:</strong> baseline <code>2026-12-11T18:38:14Z</code> → salas 18:39:09Z–18:47:30Z → <code>/metrics</code> final
+  18:47:37Z → poll de scores 18:48:08Z.</li>
+</ul>
+<h2 id="veredito">Veredito<a class="headerlink" href="#veredito" title="Permanent link">&para;</a></h2>
+<ol>
+<li><strong>O fluxo anônimo por código bastou</strong> — nenhuma conta foi criada (nem descartável). Criar sala,
+   entrar e confirmar participantes e a geração automática ao completar funcionaram só com os
+   tokens de sala/participante devolvidos pelo fluxo normal do app.</li>
+<li><strong>10 salas tentadas, 10 com cartões, 0 sem cartões, 0 erros.</strong> A parada foi o teto de sucesso
+   (≥10 salas com cartões), antes de 15 tentativas, de qualquer 5xx ou do teto de custo.
+   Todas as 10 terminaram com motor <code>multiagente_langgraph</code> e status <code>votacao</code>; 27 cartões no
+   total (1–4 por sala). Nenhuma precisou do <code>POST /gerar-sugestoes</code> manual do organizador.</li>
+<li><strong>Δ <code>/metrics</code> é limpo:</strong> +10 gerações, <strong>todas</strong> multiagente; fallbacks novos = <strong>0</strong>
+   (<code>fallback_por_causa</code> bruto inalterado em 0/0/25 → Δ categorizado <strong>0/0/0</strong>). A taxa cumulativa
+   cai de 55,56% para 45,45% só por diluição (25/55). Este lote, por desenho favorável, <strong>não</strong>
+   observou nem <code>erro_grafo</code> nem <code>sem_lugar_viavel</code>: a causa dominante do fallback (#223) segue
+   <strong>não identificável</strong> por estas 10 salas.</li>
+<li><strong>Scores online já pousados na 1ª rodada do poll</strong> (18:48:08Z, sem esperar os ~15 min):
+   10/10 traces com <code>fidelidade_rag</code>; <code>cartoes_gerados</code> do Langfuse bate com o painel em 10/10;
+   <code>evidencia</code> presente em <strong>27/27 cartões</strong> (10/10 raízes, versão <code>0063273</code> — payload pós-#214).</li>
+<li><strong>Amostra #188 resultante (preliminar): n = 10</strong> com <code>cg ≥ 1</code> + fidelidade + evidência;
+   <strong>média preliminar 0,547</strong> (mediana 0,55; mín. 0,35; máx. 0,72; desvio-padrão amostral 0,112;
+   0/10 ≥ 0,90). Fica acima da média pré-correção de 0,4318 (n=11, ver
+   <a href="../2026-12-11-188-remedicao-fidelidade/">re-medição de 11/12</a>), mas <strong>longe da meta ≥ 0,90</strong>.
+   A média formal é a da issue #188 — não fechar com esta nota.</li>
+<li><strong>Custo Δ registrado no <code>/metrics</code>: US$ 0,021891</strong> (0,006686 → 0,028577; ≈ US$ 0,00219 por
+   geração nova) — cerca de um décimo do teto autorizado de ~US$ 0,20.</li>
+</ol>
+<h2 id="metodo">Método<a class="headerlink" href="#metodo" title="Permanent link">&para;</a></h2>
+<h3 id="contratos-inspecionados-antes-em-originmain">Contratos inspecionados antes (em <code>origin/main</code>)<a class="headerlink" href="#contratos-inspecionados-antes-em-originmain" title="Permanent link">&para;</a></h3>
+<ul>
+<li><code>frontend/src/api/salasApi.ts</code> (o caminho real no repo; a tarefa citava <code>src/services/</code>, que não
+  existe): <code>criarSala</code> sem auth, <code>entrarSala</code> com <code>X-Auth-Token</code> <strong>opcional</strong>, <code>confirmarDados</code>
+  com <code>X-Token</code> do participante, <code>gerarSugestoes</code> com <code>X-Token</code> do organizador.</li>
+<li><code>src/salas/rotas.py</code>: <code>POST /api/salas</code> (201, aceita <code>participantes_esperados</code>), 
+  <code>POST /api/salas/{codigo}/participantes</code> (201), <code>POST .../participantes/{id}/confirmar</code> (200;
+  agenda a geração automática quando o esperado completa) e <code>GET /api/salas/{codigo}</code> (painel com
+  <code>motor</code>, <code>sugestoes</code>, <code>gerando_sugestoes</code> e <code>trace_url</code>).</li>
+<li>Cenários de referência: <code>src/orquestracao/cenarios.py</code> / <code>data/cenarios_teste_multiagente.json</code>
+  (em especial o <code>cenario_controle_viavel</code>: origens centrais, transporte público/carro, sem a
+  restrição que inviabiliza o cenário padrão).</li>
+</ul>
+<h3 id="baseline-zero-snapshot-get-metrics-as-183814z">Baseline (Δ-zero) — snapshot <code>GET /metrics</code> às 18:38:14Z<a class="headerlink" href="#baseline-zero-snapshot-get-metrics-as-183814z" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Campo (<code>geracao_sugestoes</code>/<code>custo_llm</code>)</th>
+<th>Baseline</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Total de execuções / tentativas multiagente</td>
+<td>45 / 45</td>
+</tr>
+<tr>
+<td>Multiagente / fallback_regras / motor direto</td>
+<td>20 / 25 / 0</td>
+</tr>
+<tr>
+<td><code>fallback_por_causa</code> (erro_grafo/sem_lugar_viavel/outra)</td>
+<td><strong>0 / 0 / 25</strong> (legado, idêntico ao baseline da #223)</td>
+</tr>
+<tr>
+<td>Zero sugestões; com 3+ cartões; fallback sem cartões</td>
+<td>0; 0; 0</td>
+</tr>
+<tr>
+<td>Latência p50/p95 da geração (ms)</td>
+<td>199,07 / 4.973,2 (n=45)</td>
+</tr>
+<tr>
+<td>Custo total/diário (USD); médio/geração</td>
+<td>0,006686; 0,000149</td>
+</tr>
+</tbody>
+</table>
+<h3 id="fluxo-executado-por-sala-script-auxiliar-so-em-tmpopencode-nunca-commitado">Fluxo executado por sala (script auxiliar só em <code>/tmp/opencode</code>, nunca commitado)<a class="headerlink" href="#fluxo-executado-por-sala-script-auxiliar-so-em-tmpopencode-nunca-commitado" title="Permanent link">&para;</a></h3>
+<ol>
+<li><code>POST /api/salas</code> com <code>participantes_esperados=3</code>, organizador fictício (<code>TesteControladoOrgNN</code>)
+   e <code>maior_de_idade=true</code>.</li>
+<li>Três participantes fictícios (<code>TesteControlado01</code>…<code>TesteControlado30</code>, sequenciais) entram com
+   os 4 campos da Tela 2 e confirmam em segredo; a 3ª confirmação dispara a geração automática.</li>
+<li>Poll do painel (<code>GET /api/salas/{codigo}</code>) a cada 5 s até <code>motor</code> preenchido e geração
+   encerrada (timeout de 150 s/sala — nenhum timeout ocorreu; durações de 36–69 s, mediana 51,5 s).
+   O endpoint manual <code>gerar-sugestoes</code> só seria usado se a automática falhasse sinalizada —
+   não foi necessário em nenhuma sala.</li>
+<li>Cartões contados no painel; classificação por sala: com cartões (≥1), sem cartões
+   (fallback do motor ou multiagente sem lugar) ou erro. <strong>Códigos de sala, tokens de
+   participante/organizador e traceIds completos ficaram apenas em variáveis do processo e foram
+   descartados</strong> — este relatório traz só contagens, horários UTC e prefixos de 8 caracteres.</li>
+</ol>
+<p>Regras de parada conferidas a cada sala: ≥10 com cartões (atingida na sala 10), 15 tentativas,
+5xx em ≥2 salas seguidas (nenhum 5xx ocorreu; todos os códigos foram 201/200) e custo Δ &gt; US$ 0,20
+checados contra o <code>/metrics</code> após cada sala (Δ final US$ 0,021891).</p>
+<h3 id="perfis-4-rodados-em-rotacao-para-nao-repetir-a-mesma-amostra">Perfis (4, rodados em rotação para não repetir a mesma amostra)<a class="headerlink" href="#perfis-4-rodados-em-rotacao-para-nao-repetir-a-mesma-amostra" title="Permanent link">&para;</a></h3>
+<p>Origens próximas e centrais (Asa Norte, Asa Sul, Águas Claras, Taguatinga), janelas <strong>amplas e
+sobrepostas</strong> para o próximo sábado/domingo (núcleo comum no sábado, manhã à noite, com início/fim
+levemente variados por participante), tetos moderados de R$ 70–120, <strong>sem restrição alimentar,
+sem pedido só-gratuito</strong> e vibes comuns:</p>
+<table>
+<thead>
+<tr>
+<th>Perfil</th>
+<th>Vibe do grupo</th>
+<th>Tetos (R$)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>P1-parque</td>
+<td>rolê ao ar livre, tipo parque, ônibus/metrô</td>
+<td>80 / 90 / 100</td>
+</tr>
+<tr>
+<td>P2-restaurante</td>
+<td>comer bem num restaurante caprichado, carro/Uber</td>
+<td>120 / 110 / 100</td>
+</tr>
+<tr>
+<td>P3-café</td>
+<td>café calmo para conversar, metrô/ônibus</td>
+<td>70 / 80 / 90</td>
+</tr>
+<tr>
+<td>P4-passeio</td>
+<td>passeio agradável a um lugar bonito, metrô</td>
+<td>80 / 100 / 90</td>
+</tr>
+</tbody>
+</table>
+<h3 id="scores-online-somente-leitura-get-v2v3">Scores online (somente leitura, GET v2/v3)<a class="headerlink" href="#scores-online-somente-leitura-get-v2v3" title="Permanent link">&para;</a></h3>
+<p>Na 1ª rodada do poll (18:48:08Z): observations v2 (<code>environment=producao</code>,
+<code>name=grafo_sala_multiagente</code>, <code>fromStartTime</code> = baseline) casadas com os prefixos vindos do
+painel — exatamente <strong>10 raízes</strong> na janela, todas nossas (nenhuma geração orgânica concorrente
+detectável; o Δ de +10 gerações no <code>/metrics</code> confirma a atribuição). Scores v3 por <code>traceId</code>
+(junção pelo trace, qualquer environment do score — mesma divergência já documentada na
+re-medição de 11/12 para o <code>cartoes_gerados</code>): último <code>fidelidade_rag</code> e <code>cartoes_gerados</code> por
+trace. Como bônus de auditoria, contou-se <strong>só a presença</strong> de <code>evidencia</code> nos cartões de
+<code>cartoes_publicos</code> da raiz (output lido em memória e descartado; nenhum conteúdo foi impresso,
+copiado ou commitado). Nenhum batch do juiz foi disparado ou forçado.</p>
+<h2 id="tentativas">Tentativas<a class="headerlink" href="#tentativas" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Início (UTC)</th>
+<th>Perfil</th>
+<th>Cartões (painel = <code>cg</code>)</th>
+<th>Motor</th>
+<th>Duração (s)</th>
+<th>Trace (prefixo)</th>
+<th><code>fidelidade_rag</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>18:39:09</td>
+<td>P1-parque</td>
+<td>2</td>
+<td>multiagente</td>
+<td>52</td>
+<td><code>c45ceecf</code></td>
+<td>0,70</td>
+</tr>
+<tr>
+<td>2</td>
+<td>18:40:02</td>
+<td>P2-restaurante</td>
+<td>3</td>
+<td>multiagente</td>
+<td>57</td>
+<td><code>6473d624</code></td>
+<td>0,55</td>
+</tr>
+<tr>
+<td>3</td>
+<td>18:40:59</td>
+<td>P3-café</td>
+<td>1</td>
+<td>multiagente</td>
+<td>69</td>
+<td><code>4b518827</code></td>
+<td>0,45</td>
+</tr>
+<tr>
+<td>4</td>
+<td>18:42:09</td>
+<td>P4-passeio</td>
+<td>3</td>
+<td>multiagente</td>
+<td>54</td>
+<td><code>766c0111</code></td>
+<td>0,55</td>
+</tr>
+<tr>
+<td>5</td>
+<td>18:43:03</td>
+<td>P1-parque</td>
+<td>2</td>
+<td>multiagente</td>
+<td>39</td>
+<td><code>efb60fe6</code></td>
+<td>0,60</td>
+</tr>
+<tr>
+<td>6</td>
+<td>18:43:42</td>
+<td>P2-restaurante</td>
+<td>4</td>
+<td>multiagente</td>
+<td>40</td>
+<td><code>b3f727dd</code></td>
+<td>0,55</td>
+</tr>
+<tr>
+<td>7</td>
+<td>18:44:24</td>
+<td>P3-café</td>
+<td>1</td>
+<td>multiagente</td>
+<td>41</td>
+<td><code>2d8e4984</code></td>
+<td>0,45</td>
+</tr>
+<tr>
+<td>8</td>
+<td>18:45:05</td>
+<td>P4-passeio</td>
+<td>4</td>
+<td>multiagente</td>
+<td>51</td>
+<td><code>f0075fa5</code></td>
+<td>0,55</td>
+</tr>
+<tr>
+<td>9</td>
+<td>18:45:57</td>
+<td>P1-parque</td>
+<td>4</td>
+<td>multiagente</td>
+<td>56</td>
+<td><code>58e60d20</code></td>
+<td>0,35</td>
+</tr>
+<tr>
+<td>10</td>
+<td>18:46:54</td>
+<td>P2-restaurante</td>
+<td>3</td>
+<td>multiagente</td>
+<td>36</td>
+<td><code>cddfcea3</code></td>
+<td>0,72</td>
+</tr>
+</tbody>
+</table>
+<p>Sem cartões: 0. Erros: 0. Chamada manual de geração: 0. Cartões com <code>evidencia</code>: 27/27.</p>
+<h2 id="metrics-antes-depois-183814z-184737z">Δ <code>/metrics</code> (antes → depois, 18:38:14Z → 18:47:37Z)<a class="headerlink" href="#metrics-antes-depois-183814z-184737z" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Campo</th>
+<th>Antes</th>
+<th>Depois</th>
+<th>Δ</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Total de execuções (= tentativas multiagente)</td>
+<td>45</td>
+<td>55</td>
+<td><strong>+10</strong></td>
+</tr>
+<tr>
+<td>Multiagente</td>
+<td>20</td>
+<td>30</td>
+<td><strong>+10</strong></td>
+</tr>
+<tr>
+<td>Fallback (regras) / motor direto</td>
+<td>25 / 0</td>
+<td>25 / 0</td>
+<td><strong>0 / 0</strong></td>
+</tr>
+<tr>
+<td><code>fallback_por_causa</code> (erro/sem/outra) — bruto</td>
+<td>0/0/25</td>
+<td>0/0/25</td>
+<td><strong>Δ 0/0/0</strong></td>
+</tr>
+<tr>
+<td>Zero sugestões; fallback sem cartões</td>
+<td>0; 0</td>
+<td>0; 0</td>
+<td>0; 0</td>
+</tr>
+<tr>
+<td>Com 3+ cartões</td>
+<td>0</td>
+<td>6</td>
+<td>+6 (confere: salas 2, 4, 6, 8, 9, 10)</td>
+</tr>
+<tr>
+<td>Taxa de fallback (cumulativa)</td>
+<td>55,56%</td>
+<td>45,45%</td>
+<td>−10,11 p.p. (só diluição)</td>
+</tr>
+<tr>
+<td>Latência p50/p95 (ms)</td>
+<td>199,07 / 4.973,2</td>
+<td>201,62 / 42.046,48</td>
+<td>p50 segue dominada pelo legado rápido; p95 agora reflete gerações multiagentes reais (36–69 s)</td>
+</tr>
+<tr>
+<td>Custo total (USD)</td>
+<td>0,006686</td>
+<td>0,028577</td>
+<td><strong>+0,021891</strong> (≈0,00219/geração nova)</td>
+</tr>
+<tr>
+<td>HTTP 5xx na janela</td>
+<td>66/2.236</td>
+<td>66/2.448</td>
+<td>+0 (212 requisições novas, todas 2xx)</td>
+</tr>
+</tbody>
+</table>
+<p>Leitura honesta para a #223: o sinal limpo pós-#244 seria <code>erro_grafo + sem_lugar_viavel &gt; 0</code>
+acima do baseline — <strong>não ocorreu</strong> porque nenhuma das 10 salas caiu em fallback. O critério do
+Lote 2 (≥20 fallbacks categorizados e ≥40 tentativas) <strong>não</strong> é atingido por este lote; o split de
+causa continua dependendo de tráfego real com fallbacks ou do export de spans
+<code>motor_regras_fallback</code> do workspace.</p>
+<h2 id="amostra-188-resultante">Amostra #188 resultante<a class="headerlink" href="#amostra-188-resultante" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>n = 10</strong> traces pós-#214 com <code>cartoes_gerados ≥ 1</code>, <code>fidelidade_rag</code> presente e <code>evidencia</code>
+  nos cartões (10/10 raízes; valores na tabela de tentativas).</li>
+<li><strong>Média preliminar 0,547</strong> · mediana 0,55 · mín. 0,35 · máx. 0,72 · desvio-padrão amostral
+  0,112 · <strong>% ≥ 0,90: 0% (0/10)</strong>. Preliminar porque as salas são controladas/favoráveis e a
+  re-medição formal (critérios e aceite) é a da issue #188.</li>
+<li>Comparação de contexto (mesmo filtro analítico): pré-correção n=11, média 0,4318, também 0%
+  ≥ 0,90 (<a href="../2026-12-11-188-remedicao-fidelidade/">re-medição de 11/12</a>). Ou seja: a amostra que
+  faltava agora <strong>existe</strong>, e ela <strong>não</strong> comprova a meta — se a média formal confirmar &lt; 0,90
+  sobre a raiz enriquecida, o próximo passo é o lote de correção do produto (fidelidade do
+  avaliador/da Comunicação), não mais amostragem.</li>
+</ul>
+<h2 id="limitacoes">Limitações<a class="headerlink" href="#limitacoes" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>Amostra sintética e favorável por desenho</strong> (origens próximas, janelas amplas sobrepostas,
+  tetos folgados, nenhuma restrição): 10/10 multiagente <strong>não</strong> estima a taxa orgânica de
+  sucesso/fallback — só prova que, nestas condições, o grafo entrega cartões com evidência.</li>
+<li><strong>n = 10 é pequeno</strong> para a média formal da #188 e insuficiente para qualquer split de causa
+  da #223 (0 eventos de fallback observados).</li>
+<li>O custo Δ é o <strong>registrado no <code>/metrics</code></strong> (LLM/embeddings do app): não inclui o custo dos
+  avaliadores online do workspace Langfuse nem tentativas faturadas sem registro (limitação já
+  registrada no perfil de custo da #190). Mesmo assim, a margem até o teto de ~US$ 0,20 é larga.</li>
+<li>As 10 salas fictícias permanecem em produção até o expurgo de 30 dias (ADR 0008), com nomes
+  obviamente fictícios; nenhum dado pessoal real foi usado.</li>
+</ul>
+<h2 id="proximo-passo-concreto">Próximo passo concreto<a class="headerlink" href="#proximo-passo-concreto" title="Permanent link">&para;</a></h2>
+<ol>
+<li><strong>#188:</strong> o master leva a amostra à re-medição formal; se &lt; 0,90 se confirmar, abrir o lote de
+   correção do produto (com esta amostra como baseline pós-#214: média preliminar 0,547, n=10).</li>
+<li><strong>#223:</strong> seguir observando Δ de fallbacks categorizados em tráfego real (baseline agora
+   55/30/25, causas 0/0/25) até o critério de parada do Lote 2, ou exportar os spans
+   <code>motor_regras_fallback</code> do workspace contados por <code>motivo</code>.</li>
+</ol>
+<h2 id="como-reproduzir">Como reproduzir<a class="headerlink" href="#como-reproduzir" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>curl<span class="w"> </span>-s<span class="w"> </span>https://orquestrador-roles.livelymushroom-c97826bd.northcentralus.azurecontainerapps.io/metrics
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="c1"># comparar geracao_sugestoes/custo_llm com o baseline 45/20/25 (causas 0/0/25) e o depois 55/30/25 acima.</span>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="c1"># Salas: repetir o fluxo POST /api/salas (participantes_esperados=3) -&gt; 3x POST .../participantes</span>
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="c1"># -&gt; 3x POST .../participantes/{id}/confirmar com participantes ficticios, janelas amplas de</span>
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="c1"># sabado/domingo e tetos moderados; a geracao dispara sozinha na 3a confirmacao.</span>
+</code></pre></div>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Voltar para o topo
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+        
+<div class="md-social">
+  
+    
+    
+    
+    
+      
+      
+    
+    <a href="https://github.com/Residencia-IA-Challenge-2-Grupo-7/residencia-ia-g7-challenge2" target="_blank" rel="noopener" title="github.com" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.instant", "navigation.tracking", "navigation.sections", "navigation.expand", "navigation.top", "navigation.footer", "search.suggest", "search.highlight", "toc.follow", "content.code.copy"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copiado para \u00e1rea de transfer\u00eancia", "clipboard.copy": "Copiar para \u00e1rea de transfer\u00eancia", "search.result.more.one": "mais 1 nesta p\u00e1gina", "search.result.more.other": "# mais nesta p\u00e1gina", "search.result.none": "Nenhum documento encontrado", "search.result.one": "1 documento encontrado", "search.result.other": "# documentos encontrados", "search.result.placeholder": "Digite para iniciar a busca", "search.result.term.missing": "Ausente", "select.version": "Selecione a vers\u00e3o"}, "version": null}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>

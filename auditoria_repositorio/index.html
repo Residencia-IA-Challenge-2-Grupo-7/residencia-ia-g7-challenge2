@@ -1,0 +1,3848 @@
+
+<!doctype html>
+<html lang="pt" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Documentação Oficial de Engenharia, DevOps e Arquitetura do Grupo 7 (Residência em IA Eldorado/UnB)">
+      
+      
+        <meta name="author" content="Grupo 7">
+      
+      
+        <link rel="canonical" href="https://residencia-ia-challenge-2-grupo-7.github.io/residencia-ia-g7-challenge2/auditoria_repositorio/">
+      
+      
+        <link rel="prev" href="../decisoes/">
+      
+      
+        <link rel="next" href="../dados/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>Auditoria do Repositório - Orquestrador de Rolês — Docs</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="deep-purple" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#auditoria-completa-do-repositorio-orquestrador-de-roles-grupo-7" class="md-skip">
+          Pular para conteúdo
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Cabeçalho">
+    <a href=".." title="Orquestrador de Rolês — Docs" class="md-header__button md-logo" aria-label="Orquestrador de Rolês — Docs" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Orquestrador de Rolês — Docs
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Auditoria do Repositório
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="default" data-md-color-primary="deep-purple" data-md-color-accent="indigo"  aria-label="Mudar para modo escuro"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Mudar para modo escuro" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="slate" data-md-color-primary="deep-purple" data-md-color-accent="indigo"  aria-label="Mudar para modo claro"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Mudar para modo claro" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Buscar" placeholder="Buscar" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Pesquisar">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Limpar" aria-label="Limpar" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Inicializando busca
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/Residencia-IA-Challenge-2-Grupo-7/residencia-ia-g7-challenge2" title="Ir para repositório" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    Residencia-IA-Challenge-2-Grupo-7/residencia-ia-g7-challenge2
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navegação" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="Orquestrador de Rolês — Docs" class="md-nav__button md-logo" aria-label="Orquestrador de Rolês — Docs" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Orquestrador de Rolês — Docs
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/Residencia-IA-Challenge-2-Grupo-7/residencia-ia-g7-challenge2" title="Ir para repositório" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    Residencia-IA-Challenge-2-Grupo-7/residencia-ia-g7-challenge2
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Início
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Arquitetura & Decisões
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Arquitetura & Decisões
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../arquitetura/multiagente/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Arquitetura Multiagente
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../produto/visao/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Visão do Produto
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../produto/requisitos/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Requisitos
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../decisoes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Decisões Técnicas (ADRs)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Auditoria do Repositório
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Auditoria do Repositório
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Índice">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Índice
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-visao-geral-de-commits-no-repositorio-sem-merges" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Visão Geral de Commits no Repositório (sem merges)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-parte-1-arquivos-na-raiz-do-repositorio-pos-correcoes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Parte 1 — Arquivos na Raiz do Repositório (Pós-Correções)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="2. Parte 1 — Arquivos na Raiz do Repositório (Pós-Correções)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#21-arquivos-versionados-na-raiz" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.1 Arquivos versionados na raiz
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-parte-2-pastas-github-e-infra-pos-correcoes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Parte 2 — Pastas .github/ e infra/ (Pós-Correções)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3. Parte 2 — Pastas .github/ e infra/ (Pós-Correções)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#31-pasta-github-governanca-e-cicd" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.1 Pasta .github/ (Governança e CI/CD)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#32-pasta-infra-infraestrutura-como-codigo-azure-container-apps" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.2 Pasta infra/ (Infraestrutura como Código — Azure Container Apps)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#parte-3-pasta-scripts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Parte 3 — Pasta scripts/
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3b-parte-3b-pasta-data-pos-correcoes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3B. Parte 3b — Pasta data/ (Pós-Correções)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3B. Parte 3b — Pasta data/ (Pós-Correções)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#arquivos-mantidos-em-data" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Arquivos mantidos em data/
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#arquivos-removidos-de-data-na-limpeza-2026-12-09" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Arquivos removidos de data/ na limpeza (2026-12-09)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3c-parte-4-pastas-eval-e-tests-pos-correcoes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3C. Parte 4 — Pastas eval/ e tests/ (Pós-Correções)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3C. Parte 4 — Pastas eval/ e tests/ (Pós-Correções)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#3c1-pasta-eval-29-arquivos-mantidos-no-git" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3C.1 Pasta eval/ (29 arquivos mantidos no Git)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3C.1 Pasta eval/ (29 arquivos mantidos no Git)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#arquivos-removidos-de-eval-2026-12-09" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Arquivos removidos de eval/ (2026-12-09)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3c2-pasta-tests-47-arquivos-mantidos-conftestpy-46-test_py" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3C.2 Pasta tests/ (47 arquivos mantidos: conftest.py + 46 test_*.py)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3C.2 Pasta tests/ (47 arquivos mantidos: conftest.py + 46 test_*.py)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#arquivos-removidos-de-tests-2026-12-09" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Arquivos removidos de tests/ (2026-12-09)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3d-parte-5-pasta-src-pos-correcoes-e-reorganizacao-arquitetural" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3D. Parte 5 — Pasta src/ (Pós-Correções e Reorganização Arquitetural)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3D. Parte 5 — Pasta src/ (Pós-Correções e Reorganização Arquitetural)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#3d1-detalhamento-de-responsaveis-no-src-foco-em-ia-agentes-orquestracao-e-rag" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3D.1 Detalhamento de Responsáveis no src/ (Foco em IA, Agentes, Orquestração e RAG)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3D.1 Detalhamento de Responsáveis no src/ (Foco em IA, Agentes, Orquestração e RAG)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#srcagentes-agentes-especialistas-juiz-e-prompts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        src/agentes/ (Agentes Especialistas, Juiz e Prompts)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#srcorquestracao-grafo-langgraph-estado-contratos-e-cliente-llm" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        src/orquestracao/ (Grafo LangGraph, Estado, Contratos e Cliente LLM)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#srcrag-11-arquivos-mantidos-busca-hibrida-embeddings-guardrails-e-coletores" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        src/rag/ (11 arquivos mantidos — Busca Híbrida, Embeddings, Guardrails e Coletores)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#srcinterpretador-nlu-dos-4-campos-secretos-reserva-llm" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        src/interpretador/ (NLU dos 4 Campos Secretos + Reserva LLM)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#srctelemetria-observabilidade-langfuse-metricas-e-seguranca-de-logs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        src/telemetria/ (Observabilidade, Langfuse, Métricas e Segurança de Logs)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#demais-pacotes-do-src-logistica-voz-salas-financas-auth-db-raiz" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Demais pacotes do src/ (logistica, voz, salas, financas, auth, db, raiz)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-parte-6-pasta-frontend-49-arquivos-pos-correcoes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Parte 6 — Pasta frontend/ (49 arquivos pós-correções)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-parte-7-pasta-docs-101-arquivos-pos-correcoes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. Parte 7 — Pasta docs/ (101 arquivos pós-correções)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-contribuicao-real-no-projeto-e-cargosfuncoes-desempenhadas" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. Contribuição Real no Projeto e Cargos/Funções Desempenhadas
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="6. Contribuição Real no Projeto e Cargos/Funções Desempenhadas">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#60-papeis-definidos-no-inicio-do-projeto-2026-10-29" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6.0 Papéis Definidos no Início do Projeto (2026-10-29)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#61-o-que-cada-integrante-realmente-atuou-na-pratica" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6.1 O que Cada Integrante Realmente Atuou na Prática
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-checklist-final-das-pastas-auditadas" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. Checklist Final das Pastas Auditadas
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#adendo-pos-auditoria-2026-12-11-issue-226" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Adendo pós-auditoria — 2026-12-11 (issue #226)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Adendo pós-auditoria — 2026-12-11 (issue #226)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#totais-refeitos-em-1112" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Totais refeitos em 11/12
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#o-que-entrou-depois-da-auditoria-sem-reescrever-o-historico" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        O que entrou depois da auditoria (sem reescrever o histórico)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dados & RAG
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Dados & RAG
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../dados/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Visão Geral de Dados
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../dados/esquema-base/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Esquema da Base
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../dados/guia-curadoria/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Guia de Curadoria
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../dados/golden-dataset-semana3/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Golden Dataset (Semana 3)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Semanas & Entregas
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Semanas & Entregas
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../semanas/semana-01/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Semana 01
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../semanas/semana-02/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Semana 02
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../entregas/semana-02/RELATORIO_TECNICO_RAG_SEMANA_02/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Relatório Semana 2 (RAG)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../semanas/semana-03/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Semana 03
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../entregas/semana-03/RELATORIO_TECNICO_SEMANA_03/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Relatório Semana 3
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../semanas/semana-04/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Semana 04
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../entregas/semana-04/RELATORIO_TECNICO_SEMANA_04/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Relatório Semana 4 (Multiagente)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../semanas/semana-05/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Semana 05
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../entregas/semana-05/ASSISTENTE_MULTIMODAL/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Assistente Multimodal (Semana 5)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../entregas/semana-05/RELATORIO_TECNICO_SEMANA_05/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Relatório Semana 5
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../semanas/semana-06/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Semana 06
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../semanas/semana-07/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Semana 07
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../entregas/roteiro-demo-e-checklist-release/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Roteiro de Demo e Release
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Experimentos & Pesquisa
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Experimentos & Pesquisa
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../experimentos/2026-12-08-avaliacao-final-consolidada/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Avaliação Final Consolidada (289 + 79)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../experimentos/2026-12-08-e2e-rnf02-sla-multiagente/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    E2E, RNF-02 e SLA Multiagente
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../experimentos/2026-12-09-analise-observabilidade-langfuse/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Observabilidade Langfuse (Pré)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../experimentos/2026-12-09-analise-observabilidade-langfuse-pos-otimizacao/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Observabilidade Langfuse (Pós)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../experimentos/2026-12-09-validacao-usuarios-producao/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Validação com Usuários em Produção
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../experimentos/2026-11-13-benchmark-semana3/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Benchmark Semana 3
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../experimentos/2026-11-24-horarios-fala/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Voz — Campo de Horários (Fala)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../experimentos/2026-11-24-voz-horarios/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Voz — Horários (Sintética)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../experimentos/2026-11-26-voz-real-m2/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Voz Real (m2)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../pesquisa/questionario-validacao/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Questionário de Validação
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Índice">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Índice
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-visao-geral-de-commits-no-repositorio-sem-merges" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Visão Geral de Commits no Repositório (sem merges)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-parte-1-arquivos-na-raiz-do-repositorio-pos-correcoes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Parte 1 — Arquivos na Raiz do Repositório (Pós-Correções)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="2. Parte 1 — Arquivos na Raiz do Repositório (Pós-Correções)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#21-arquivos-versionados-na-raiz" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.1 Arquivos versionados na raiz
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-parte-2-pastas-github-e-infra-pos-correcoes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Parte 2 — Pastas .github/ e infra/ (Pós-Correções)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3. Parte 2 — Pastas .github/ e infra/ (Pós-Correções)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#31-pasta-github-governanca-e-cicd" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.1 Pasta .github/ (Governança e CI/CD)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#32-pasta-infra-infraestrutura-como-codigo-azure-container-apps" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.2 Pasta infra/ (Infraestrutura como Código — Azure Container Apps)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#parte-3-pasta-scripts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Parte 3 — Pasta scripts/
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3b-parte-3b-pasta-data-pos-correcoes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3B. Parte 3b — Pasta data/ (Pós-Correções)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3B. Parte 3b — Pasta data/ (Pós-Correções)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#arquivos-mantidos-em-data" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Arquivos mantidos em data/
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#arquivos-removidos-de-data-na-limpeza-2026-12-09" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Arquivos removidos de data/ na limpeza (2026-12-09)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3c-parte-4-pastas-eval-e-tests-pos-correcoes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3C. Parte 4 — Pastas eval/ e tests/ (Pós-Correções)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3C. Parte 4 — Pastas eval/ e tests/ (Pós-Correções)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#3c1-pasta-eval-29-arquivos-mantidos-no-git" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3C.1 Pasta eval/ (29 arquivos mantidos no Git)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3C.1 Pasta eval/ (29 arquivos mantidos no Git)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#arquivos-removidos-de-eval-2026-12-09" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Arquivos removidos de eval/ (2026-12-09)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3c2-pasta-tests-47-arquivos-mantidos-conftestpy-46-test_py" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3C.2 Pasta tests/ (47 arquivos mantidos: conftest.py + 46 test_*.py)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3C.2 Pasta tests/ (47 arquivos mantidos: conftest.py + 46 test_*.py)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#arquivos-removidos-de-tests-2026-12-09" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Arquivos removidos de tests/ (2026-12-09)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3d-parte-5-pasta-src-pos-correcoes-e-reorganizacao-arquitetural" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3D. Parte 5 — Pasta src/ (Pós-Correções e Reorganização Arquitetural)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3D. Parte 5 — Pasta src/ (Pós-Correções e Reorganização Arquitetural)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#3d1-detalhamento-de-responsaveis-no-src-foco-em-ia-agentes-orquestracao-e-rag" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3D.1 Detalhamento de Responsáveis no src/ (Foco em IA, Agentes, Orquestração e RAG)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3D.1 Detalhamento de Responsáveis no src/ (Foco em IA, Agentes, Orquestração e RAG)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#srcagentes-agentes-especialistas-juiz-e-prompts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        src/agentes/ (Agentes Especialistas, Juiz e Prompts)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#srcorquestracao-grafo-langgraph-estado-contratos-e-cliente-llm" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        src/orquestracao/ (Grafo LangGraph, Estado, Contratos e Cliente LLM)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#srcrag-11-arquivos-mantidos-busca-hibrida-embeddings-guardrails-e-coletores" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        src/rag/ (11 arquivos mantidos — Busca Híbrida, Embeddings, Guardrails e Coletores)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#srcinterpretador-nlu-dos-4-campos-secretos-reserva-llm" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        src/interpretador/ (NLU dos 4 Campos Secretos + Reserva LLM)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#srctelemetria-observabilidade-langfuse-metricas-e-seguranca-de-logs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        src/telemetria/ (Observabilidade, Langfuse, Métricas e Segurança de Logs)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#demais-pacotes-do-src-logistica-voz-salas-financas-auth-db-raiz" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Demais pacotes do src/ (logistica, voz, salas, financas, auth, db, raiz)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-parte-6-pasta-frontend-49-arquivos-pos-correcoes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Parte 6 — Pasta frontend/ (49 arquivos pós-correções)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-parte-7-pasta-docs-101-arquivos-pos-correcoes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. Parte 7 — Pasta docs/ (101 arquivos pós-correções)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-contribuicao-real-no-projeto-e-cargosfuncoes-desempenhadas" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. Contribuição Real no Projeto e Cargos/Funções Desempenhadas
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="6. Contribuição Real no Projeto e Cargos/Funções Desempenhadas">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#60-papeis-definidos-no-inicio-do-projeto-2026-10-29" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6.0 Papéis Definidos no Início do Projeto (2026-10-29)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#61-o-que-cada-integrante-realmente-atuou-na-pratica" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6.1 O que Cada Integrante Realmente Atuou na Prática
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-checklist-final-das-pastas-auditadas" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. Checklist Final das Pastas Auditadas
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#adendo-pos-auditoria-2026-12-11-issue-226" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Adendo pós-auditoria — 2026-12-11 (issue #226)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Adendo pós-auditoria — 2026-12-11 (issue #226)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#totais-refeitos-em-1112" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Totais refeitos em 11/12
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#o-que-entrou-depois-da-auditoria-sem-reescrever-o-historico" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        O que entrou depois da auditoria (sem reescrever o histórico)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="auditoria-completa-do-repositorio-orquestrador-de-roles-grupo-7">Auditoria Completa do Repositório — Orquestrador de Rolês (Grupo 7)<a class="headerlink" href="#auditoria-completa-do-repositorio-orquestrador-de-roles-grupo-7" title="Permanent link">&para;</a></h1>
+<ul>
+<li><strong>Repositório analisado:</strong> <code>residencia-ia-g7-challenge2</code> (branch <code>main</code>)</li>
+<li><strong>Período de commits no histórico:</strong> <code>2026-10-27</code> a <code>2026-12-09</code></li>
+<li><strong>Última atualização desta auditoria:</strong> <code>2026-12-09</code> (estado <strong>pós-correções</strong> das Partes 1 a 7 — auditoria completa concluída)</li>
+<li><strong>Objetivo:</strong> Mapear pasta por pasta o que existe no projeto, para que serve, se ainda é necessário, quem criou/alterou e quando, servindo de base para auditoria de desempenho individual e do grupo.</li>
+</ul>
+<hr />
+<h2 id="1-visao-geral-de-commits-no-repositorio-sem-merges">1. Visão Geral de Commits no Repositório (sem merges)<a class="headerlink" href="#1-visao-geral-de-commits-no-repositorio-sem-merges" title="Permanent link">&para;</a></h2>
+<p>Contagem obtida via <code>git shortlog -sn --no-merges</code> em <code>2026-12-09</code>:</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Autor (nome no Git)</th>
+<th style="text-align: center;">Commits (sem merges)</th>
+<th style="text-align: center;">Participação (%)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>eduarda-ogomes</code></td>
+<td style="text-align: center;">112</td>
+<td style="text-align: center;">37,8%</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>cadasiso</code></td>
+<td style="text-align: center;">81</td>
+<td style="text-align: center;">27,4%</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>Samara Letícia</code></td>
+<td style="text-align: center;">56</td>
+<td style="text-align: center;">18,9%</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>mcznh</code></td>
+<td style="text-align: center;">42</td>
+<td style="text-align: center;">14,2%</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>Letícia Miti Takahashi</code></td>
+<td style="text-align: center;">4</td>
+<td style="text-align: center;">1,4%</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>aluno2</code></td>
+<td style="text-align: center;">1</td>
+<td style="text-align: center;">0,3%</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Total</strong></td>
+<td style="text-align: center;"><strong>296</strong></td>
+<td style="text-align: center;"><strong>100,0%</strong></td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p><strong>Nota de auditoria:</strong> contagem bruta de commits não mede sozinha complexidade nem impacto; as tabelas abaixo e das próximas partes detalham a autoria real por arquivo e módulo.</p>
+</blockquote>
+<hr />
+<h2 id="2-parte-1-arquivos-na-raiz-do-repositorio-pos-correcoes">2. Parte 1 — Arquivos na Raiz do Repositório (Pós-Correções)<a class="headerlink" href="#2-parte-1-arquivos-na-raiz-do-repositorio-pos-correcoes" title="Permanent link">&para;</a></h2>
+<h3 id="21-arquivos-versionados-na-raiz">2.1 Arquivos versionados na raiz<a class="headerlink" href="#21-arquivos-versionados-na-raiz" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Arquivo</th>
+<th style="text-align: left;">O que é / Para que serve</th>
+<th style="text-align: left;">Criado por (data)</th>
+<th style="text-align: left;">Última alteração no Git (data / commit)</th>
+<th style="text-align: left;">Ainda é necessário?</th>
+<th style="text-align: left;">Estado pós-correções (2026-12-09)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>README.md</code></td>
+<td style="text-align: left;">Documentação principal: URL de produção no Azure, diagrama Mermaid da arquitetura, stack, setup local, testes e guia de deploy/rollback.</td>
+<td style="text-align: left;"><code>cadasiso</code> (<code>2026-10-27</code>)</td>
+<td style="text-align: left;"><code>eduarda-ogomes</code> (<code>2026-12-08</code>, <code>cf14daa</code>)</td>
+<td style="text-align: left;"><strong>Sim</strong> — porta de entrada do projeto.</td>
+<td style="text-align: left;">Atualizado e alinhado.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>STATUS.md</code></td>
+<td style="text-align: left;">Documento vivo de acompanhamento do projeto (atualizado até a Semana 6 / 2026-12-08).</td>
+<td style="text-align: left;"><code>cadasiso</code> (<code>2026-10-27</code>)</td>
+<td style="text-align: left;"><code>eduarda-ogomes</code> (<code>2026-12-08</code>, <code>1c11965</code>)</td>
+<td style="text-align: left;"><strong>Sim</strong> — registro oficial de entregas e status.</td>
+<td style="text-align: left;">Atualizado.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>AGENTS.md</code></td>
+<td style="text-align: left;">Regras de engenharia, fluxo de sessão e mapa do repositório para agentes de IA e equipe.</td>
+<td style="text-align: left;"><code>cadasiso</code> (<code>2026-10-27</code>)</td>
+<td style="text-align: left;"><code>cadasiso</code> (<code>2026-12-08</code>, <code>cb8a89f</code>)</td>
+<td style="text-align: left;"><strong>Sim</strong> — guia operacional e mapa do código.</td>
+<td style="text-align: left;"><strong>Corrigido:</strong> mapa atualizado (289 locais 2FA + <code>base_aberta/</code>, <code>GUIA_OFICIAL_PROJETO.md</code> marcado como marco da Semana 3, adicionados <code>src/agentes/</code>, <code>src/logistica/</code> e <code>scripts/</code>).</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>CLAUDE.md</code></td>
+<td style="text-align: left;">Importa <code>@AGENTS.md</code> e define regras específicas de worktree e subpastas para Claude Code.</td>
+<td style="text-align: left;"><code>cadasiso</code> (<code>2026-10-27</code>)</td>
+<td style="text-align: left;"><code>cadasiso</code> (<code>2026-10-27</code>, <code>af05814</code>)</td>
+<td style="text-align: left;"><strong>Sim</strong> — integração com assistentes.</td>
+<td style="text-align: left;">Sem pendências.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>CONTRIBUTING.md</code></td>
+<td style="text-align: left;">Fluxo de branches, padrão Conventional Commits e checklist de PR.</td>
+<td style="text-align: left;"><code>eduarda-ogomes</code> (<code>2026-11-10</code>)</td>
+<td style="text-align: left;"><code>eduarda-ogomes</code> (<code>2026-11-10</code>, <code>3980671</code>)</td>
+<td style="text-align: left;"><strong>Sim</strong> — padronização de contribuição.</td>
+<td style="text-align: left;"><strong>Corrigido:</strong> adicionados os prefixos de branch ativos (<code>refactor/</code>, <code>perf/</code>, <code>eval/</code>, <code>chore/</code>).</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>GUIA_OFICIAL_PROJETO.md</code></td>
+<td style="text-align: left;">Documento de alinhamento oficial da Semana 3 (arquitetura, regras e organização daquele marco).</td>
+<td style="text-align: left;"><code>eduarda-ogomes</code> (<code>2026-11-10</code>)</td>
+<td style="text-align: left;"><code>eduarda-ogomes</code> (<code>2026-11-10</code>, <code>4c6c4e5</code>)</td>
+<td style="text-align: left;"><strong>Histórico</strong> — referência da Semana 3 (referenciado por docs).</td>
+<td style="text-align: left;"><strong>Corrigido:</strong> marcado como marco histórico da Semana 3 com nota de atualização da Semana 6 apontando para <code>README.md</code>, <code>STATUS.md</code> e <code>docs/decisoes/</code>.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>Dockerfile</code></td>
+<td style="text-align: left;">Build multi-stage (<code>node:24-alpine</code> para <code>frontend/dist</code> + <code>python:3.12-slim</code> para FastAPI/uvicorn).</td>
+<td style="text-align: left;"><code>eduarda-ogomes</code> (<code>2026-11-05</code>)</td>
+<td style="text-align: left;"><code>eduarda-ogomes</code> (<code>2026-12-04</code>, <code>bcb57df</code>)</td>
+<td style="text-align: left;"><strong>Sim</strong> — imagem oficial local e de produção (GHCR/Azure).</td>
+<td style="text-align: left;"><strong>Corrigido:</strong> removida a variável legada <code>ENV HF_HOME=/cache/huggingface</code>.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>docker-compose.yml</code></td>
+<td style="text-align: left;">Sobe ambiente local com PostgreSQL + pgvector (<code>base-pg</code>, porta <code>127.0.0.1:5434:5432</code>) e aplicação (<code>app</code>).</td>
+<td style="text-align: left;"><code>eduarda-ogomes</code> (<code>2026-11-05</code>)</td>
+<td style="text-align: left;"><code>eduarda-ogomes</code> (<code>2026-12-10</code>, PR <code>#184</code>)</td>
+<td style="text-align: left;"><strong>Sim</strong> — ambiente Docker local reproduzível.</td>
+<td style="text-align: left;"><strong>Corrigido:</strong> removidos o mount e o volume legado <code>hf-cache</code>; adicionado <code>PYTEST_ADDOPTS="-o cache_dir=/tmp/orquestrador-pytest-cache"</code> para evitar conflito de permissão de cache no container sem afetar Windows.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>.dockerignore</code></td>
+<td style="text-align: left;">Exclui do contexto Docker de produção <code>.git</code>, <code>.venv*</code>, <code>.env</code>, <code>site/</code>, <code>node_modules/</code>, <code>frontend/dist/</code>, <code>docs/</code>, <code>eval/</code>, <code>tests/</code>, <code>scripts/</code> e arquivos não-runtime de <code>data/</code>.</td>
+<td style="text-align: left;"><code>eduarda-ogomes</code> (<code>2026-11-06</code>)</td>
+<td style="text-align: left;"><code>eduarda-ogomes</code> (<code>2026-12-10</code>, PR <code>#184</code>)</td>
+<td style="text-align: left;"><strong>Sim</strong> — enxuga a imagem de produção e evita vazamento de <code>.env</code>.</td>
+<td style="text-align: left;"><strong>Corrigido:</strong> excluídos <code>docs/</code>, <code>eval/</code>, <code>tests/</code>, <code>scripts/</code> e artefatos não-runtime de <code>data/</code> (mantendo os 5 JSONs necessários em runtime, incluindo <code>data/golden_dataset_semana3.json</code>; dev local usa bind mount no <code>docker-compose.yml</code>).</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>.env.example</code></td>
+<td style="text-align: left;">Modelo das variáveis de ambiente (Supabase, multiagente, auth, OpenRouter/Gemini/Groq, Langfuse v5, rate limits).</td>
+<td style="text-align: left;"><code>eduarda-ogomes</code> (<code>2026-11-05</code>)</td>
+<td style="text-align: left;"><code>eduarda-ogomes</code> (<code>2026-12-08</code>, <code>1f4c025</code>)</td>
+<td style="text-align: left;"><strong>Sim</strong> — onboarding e contrato de configuração.</td>
+<td style="text-align: left;"><strong>Corrigido:</strong> documentada a variável opcional <code>BASE_PG_SENHA=base_local</code> usada pelo <code>docker-compose.yml</code>.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>Makefile</code></td>
+<td style="text-align: left;">Atalhos de terminal (<code>help</code>, <code>test</code>, <code>test-local</code>, <code>demo-agentes</code>, <code>demo-multimodal</code>, <code>up</code>, <code>down</code>, <code>logs</code>, <code>clean</code>).</td>
+<td style="text-align: left;"><code>eduarda-ogomes</code> (<code>2026-11-10</code>)</td>
+<td style="text-align: left;"><code>eduarda-ogomes</code> (<code>2026-12-08</code>, <code>054c3cc</code>)</td>
+<td style="text-align: left;"><strong>Sim</strong> — produtividade local.</td>
+<td style="text-align: left;"><strong>Corrigido:</strong> substituída a flag morta <code>ORQ_SEM_TORCH=1</code> em <code>test-local</code> por <code>ROLES_REPOSITORIO=memoria OFFLINE=1 LANGFUSE_TRACING_ENABLED=false</code>.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>mkdocs.yml</code></td>
+<td style="text-align: left;">Configuração do site de documentação estática (MkDocs Material, <code>pt-BR</code>).</td>
+<td style="text-align: left;"><code>eduarda-ogomes</code> (<code>2026-11-10</code>)</td>
+<td style="text-align: left;"><code>eduarda-ogomes</code> (<code>2026-12-04</code>, <code>08d4b8d</code>)</td>
+<td style="text-align: left;"><strong>Sim</strong> — gera o site publicado pelo workflow <code>docs.yaml</code>.</td>
+<td style="text-align: left;"><strong>Corrigido:</strong> <code>nav:</code> atualizado com todos os 26 documentos ativos (<code>dados/README.md</code>, semanas 03–05, relatórios, roteiro de demo/release, experimentos e pesquisa).</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>requirements.txt</code></td>
+<td style="text-align: left;">Dependências Python de runtime, testes, RAG/LangGraph, Langfuse e coletores.</td>
+<td style="text-align: left;"><code>eduarda-ogomes</code> (<code>2026-11-05</code>)</td>
+<td style="text-align: left;"><code>eduarda-ogomes</code> (<code>2026-12-09</code>, PR <code>#184</code>)</td>
+<td style="text-align: left;"><strong>Sim</strong> — usado no <code>Dockerfile</code> e em todos os workflows de CI/CD.</td>
+<td style="text-align: left;"><strong>Corrigido:</strong> removido <code>haystack-ai==3.5.0</code> junto com <code>src/rag/pipeline_haystack.py</code>; mantidos <code>yt-dlp</code> e <code>curl_cffi</code> (usados pelos coletores/testes).</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>pytest.ini</code> <em>(novo)</em></td>
+<td style="text-align: left;">Configuração global do <code>pytest</code> (<code>testpaths = tests</code>; <code>cache_dir</code> em <code>/tmp</code> delegado ao container via <code>PYTEST_ADDOPTS</code> no <code>docker-compose.yml</code>).</td>
+<td style="text-align: left;"><code>eduarda-ogomes</code> (<code>2026-12-09</code>)</td>
+<td style="text-align: left;"><code>eduarda-ogomes</code> (<code>2026-12-10</code>, PR <code>#184</code>)</td>
+<td style="text-align: left;"><strong>Sim</strong> — padroniza descoberta de testes sem criar <code>C:\tmp</code> no Windows.</td>
+<td style="text-align: left;"><strong>Criado e ajustado</strong> no PR <code>#184</code>.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>.gitignore</code></td>
+<td style="text-align: left;">Ignora <code>.env</code>, caches Python, ambientes virtuais, <code>site/</code>, <code>node_modules/</code>, <code>frontend/dist/</code>, <code>data/raw/</code>, <code>data/processed/</code>, <code>data/telemetria/</code>, CSVs gerados (<code>data/banco_aprovado_2fa.csv</code>, <code>data/banco_vetorial_embeddings.csv</code>), <code>*.db</code>, <code>*.faiss</code>.</td>
+<td style="text-align: left;"><code>cadasiso</code> (<code>2026-10-27</code>)</td>
+<td style="text-align: left;"><code>eduarda-ogomes</code> (<code>2026-12-04</code>, <code>bcb57df</code>)</td>
+<td style="text-align: left;"><strong>Sim</strong> — higiene do Git.</td>
+<td style="text-align: left;"><strong>Corrigido:</strong> adicionados <code>data/banco_aprovado_2fa.csv</code> e <code>data/banco_vetorial_embeddings.csv</code> para evitar reversionamento automático.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>.gitattributes</code></td>
+<td style="text-align: left;">Define <code>* text=auto</code> e trata <code>.pdf</code>, <code>.png</code>, <code>.jpg</code> como binários.</td>
+<td style="text-align: left;"><code>cadasiso</code> (<code>2026-10-27</code>)</td>
+<td style="text-align: left;"><code>cadasiso</code> (<code>2026-10-27</code>, <code>af05814</code>)</td>
+<td style="text-align: left;"><strong>Sim</strong> — normalização de fim de linha e binários.</td>
+<td style="text-align: left;">Sem pendências.</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="3-parte-2-pastas-github-e-infra-pos-correcoes">3. Parte 2 — Pastas <code>.github/</code> e <code>infra/</code> (Pós-Correções)<a class="headerlink" href="#3-parte-2-pastas-github-e-infra-pos-correcoes" title="Permanent link">&para;</a></h2>
+<h3 id="31-pasta-github-governanca-e-cicd">3.1 Pasta <code>.github/</code> (Governança e CI/CD)<a class="headerlink" href="#31-pasta-github-governanca-e-cicd" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Arquivo</th>
+<th style="text-align: left;">O que é / Para que serve</th>
+<th style="text-align: left;">Criado por (data)</th>
+<th style="text-align: left;">Última alteração no Git (data / commit)</th>
+<th style="text-align: left;">Ainda é necessário?</th>
+<th style="text-align: left;">Estado pós-correções (2026-12-09)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>CODEOWNERS</code> <em>(removido)</em></td>
+<td style="text-align: left;">Atribuía revisão obrigatória automática para <code>@eduarda-ogomes</code>.</td>
+<td style="text-align: left;"><code>eduarda-ogomes</code> (<code>2026-11-10</code>)</td>
+<td style="text-align: left;"><code>eduarda-ogomes</code> (<code>2026-11-10</code>, <code>ecda30b</code>)</td>
+<td style="text-align: left;"><strong>Não</strong> — descontinuado pela equipe.</td>
+<td style="text-align: left;"><strong>Removido</strong> em <code>2026-12-09</code>.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>pull_request_template.md</code></td>
+<td style="text-align: left;">Template padrão de PR (descrição, issue, tipo Conventional Commits e checklist de qualidade).</td>
+<td style="text-align: left;"><code>eduarda-ogomes</code> (<code>2026-11-10</code>)</td>
+<td style="text-align: left;"><code>eduarda-ogomes</code> (<code>2026-11-10</code>, <code>c497100</code>)</td>
+<td style="text-align: left;"><strong>Sim</strong> — padroniza revisões e checklist.</td>
+<td style="text-align: left;">Mantido.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>workflows/pipeline.yaml</code></td>
+<td style="text-align: left;">CI principal em PR/push na <code>main</code>: <code>pytest -v tests</code> (Python 3.12), build do <code>frontend/</code> (Node 24 + Vite) e <code>docker build</code>.</td>
+<td style="text-align: left;"><code>eduarda-ogomes</code> (<code>2026-11-05</code>)</td>
+<td style="text-align: left;"><code>eduarda-ogomes</code> (<code>2026-12-04</code>, <code>bcb57df</code>)</td>
+<td style="text-align: left;"><strong>Sim</strong> — gate principal de CI.</td>
+<td style="text-align: left;">Mantido.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>workflows/deploy-azure.yaml</code></td>
+<td style="text-align: left;">CD para produção no Azure Container Apps: testa, builda/publica imagem no GHCR (<code>&lt;sha&gt;</code> e <code>latest</code>), aciona webhook e valida <code>/health</code> e <code>/status</code>.</td>
+<td style="text-align: left;"><code>eduarda-ogomes</code> (<code>2026-12-03</code>)</td>
+<td style="text-align: left;"><code>eduarda-ogomes</code> (<code>2026-12-04</code>, <code>bcb57df</code>)</td>
+<td style="text-align: left;"><strong>Sim</strong> — deploy contínuo oficial.</td>
+<td style="text-align: left;">Mantido.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>workflows/docs.yaml</code></td>
+<td style="text-align: left;">Publica o site MkDocs Material no GitHub Pages em alterações de <code>docs/**</code> ou <code>mkdocs.yml</code>.</td>
+<td style="text-align: left;"><code>eduarda-ogomes</code> (<code>2026-11-10</code>)</td>
+<td style="text-align: left;"><code>eduarda-ogomes</code> (<code>2026-11-10</code>, <code>c497100</code>)</td>
+<td style="text-align: left;"><strong>Sim</strong> — documentação pública atualizada.</td>
+<td style="text-align: left;">Mantido.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>workflows/sync-supabase.yaml</code></td>
+<td style="text-align: left;">Em pushes na <code>main</code> que alteram <code>schema.sql</code>, <code>lugares_oficiais_df.json</code> ou <code>carregar_base_aberta.py</code>, roda <code>eval/gate_base_oficial.py</code> e sincroniza o Supabase.</td>
+<td style="text-align: left;"><code>eduarda-ogomes</code> (<code>2026-12-06</code>)</td>
+<td style="text-align: left;"><code>eduarda-ogomes</code> (<code>2026-12-06</code>, <code>532c3bc</code>)</td>
+<td style="text-align: left;"><strong>Sim</strong> — mantém schema e base oficial sincronizados em produção.</td>
+<td style="text-align: left;">Mantido.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>workflows/retreino-rag.yaml</code></td>
+<td style="text-align: left;">Pipeline semanal (segundas 06h UTC) e manual de atualização/validação contínua do RAG (<code>scripts/atualizar_e_validar_indice.py</code>), artifact de relatório e sync no Supabase.</td>
+<td style="text-align: left;"><code>eduarda-ogomes</code> (<code>2026-12-08</code>)</td>
+<td style="text-align: left;"><code>eduarda-ogomes</code> (<code>2026-12-08</code>, <code>b367390</code>)</td>
+<td style="text-align: left;"><strong>Sim</strong> — automação LLMOps (ADR 0022) contra regressões e dados expirados.</td>
+<td style="text-align: left;"><strong>Corrigido:</strong> permissões atualizadas (<code>contents: write</code>, <code>pull-requests: write</code>) e adicionado passo 7 para abrir/atualizar PR automático (<code>chore/retreino-rag-auto</code>) sempre que houver mudanças promovidas em <code>data/</code>. <em>(Obs.: habilitar no GitHub Settings → Actions → "Allow GitHub Actions to create and approve pull requests".)</em></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>workflows/checar-drift.yaml</code></td>
+<td style="text-align: left;">Detector semanal (segundas 09h UTC) e manual de drift em 3 camadas (<code>eval/checar_drift.py</code>), com artifact, abertura/fechamento automático de issue <code>alerta:drift</code> e alerta opcional no Discord.</td>
+<td style="text-align: left;"><code>cadasiso</code> (<code>2026-12-08</code>)</td>
+<td style="text-align: left;"><code>cadasiso</code> (<code>2026-12-08</code>, <code>7abe59b</code>)</td>
+<td style="text-align: left;"><strong>Sim</strong> — monitoramento contínuo de drift LLMOps.</td>
+<td style="text-align: left;">Mantido.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>workflows/desbloquear_issues.yaml</code></td>
+<td style="text-align: left;">Ao fechar uma issue, verifica issues abertas com <code>status:bloqueada</code>, marca checkboxes <code>#XX</code> e libera automaticamente (<code>status:liberada</code>) quando todas as dependências fecharem.</td>
+<td style="text-align: left;"><code>eduarda-ogomes</code> (<code>2026-11-10</code>)</td>
+<td style="text-align: left;"><code>eduarda-ogomes</code> (<code>2026-11-10</code>, <code>e7a8224</code>)</td>
+<td style="text-align: left;"><strong>Sim</strong> — mantido por decisão da equipe para gestão de dependências em issues.</td>
+<td style="text-align: left;">Mantido.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="32-pasta-infra-infraestrutura-como-codigo-azure-container-apps">3.2 Pasta <code>infra/</code> (Infraestrutura como Código — Azure Container Apps)<a class="headerlink" href="#32-pasta-infra-infraestrutura-como-codigo-azure-container-apps" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Arquivo</th>
+<th style="text-align: left;">O que é / Para que serve</th>
+<th style="text-align: left;">Criado por (data)</th>
+<th style="text-align: left;">Última alteração no Git (data / commit)</th>
+<th style="text-align: left;">Ainda é necessário?</th>
+<th style="text-align: left;">Estado pós-correções (2026-12-09)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>README.md</code></td>
+<td style="text-align: left;">Documenta a IaC do Azure Container Apps, integração com <code>deploy-azure.yaml</code>, variáveis/segredos e modos de escala (piloto <em>scale-to-zero</em> vs <em>always-on</em>).</td>
+<td style="text-align: left;"><code>cadasiso</code> (<code>2026-12-08</code>)</td>
+<td style="text-align: left;"><code>eduarda-ogomes</code> (<code>2026-12-08</code>, <code>0a384dd</code>)</td>
+<td style="text-align: left;"><strong>Sim</strong> — guia operacional da infra.</td>
+<td style="text-align: left;">Sem pendências.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>azure-containerapp.yaml</code></td>
+<td style="text-align: left;">Template ARM declarativo do Container App <code>orquestrador-roles</code> (GHCR, <code>1.0 vCPU / 2.0Gi</code>, <code>minReplicas: 0</code>, <code>maxReplicas: 1</code>, <code>http-scaler=10</code>, probes <code>/health</code>, envs e <code>secretRef</code>).</td>
+<td style="text-align: left;"><code>cadasiso</code> (<code>2026-12-08</code>)</td>
+<td style="text-align: left;"><code>eduarda-ogomes</code> (<code>2026-12-08</code>, <code>1f4c025</code>)</td>
+<td style="text-align: left;"><strong>Sim</strong> — referência declarativa de produção.</td>
+<td style="text-align: left;">Alinhado (inclui Langfuse v5 e flags A/B).</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>provisionar_azure.sh</code></td>
+<td style="text-align: left;">Script idempotente em Azure CLI (<code>az</code>) para criar/atualizar Resource Group, Managed Environment, segredos, regra HTTP e Container App.</td>
+<td style="text-align: left;"><code>cadasiso</code> (<code>2026-12-08</code>)</td>
+<td style="text-align: left;"><code>eduarda-ogomes</code> (<code>2026-12-08</code>, <code>0a384dd</code>)</td>
+<td style="text-align: left;"><strong>Sim</strong> — provisionamento reproduzível do zero.</td>
+<td style="text-align: left;"><strong>Corrigido:</strong> adicionadas <code>LANGFUSE_TRACING_ENVIRONMENT</code> e <code>LANGFUSE_PROMPTS_ENABLED</code> em <code>ENV_VARS</code> para paridade total com <code>azure-containerapp.yaml</code>.</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="parte-3-pasta-scripts">Parte 3 — Pasta <code>scripts/</code><a class="headerlink" href="#parte-3-pasta-scripts" title="Permanent link">&para;</a></h2>
+<p><em>Auditoria e limpeza realizadas em <code>2026-12-09</code>. Os 4 scripts obsoletos/históricos abaixo foram removidos após ajuste dos testes dependentes (<code>23 passed</code> na suíte afetada).</em></p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Arquivo</th>
+<th style="text-align: left;">O que é / Para que serve</th>
+<th style="text-align: left;">Criado por (data)</th>
+<th style="text-align: left;">Última alteração no Git (data / commit)</th>
+<th style="text-align: left;">Ainda é necessário?</th>
+<th style="text-align: left;">Estado pós-correções (2026-12-09)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>atualizar_e_validar_indice.py</code></td>
+<td style="text-align: left;">Pipeline automatizado de retreino RAG em staging isolado com validação temporal/esquema, gate de regressão e promoção atômica ou rollback.</td>
+<td style="text-align: left;"><code>eduarda-ogomes</code> (<code>2026-12-08</code>)</td>
+<td style="text-align: left;"><code>eduarda-ogomes</code> (<code>2026-12-08</code>, <code>b367390</code>)</td>
+<td style="text-align: left;"><strong>Sim</strong> — núcleo do workflow semanal <code>retreino-rag.yaml</code> e testado em <code>tests/test_retreino_rag.py</code>.</td>
+<td style="text-align: left;">Mantido.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>carregar_base_aberta.py</code></td>
+<td style="text-align: left;">Script CLI idempotente para aplicar <code>schema.sql</code> e carregar <code>data/base_aberta/lugares_oficiais_df.json</code> na tabela <code>lugares</code> do Supabase.</td>
+<td style="text-align: left;"><code>mcznh</code> (<code>2026-12-04</code>)</td>
+<td style="text-align: left;"><code>eduarda-ogomes</code> (<code>2026-12-06</code>, <code>395e828</code>)</td>
+<td style="text-align: left;"><strong>Sim</strong> — usado em <code>sync-supabase.yaml</code> e <code>retreino-rag.yaml</code>.</td>
+<td style="text-align: left;">Mantido.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>medir_sla_multiagente.py</code></td>
+<td style="text-align: left;">Medição real de latência ponta a ponta (<code>RNF-14 &lt;= 60s</code>) e auditoria de privacidade (<code>RNF-02</code>) do fluxo multiagente.</td>
+<td style="text-align: left;"><code>mcznh</code> (<code>2026-12-08</code>)</td>
+<td style="text-align: left;"><code>mcznh</code> (<code>2026-12-08</code>, <code>3e647ab</code>)</td>
+<td style="text-align: left;"><strong>Sim</strong> — validação E2E/SLA testada em <code>tests/test_e2e_jornada_completa.py</code>.</td>
+<td style="text-align: left;">Mantido.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>sincronizar_langfuse.py</code></td>
+<td style="text-align: left;">Sincroniza prompts versionados (<code>src/agentes/prompts/*.md</code>) e o Golden Dataset com o Langfuse Cloud.</td>
+<td style="text-align: left;"><code>eduarda-ogomes</code> (<code>2026-12-08</code>)</td>
+<td style="text-align: left;"><code>eduarda-ogomes</code> (<code>2026-12-08</code>, <code>1f4c025</code>)</td>
+<td style="text-align: left;"><strong>Sim</strong> — CLI LLMOps testado em <code>tests/test_langfuse_observabilidade.py</code>.</td>
+<td style="text-align: left;">Mantido.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>demo_multiagente.py</code></td>
+<td style="text-align: left;">Demonstração ponta a ponta do grafo multiagente da Semana 4 (cenários padrão e controle, com <code>--offline</code>).</td>
+<td style="text-align: left;"><code>cadasiso</code> (<code>2026-11-20</code>)</td>
+<td style="text-align: left;"><code>cadasiso</code> (<code>2026-11-20</code>, <code>2bf2b04</code>)</td>
+<td style="text-align: left;"><strong>Sim</strong> — ligado a <code>make demo-agentes</code>.</td>
+<td style="text-align: left;">Mantido.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>demo_multimodal.py</code></td>
+<td style="text-align: left;">Demonstração multimodal da Semana 5 (texto + áudio na rota de voz da sala).</td>
+<td style="text-align: left;"><code>cadasiso</code> (<code>2026-11-24</code>)</td>
+<td style="text-align: left;"><code>cadasiso</code> (<code>2026-11-24</code>, <code>0f61cef</code>)</td>
+<td style="text-align: left;"><strong>Sim</strong> — ligado a <code>make demo-multimodal</code>.</td>
+<td style="text-align: left;">Mantido.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>testar.sh</code></td>
+<td style="text-align: left;">Atalho Linux/macOS para <code>docker compose run --rm app pytest -v</code>.</td>
+<td style="text-align: left;"><code>eduarda-ogomes</code> (<code>2026-11-10</code>)</td>
+<td style="text-align: left;"><code>eduarda-ogomes</code> (<code>2026-11-10</code>, <code>3980671</code>)</td>
+<td style="text-align: left;"><strong>Sim</strong> — atalho DevOps citado em <code>GUIA_OFICIAL_PROJETO.md</code>.</td>
+<td style="text-align: left;">Mantido.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>testar.bat</code></td>
+<td style="text-align: left;">Atalho Windows para <code>docker compose run --rm app pytest -v</code>.</td>
+<td style="text-align: left;"><code>eduarda-ogomes</code> (<code>2026-11-10</code>)</td>
+<td style="text-align: left;"><code>eduarda-ogomes</code> (<code>2026-11-10</code>, <code>3980671</code>)</td>
+<td style="text-align: left;"><strong>Sim</strong> — atalho DevOps citado em <code>CONTRIBUTING.md</code> e <code>GUIA_OFICIAL_PROJETO.md</code>.</td>
+<td style="text-align: left;">Mantido.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>gerar_catalogo_oficial_df.py</code></td>
+<td style="text-align: left;">Gera <code>data/base_aberta/lugares_oficiais_df.json</code> combinando <code>EQUIPAMENTOS_OFICIAIS_GDF</code> com catálogo curado (IBRAM, SECEC, SETUR).</td>
+<td style="text-align: left;"><code>mcznh</code> (<code>2026-12-04</code>)</td>
+<td style="text-align: left;"><code>mcznh</code> (<code>2026-12-04</code>, <code>d4dd7d7</code>)</td>
+<td style="text-align: left;"><strong>Opcional / Gerador manual</strong> — sem chamadas em CI/testes, mas serve como fonte para regenerar a base aberta.</td>
+<td style="text-align: left;">Mantido.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>gerar_grafo_multiagente_svg.py</code></td>
+<td style="text-align: left;">Gera o diagrama vetorial estático <code>docs/arquitetura/img/grafo_multiagente.svg</code>.</td>
+<td style="text-align: left;"><code>mcznh</code> (<code>2026-11-17</code>)</td>
+<td style="text-align: left;"><code>mcznh</code> (<code>2026-11-20</code>, <code>697d391</code>)</td>
+<td style="text-align: left;"><strong>Opcional / Documentação</strong> — útil caso a topologia do grafo mude e o SVG precise ser redesenhado.</td>
+<td style="text-align: left;">Mantido por decisão do grupo.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>executar_benchmark_semana3.py</code> <em>(removido)</em></td>
+<td style="text-align: left;">Benchmark A/B oficial da Semana 3 (20 consultas × 6 configurações).</td>
+<td style="text-align: left;"><code>Letícia Miti Takahashi</code> (<code>2026-11-13</code>)</td>
+<td style="text-align: left;"><code>cadasiso</code> (<code>2026-11-17</code>, <code>b9df815</code>)</td>
+<td style="text-align: left;"><strong>Não</strong> — experimento histórico da Semana 3 já consolidado em <code>data/</code> e <code>docs/</code>.</td>
+<td style="text-align: left;"><strong>Removido</strong> em <code>2026-12-09</code> (junto com <code>tests/test_resultados_benchmark.py</code> na limpeza de <code>tests/</code>).</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>gerar_pacote_semana3.py</code> <em>(removido)</em></td>
+<td style="text-align: left;">Empacotava o <code>.zip</code> da entrega da Semana 3 em <code>docs/entregas/semana-03/</code>.</td>
+<td style="text-align: left;"><code>cadasiso</code> (<code>2026-11-17</code>)</td>
+<td style="text-align: left;"><code>cadasiso</code> (<code>2026-11-17</code>, <code>1728615</code>)</td>
+<td style="text-align: left;"><strong>Não</strong> — entrega da Semana 3 já fechada.</td>
+<td style="text-align: left;"><strong>Removido</strong> em <code>2026-12-09</code> (junto com <code>tests/test_pacote_entrega_semana3.py</code> na limpeza de <code>tests/</code>).</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>medir_recall_haystack.py</code> <em>(removido)</em></td>
+<td style="text-align: left;">Script pontual para medir <code>recall@3</code> do BM25 (Haystack) no experimento de 13/11.</td>
+<td style="text-align: left;"><code>eduarda-ogomes</code> (<code>2026-11-13</code>)</td>
+<td style="text-align: left;"><code>eduarda-ogomes</code> (<code>2026-11-13</code>, <code>0f8e775</code>)</td>
+<td style="text-align: left;"><strong>Não</strong> — medição pontual da Semana 3.</td>
+<td style="text-align: left;"><strong>Removido</strong> em <code>2026-12-09</code> (junto com <code>src/rag/pipeline_haystack.py</code> e <code>tests/test_pipeline_haystack.py</code>).</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>teste_manual_role.py</code> <em>(removido)</em></td>
+<td style="text-align: left;">Teste manual interativo antigo da integração inicial com <code>SupabaseClient</code> e <code>Decimal</code>.</td>
+<td style="text-align: left;"><code>eduarda-ogomes</code> (<code>2026-11-10</code>)</td>
+<td style="text-align: left;"><code>eduarda-ogomes</code> (<code>2026-11-10</code>, <code>2a071bf</code>)</td>
+<td style="text-align: left;"><strong>Não</strong> — legado sem referências, substituído pela suíte <code>pytest</code>.</td>
+<td style="text-align: left;"><strong>Removido</strong> em <code>2026-12-09</code>.</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="3b-parte-3b-pasta-data-pos-correcoes">3B. Parte 3b — Pasta <code>data/</code> (Pós-Correções)<a class="headerlink" href="#3b-parte-3b-pasta-data-pos-correcoes" title="Permanent link">&para;</a></h2>
+<blockquote>
+<p>Apenas <code>data/base_aberta/lugares_oficiais_df.json</code> é sincronizado com o Supabase (<code>sync-supabase.yaml</code>), com fallback local. Os demais dados ativos de produção (<code>banco_aprovado_2fa.json</code>, <code>banco_vetorial_embeddings.json</code>, <code>regioes_df_gps.json</code> e <code>golden_dataset_semana3.json</code>) são lidos diretamente do disco pela API.</p>
+</blockquote>
+<h3 id="arquivos-mantidos-em-data">Arquivos mantidos em <code>data/</code><a class="headerlink" href="#arquivos-mantidos-em-data" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Arquivo</th>
+<th style="text-align: left;">O que é / Para que serve</th>
+<th style="text-align: left;">Criado por (data)</th>
+<th style="text-align: left;">Última alteração no Git (data / PR)</th>
+<th style="text-align: left;">Ainda é necessário?</th>
+<th style="text-align: left;">Estado pós-correções (2026-12-09)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>data/banco_aprovado_2fa.json</code> (~951 KB)</td>
+<td style="text-align: left;">Base oficial curada 2FA com 289 locais do DF; fonte principal do RAG lexical/vetorial, salas e evals.</td>
+<td style="text-align: left;"><code>Letícia Miti Takahashi</code> (<code>2026-11-05</code>)</td>
+<td style="text-align: left;"><code>mcznh</code> (<code>2026-12-08</code>, <code>#128</code>)</td>
+<td style="text-align: left;"><strong>Sim</strong> — runtime essencial.</td>
+<td style="text-align: left;">Mantido e validado (<code>45 passed</code> com <code>test_busca_vetorial.py</code>, <code>test_retreino_rag.py</code> e <code>test_integracao_base_aberta.py</code>).</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>data/banco_vetorial_embeddings.json</code> (~18,0 MB)</td>
+<td style="text-align: left;">Índice vetorial de 3.072 dimensões (<code>gemini-embedding-001</code>) para busca semântica em memória.</td>
+<td style="text-align: left;"><code>Letícia Miti Takahashi</code> (<code>2026-11-05</code>)</td>
+<td style="text-align: left;"><code>mcznh</code> (<code>2026-12-08</code>, <code>#128</code>)</td>
+<td style="text-align: left;"><strong>Sim</strong> — runtime essencial.</td>
+<td style="text-align: left;">Mantido.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>data/base_aberta/lugares_oficiais_df.json</code> (~142 KB)</td>
+<td style="text-align: left;">Catálogo oficial-primeiro da base aberta do DF; alimenta tabela <code>lugares</code> no Supabase, fallback local e gates.</td>
+<td style="text-align: left;"><code>mcznh</code> (<code>2026-12-04</code>)</td>
+<td style="text-align: left;"><code>mcznh</code> (<code>2026-12-04</code>, <code>#142</code>)</td>
+<td style="text-align: left;"><strong>Sim</strong> — runtime essencial + DB.</td>
+<td style="text-align: left;">Mantido.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>data/regioes_df_gps.json</code> (~4,4 KB)</td>
+<td style="text-align: left;">Coordenadas GPS de referência das 35 RAs do DF para logística e resolução geográfica.</td>
+<td style="text-align: left;"><code>Samara Letícia</code> (<code>2026-11-12</code>)</td>
+<td style="text-align: left;"><code>Samara Letícia</code> (<code>2026-11-12</code>)</td>
+<td style="text-align: left;"><strong>Sim</strong> — runtime essencial.</td>
+<td style="text-align: left;">Mantido.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>data/golden_dataset_semana3.json</code> (~13 KB)</td>
+<td style="text-align: left;">20 casos de referência (<code>golden_01</code>–<code>golden_20</code>) para regressão, <code>checar-drift.yaml</code>, <code>retreino-rag.yaml</code>, Langfuse e comparador A/B em runtime (<code>/api/comparativo/golden</code> e <code>/teste</code>).</td>
+<td style="text-align: left;"><code>Samara Letícia</code> (<code>2026-11-10</code>)</td>
+<td style="text-align: left;"><code>Samara Letícia</code> (<code>2026-11-12</code>)</td>
+<td style="text-align: left;"><strong>Sim</strong> — runtime (<code>/teste</code>), regressão e drift.</td>
+<td style="text-align: left;">Mantido no Git e na imagem Docker de produção.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>data/cenarios_teste_multiagente.json</code> (~18 KB)</td>
+<td style="text-align: left;">Cenários padrão dos 4 amigos para testes e demos do grafo multiagente (<code>#66</code>).</td>
+<td style="text-align: left;"><code>Samara Letícia</code> (<code>2026-11-19</code>)</td>
+<td style="text-align: left;"><code>mcznh</code> (<code>2026-12-08</code>, <code>#128</code>)</td>
+<td style="text-align: left;"><strong>Sim</strong> — testes e demo.</td>
+<td style="text-align: left;">Mantido no Git; excluído da imagem Docker de produção via <code>.dockerignore</code>.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>data/catalogo_videos_2026.json</code> (~155 KB)</td>
+<td style="text-align: left;">Catálogo de vídeos 2026 consumido pelo coletor <code>coletor_tiktok_2fa.py</code>.</td>
+<td style="text-align: left;"><code>Letícia Miti Takahashi</code> (<code>2026-11-05</code>)</td>
+<td style="text-align: left;"><code>eduarda-ogomes</code> (<code>2026-12-01</code>)</td>
+<td style="text-align: left;"><strong>Sim</strong> — pipeline de coleta 2FA.</td>
+<td style="text-align: left;">Mantido no Git; excluído da imagem Docker de produção via <code>.dockerignore</code>.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>data/fila_quarentena_2fa.json</code> (~372 KB)</td>
+<td style="text-align: left;">Fila de quarentena gerada/lida por <code>coletor_tiktok_2fa.py</code>.</td>
+<td style="text-align: left;"><code>Letícia Miti Takahashi</code> (<code>2026-11-05</code>)</td>
+<td style="text-align: left;"><code>eduarda-ogomes</code> (<code>2026-12-01</code>)</td>
+<td style="text-align: left;"><strong>Sim</strong> — pipeline de coleta 2FA.</td>
+<td style="text-align: left;">Mantido no Git; excluído da imagem Docker de produção via <code>.dockerignore</code>.</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>Item não rastreado (ignorado no <code>.gitignore</code>):</strong> <code>data/telemetria/metricas_execucao.jsonl</code> — log local de telemetria gerado em runtime por <code>src/telemetria/logger_metricas.py</code>.</li>
+</ul>
+<h3 id="arquivos-removidos-de-data-na-limpeza-2026-12-09">Arquivos removidos de <code>data/</code> na limpeza (<code>2026-12-09</code>)<a class="headerlink" href="#arquivos-removidos-de-data-na-limpeza-2026-12-09" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Arquivo removido</th>
+<th style="text-align: left;">Motivo da remoção</th>
+<th style="text-align: left;">Ajuste realizado</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>data/banco_vetorial_embeddings.csv</code> (~12,2 MB)</td>
+<td style="text-align: left;">Espelho CSV 100% redundante de <code>banco_vetorial_embeddings.json</code>, não lido em produção.</td>
+<td style="text-align: left;">Removida a validação do CSV em <code>tests/test_busca_vetorial.py</code>; caminho adicionado ao <code>.gitignore</code>.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>data/banco_aprovado_2fa.csv</code> (~588 KB)</td>
+<td style="text-align: left;">Espelho CSV 100% redundante de <code>banco_aprovado_2fa.json</code>, não lido em produção.</td>
+<td style="text-align: left;">Adicionado ao <code>.gitignore</code> para não ser recomitado pelo pipeline.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>data/base_aberta/lugares_osm.json</code> (~834 KB)</td>
+<td style="text-align: left;">Saída intermediária do coletor aberto, substituída em runtime/Supabase por <code>lugares_oficiais_df.json</code>.</td>
+<td style="text-align: left;">Removido sem impacto em código ou testes.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>data/base_aberta/quarentena_osm.json</code> (~379 KB)</td>
+<td style="text-align: left;">Fila intermediária de quarentena do coletor OSM sem uso em runtime ou testes.</td>
+<td style="text-align: left;">Removido sem impacto em código ou testes.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>data/resultados_benchmark_semana3.json</code> (~2,0 MB)</td>
+<td style="text-align: left;">Snapshot congelado do benchmark da Semana 3 (já preservado no <code>.zip</code> histórico e no Git).</td>
+<td style="text-align: left;">Removido na limpeza da Parte 4 junto com <code>test_resultados_benchmark.py</code> e <code>eval/juiz_concordancia.py</code>.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>data/resultados_benchmark_semana3.csv</code> (~132 KB)</td>
+<td style="text-align: left;">Exportação CSV congelada do benchmark da Semana 3.</td>
+<td style="text-align: left;">Removido na limpeza da Parte 4 junto com <code>test_resultados_benchmark.py</code> e <code>test_pacote_entrega_semana3.py</code>.</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="3c-parte-4-pastas-eval-e-tests-pos-correcoes">3C. Parte 4 — Pastas <code>eval/</code> e <code>tests/</code> (Pós-Correções)<a class="headerlink" href="#3c-parte-4-pastas-eval-e-tests-pos-correcoes" title="Permanent link">&para;</a></h2>
+<h3 id="3c1-pasta-eval-29-arquivos-mantidos-no-git">3C.1 Pasta <code>eval/</code> (29 arquivos mantidos no Git)<a class="headerlink" href="#3c1-pasta-eval-29-arquivos-mantidos-no-git" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Item / Grupo</th>
+<th style="text-align: left;">O que é / Para que serve</th>
+<th style="text-align: left;">Criado por (data)</th>
+<th style="text-align: left;">Última alteração no Git (data / PR)</th>
+<th style="text-align: left;">Ainda é necessário?</th>
+<th style="text-align: left;">Estado pós-correções (2026-12-09)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>eval/checar_drift.py</code> e <code>eval/baseline_drift.json</code></td>
+<td style="text-align: left;">Detector de drift em 3 camadas e baseline de referência; executados semanalmente por <code>checar-drift.yaml</code> e usados por <code>retreino-rag.yaml</code>.</td>
+<td style="text-align: left;"><code>cadasiso</code> (<code>2026-12-08</code>)</td>
+<td style="text-align: left;"><code>cadasiso</code> (<code>2026-12-08</code>, <code>#160</code>)</td>
+<td style="text-align: left;"><strong>Sim</strong> — LLMOps ativo.</td>
+<td style="text-align: left;">Mantidos e cobertos por <code>tests/test_checar_drift.py</code>.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>eval/gate_base_oficial.py</code></td>
+<td style="text-align: left;">Gate amostral da base aberta oficial DF; executado em <code>sync-supabase.yaml</code> e <code>atualizar_e_validar_indice.py</code>.</td>
+<td style="text-align: left;"><code>mcznh</code> (<code>2026-12-04</code>)</td>
+<td style="text-align: left;"><code>eduarda-ogomes</code> (<code>2026-12-06</code>, <code>#124</code>)</td>
+<td style="text-align: left;"><strong>Sim</strong> — CI/CD ativo.</td>
+<td style="text-align: left;">Mantido.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>eval/revalidar_base_expandida.py</code></td>
+<td style="text-align: left;">Revalidação atual do RAG e juiz GLM na base expandida (<code>289 + 79</code> locais).</td>
+<td style="text-align: left;"><code>cadasiso</code> (<code>2026-12-08</code>)</td>
+<td style="text-align: left;"><code>cadasiso</code> (<code>2026-12-08</code>, <code>#163</code>); ajuste de imports em <code>2026-12-09</code> (PR <code>#184</code>)</td>
+<td style="text-align: left;"><strong>Sim</strong> — avaliação atual.</td>
+<td style="text-align: left;">Mantido.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>eval/interpretador/</code> (<code>frases.jsonl</code>, <code>horarios_fala.jsonl</code>, <code>sala.json</code>)</td>
+<td style="text-align: left;">Datasets e gabaritos contínuos usados por <code>python -m interpretador avaliar</code>.</td>
+<td style="text-align: left;"><code>cadasiso</code> (<code>2026-11-05</code>–<code>24</code>)</td>
+<td style="text-align: left;"><code>cadasiso</code> (<code>2026-11-26</code>)</td>
+<td style="text-align: left;"><strong>Sim</strong> — eval do módulo.</td>
+<td style="text-align: left;">Mantidos.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>eval/voz/</code> (<code>README.md</code>, <code>roteiro.md</code>, <code>falas.jsonl</code>) + <code>eval/README.md</code></td>
+<td style="text-align: left;">Roteiro e gabaritos de transcrição usados por <code>src/voz/medir.py</code>.</td>
+<td style="text-align: left;"><code>cadasiso</code> (<code>2026-11-05</code>–<code>24</code>)</td>
+<td style="text-align: left;"><code>cadasiso</code> (<code>2026-11-26</code>)</td>
+<td style="text-align: left;"><strong>Sim</strong> — eval do módulo.</td>
+<td style="text-align: left;">Mantidos.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>eval/resultados/</code> (20 arquivos <code>.json</code>/<code>.txt</code>)</td>
+<td style="text-align: left;">Evidências experimentais das semanas 2 a 6 referenciadas em <code>STATUS.md</code> e <code>docs/experimentos/</code>.</td>
+<td style="text-align: left;"><code>cadasiso</code> (19 arquivos) e <code>mcznh</code> (<code>sla-multiagente-2026-12-08.json</code>)</td>
+<td style="text-align: left;"><code>2026-12-08</code> (<code>#135</code>, <code>#163</code>)</td>
+<td style="text-align: left;"><strong>Histórico / Evidência</strong></td>
+<td style="text-align: left;">Mantidos como registro documental das entregas.</td>
+</tr>
+</tbody>
+</table>
+<h4 id="arquivos-removidos-de-eval-2026-12-09">Arquivos removidos de <code>eval/</code> (<code>2026-12-09</code>)<a class="headerlink" href="#arquivos-removidos-de-eval-2026-12-09" title="Permanent link">&para;</a></h4>
+<ul>
+<li><code>eval/llm_pura_raciocinio.py</code> (<code>cadasiso</code>, <code>2026-11-10</code>): experimento único antigo (LLM pura com/sem reasoning).</li>
+<li><code>eval/calibrar_busca.py</code> (<code>cadasiso</code>, <code>2026-11-12</code>): script avulso antigo da Semana 3.</li>
+<li><code>eval/comparativo_ab.py</code> (<code>cadasiso</code>, <code>2026-11-12</code>, <code>#34</code>): comparativo A/B antigo (substituído na prática por <code>eval/revalidar_base_expandida.py</code>).</li>
+<li><code>eval/juiz_concordancia.py</code> (<code>cadasiso</code>, <code>2026-11-17</code>): dependia do snapshot <code>data/resultados_benchmark_semana3.json</code> removido na limpeza.</li>
+</ul>
+<h3 id="3c2-pasta-tests-47-arquivos-mantidos-conftestpy-46-test_py">3C.2 Pasta <code>tests/</code> (47 arquivos mantidos: <code>conftest.py</code> + 46 <code>test_*.py</code>)<a class="headerlink" href="#3c2-pasta-tests-47-arquivos-mantidos-conftestpy-46-test_py" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Resultado após a limpeza (<code>2026-12-09</code>):</strong> <code>1274 passed in 32.10s</code> (<code>ROLES_REPOSITORIO=memoria OFFLINE=1 LANGFUSE_TRACING_ENABLED=false .venv-test/bin/pytest -q tests</code>), com <strong>0 falhas e 0 warnings</strong>.</li>
+<li><strong>Distribuição de autoria inicial nos arquivos de <code>tests/</code>:</strong></li>
+<li><strong><code>cadasiso</code> (20 arquivos mantidos + 1 removido):</strong> <code>conftest.py</code>, <code>test_agente_pesquisa.py</code>, <code>test_agente_pessoal.py</code>, <code>test_busca_lexica_separacao.py</code>, <code>test_busca_vetorial.py</code>, <code>test_campos.py</code>, <code>test_checar_drift.py</code>, <code>test_comparador_ab.py</code>, <code>test_demo_multiagente.py</code>, <code>test_demo_multimodal.py</code>, <code>test_financas_pix.py</code>, <code>test_grafo_multiagente.py</code>, <code>test_guardrails_e_baseline.py</code>, <code>test_integracao_multiagente_salas.py</code>, <code>test_interpretador.py</code>, <code>test_logistica_salas.py</code>, <code>test_multiagent_state.py</code>, <code>test_pos_role_despesas.py</code>, <code>test_salas.py</code>, <code>test_salas_backend.py</code>, <code>test_voz.py</code> (+ removido <code>test_pacote_entrega_semana3.py</code>).</li>
+<li><strong><code>eduarda-ogomes</code> (15 arquivos):</strong> <code>test_agente_validacao_regras.py</code>, <code>test_auth.py</code>, <code>test_db_schema.py</code>, <code>test_evals_semana3.py</code> <em>(mantido — testa módulo ativo <code>src/telemetria/evals_semana3.py</code>)</em>, <code>test_experimentos_ab.py</code>, <code>test_fluxo_completo_dois_amigos.py</code>, <code>test_juiz_agentes.py</code>, <code>test_langfuse_observabilidade.py</code>, <code>test_logger_e_cache.py</code>, <code>test_observabilidade_e2e.py</code>, <code>test_retreino_rag.py</code>, <code>test_smoke.py</code>, <code>test_telemetria_agentes.py</code> (e manutenção pesada na suíte; <code>test_pipeline_haystack.py</code> removido com <code>pipeline_haystack.py</code>).</li>
+<li><strong><code>Samara Letícia</code> (7 arquivos):</strong> <code>test_agente_logistica.py</code>, <code>test_auth_repositorio.py</code>, <code>test_cenarios_multiagente.py</code>, <code>test_expurgo_lgpd.py</code>, <code>test_golden_dataset.py</code>, <code>test_logs_sem_dados_pessoais.py</code>, <code>test_transporte_df.py</code>.</li>
+<li><strong><code>mcznh</code> (5 arquivos):</strong> <code>test_agente_comunicacao.py</code>, <code>test_arquitetura_multiagente.py</code>, <code>test_coletor_dados_abertos.py</code>, <code>test_e2e_jornada_completa.py</code>, <code>test_estrategia_e_esquema.py</code>.</li>
+<li><strong><code>Letícia Miti Takahashi</code> (0 mantidos / 1 removido):</strong> <code>test_resultados_benchmark.py</code> <em>(removido na limpeza por validar apenas o snapshot congelado da Semana 3)</em>.</li>
+</ul>
+<h4 id="arquivos-removidos-de-tests-2026-12-09">Arquivos removidos de <code>tests/</code> (<code>2026-12-09</code>)<a class="headerlink" href="#arquivos-removidos-de-tests-2026-12-09" title="Permanent link">&para;</a></h4>
+<ul>
+<li><code>tests/test_pacote_entrega_semana3.py</code>: validava apenas o conteúdo do pacote <code>.zip</code> histórico da Semana 3.</li>
+<li><code>tests/test_resultados_benchmark.py</code>: validava apenas o snapshot congelado <code>data/resultados_benchmark_semana3.{json,csv}</code>.</li>
+<li><code>tests/test_pipeline_haystack.py</code>: testava apenas <code>src/rag/pipeline_haystack.py</code> (removido por não ser usado em produção/evals/CI).</li>
+</ul>
+<hr />
+<h2 id="3d-parte-5-pasta-src-pos-correcoes-e-reorganizacao-arquitetural">3D. Parte 5 — Pasta <code>src/</code> (Pós-Correções e Reorganização Arquitetural)<a class="headerlink" href="#3d-parte-5-pasta-src-pos-correcoes-e-reorganizacao-arquitetural" title="Permanent link">&para;</a></h2>
+<p>A pasta <code>src/</code> contém <strong>92 arquivos</strong> distribuídos na raiz e em <strong>11 pacotes</strong>, sem código morto evidente. Durante a auditoria (<code>2026-12-09</code>), a camada de infraestrutura/grafo foi separada dos agentes especialistas em <strong><code>src/orquestracao/</code></strong>, <code>src/state.py</code> foi movido para <strong><code>src/salas/repositorio.py</code></strong>, e <code>src/rag/pipeline_haystack.py</code> foi removido.</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Pacote / Caminho</th>
+<th style="text-align: center;">Qtd.</th>
+<th style="text-align: left;">Criador(es) inicial(is)</th>
+<th style="text-align: left;">Principais mantenedores / últimas datas</th>
+<th style="text-align: left;">O que faz e estado pós-correções (<code>2026-12-09</code>)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong><code>src/</code> (raiz)</strong> (<code>main.py</code>, <code>rate_limit.py</code>)</td>
+<td style="text-align: center;">2</td>
+<td style="text-align: left;"><code>eduarda-ogomes</code> (<code>main.py</code>, <code>rate_limit.py</code>)</td>
+<td style="text-align: left;"><code>eduarda-ogomes</code> (<code>2026-12-08</code>)</td>
+<td style="text-align: left;">App FastAPI principal (<code>/health</code> degradado, <code>/metrics</code>, <code>/rag/buscar</code>, <code>/api/comparativo/*</code>) e rate-limit (<code>src/state.py</code> movido para <code>src/salas/repositorio.py</code>).</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong><code>src/orquestracao/</code></strong> <em>(novo pacote)</em> (<code>grafo.py</code>, <code>estado.py</code>, <code>contratos.py</code>, <code>ferramentas.py</code>, <code>llm.py</code>, <code>cenarios.py</code>, <code>__init__.py</code>, <code>README.md</code>)</td>
+<td style="text-align: center;">8</td>
+<td style="text-align: left;"><code>cadasiso</code> (6 módulos, <code>2026-11-17</code>), <code>Samara Letícia</code> (<code>cenarios.py</code>, <code>2026-11-19</code>)</td>
+<td style="text-align: left;"><code>eduarda-ogomes</code> (<code>2026-12-09</code>), <code>cadasiso</code> (<code>2026-12-08</code>)</td>
+<td style="text-align: left;"><strong>Separado de <code>src/agentes/</code> em <code>2026-12-09</code></strong>: grafo LangGraph, <code>MultiAgentState</code>, <code>Cofre</code> privado (<code>RNF-02</code>), conferência literal (<code>conferir_trecho</code>), cliente OpenRouter/Langfuse, cenários e <code>README.md</code> próprio.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong><code>src/agentes/</code></strong> (<code>pessoal.py</code>, <code>pesquisa.py</code>, <code>logistica.py</code>, <code>validacao.py</code>, <code>comunicacao.py</code>, <code>juiz.py</code>, <code>prompts/*.md</code>, <code>README.md</code>, <code>__init__.py</code>)</td>
+<td style="text-align: center;">13</td>
+<td style="text-align: left;"><code>cadasiso</code> (<code>pessoal</code>, <code>pesquisa</code>), <code>Samara Letícia</code> (<code>logistica</code>), <code>eduarda-ogomes</code> (<code>validacao</code>, <code>juiz</code>), <code>mcznh</code> (<code>comunicacao</code>)</td>
+<td style="text-align: left;"><code>eduarda-ogomes</code> (<code>2026-12-09</code>), <code>mcznh</code> (<code>2026-12-08</code>, <code>#135</code>), <code>cadasiso</code> (<code>2026-12-08</code>, <code>#130</code>)</td>
+<td style="text-align: left;">Os 5 agentes + Juiz em 2 passagens. <strong>Ajustes (<code>2026-12-09</code>):</strong> <code>README.md</code> limpo (somente agentes/juiz), <code>juiz.py</code> documentado explicando Passagem 1 desligada por padrão e Passagem 2 sempre ativa; aberta <strong>Issue <code>#183</code></strong> para expor <code>pessoal.depois_do_role</code>.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong><code>src/salas/</code></strong></td>
+<td style="text-align: center;">11</td>
+<td style="text-align: left;"><code>cadasiso</code> (10 arquivos incluindo <code>repositorio.py</code>, <code>2026-11-10</code>), <code>eduarda-ogomes</code> (<code>experimentos.py</code>, <code>2026-12-08</code>)</td>
+<td style="text-align: left;"><code>eduarda-ogomes</code> (<code>2026-12-08</code>), <code>mcznh</code> (<code>2026-12-08</code>), <code>Samara Letícia</code> (<code>2026-12-08</code>), <code>cadasiso</code> (<code>2026-12-08</code>)</td>
+<td style="text-align: left;">Regras e rotas <code>/api/salas</code>, cruzamento de janelas, horários, sugestões determinísticas, experimento A/B (<code>#161</code>) e <strong><code>repositorio.py</code></strong> (ex-<code>src/state.py</code>, movido e atualizado em 22 arquivos).</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong><code>src/rag/</code></strong></td>
+<td style="text-align: center;">11</td>
+<td style="text-align: left;"><code>cadasiso</code> (<code>busca_vetorial</code>, <code>comparador_ab</code>, <code>guardrails</code>, <code>llm_*</code>), <code>eduarda-ogomes</code> (<code>busca_lexica</code>), <code>Letícia Miti Takahashi</code> (<code>banco_vetorial</code>, <code>coletor_tiktok_2fa</code>), <code>mcznh</code> (<code>coletor_dados_abertos</code>, <code>taxonomia</code>)</td>
+<td style="text-align: left;"><code>cadasiso</code> (<code>2026-12-08</code>, <code>#130</code>), <code>mcznh</code> (<code>2026-12-08</code>, <code>#128</code>)</td>
+<td style="text-align: left;">Busca léxica + vetorial (<code>gemini-embedding-001</code>), fusão RRF, guardrails, taxonomia e coletores 2FA/abertos (<code>pipeline_haystack.py</code> + <code>haystack-ai</code> removidos em <code>2026-12-09</code>).</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong><code>src/interpretador/</code></strong></td>
+<td style="text-align: center;">16</td>
+<td style="text-align: left;"><code>cadasiso</code> (todos os 16 arquivos, <code>2026-11-05</code>–<code>10</code>)</td>
+<td style="text-align: left;"><code>eduarda-ogomes</code> (<code>2026-12-08</code>), <code>mcznh</code> (<code>2026-12-01</code>)</td>
+<td style="text-align: left;">NLU híbrido (regras determinísticas + pseudonimização + LLM) dos 4 campos secretos e intenções.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong><code>src/voz/</code></strong></td>
+<td style="text-align: center;">9</td>
+<td style="text-align: left;"><code>cadasiso</code> (todos os 9 arquivos, <code>2026-11-05</code>–<code>24</code>)</td>
+<td style="text-align: left;"><code>cadasiso</code> (<code>2026-11-26</code>), <code>eduarda-ogomes</code> (<code>2026-12-08</code>)</td>
+<td style="text-align: left;">Transcrição sem retenção via OpenRouter (<code>/voz</code>, <code>/salas/{codigo}/voz/horarios</code>), cotas, WER e síntese local.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong><code>src/telemetria/</code></strong></td>
+<td style="text-align: center;">7</td>
+<td style="text-align: left;"><code>eduarda-ogomes</code> (<code>telemetria</code>, <code>logger_metricas</code>, <code>evals_semana3</code>, <code>langfuse_agentes</code>), <code>Samara Letícia</code> (<code>logs_seguros</code>), <code>cadasiso</code> (<code>_env</code>)</td>
+<td style="text-align: left;"><code>eduarda-ogomes</code> (<code>2026-12-09</code>), <code>Samara Letícia</code> (<code>2026-12-08</code>), <code>cadasiso</code> (<code>2026-12-08</code>)</td>
+<td style="text-align: left;">Langfuse Cloud v5, logger JSON sem PII, sanitização de tracebacks e avaliador híbrido (<code>evals_semana3.py</code> documentado como módulo ativo).</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong><code>src/financas/</code></strong></td>
+<td style="text-align: center;">5</td>
+<td style="text-align: left;"><code>cadasiso</code> (todos os 5 arquivos, <code>2026-11-12</code>)</td>
+<td style="text-align: left;"><code>cadasiso</code> (<code>2026-12-08</code>, <code>#133</code>)</td>
+<td style="text-align: left;">Orçamento sigiloso, rateio do pós-rolê e geração/validação de Pix BR Code (100% determinístico).</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong><code>src/db/</code></strong></td>
+<td style="text-align: center;">4</td>
+<td style="text-align: left;"><code>eduarda-ogomes</code> (<code>schema.sql</code>, <code>supabase_client.py</code>, <code>__init__.py</code>), <code>Samara Letícia</code> (<code>repositorio_auth.py</code>)</td>
+<td style="text-align: left;"><code>eduarda-ogomes</code> (<code>2026-12-09</code>), <code>mcznh</code> (<code>2026-12-08</code>), <code>Samara Letícia</code> (<code>2026-12-03</code>)</td>
+<td style="text-align: left;">DDL PostgreSQL/Supabase, cliente SQL resiliente com fallback local em <code>lugares_oficiais_df.json</code> e repositório de auth.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong><code>src/auth/</code></strong></td>
+<td style="text-align: center;">3</td>
+<td style="text-align: left;"><code>eduarda-ogomes</code> (<code>rotas.py</code>, <code>__init__.py</code>), <code>Samara Letícia</code> (<code>repositorio.py</code>)</td>
+<td style="text-align: left;"><code>Samara Letícia</code> (<code>2026-12-08</code>, <code>X-Token</code>)</td>
+<td style="text-align: left;">Cadastro, login, perfil e vínculo de salas (<code>/api/auth</code>).</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong><code>src/logistica/</code></strong></td>
+<td style="text-align: center;">2</td>
+<td style="text-align: left;"><code>Samara Letícia</code> (<code>transporte_df.py</code>, <code>__init__.py</code>, <code>2026-11-12</code>)</td>
+<td style="text-align: left;"><code>Samara Letícia</code> (<code>2026-11-19</code>, <code>#67</code>)</td>
+<td style="text-align: left;">Distância Haversine/viária, 35 RAs do DF e escolha determinística do transporte.</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>Validação pós-refatoração (<code>2026-12-09</code>):</strong> <code>docs/arquitetura/img/grafo_multiagente.svg</code> regenerado, <code>AGENTS.md</code> e <code>docs/arquitetura/</code>/<code>docs/experimentos/</code> atualizados, e suíte completa aprovada (<code>1274 passed in 32.10s</code>).</li>
+</ul>
+<h3 id="3d1-detalhamento-de-responsaveis-no-src-foco-em-ia-agentes-orquestracao-e-rag">3D.1 Detalhamento de Responsáveis no <code>src/</code> (Foco em IA, Agentes, Orquestração e RAG)<a class="headerlink" href="#3d1-detalhamento-de-responsaveis-no-src-foco-em-ia-agentes-orquestracao-e-rag" title="Permanent link">&para;</a></h3>
+<blockquote>
+<p><em>Nota metodológica:</em> Os arquivos de <code>src/agentes/</code> e <code>src/orquestracao/</code> receberam em <code>2026-12-09</code> o commit estrutural de reorganização (<code>32fb474</code>, <code>eduarda-ogomes</code>) que separou a camada de orquestração e atualizou imports. Abaixo constam o <strong>criador original</strong>, a <strong>última edição funcional</strong> (antes ou incluindo melhorias reais) e o <strong>total de commits</strong> via <code>git log --follow</code>.</p>
+</blockquote>
+<h4 id="srcagentes-agentes-especialistas-juiz-e-prompts"><code>src/agentes/</code> (Agentes Especialistas, Juiz e Prompts)<a class="headerlink" href="#srcagentes-agentes-especialistas-juiz-e-prompts" title="Permanent link">&para;</a></h4>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Arquivo</th>
+<th style="text-align: left;">Criado por (data)</th>
+<th style="text-align: left;">Última edição (data)</th>
+<th style="text-align: center;">Commits</th>
+<th style="text-align: left;">Responsabilidade principal</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>pessoal.py</code></td>
+<td style="text-align: left;"><code>cadasiso</code> (<code>2026-11-17</code>)</td>
+<td style="text-align: left;"><code>eduarda-ogomes</code> (<code>2026-12-09</code>)</td>
+<td style="text-align: center;">5</td>
+<td style="text-align: left;">Agente 1 Pessoal: pré-rolê (regras) e <code>depois_do_role</code> (LLM + divisão Pix; pendente exposição na UI via Issue <code>#183</code>).</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>pesquisa.py</code></td>
+<td style="text-align: left;"><code>cadasiso</code> (<code>2026-11-17</code>)</td>
+<td style="text-align: left;"><code>eduarda-ogomes</code> (<code>2026-12-09</code>)</td>
+<td style="text-align: center;">8</td>
+<td style="text-align: left;">Agente 3 Pesquisa: parecer sobre candidatos ranqueados pelo RAG + filtragem por janela/restrições.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>logistica.py</code></td>
+<td style="text-align: left;"><code>Samara Letícia</code> (<code>2026-11-19</code>)</td>
+<td style="text-align: left;"><code>Samara Letícia</code> (<code>2026-11-19</code>) <em>(refactor <code>2026-12-09</code>)</em></td>
+<td style="text-align: center;">4</td>
+<td style="text-align: left;">Agente 2 Logística: "Menor Miséria" determinística (distância e transporte via <code>src/logistica/transporte_df.py</code>).</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>validacao.py</code></td>
+<td style="text-align: left;"><code>eduarda-ogomes</code> (<code>2026-11-19</code>)</td>
+<td style="text-align: left;"><code>mcznh</code> (<code>2026-12-08</code>) <em>(refactor <code>2026-12-09</code>)</em></td>
+<td style="text-align: center;">6</td>
+<td style="text-align: left;">Agente 5 Validação: verificação determinística de regras (<code>RNF-01</code>/<code>RNF-02</code>, orçamento secreto, restrições).</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>comunicacao.py</code></td>
+<td style="text-align: left;"><code>mcznh</code> (<code>2026-11-17</code>)</td>
+<td style="text-align: left;"><code>eduarda-ogomes</code> (<code>2026-12-09</code>)</td>
+<td style="text-align: center;">10</td>
+<td style="text-align: left;">Agente 4 Comunicação: geração dos 3 cartões finais (Opção A, B e C econômica) sem vazar dados privados.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>juiz.py</code></td>
+<td style="text-align: left;"><code>eduarda-ogomes</code> (<code>2026-11-19</code>)</td>
+<td style="text-align: left;"><code>eduarda-ogomes</code> (<code>2026-12-09</code>)</td>
+<td style="text-align: center;">7</td>
+<td style="text-align: left;">Juiz LLM em 2 passagens: Passagem 1 (<code>julgar_parecer_pesquisa</code>, desligada por padrão) e Passagem 2 (<code>julgar_cartoes_comunicacao</code>, ativa em produção).</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>prompts/pessoal_pos_role.md</code></td>
+<td style="text-align: left;"><code>cadasiso</code> (<code>2026-11-17</code>)</td>
+<td style="text-align: left;"><code>cadasiso</code> (<code>2026-11-17</code>)</td>
+<td style="text-align: center;">1</td>
+<td style="text-align: left;">Prompt do Agente Pessoal para fechamento pós-rolê.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>prompts/pesquisa.md</code></td>
+<td style="text-align: left;"><code>cadasiso</code> (<code>2026-11-17</code>)</td>
+<td style="text-align: left;"><code>cadasiso</code> (<code>2026-12-04</code>)</td>
+<td style="text-align: center;">2</td>
+<td style="text-align: left;">Prompt do Agente de Pesquisa.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>prompts/comunicacao.md</code></td>
+<td style="text-align: left;"><code>mcznh</code> (<code>2026-11-17</code>)</td>
+<td style="text-align: left;"><code>mcznh</code> (<code>2026-11-17</code>)</td>
+<td style="text-align: center;">2</td>
+<td style="text-align: left;">Prompt do Agente de Comunicação.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>prompts/juiz_pesquisa.md</code></td>
+<td style="text-align: left;"><code>eduarda-ogomes</code> (<code>2026-11-19</code>)</td>
+<td style="text-align: left;"><code>cadasiso</code> (<code>2026-12-04</code>)</td>
+<td style="text-align: center;">2</td>
+<td style="text-align: left;">Prompt da Passagem 1 do Juiz (parecer de pesquisa).</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>prompts/juiz_comunicacao.md</code></td>
+<td style="text-align: left;"><code>eduarda-ogomes</code> (<code>2026-11-19</code>)</td>
+<td style="text-align: left;"><code>mcznh</code> (<code>2026-12-08</code>)</td>
+<td style="text-align: center;">4</td>
+<td style="text-align: left;">Prompt da Passagem 2 do Juiz (cartões de comunicação).</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>README.md</code></td>
+<td style="text-align: left;"><code>cadasiso</code> (<code>2026-11-17</code>)</td>
+<td style="text-align: left;"><code>eduarda-ogomes</code> (<code>2026-12-09</code>)</td>
+<td style="text-align: center;">7</td>
+<td style="text-align: left;">Documentação dos agentes especialistas e do juiz.</td>
+</tr>
+</tbody>
+</table>
+<h4 id="srcorquestracao-grafo-langgraph-estado-contratos-e-cliente-llm"><code>src/orquestracao/</code> (Grafo LangGraph, Estado, Contratos e Cliente LLM)<a class="headerlink" href="#srcorquestracao-grafo-langgraph-estado-contratos-e-cliente-llm" title="Permanent link">&para;</a></h4>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Arquivo</th>
+<th style="text-align: left;">Criado por (data)</th>
+<th style="text-align: left;">Última edição (data)</th>
+<th style="text-align: center;">Commits</th>
+<th style="text-align: left;">Responsabilidade principal</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>grafo.py</code></td>
+<td style="text-align: left;"><code>cadasiso</code> (<code>2026-11-17</code>)</td>
+<td style="text-align: left;"><code>eduarda-ogomes</code> (<code>2026-12-09</code>)</td>
+<td style="text-align: center;">14</td>
+<td style="text-align: left;">Montagem e execução do grafo LangGraph (<code>executar_grafo</code>, fluxo multiagente e fallback).</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>estado.py</code></td>
+<td style="text-align: left;"><code>cadasiso</code> (<code>2026-11-17</code>)</td>
+<td style="text-align: left;"><code>eduarda-ogomes</code> (<code>2026-12-09</code>)</td>
+<td style="text-align: center;">6</td>
+<td style="text-align: left;"><code>MultiAgentState</code> e <code>Cofre</code> privado (garante <code>RNF-02</code>: dados sensíveis nunca vazam entre agentes/cartões).</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>contratos.py</code></td>
+<td style="text-align: left;"><code>cadasiso</code> (<code>2026-11-17</code>)</td>
+<td style="text-align: left;"><code>eduarda-ogomes</code> (<code>2026-12-09</code>)</td>
+<td style="text-align: center;">2</td>
+<td style="text-align: left;">Contratos tipados (<code>ParecerPesquisa</code>, <code>CartoesComunicacao</code>, etc.).</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>ferramentas.py</code></td>
+<td style="text-align: left;"><code>cadasiso</code> (<code>2026-11-17</code>)</td>
+<td style="text-align: left;"><code>eduarda-ogomes</code> (<code>2026-12-09</code>)</td>
+<td style="text-align: center;">6</td>
+<td style="text-align: left;">Ferramentas determinísticas compartilhadas (<code>conferir_trecho</code>, normalização e checagens).</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>llm.py</code></td>
+<td style="text-align: left;"><code>cadasiso</code> (<code>2026-11-17</code>)</td>
+<td style="text-align: left;"><code>eduarda-ogomes</code> (<code>2026-12-09</code>)</td>
+<td style="text-align: center;">7</td>
+<td style="text-align: left;">Cliente OpenRouter compartilhado pelos agentes + instrumentação Langfuse + leitura de <code>agentes/prompts/</code>.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>cenarios.py</code></td>
+<td style="text-align: left;"><code>Samara Letícia</code> (<code>2026-11-19</code>)</td>
+<td style="text-align: left;"><code>eduarda-ogomes</code> (<code>2026-12-09</code>)</td>
+<td style="text-align: center;">2</td>
+<td style="text-align: left;">Cenários determinísticos/simulados de execução do grafo.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>README.md</code></td>
+<td style="text-align: left;"><code>eduarda-ogomes</code> (<code>2026-12-09</code>)</td>
+<td style="text-align: left;"><code>eduarda-ogomes</code> (<code>2026-12-09</code>)</td>
+<td style="text-align: center;">1</td>
+<td style="text-align: left;">Documentação da camada de orquestração separada dos agentes.</td>
+</tr>
+</tbody>
+</table>
+<h4 id="srcrag-11-arquivos-mantidos-busca-hibrida-embeddings-guardrails-e-coletores"><code>src/rag/</code> (11 arquivos mantidos — Busca Híbrida, Embeddings, Guardrails e Coletores)<a class="headerlink" href="#srcrag-11-arquivos-mantidos-busca-hibrida-embeddings-guardrails-e-coletores" title="Permanent link">&para;</a></h4>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Arquivo</th>
+<th style="text-align: left;">Criado por (data)</th>
+<th style="text-align: left;">Última edição (data)</th>
+<th style="text-align: center;">Commits</th>
+<th style="text-align: left;">Responsabilidade principal</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>busca_lexica.py</code></td>
+<td style="text-align: left;"><code>eduarda-ogomes</code> (<code>2026-11-05</code>)</td>
+<td style="text-align: left;"><code>cadasiso</code> (<code>2026-12-08</code>)</td>
+<td style="text-align: center;">11</td>
+<td style="text-align: left;">Busca léxica/BM25 e ranqueamento por atributos na base.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>busca_vetorial.py</code></td>
+<td style="text-align: left;"><code>cadasiso</code> (<code>2026-11-12</code>)</td>
+<td style="text-align: left;"><code>mcznh</code> (<code>2026-12-08</code>)</td>
+<td style="text-align: center;">4</td>
+<td style="text-align: left;">Busca semântica (<code>gemini-embedding-001</code>) e fusão RRF híbrida.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>banco_vetorial.py</code></td>
+<td style="text-align: left;"><code>Letícia Miti Takahashi</code> (<code>2026-11-05</code>)</td>
+<td style="text-align: left;"><code>mcznh</code> (<code>2026-12-08</code>)</td>
+<td style="text-align: center;">9</td>
+<td style="text-align: left;">Geração/persistência do índice vetorial JSON (<code>data/banco_vetorial_embeddings.json</code>).</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>guardrails.py</code></td>
+<td style="text-align: left;"><code>cadasiso</code> (<code>2026-11-10</code>)</td>
+<td style="text-align: left;"><code>cadasiso</code> (<code>2026-12-08</code>)</td>
+<td style="text-align: center;">4</td>
+<td style="text-align: left;">Guardrails determinísticos contra alucinação, preços e RAs inválidas.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>llm_pura.py</code></td>
+<td style="text-align: left;"><code>cadasiso</code> (<code>2026-11-10</code>)</td>
+<td style="text-align: left;"><code>cadasiso</code> (<code>2026-12-08</code>)</td>
+<td style="text-align: center;">5</td>
+<td style="text-align: left;">Baseline sem RAG (LLM pura) usada em benchmarks comparativos.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>llm_rag.py</code></td>
+<td style="text-align: left;"><code>cadasiso</code> (<code>2026-11-12</code>)</td>
+<td style="text-align: left;"><code>cadasiso</code> (<code>2026-12-08</code>)</td>
+<td style="text-align: center;">5</td>
+<td style="text-align: left;">Geração aumentada por recuperação (RAG) com contexto da base DF.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>comparador_ab.py</code></td>
+<td style="text-align: left;"><code>cadasiso</code> (<code>2026-11-12</code>)</td>
+<td style="text-align: left;"><code>cadasiso</code> (<code>2026-12-04</code>)</td>
+<td style="text-align: center;">5</td>
+<td style="text-align: left;">Comparador automatizado A/B de estratégias de busca e resposta.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>taxonomia.py</code></td>
+<td style="text-align: left;"><code>mcznh</code> (<code>2026-12-01</code>)</td>
+<td style="text-align: left;"><code>mcznh</code> (<code>2026-12-04</code>)</td>
+<td style="text-align: center;">2</td>
+<td style="text-align: left;">Taxonomia unificada de categorias/tags compatível entre base 2FA e base aberta.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>coletor_dados_abertos.py</code></td>
+<td style="text-align: left;"><code>mcznh</code> (<code>2026-12-03</code>)</td>
+<td style="text-align: left;"><code>mcznh</code> (<code>2026-12-04</code>)</td>
+<td style="text-align: center;">2</td>
+<td style="text-align: left;">Coletor de dados oficiais/abertos do DF (<code>lugares_oficiais_df.json</code>).</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>coletor_tiktok_2fa.py</code></td>
+<td style="text-align: left;"><code>Letícia Miti Takahashi</code> (<code>2026-11-05</code>)</td>
+<td style="text-align: left;"><code>mcznh</code> (<code>2026-12-08</code>)</td>
+<td style="text-align: center;">7</td>
+<td style="text-align: left;">Pipeline de coleta curada 2FA (<code>banco_aprovado_2fa.json</code> e quarentena).</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p><em>Removido em <code>2026-12-09</code>:</em> <code>src/rag/pipeline_haystack.py</code> (<code>eduarda-ogomes</code>, <code>2026-11-12</code>), <code>tests/test_pipeline_haystack.py</code> e a dependência <code>haystack-ai==3.5.0</code> de <code>requirements.txt</code> (demonstrador da Semana 3 sem uso em produção/evals/CI).</p>
+</blockquote>
+<h4 id="srcinterpretador-nlu-dos-4-campos-secretos-reserva-llm"><code>src/interpretador/</code> (NLU dos 4 Campos Secretos + Reserva LLM)<a class="headerlink" href="#srcinterpretador-nlu-dos-4-campos-secretos-reserva-llm" title="Permanent link">&para;</a></h4>
+<ul>
+<li><strong>Autoria:</strong> Todos os <strong>16 arquivos</strong> foram criados por <strong><code>cadasiso</code></strong> (<code>2026-11-05</code> a <code>2026-11-10</code>), com ajustes pontuais posteriores de <code>eduarda-ogomes</code> (6 arquivos, <code>2026-11-10</code> a <code>2026-12-08</code>) e <code>mcznh</code> (<code>campos.py</code> em <code>2026-12-01</code>).</li>
+<li><strong>Papel atual vs legado:</strong></li>
+<li><strong>Em uso ativo na produção (regras determinísticas, sem LLM):</strong> <code>campos.py</code> (8 commits — resolve os 4 campos secretos da Tela 2 localmente para não vazar origem nem teto financeiro), <code>lugares.py</code>, <code>numeros.py</code>, <code>tempo.py</code>, <code>config.py</code>, <code>config.toml</code> e <code>pseudonimo.py</code>.</li>
+<li><strong>Reserva / CLI / Eval (<code>ADR 0007</code>):</strong> <code>interpretar.py</code>, <code>llm.py</code>, <code>esquema.py</code>, <code>contrato.py</code>, <code>prompts/interpretar.md</code>, <code>avaliar.py</code> e <code>__main__.py</code> (interpretador de mensagens livres usado apenas como fallback opcional do campo de horários e em avaliações).</li>
+</ul>
+<h4 id="srctelemetria-observabilidade-langfuse-metricas-e-seguranca-de-logs"><code>src/telemetria/</code> (Observabilidade, Langfuse, Métricas e Segurança de Logs)<a class="headerlink" href="#srctelemetria-observabilidade-langfuse-metricas-e-seguranca-de-logs" title="Permanent link">&para;</a></h4>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Arquivo</th>
+<th style="text-align: left;">Criado por (data)</th>
+<th style="text-align: left;">Última edição (data)</th>
+<th style="text-align: center;">Commits</th>
+<th style="text-align: left;">Responsabilidade principal</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>langfuse_agentes.py</code></td>
+<td style="text-align: left;"><code>eduarda-ogomes</code> (<code>2026-11-20</code>)</td>
+<td style="text-align: left;"><code>eduarda-ogomes</code> (<code>2026-12-08</code>)</td>
+<td style="text-align: center;">5</td>
+<td style="text-align: left;">Tracing de spans/gerações dos agentes no Langfuse Cloud v5 (com sanitização de PII).</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>telemetria.py</code></td>
+<td style="text-align: left;"><code>eduarda-ogomes</code> (<code>2026-11-05</code>)</td>
+<td style="text-align: left;"><code>cadasiso</code> (<code>2026-12-08</code>)</td>
+<td style="text-align: center;">11</td>
+<td style="text-align: left;">Cliente e helpers centrais de observabilidade/métricas da API.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>evals_semana3.py</code></td>
+<td style="text-align: left;"><code>eduarda-ogomes</code> (<code>2026-11-12</code>)</td>
+<td style="text-align: left;"><code>eduarda-ogomes</code> (<code>2026-12-09</code>)</td>
+<td style="text-align: center;">8</td>
+<td style="text-align: left;">Avaliador híbrido (regras + juiz) utilizado no CI/CD e em <code>revalidar_base_expandida.py</code>.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>logger_metricas.py</code></td>
+<td style="text-align: left;"><code>eduarda-ogomes</code> (<code>2026-11-10</code>)</td>
+<td style="text-align: left;"><code>cadasiso</code> (<code>2026-11-12</code>)</td>
+<td style="text-align: center;">2</td>
+<td style="text-align: left;">Gravação local em JSONL (<code>data/telemetria/metricas_execucao.jsonl</code>).</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>logs_seguros.py</code></td>
+<td style="text-align: left;"><code>Samara Letícia</code> (<code>2026-12-08</code>)</td>
+<td style="text-align: left;"><code>Samara Letícia</code> (<code>2026-12-08</code>)</td>
+<td style="text-align: center;">2</td>
+<td style="text-align: left;">Sanitização de tracebacks e remoção de dados pessoais em logs (<code>LGPD</code>).</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>_env.py</code></td>
+<td style="text-align: left;"><code>cadasiso</code> (<code>2026-12-08</code>)</td>
+<td style="text-align: left;"><code>cadasiso</code> (<code>2026-12-08</code>)</td>
+<td style="text-align: center;">1</td>
+<td style="text-align: left;">Carregamento isolado de variáveis de ambiente de telemetria.</td>
+</tr>
+</tbody>
+</table>
+<h4 id="demais-pacotes-do-src-logistica-voz-salas-financas-auth-db-raiz">Demais pacotes do <code>src/</code> (<code>logistica</code>, <code>voz</code>, <code>salas</code>, <code>financas</code>, <code>auth</code>, <code>db</code>, raiz)<a class="headerlink" href="#demais-pacotes-do-src-logistica-voz-salas-financas-auth-db-raiz" title="Permanent link">&para;</a></h4>
+<ul>
+<li><strong><code>src/logistica/transporte_df.py</code>:</strong> criado e mantido por <strong><code>Samara Letícia</code></strong> (<code>2026-11-12</code>–<code>2026-11-19</code>, 7 commits).</li>
+<li><strong><code>src/voz/</code> (10 arquivos):</strong> criado e mantido integralmente por <strong><code>cadasiso</code></strong> (<code>2026-11-05</code>–<code>2026-11-26</code>).</li>
+<li><strong><code>src/financas/</code> (5 arquivos):</strong> criado e mantido integralmente por <strong><code>cadasiso</code></strong> (<code>2026-11-12</code>–<code>2026-12-08</code>).</li>
+<li><strong><code>src/salas/</code> (11 arquivos):</strong> criado por <strong><code>cadasiso</code></strong> (10 arquivos em <code>2026-11-10</code>, incluindo <code>repositorio.py</code> ex-<code>state.py</code>), com <code>experimentos.py</code> criado por <strong><code>eduarda-ogomes</code></strong> (<code>2026-12-08</code>) e manutenção distribuída entre <code>eduarda-ogomes</code>, <code>mcznh</code>, <code>Samara Letícia</code> e <code>cadasiso</code>.</li>
+<li><strong><code>src/auth/</code> (3 arquivos):</strong> <code>rotas.py</code> criado e mantido por <strong><code>eduarda-ogomes</code></strong> (<code>2026-12-02</code>–<code>2026-12-09</code>, 10 commits); <code>repositorio.py</code> criado por <strong><code>Samara Letícia</code></strong> (<code>2026-12-03</code>, 5 commits com ajustes de <code>eduarda-ogomes</code>).</li>
+<li><strong><code>src/db/</code> (4 arquivos):</strong> <code>schema.sql</code> (12 commits) e <code>supabase_client.py</code> (14 commits) criados e mantidos por <strong><code>eduarda-ogomes</code></strong> (<code>2026-11-10</code>–<code>2026-12-09</code>); <code>repositorio_auth.py</code> criado por <strong><code>Samara Letícia</code></strong> (<code>2026-12-03</code>).</li>
+<li><strong><code>src/</code> raiz (<code>main.py</code>, <code>rate_limit.py</code>):</strong> criados e mantidos por <strong><code>eduarda-ogomes</code></strong> (<code>2026-11-05</code> e <code>2026-12-06</code>).</li>
+</ul>
+<hr />
+<h2 id="4-parte-6-pasta-frontend-49-arquivos-pos-correcoes">4. Parte 6 — Pasta <code>frontend/</code> (49 arquivos pós-correções)<a class="headerlink" href="#4-parte-6-pasta-frontend-49-arquivos-pos-correcoes" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>Stack e build:</strong> React <code>19.1.0</code> + TypeScript <code>5.8.2</code> + Vite <code>6.2.6</code> (<code>npm run typecheck</code> e <code>npm run build</code> passando sem erros; bundle <code>367.52 kB</code> JS + <code>81.49 kB</code> CSS).</li>
+<li><strong>Autoria:</strong> <strong>100% dos arquivos</strong> de <code>frontend/</code> foram criados e mantidos por <strong><code>eduarda-ogomes</code></strong> (<code>2026-12-01</code> a <code>2026-12-09</code>).</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Subpasta / Grupo</th>
+<th style="text-align: center;">Qtd</th>
+<th style="text-align: left;">Função / Conteúdo</th>
+<th style="text-align: left;">Estado pós-correções (<code>2026-12-09</code>)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Raiz (<code>index.html</code>, <code>package*.json</code>, <code>tsconfig*.json</code>, <code>vite.config.ts</code>)</td>
+<td style="text-align: center;">6</td>
+<td style="text-align: left;">Entrypoint HTML, scripts (<code>dev</code>, <code>build</code>, <code>typecheck</code>, <code>preview</code>), proxy <code>/api</code> → <code>127.0.0.1:8000</code></td>
+<td style="text-align: left;"><strong>Ativo</strong></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>public/</code> (<code>manifest.webmanifest</code> + <code>assets/logos/</code>)</td>
+<td style="text-align: center;">18</td>
+<td style="text-align: left;">Manifesto PWA, favicon, ícones e variações da logo <em>Qual o Plano?</em></td>
+<td style="text-align: left;"><strong>Ativo</strong></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>src/</code> núcleo (<code>main.tsx</code>, <code>App.tsx</code>, <code>api/salasApi.ts</code>, <code>types/role.ts</code>, <code>styles/theme.css</code>, <code>data/</code>)</td>
+<td style="text-align: center;">7</td>
+<td style="text-align: left;">Roteamento SPA (<code>/</code>, <code>/como-funciona</code>, <code>/teste</code>, <code>/meus-dados</code>, <code>/votacao</code>, <code>/resultado</code>), cliente HTTP, tipos e RAs do DF</td>
+<td style="text-align: left;"><strong>Ativo</strong></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>src/pages/</code> (<code>HomePage</code>, <code>AuthPage</code>, <code>MeusDadosPage</code>, <code>VotacaoPage</code>, <code>ResultadoPage</code>, <code>DemoPage</code>, <code>ComoFuncionaPage</code>)</td>
+<td style="text-align: center;">7</td>
+<td style="text-align: left;">7 páginas do fluxo completo do usuário e modo demo</td>
+<td style="text-align: left;"><strong>Ativo</strong></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>src/components/</code> (<code>AccountDialogs</code>, <code>BrasiliaProgress</code>, <code>ConfettiBurst</code>, <code>ConfirmDialog</code>, <code>ParticipantSwitcher</code>, <code>PosRoleSection</code>, <code>RegioesDatalist</code>, <code>ScheduleGrid</code>, <code>Stepper</code>, <code>Topbar</code>, <code>TurmaPanel</code>)</td>
+<td style="text-align: center;">11</td>
+<td style="text-align: left;">Componentes reutilizáveis da UI; <code>PosRoleSection.tsx</code> implementa rateio/PIX e tem lacuna mapeada na <strong>Issue <code>#183</code></strong> (exposição do Agente Pessoal pós-rolê)</td>
+<td style="text-align: left;"><strong>Ativo</strong></td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p><em>Removido em <code>2026-12-09</code>:</em> <code>frontend/src/components/MapAndHistoryAccordions.tsx</code> (<code>eduarda-ogomes</code>, <code>2026-12-01</code>–<code>2026-12-04</code>) — componente legado com 0 referências em todo o projeto; removido com <code>typecheck</code> e <code>build</code> validados.</p>
+</blockquote>
+<hr />
+<h2 id="5-parte-7-pasta-docs-101-arquivos-pos-correcoes">5. Parte 7 — Pasta <code>docs/</code> (101 arquivos pós-correções)<a class="headerlink" href="#5-parte-7-pasta-docs-101-arquivos-pos-correcoes" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Subpasta</th>
+<th style="text-align: center;">Qtd</th>
+<th style="text-align: left;">Função principal</th>
+<th style="text-align: left;">Autoria predominante (início → último)</th>
+<th style="text-align: left;">Estado pós-correções (<code>2026-12-09</code>)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>docs/arquitetura/</code></td>
+<td style="text-align: center;">8</td>
+<td style="text-align: left;">Mapa interativo (<code>index.html</code>), validador (<code>checar.mjs</code>), deploy GitHub Pages (<code>publicar.sh</code>), <code>multiagente.md</code>/<code>.html</code> e <code>grafo_multiagente.svg</code></td>
+<td style="text-align: left;"><code>cadasiso</code> (11-03), <code>mcznh</code> (11-17/19) → <code>eduarda-ogomes</code> (12-09)</td>
+<td style="text-align: left;"><strong>Ativo e testado</strong> (<code>checar.mjs</code>: 59 cards, 52 setas, 0 erros, 0 avisos)</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>docs/decisoes/</code></td>
+<td style="text-align: center;">27</td>
+<td style="text-align: left;">24 ADRs (<code>0000</code>–<code>0023</code>), <code>README.md</code> e <code>revisoes/0004-*</code> registrando decisões técnicas e alternativas</td>
+<td style="text-align: left;"><code>cadasiso</code> (<code>0000</code>–<code>0017</code>, <code>0021</code>), <code>Samara Letícia</code> (<code>0008</code>, <code>0013</code>, <code>0019</code>), <code>eduarda-ogomes</code> (<code>0018</code>, <code>0020</code>, <code>0022</code>, <code>0023</code>)</td>
+<td style="text-align: left;"><strong>Essencial</strong> — criado <strong><a href="../decisoes/0023-separacao-orquestracao-e-consolidacao-rag/">ADR 0023</a></strong> formalizando <code>src/orquestracao/</code>, <code>src/salas/repositorio.py</code>, remoção do Haystack e <code>juiz_parecer=False</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>docs/entregas/</code></td>
+<td style="text-align: center;">33</td>
+<td style="text-align: left;">Entregáveis das semanas 01–05 (<code>.md</code>, <code>.tex</code>, <code>.pdf</code>, <code>.docx</code>, <code>.zip</code>, logs, imagens) + <code>roteiro-demo-e-checklist-release.md</code></td>
+<td style="text-align: left;"><code>cadasiso</code> (sem. 01, 03–05), <code>Letícia Miti Takahashi</code> (sem. 02–03), <code>eduarda-ogomes</code> (sem. 02 + roteiro 12-09)</td>
+<td style="text-align: left;"><strong>Histórico documental</strong> (excluído do container Docker)</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>docs/experimentos/</code></td>
+<td style="text-align: center;">14</td>
+<td style="text-align: left;">Experimentos de voz, LLM pura, busca vetorial, Haystack, juiz GLM, SLA RNF-02, avaliação consolidada e Langfuse</td>
+<td style="text-align: left;"><code>cadasiso</code> (nov + 12-08), <code>Letícia</code> (11-13), <code>mcznh</code> (12-08), <code>eduarda-ogomes</code> (11-13, 12-09)</td>
+<td style="text-align: left;"><strong>Essencial</strong> (evidências e baselines)</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>docs/semanas/</code></td>
+<td style="text-align: center;">5</td>
+<td style="text-align: left;">Acompanhamento semanal (<code>semana-01.md</code> a <code>semana-05.md</code>)</td>
+<td style="text-align: left;"><code>cadasiso</code>, <code>mcznh</code> (sem. 03), <code>eduarda-ogomes</code> (sem. 04)</td>
+<td style="text-align: left;"><strong>Ativo</strong> (referenciado por testes)</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>docs/dados/</code></td>
+<td style="text-align: center;">4</td>
+<td style="text-align: left;">Esquema da base, guia de curadoria, README de dados e golden dataset da semana 3</td>
+<td style="text-align: left;"><code>cadasiso</code>, <code>Letícia</code>, <code>Samara Letícia</code>, <code>eduarda-ogomes</code></td>
+<td style="text-align: left;"><strong>Manter</strong></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>docs/atas/</code> (3), <code>desafio/</code> (2), <code>pesquisa/</code> (2), <code>produto/</code> (2), <code>index.md</code> (1)</td>
+<td style="text-align: center;">10</td>
+<td style="text-align: left;">Atas iniciais, enunciado, questionário de validação, visão/requisitos e índice</td>
+<td style="text-align: left;"><code>cadasiso</code> (10-27 → 11-24), <code>eduarda-ogomes</code> (<code>index.md</code>, 11-10)</td>
+<td style="text-align: left;"><strong>Manter</strong></td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="6-contribuicao-real-no-projeto-e-cargosfuncoes-desempenhadas">6. Contribuição Real no Projeto e Cargos/Funções Desempenhadas<a class="headerlink" href="#6-contribuicao-real-no-projeto-e-cargosfuncoes-desempenhadas" title="Permanent link">&para;</a></h2>
+<h3 id="60-papeis-definidos-no-inicio-do-projeto-2026-10-29">6.0 Papéis Definidos no Início do Projeto (<code>2026-10-29</code>)<a class="headerlink" href="#60-papeis-definidos-no-inicio-do-projeto-2026-10-29" title="Permanent link">&para;</a></h3>
+<p>Registrados na <a href="../atas/2026-10-29/">Ata de 29/10/2026</a> (sugestão inicial do mentor Isaque, antes do início do desenvolvimento):</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Papel Inicial Definido</th>
+<th style="text-align: left;">Integrante</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Cientista de Dados</td>
+<td style="text-align: left;">Letícia Miti (<code>Letícia Miti Takahashi</code>)</td>
+</tr>
+<tr>
+<td style="text-align: left;">Engenheira de Dados</td>
+<td style="text-align: left;">Samara Letícia e Maria Carolina (<code>mcznh</code>)</td>
+</tr>
+<tr>
+<td style="text-align: left;">Arquiteto da Solução</td>
+<td style="text-align: left;">Cauan Soares (<code>cadasiso</code>)</td>
+</tr>
+<tr>
+<td style="text-align: left;">ML/LLMOps</td>
+<td style="text-align: left;">Maria Eduarda (<code>eduarda-ogomes</code>)</td>
+</tr>
+</tbody>
+</table>
+<h3 id="61-o-que-cada-integrante-realmente-atuou-na-pratica">6.1 O que Cada Integrante Realmente Atuou na Prática<a class="headerlink" href="#61-o-que-cada-integrante-realmente-atuou-na-pratica" title="Permanent link">&para;</a></h3>
+<blockquote>
+<p><em>Diferente da Seção 1 (contagem de commits) e da divisão inicial de 29/10 acima, a tabela abaixo consolida os <strong>cargos/funções reais desempenhados</strong> ao longo do desenvolvimento e a <strong>entrega efetiva por área do sistema</strong>.</em></p>
+</blockquote>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Integrante (Git)</th>
+<th style="text-align: left;">Cargos / Funções Gerais Desempenhados</th>
+<th style="text-align: left;">Principais Entregas Efetivas no Projeto</th>
+<th style="text-align: left;">Impacto nos Critérios da Banca</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong><code>eduarda-ogomes</code></strong></td>
+<td style="text-align: left;">• <strong>Tech Lead &amp; Engenheira Full-Stack</strong><br>• <strong>Engenheira de DevOps, Cloud &amp; CI/CD</strong><br>• <strong>Engenheira de LLMOps &amp; Observabilidade</strong><br>• <strong>Engenheira de Qualidade &amp; Segurança</strong></td>
+<td style="text-align: left;">Criou 100% do <code>frontend/</code> (49 arquivos, 7 páginas, PWA e rateio PIX); criou <code>src/main.py</code>, <code>src/rate_limit.py</code>, <code>src/db/</code> (<code>schema.sql</code>, <code>supabase_client.py</code>) e <code>src/auth/rotas.py</code>; criou <code>Dockerfile</code>, <code>docker-compose.yml</code>, workflows CI/CD e alinhou <code>infra/</code>; implementou Langfuse v5 (<code>langfuse_agentes.py</code>), <code>evals_semana3.py</code>, Agente Validação (<code>validacao.py</code>), Juiz LLM (<code>juiz.py</code>), experimento A/B (<code>experimentos.py</code>), retreino automatizado e conduziu a auditoria/refatoração final (<code>src/orquestracao/</code>, ADR 0023).</td>
+<td style="text-align: left;">Demonstração web funcional, deploy/CI/CD/IaC, monitoramento Langfuse, retreino contínuo e teste A/B.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong><code>cadasiso</code></strong></td>
+<td style="text-align: left;">• <strong>Arquiteto de Sistemas Multiagente &amp; IA</strong><br>• <strong>Engenheiro de Backend, Voz &amp; NLU</strong><br>• <strong>Engenheiro de Documentação Técnica (ADRs e Relatórios)</strong></td>
+<td style="text-align: left;">Projetou e implementou a espinha dorsal multiagente (<code>src/orquestracao/</code>: <code>grafo.py</code>, <code>estado.py</code>/<code>Cofre</code>, <code>contratos.py</code>, <code>llm.py</code>, <code>ferramentas.py</code>), Agentes Pessoal e Pesquisa, interpretador (<code>src/interpretador/</code>), voz (<code>src/voz/</code>), finanças/PIX (<code>src/financas/</code>), núcleo de salas (<code>src/salas/</code>), busca vetorial, guardrails, <code>llm_pura</code>/<code>llm_rag</code>, detector de drift (<code>eval/checar_drift.py</code>), 20 suítes de testes, <code>AGENTS.md</code>, maioria dos ADRs (<code>0000</code>–<code>0017</code>, <code>0021</code>) e relatórios semanais.</td>
+<td style="text-align: left;">Arquitetura multiagente e RAG, privacidade <code>Cofre</code> (<code>RNF-02</code>), detecção de drift, justificativas de ML vs. LLM e baselines.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong><code>mcznh</code></strong></td>
+<td style="text-align: left;">• <strong>Engenheiro de Dados Abertos &amp; Taxonomia</strong><br>• <strong>Engenheiro de Agentes, Performance &amp; Privacidade</strong><br>• <strong>Engenheiro de Frontend v1 &amp; QA E2E</strong></td>
+<td style="text-align: left;">Criou o primeiro frontend HTML/JS (Telas 1–3, <code>/comparativo</code> LLM vs. RAG e Painel Semana 3 antes da migração para React); criou o Agente 4 de Comunicação (<code>comunicacao.py</code>) e <code>grafo_multiagente.svg</code>; desenvolveu taxonomia (<code>taxonomia.py</code>), coletor Overpass/GDF, tabelas <code>lugares</code>/<code>eventos</code> com RLS, base aberta (<code>lugares_oficiais_df.json</code>) e <code>gate_base_oficial.py</code>; otimizou SLA (<code>RNF-14 &lt;= 60s</code>), blindagem <code>RNF-02</code> (<code>#135</code>), saneamento <code>#128</code>, <code>medir_sla_multiagente.py</code> e suíte E2E.</td>
+<td style="text-align: left;">Latência/SLA em produção, zero vazamento de PII na saída, expansão da base oficial, histórico do MVP v1 e testes ponta a ponta.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong><code>Samara Letícia</code></strong></td>
+<td style="text-align: left;">• <strong>Engenheira de Algoritmos &amp; Logística Geoespacial</strong><br>• <strong>Engenheira de Segurança, LGPD &amp; Persistência</strong><br>• <strong>Engenheira de Dados de Avaliação (Golden &amp; Cenários)</strong></td>
+<td style="text-align: left;">Criou 100% da camada de transporte do DF (<code>transporte_df.py</code>) e o Agente 2 de Logística / Menor Miséria (<code>logistica.py</code>); estruturou datasets de referência em <code>data/</code> e <code>golden-dataset-semana3.md</code>; implementou <code>RepositorioAuthSQL</code> (<code>src/db/repositorio_auth.py</code>, <code>src/auth/repositorio.py</code>), logs seguros sem PII (<code>logs_seguros.py</code>), melhorias de LGPD (<code>ADR 0008</code>), cenários multiagente (<code>cenarios.py</code>) e 7 suítes de testes.</td>
+<td style="text-align: left;">Justiça de deslocamento (Menor Miséria), persistência segura de contas, conformidade LGPD em logs e testes.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong><code>Letícia Miti Takahashi</code></strong></td>
+<td style="text-align: left;">• <strong>Engenheira de Ingestão de Dados &amp; Benchmark</strong></td>
+<td style="text-align: left;">Realizou a carga inicial dos coletores e base curada 2FA (<code>coletor_tiktok_2fa.py</code>, <code>banco_vetorial.py</code>, datasets iniciais em <code>data/</code> e <code>docs/dados/README.md</code>) e executou o benchmark oficial A/B da Semana 3 (<code>BENCHMARK_LLM_VS_RAG_LOG.txt</code>, <code>2026-11-13-benchmark-semana3.md</code>).</td>
+<td style="text-align: left;">Base inicial curada (2FA), índice vetorial inicial e evidências empíricas do comparativo LLM pura vs. RAG.</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p><em>Nota:</em> A conta <code>aluno2</code> aparece com 1 commit pontual no histórico inicial (<code>git shortlog</code>), sem autoria em módulos ou entregas ativas do sistema.</p>
+</blockquote>
+<hr />
+<h2 id="7-checklist-final-das-pastas-auditadas">7. Checklist Final das Pastas Auditadas<a class="headerlink" href="#7-checklist-final-das-pastas-auditadas" title="Permanent link">&para;</a></h2>
+<ul>
+<li>[x] <strong>Parte 1:</strong> Raiz do repositório (<code>README.md</code>, <code>STATUS.md</code>, <code>AGENTS.md</code>, <code>Dockerfile</code>, <code>docker-compose.yml</code>, <code>.dockerignore</code>, <code>pytest.ini</code>, etc.)</li>
+<li>[x] <strong>Parte 2:</strong> <code>.github/</code> e <code>infra/</code> (<code>CODEOWNERS</code> removido, <code>retreino-rag.yaml</code> e <code>provisionar_azure.sh</code> ajustados)</li>
+<li>[x] <strong>Parte 3a:</strong> <code>scripts/</code> (4 scripts obsoletos removidos)</li>
+<li>[x] <strong>Parte 3b:</strong> <code>data/</code> (arquivos legados removidos, mantidos os 5 JSONs de runtime no container)</li>
+<li>[x] <strong>Parte 4:</strong> <code>eval/</code> e <code>tests/</code> (47 arquivos de teste ativos pós-limpeza)</li>
+<li>[x] <strong>Parte 5:</strong> <code>src/</code> (<code>src/orquestracao/</code> e <code>src/salas/repositorio.py</code> separados, <code>pipeline_haystack.py</code> removido)</li>
+<li>[x] <strong>Parte 6:</strong> <code>frontend/</code> (49 arquivos ativos, <code>MapAndHistoryAccordions.tsx</code> removido, <code>typecheck</code> + <code>build</code> OK)</li>
+<li>[x] <strong>Parte 7:</strong> <code>docs/</code> (101 arquivos, <code>ADR 0023</code> criado, <code>checar.mjs</code> com 0 erros/0 avisos)</li>
+<li><strong>Validação final da suíte completa:</strong> <code>1274 passed in 32.13s</code> (<code>ROLES_REPOSITORIO=memoria OFFLINE=1 LANGFUSE_TRACING_ENABLED=false</code>).</li>
+</ul>
+<hr />
+<h2 id="adendo-pos-auditoria-2026-12-11-issue-226">Adendo pós-auditoria — 2026-12-11 (issue #226)<a class="headerlink" href="#adendo-pos-auditoria-2026-12-11-issue-226" title="Permanent link">&para;</a></h2>
+<blockquote>
+<p>Este adendo <strong>não reescreve</strong> as tabelas históricas de 09/12 acima. Ele só registra os totais refeitos por comando na <code>origin/main</code> conferida em 11/12/2026, para o mapa do <code>AGENTS.md</code> e este inventário voltarem a bater com o repositório rastreado.</p>
+</blockquote>
+<ul>
+<li><strong>Base conferida:</strong> <code>origin/main</code> @ <code>321920e73445f775636c9961ac235f031f3bcf8c</code> (<code>321920e</code>, merge do PR #205), após <code>git fetch origin --prune</code>. Esse hash é <strong>posterior</strong> ao <code>a704bb8</code> citado na issue #226, por isso as contagens refeitas abaixo divergem dos números citados na issue — valem os números refeitos, não os da issue.</li>
+<li><strong>Comandos de contagem (na raiz, sobre arquivos rastreados):</strong></li>
+<li><code>git ls-files -- src | wc -l</code>, <code>git ls-files -- frontend | wc -l</code>, <code>git ls-files -- docs | wc -l</code>, <code>git ls-files -- tests | wc -l</code>, <code>git ls-files -- scripts | wc -l</code> (e, para detalhar <code>tests/</code>, <code>git ls-files -- 'tests/test_*.py' | wc -l</code>);</li>
+<li><code>git ls-files -- .github/workflows | wc -l</code>;</li>
+<li>fontes oficiais: <code>python3</code> com <code>json.load</code> em <code>data/base_aberta/lugares_oficiais_df.json</code> + <code>collections.Counter(...["fonte_tipo"])</code>;</li>
+<li>deltas: <code>git diff --name-status 34cc8c4..321920e</code> (merge do PR #184 → atual) e <code>git diff --name-status a704bb8..321920e</code> (base da issue → atual);</li>
+<li>suíte: <code>ROLES_REPOSITORIO=memoria OFFLINE=1 LANGFUSE_TRACING_ENABLED=false pytest -q tests</code>.</li>
+</ul>
+<h3 id="totais-refeitos-em-1112">Totais refeitos em 11/12<a class="headerlink" href="#totais-refeitos-em-1112" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Área</th>
+<th style="text-align: center;">Histórico nas tabelas de 09/12</th>
+<th style="text-align: center;">Issue #226 @ <code>a704bb8</code> (citado, não refeito aqui)</th>
+<th style="text-align: center;"><strong>Refeito em 11/12 @ <code>321920e</code></strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>src/</code></td>
+<td style="text-align: center;">92</td>
+<td style="text-align: center;">93</td>
+<td style="text-align: center;"><strong>94</strong></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>frontend/</code></td>
+<td style="text-align: center;">49</td>
+<td style="text-align: center;">50</td>
+<td style="text-align: center;"><strong>50</strong></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>docs/</code></td>
+<td style="text-align: center;">101</td>
+<td style="text-align: center;">114</td>
+<td style="text-align: center;"><strong>118</strong></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>tests/</code></td>
+<td style="text-align: center;">47 (<code>conftest.py</code> + 46 <code>test_*.py</code>)</td>
+<td style="text-align: center;">55 (<code>conftest.py</code> + 54 <code>test_*.py</code>)</td>
+<td style="text-align: center;"><strong>58 (<code>conftest.py</code> + 57 <code>test_*.py</code>)</strong></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>scripts/</code></td>
+<td style="text-align: center;">10 mantidos listados na Parte 3</td>
+<td style="text-align: center;">11</td>
+<td style="text-align: center;"><strong>11</strong></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>.github/workflows/</code></td>
+<td style="text-align: center;">7 na Parte 2</td>
+<td style="text-align: center;">8</td>
+<td style="text-align: center;"><strong>8</strong></td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>Suíte refeita em 11/12:</strong> <code>1428 passed in 55.09s</code> (histórico de 09/12: <code>1274 passed</code>; issue #226 citava <code>1378 passed</code> @ <code>a704bb8</code> — divergência explicada pelo hash posterior conferido aqui).</li>
+<li><strong>79 lugares oficiais conferidos no JSON:</strong> 79 itens, <code>fonte_tipo</code> = <code>ibram</code> 28 + <code>secec</code> 22 + <code>gdf</code> 15 + <code>setur</code> 14. É esse <code>setur</code> (14) que faltava na descrição do mapa do <code>AGENTS.md</code> (“GDF/SECEC/IBRAM”), corrigido na issue #226 junto com a linha de <code>requirements-docs.txt</code> (raiz, deps do MkDocs usadas pelo <code>docs.yaml</code>) e a citação a <code>.github/workflows/monitorar-producao.yaml</code> (1 dos 8 workflows).</li>
+</ul>
+<h3 id="o-que-entrou-depois-da-auditoria-sem-reescrever-o-historico">O que entrou depois da auditoria (sem reescrever o histórico)<a class="headerlink" href="#o-que-entrou-depois-da-auditoria-sem-reescrever-o-historico" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Pós-#184 até <code>321920e</code></strong> (<code>34cc8c4..321920e</code>): <code>git diff --name-status</code> = <strong>45 arquivos adicionados (A), 76 modificados (M), 0 deletados (D)</strong> — 121 caminhos. Entradas por grupo: <code>.github/workflows/monitorar-producao.yaml</code> e <code>requirements-docs.txt</code>; ADRs <code>0024</code>/<code>0025</code>/<code>0026</code>; <code>src/telemetria/metricas_operacionais.py</code> e <code>src/salas/explicacao.py</code>; <code>scripts/checar_producao.py</code>; <code>frontend/src/components/PosRoleFeedbackCard.tsx</code>; <code>eval/coletar_langfuse_validacao.py</code>, <code>eval/consolidar_validacao.py</code>, <code>eval/diagnosticar_funil.py</code> e resultados em <code>eval/resultados/validacao-usuarios/</code> + <code>eval/resultados/funil/</code>; 11 <code>tests/test_*.py</code> novos (langfuse, métricas, feedback pós-rolê, release, documentação, merge-union de status, melhorias do piloto, diagnóstico do funil, explicação de poucas opções e triagem da pesquisa); docs de entregas da Semana 7, experimentos de 09–10/12, pesquisa pós-rodada e fragmentos <code>docs/status/2026-12-10-*</code> (+ <code>docs/status/README.md</code>). Merges de PR no intervalo incluem #173, #186, #187, #199, #200, #201, #203, #204, #205, #206, #208, #210, #211, #212 e #214.</li>
+<li><strong>Só depois da base da issue (<code>a704bb8..321920e</code>, PRs #189/#198):</strong> <strong>11 A, 20 M, 0 D</strong> — <code>docs/decisoes/0025-*.md</code>, <code>docs/decisoes/0026-*.md</code>, <code>docs/experimentos/2026-12-10-rendimento-cartoes.md</code>, <code>docs/status/2026-12-10-198-fechamento-escopo-mvp.md</code>, <code>eval/diagnosticar_funil.py</code>, <code>eval/resultados/funil/antes.json</code>, <code>eval/resultados/funil/depois.json</code>, <code>src/salas/explicacao.py</code>, <code>tests/test_diagnosticar_funil.py</code>, <code>tests/test_explicacao_poucas_opcoes.py</code>, <code>tests/test_triagem_pesquisa.py</code>. É esse delta que explica <code>src</code> 93→94, <code>docs</code> 114→118 e <code>tests</code> 55→58 entre a issue e esta conferência.</li>
+<li><strong>Remoções conferem:</strong> no delta pós-#184 não há <code>D</code>, nenhum arquivo removido na limpeza de 09/12 voltou (conferido com <code>git ls-files -- &lt;path&gt;</code>: <code>src/rag/pipeline_haystack.py</code>, <code>tests/test_pipeline_haystack.py</code>, os 4 scripts legados da Parte 3, <code>frontend/src/components/MapAndHistoryAccordions.tsx</code>, <code>data/base_aberta/lugares_osm.json</code> e <code>.github/CODEOWNERS</code> seguem ausentes), e os totais acima são só aditivos em relação às tabelas históricas.</li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Voltar para o topo
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Rodapé" >
+        
+          
+          <a href="../decisoes/" class="md-footer__link md-footer__link--prev" aria-label="Anterior: Decisões Técnicas (ADRs)">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Anterior
+              </span>
+              <div class="md-ellipsis">
+                Decisões Técnicas (ADRs)
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../dados/" class="md-footer__link md-footer__link--next" aria-label="Próximo: Visão Geral de Dados">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Próximo
+              </span>
+              <div class="md-ellipsis">
+                Visão Geral de Dados
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+        
+<div class="md-social">
+  
+    
+    
+    
+    
+      
+      
+    
+    <a href="https://github.com/Residencia-IA-Challenge-2-Grupo-7/residencia-ia-g7-challenge2" target="_blank" rel="noopener" title="github.com" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.instant", "navigation.tracking", "navigation.sections", "navigation.expand", "navigation.top", "navigation.footer", "search.suggest", "search.highlight", "toc.follow", "content.code.copy"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copiado para \u00e1rea de transfer\u00eancia", "clipboard.copy": "Copiar para \u00e1rea de transfer\u00eancia", "search.result.more.one": "mais 1 nesta p\u00e1gina", "search.result.more.other": "# mais nesta p\u00e1gina", "search.result.none": "Nenhum documento encontrado", "search.result.one": "1 documento encontrado", "search.result.other": "# documentos encontrados", "search.result.placeholder": "Digite para iniciar a busca", "search.result.term.missing": "Ausente", "select.version": "Selecione a vers\u00e3o"}, "version": null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>

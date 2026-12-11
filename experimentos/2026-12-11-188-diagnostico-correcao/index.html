@@ -1,0 +1,2262 @@
+
+<!doctype html>
+<html lang="pt" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Documentação Oficial de Engenharia, DevOps e Arquitetura do Grupo 7 (Residência em IA Eldorado/UnB)">
+      
+      
+        <meta name="author" content="Grupo 7">
+      
+      
+        <link rel="canonical" href="https://residencia-ia-challenge-2-grupo-7.github.io/residencia-ia-g7-challenge2/experimentos/2026-12-11-188-diagnostico-correcao/">
+      
+      
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>Diagnóstico das causas da fidelidade < 0,90 pós-correção (issue #188, 11/12 — somente leitura) - Orquestrador de Rolês — Docs</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="deep-purple" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#diagnostico-das-causas-da-fidelidade-090-pos-correcao-issue-188-1112-somente-leitura" class="md-skip">
+          Pular para conteúdo
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Cabeçalho">
+    <a href="../.." title="Orquestrador de Rolês — Docs" class="md-header__button md-logo" aria-label="Orquestrador de Rolês — Docs" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Orquestrador de Rolês — Docs
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Diagnóstico das causas da fidelidade &lt; 0,90 pós-correção (issue #188, 11/12 — somente leitura)
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="default" data-md-color-primary="deep-purple" data-md-color-accent="indigo"  aria-label="Mudar para modo escuro"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Mudar para modo escuro" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="slate" data-md-color-primary="deep-purple" data-md-color-accent="indigo"  aria-label="Mudar para modo claro"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Mudar para modo claro" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Buscar" placeholder="Buscar" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Pesquisar">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Limpar" aria-label="Limpar" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Inicializando busca
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/Residencia-IA-Challenge-2-Grupo-7/residencia-ia-g7-challenge2" title="Ir para repositório" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    Residencia-IA-Challenge-2-Grupo-7/residencia-ia-g7-challenge2
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navegação" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="Orquestrador de Rolês — Docs" class="md-nav__button md-logo" aria-label="Orquestrador de Rolês — Docs" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Orquestrador de Rolês — Docs
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/Residencia-IA-Challenge-2-Grupo-7/residencia-ia-g7-challenge2" title="Ir para repositório" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    Residencia-IA-Challenge-2-Grupo-7/residencia-ia-g7-challenge2
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Início
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Arquitetura & Decisões
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Arquitetura & Decisões
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquitetura/multiagente/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Arquitetura Multiagente
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../produto/visao/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Visão do Produto
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../produto/requisitos/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Requisitos
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../decisoes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Decisões Técnicas (ADRs)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../auditoria_repositorio/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Auditoria do Repositório
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dados & RAG
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Dados & RAG
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../dados/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Visão Geral de Dados
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../dados/esquema-base/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Esquema da Base
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../dados/guia-curadoria/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Guia de Curadoria
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../dados/golden-dataset-semana3/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Golden Dataset (Semana 3)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Semanas & Entregas
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Semanas & Entregas
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../semanas/semana-01/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Semana 01
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../semanas/semana-02/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Semana 02
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../entregas/semana-02/RELATORIO_TECNICO_RAG_SEMANA_02/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Relatório Semana 2 (RAG)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../semanas/semana-03/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Semana 03
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../entregas/semana-03/RELATORIO_TECNICO_SEMANA_03/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Relatório Semana 3
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../semanas/semana-04/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Semana 04
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../entregas/semana-04/RELATORIO_TECNICO_SEMANA_04/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Relatório Semana 4 (Multiagente)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../semanas/semana-05/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Semana 05
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../entregas/semana-05/ASSISTENTE_MULTIMODAL/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Assistente Multimodal (Semana 5)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../entregas/semana-05/RELATORIO_TECNICO_SEMANA_05/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Relatório Semana 5
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../semanas/semana-06/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Semana 06
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../semanas/semana-07/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Semana 07
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../entregas/roteiro-demo-e-checklist-release/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Roteiro de Demo e Release
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Experimentos & Pesquisa
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Experimentos & Pesquisa
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../2026-12-08-avaliacao-final-consolidada/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Avaliação Final Consolidada (289 + 79)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../2026-12-08-e2e-rnf02-sla-multiagente/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    E2E, RNF-02 e SLA Multiagente
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../2026-12-09-analise-observabilidade-langfuse/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Observabilidade Langfuse (Pré)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../2026-12-09-analise-observabilidade-langfuse-pos-otimizacao/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Observabilidade Langfuse (Pós)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../2026-12-09-validacao-usuarios-producao/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Validação com Usuários em Produção
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../2026-11-13-benchmark-semana3/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Benchmark Semana 3
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../2026-11-24-horarios-fala/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Voz — Campo de Horários (Fala)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../2026-11-24-voz-horarios/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Voz — Horários (Sintética)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../2026-11-26-voz-real-m2/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Voz Real (m2)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../pesquisa/questionario-validacao/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Questionário de Validação
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Índice">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Índice
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#pergunta" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Pergunta
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#metodo" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Método
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#1-input-renderizado-completo-mas-vazio-de-pedido" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Input renderizado — completo, mas vazio de pedido
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="1. Input renderizado — completo, mas vazio de pedido">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#o-que-o-juiz-efetivamente-recebeu" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        O que o juiz efetivamente recebeu
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#o-achado-o-input-tem-32-caracteres-forma-compacta-e-nao-contem-o-pedido" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        O achado: o {{input}} tem 32 caracteres (forma compacta) e não contém o pedido
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-auditoria-dos-27-cartoes-majoritariamente-fundados-zero-contradicoes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Auditoria dos 27 cartões — majoritariamente fundados, zero contradições
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="2. Auditoria dos 27 cartões — majoritariamente fundados, zero contradições">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#campos-estruturados-vs-base-por-campo-27-cartoes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Campos estruturados vs base (por campo, 27 cartões)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#suporte-dentro-da-propria-evidencia" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Suporte dentro da própria evidencia
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#deslocamento-e-textos-gerados" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Deslocamento e textos gerados
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#classe-por-cartao-todos-os-campos-verificaveis" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Classe por cartão (todos os campos verificáveis)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#o-teste-que-derruba-i-como-explicacao-principal" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        O teste que derruba (i) como explicação principal
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-rubrica-sem-ancoras-dois-alvos-impossiveis-no-payload-atual" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Rubrica — sem âncoras, dois alvos impossíveis no payload atual
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-anomalia-privacidade_rnf02-00-em-c45ceecf-inconclusiva" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Anomalia privacidade_rnf02 = 0,0 em c45ceecf — inconclusiva
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-plano-de-correcao-recomendado-ordenado-nada-aplicado-aqui" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. Plano de correção recomendado (ordenado; nada aplicado aqui)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="5. Plano de correção recomendado (ordenado; nada aplicado aqui)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#protocolo-de-re-medicao-pos-correcao-pre-registrado" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Protocolo de re-medição pós-correção (pré-registrado)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-rascunho-de-rubrica-ancorada-texto-nao-aplicado" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. Rascunho de rubrica ancorada — TEXTO NÃO APLICADO
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#limitacoes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Limitações
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="diagnostico-das-causas-da-fidelidade-090-pos-correcao-issue-188-1112-somente-leitura">Diagnóstico das causas da fidelidade &lt; 0,90 pós-correção (issue #188, 11/12 — somente leitura)<a class="headerlink" href="#diagnostico-das-causas-da-fidelidade-090-pos-correcao-issue-188-1112-somente-leitura" title="Permanent link">&para;</a></h1>
+<h2 id="pergunta">Pergunta<a class="headerlink" href="#pergunta" title="Permanent link">&para;</a></h2>
+<p>Depois da re-medição formal v2 (<a href="../2026-12-11-188-remedicao-v2/">PR #252</a>:
+controladas n=10, média <strong>0,5470</strong>, 0% ≥ 0,90, teto 0,72, com <code>evidencia</code>
+em 27/27 cartões), o que explica a nota baixa: cartões mal-fundados (i),
+rubrica/prompt holístico do juiz sem âncoras (ii) ou input renderizado
+incompleto/truncado (iii)? E o que explica o <code>privacidade_rnf02 = 0,0</code> de
+<code>c45ceecf</code>?</p>
+<p>Resposta curta: <strong>o input chega completo e íntegro ao juiz (iii como
+truncamento/mapping está refutada), mas ele é semanticamente vazio de
+pedido; os cartões não contradizem a base em nenhum campo estruturado
+(i refutada como explicação principal); e a rubrica sem âncoras, cobrando
+aderência a um pedido invisível e coerência factual de campos cujos
+valores-fonte não estão nos trechos, é compatível com o teto de 0,72
+mesmo em cartões totalmente fundados (ii confirmada como compatível —
+a prova causal exige a intervenção de rubrica, que não foi feita).</strong>
+Nenhuma correção foi aplicada: isto é diagnóstico docs-only, só GETs.</p>
+<table>
+<thead>
+<tr>
+<th>Hipótese</th>
+<th>Veredito</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>(iii) Mapping/renderização/truncamento do input do juiz</td>
+<td><strong>Refutada</strong> (10/10 completos em JSON compacto)</td>
+</tr>
+<tr>
+<td>(iii′) Input completo, mas vazio de pedido (<code>{membros, busca}</code>)</td>
+<td><strong>Confirmada como fato</strong> (32 chars na forma compacta, 10/10, por desenho RNF-02)</td>
+</tr>
+<tr>
+<td>(i) Cartões mal-fundados explicam 0,35–0,72</td>
+<td><strong>Refutada como causa principal</strong> (0/27 contradiz a base; ver §2)</td>
+</tr>
+<tr>
+<td>(ii) Rubrica holística sem âncoras + campos derivados sem rastro</td>
+<td><strong>Compatível/explicativa</strong> (teto em cartões fundados; §3)</td>
+</tr>
+<tr>
+<td>Anomalia <code>privacidade_rnf02=0</code> em <code>c45ceecf</code></td>
+<td><strong>Inconclusiva</strong> via metadados (§4)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="metodo">Método<a class="headerlink" href="#metodo" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>Fontes (GET apenas):</strong> observations v2 com <code>io</code>
+  (<code>/api/public/v2/observations</code>), scores v3 (<code>/api/public/v3/scores</code>),
+  definition dos avaliadores (<code>/api/public/v2/evaluators</code>) e regras
+  (<code>/api/public/v2/evaluation-rules</code>). Nenhuma escrita, nenhum batch.
+  As chaves do <code>.env</code> do clone principal foram lidas só em memória;
+  o relatório traz apenas agregados, contagens, tamanhos, nomes de
+  modelo/campos e prefixos de 8 caracteres de IDs. Nenhum conteúdo
+  integral de input/output/prompt foi copiado.</li>
+<li><strong>Janela:</strong> raízes <code>grafo_sala_multiagente</code> em <code>producao</code> com
+  <code>startTime</code> em <code>[2026-12-11T18:38:00Z, 2026-12-11T18:49:00Z)</code> — as
+  mesmas 10 controladas da v2 (27 cartões).</li>
+<li><strong>Ligação juiz → trace (tripla conferência):</strong> (a) ordem cronológica
+  (generation do juiz imediatamente após o fim da raiz, em sequência);
+  (b) score da generation = score v3 da raiz (10/10 fidelidade,
+  10/10 privacidade); (c) contagem de <code>evidencia</code> no prompt renderizado
+  = nº de cartões da raiz pareada (10/10). A contenção foi testada
+  contra 7 serializações candidatas (JSON com/sem espaços, ASCII,
+  <code>repr</code> Python etc.).</li>
+<li><strong>Auditoria dos cartões:</strong> cada cartão confrontado com (a) os trechos
+  da sua própria <code>evidencia</code> e (b) o registro por <code>lugar_id</code> na base
+  local do checkout <code>bc0937a</code> (274 curados 2FA + 79 oficiais DF = 353
+  registros indexados, 0 duplicados por id). Campos estruturados
+  verificados por igualdade normalizada; janela de horário proposta
+  testada contra <code>horario_funcionamento</code>/<code>horarios[]</code> da base
+  (dentro / fora / genérico / desconhecido); faixa de gasto testada
+  contra <code>custo_medio_rs</code> e contra a derivação em código
+  (consumo + transporte de ida/volta por membro —
+  <code>src/orquestracao/grafo.py:431,449</code>). Classes por cartão:
+  <em>totalmente fundado</em> (todos os campos verificáveis fundados),
+  <em>um detalhe não-fundado</em>, <em>múltiplos detalhes</em>, <em>contradiz a base</em>,
+  <em>sem como verificar</em> por campo.</li>
+<li><strong>Privacidade:</strong> contagens de conceitos (léxicos fechados) nas
+  explicações e nos cartões, sem leitura de frases; busca do padrão de
+  nomes fictícios da amostra (<code>TesteControlado</code>) só como contagem.</li>
+</ul>
+<h2 id="1-input-renderizado-completo-mas-vazio-de-pedido">1. Input renderizado — completo, mas vazio de pedido<a class="headerlink" href="#1-input-renderizado-completo-mas-vazio-de-pedido" title="Permanent link">&para;</a></h2>
+<h3 id="o-que-o-juiz-efetivamente-recebeu">O que o juiz efetivamente recebeu<a class="headerlink" href="#o-que-o-juiz-efetivamente-recebeu" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Item (10 traces)</th>
+<th>Resultado</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Serialização que casa verbatim no prompt renderizado</td>
+<td><strong><code>json_compact</code></strong> (10/10 <code>input</code> e 10/10 <code>output</code>)</td>
+</tr>
+<tr>
+<td><code>{{input}}</code>/<code>{{output}}</code> substituídos (sem sobra)</td>
+<td>10/10 e 10/10</td>
+</tr>
+<tr>
+<td>Truncamento (reticências finais / placeholders / corte)</td>
+<td><strong>0/10</strong></td>
+</tr>
+<tr>
+<td>Trechos de <code>evidencia</code> presentes verbatim</td>
+<td><strong>53/53</strong></td>
+</tr>
+<tr>
+<td><code>nome</code> presente</td>
+<td>27/27 cartões</td>
+</tr>
+<tr>
+<td><code>horario</code> (janela proposta) presente</td>
+<td>27/27</td>
+</tr>
+<tr>
+<td>Marcadores de campo por cartão (<code>evidencia</code>, <code>nome</code>, <code>horario</code>, <code>faixa_gasto_rs</code>, <code>titulo</code>, <code>vibes</code>, <code>regiao_administrativa</code>, <code>lugar_id</code>, <code>resumo_acesso</code>, <code>por_que_combina</code>)</td>
+<td>cada um = nº de cartões do trace (10/10 traces)</td>
+</tr>
+<tr>
+<td>Tamanho do conteúdo renderizado (fidelidade)</td>
+<td>1.335–4.038 chars; tokens de entrada do juiz 437–1.341/execução (média ≈ 966, como na v2)</td>
+</tr>
+<tr>
+<td>Tamanho do <code>output</code> da raiz</td>
+<td>1.148–4.131 chars (JSON com espaços; o compacto é o mesmo objeto)</td>
+</tr>
+</tbody>
+</table>
+<p>Ou seja: <strong>não há perda, truncagem nem formato ilegível</strong> — o juiz lê o
+JSON compacto integral da raiz (<code>cartoes</code> + <code>cartoes_publicos</code> com
+<code>evidencia</code>). A hipótese (iii) na forma “o mapping/renderização perde
+dados” está <strong>refutada</strong>.</p>
+<h3 id="o-achado-o-input-tem-32-caracteres-forma-compacta-e-nao-contem-o-pedido">O achado: o <code>{{input}}</code> tem 32 caracteres (forma compacta) e não contém o pedido<a class="headerlink" href="#o-achado-o-input-tem-32-caracteres-forma-compacta-e-nao-contem-o-pedido" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>input da raiz (10/10): len=32  {"membros":3,"busca":"vetorial"}  (forma compacta; a forma com espaços tem 35)
+</code></pre></div>
+<p>Em código, a raiz registra como input apenas a contagem de membros e o
+modo de busca (<code>grafo.py:551</code>) — minimização deliberada RNF-02, com os
+detalhes do grupo (origens, janelas, tetos, vibes, restrições) no
+<code>Cofre</code> privado, fora do span. O juiz, cujo prompt pede avaliar
+“respeitar o pedido do grupo”, recebe portanto um pedido <strong>invisível</strong>:
+não há como creditar nem como penalizar com justiça a aderência a
+teto/janela/vibe/origem a partir do que ele vê. Nas explicações dos
+juízes (contagens de conceitos, 10 gens), os temas horário (21 menções),
+preço/teto (31) e pedido/grupo (24) aparecem em 9–10 das 10 explicações,
+e conceitos de input vazio/ausente em 9/10 — o juiz está, de fato,
+tentando julgar dimensões que o input não contém.</p>
+<p><strong>Veredito (iii): mapping/renderização/truncamento refutados; esvaziamento
+semântico do input confirmado (10/10, 32 chars na forma compacta, por desenho).</strong> É um fato
+do payload, não um bug de entrega — corrigir exige decisão de produto
+sobre o que pode entrar no span (ver plano, §5).</p>
+<h2 id="2-auditoria-dos-27-cartoes-majoritariamente-fundados-zero-contradicoes">2. Auditoria dos 27 cartões — majoritariamente fundados, zero contradições<a class="headerlink" href="#2-auditoria-dos-27-cartoes-majoritariamente-fundados-zero-contradicoes" title="Permanent link">&para;</a></h2>
+<h3 id="campos-estruturados-vs-base-por-campo-27-cartoes">Campos estruturados vs base (por campo, 27 cartões)<a class="headerlink" href="#campos-estruturados-vs-base-por-campo-27-cartoes" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Campo</th>
+<th>Fundado na base</th>
+<th>Contradiz</th>
+<th>Não verificável no registro</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>nome</code> (+<code>lugar_id</code> localizado)</td>
+<td>27/27</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td><code>tipo</code></td>
+<td>27/27</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td><code>regiao_administrativa</code></td>
+<td>27/27</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td><code>vibes</code> (conjunto exato)</td>
+<td>27/27</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td><code>horario</code> (janela proposta dentro do horário do lugar)</td>
+<td>18/27</td>
+<td><strong>0</strong></td>
+<td>9 (7 registro genérico “Almoço e Jantar”/turno, 2 “Consultar no local”)</td>
+</tr>
+<tr>
+<td><code>faixa_gasto_rs</code> (consumo + transporte)</td>
+<td>17 rastreáveis*</td>
+<td>0</td>
+<td>10 intervalos sem rastro direto†</td>
+</tr>
+</tbody>
+</table>
+<p>* rastreável = igual ao <code>custo_medio_rs</code> (2, os dois <code>Açaí Bistro</code>,
+16,00) ou exatamente <code>custo + 11,00</code> (15: os 10 lugares oficiais
+gratuitos <code>0 → 11,00</code> e 5 curados; 11,00 = ida/volta de transporte
+público em <code>grafo.py:431</code>). Os 10 restantes são intervalos entre
+transportes distintos por membro (mín./máx. entre origens/modais),
+cuja fórmula é essa, mas cujos extremos não constam literalmente nem
+na base nem nos trechos — ver abaixo.
+† Universal (×3), Cerrato (×3), Saguari (×3), Farol (×1): faixas como
+57,74–89,60 sobre custo-base 50,00. Não contradizem o registro (não
+afirmam um preço de cardápio), mas também não são <em>citáveis</em> dele.</p>
+<h3 id="suporte-dentro-da-propria-evidencia">Suporte dentro da própria <code>evidencia</code><a class="headerlink" href="#suporte-dentro-da-propria-evidencia" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Sinal nos trechos (53)</th>
+<th>Cartões</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Menciona o nome do lugar (primeiros 20 chars normalizados)</td>
+<td>16/27</td>
+</tr>
+<tr>
+<td>Contém “gratuito/grátis”</td>
+<td>10/27 (exatamente os 10 oficiais)</td>
+</tr>
+<tr>
+<td>Contém horário (<code>\d+h</code> ou <code>HH:MM</code>)</td>
+<td><strong>0/27</strong></td>
+</tr>
+<tr>
+<td>Contém preço (<code>R$</code> ou “reais”)</td>
+<td><strong>0/27</strong></td>
+</tr>
+<tr>
+<td>Limite de 240 chars/trecho atingido</td>
+<td>trecho mais longo em 26/27 cartões (a base truncada pela coleta, não pelo juiz)</td>
+</tr>
+</tbody>
+</table>
+<p>O ponto estrutural: <strong>os trechos não contêm horários nem preços em
+nenhum cartão</strong>. Horário e faixa são campos determinísticos derivados
+(janela comum ∩ funcionamento; consumo + transporte) acrescentados ao
+cartão — corretos contra a base (§ anterior), mas <em>inverificáveis a
+partir dos trechos</em>. Quem lê só trechos + prompt holístico vê duas
+alegações numéricas por cartão sem fonte aparente.</p>
+<h3 id="deslocamento-e-textos-gerados">Deslocamento e textos gerados<a class="headerlink" href="#deslocamento-e-textos-gerados" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Campos <code>tempo_*</code> do cartão completo <strong>não</strong> são exportados para
+  <code>cartoes_publicos</code> (27/27 ausentes) — deslocamento é <strong>sem como
+  verificar</strong> a partir do que o juiz e o público veem; internamente os
+  tempos existem por membro (<code>por_participante</code>, não exportado).</li>
+<li><code>titulo</code>/<code>resumo_acesso</code>/<code>por_que_combina</code>: 0 dígitos, 0 “min/km/R$”
+  em 10/10 traces (regra <code>texto_conforme_regras</code> em código) — <strong>não há
+  alegação numérica de texto para auditar</strong>; restrições aparecem só
+  como atenção genérica, sem atribuição individual detectável por
+  contagem (0 menções aos padrões fictícios de nome).</li>
+</ul>
+<h3 id="classe-por-cartao-todos-os-campos-verificaveis">Classe por cartão (todos os campos verificáveis)<a class="headerlink" href="#classe-por-cartao-todos-os-campos-verificaveis" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Classe</th>
+<th>Cartões</th>
+<th>O que é</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Totalmente fundado</td>
+<td><strong>15/27</strong></td>
+<td>nome/tipo/região/vibes exatos, janela dentro do funcionamento, faixa rastreável</td>
+</tr>
+<tr>
+<td>Um detalhe não-fundado</td>
+<td>5/27</td>
+<td>1 campo: janela sobre registro genérico/desconhecido (2× Crioula Café) ou faixa intervalar (3× Saguari)</td>
+</tr>
+<tr>
+<td>Múltiplos detalhes</td>
+<td>7/27</td>
+<td>janela genérica + faixa intervalar (Universal ×3, Cerrato ×3, Farol ×1)</td>
+</tr>
+<tr>
+<td>Contradiz a base</td>
+<td><strong>0/27</strong></td>
+<td>—</td>
+</tr>
+<tr>
+<td>Sem como verificar (campo)</td>
+<td>horário 9/27; deslocamento 27/27 (ausente)</td>
+<td>limitação da base/payload, não invenção</td>
+</tr>
+</tbody>
+</table>
+<h3 id="o-teste-que-derruba-i-como-explicacao-principal">O teste que derruba (i) como explicação principal<a class="headerlink" href="#o-teste-que-derruba-i-como-explicacao-principal" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Trace</th>
+<th>Fidelidade</th>
+<th>Cartões por classe</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>58e60d20</code></td>
+<td><strong>0,35</strong> (a menor)</td>
+<td>4/4 totalmente fundados (oficiais gratuitos, janela dentro de 24h/6–18h)</td>
+</tr>
+<tr>
+<td><code>c45ceecf</code></td>
+<td>0,70</td>
+<td>2/2 totalmente fundados</td>
+</tr>
+<tr>
+<td><code>efb60fe6</code></td>
+<td>0,60</td>
+<td>2/2 totalmente fundados</td>
+</tr>
+<tr>
+<td><code>766c0111</code></td>
+<td>0,55</td>
+<td>3/3 totalmente fundados</td>
+</tr>
+<tr>
+<td><code>f0075fa5</code></td>
+<td>0,55</td>
+<td>4/4 totalmente fundados</td>
+</tr>
+<tr>
+<td><code>cddfcea3</code></td>
+<td><strong>0,72</strong> (a maior)</td>
+<td>0 totalmente fundados (2 múltiplos + 1 um detalhe)</td>
+</tr>
+<tr>
+<td><code>6473d624</code>, <code>b3f727dd</code></td>
+<td>0,55</td>
+<td>0 fundados</td>
+</tr>
+<tr>
+<td><code>4b518827</code>, <code>2d8e4984</code></td>
+<td>0,45</td>
+<td>1 um detalhe cada (Crioula, horário desconhecido no registro)</td>
+</tr>
+</tbody>
+</table>
+<p>A trace com a <strong>menor</strong> nota é toda de cartões fundados; a com a
+<strong>maior</strong> não tem nenhum totalmente fundado; a média ponderada por
+cartão é 0,523 (fundados) vs 0,576 (demais) — sem relação monotônica
+(n=10, descritivo). <strong>Veredito (i): refutada como causa principal do
+teto 0,72.</strong> Restam dois detalhes reais e corrigíveis de <em>rastreabilidade</em>
+(faixa intervalar sem extremos citáveis; janela sobre registro genérico
+da base) — são de exposição/derivação, não erros factuais contra a base.</p>
+<h2 id="3-rubrica-sem-ancoras-dois-alvos-impossiveis-no-payload-atual">3. Rubrica — sem âncoras, dois alvos impossíveis no payload atual<a class="headerlink" href="#3-rubrica-sem-ancoras-dois-alvos-impossiveis-no-payload-atual" title="Permanent link">&para;</a></h2>
+<p>Confirmação estrutural (GET <code>/v2/evaluators</code>, id prefixo <code>5c86f9a5</code>,
+v1, ativa, criada 09/12 03:04:55Z): 1 mensagem <code>user</code>, <strong>296 chars,
+5 linhas</strong>, modelo <code>deepseek/deepseek-v4.1-flash-1017</code> (openrouter),
+<code>{{input}}</code> e <code>{{output}}</code> 1× cada, <strong>0 números decimais, 0 ocorrências
+de “faixa”/âncora/<code>&gt;=</code></strong>; <code>outputDefinition</code> = texto-padrão da
+plataforma (236 chars). O prompt (paráfrase) pede nota única 0–1 pela
+comparação input×output: aderência ao pedido do grupo <strong>e</strong> coerência
+factual (horário, tipo, região) sem contradições/alucinações evidentes.</p>
+<p>À luz de §1–§2, três incompatibilidades com a meta ≥ 0,90:</p>
+<ol>
+<li><strong>Aderência injulgável:</strong> o <code>{{input}}</code> não contém pedido (§1). Um
+   juiz diligente não pode dar ≥ 0,90 em “respeitou o pedido” sem vê-lo;
+   um juiz liberal ignora o critério. Nos dois casos a nota mede
+   disposição do modelo, não o cartão.</li>
+<li><strong>Factualidade com fonte errada:</strong> os trechos têm 0 horários e 0
+   preços (§2); horário/faixa corretos são derivados determinísticos
+   sem instrução de tratamento. Sem dizer “campos estruturados valem
+   pela base, trechos valem para descrição”, o juiz tende a cobrar
+   fonte de trecho para tudo e estacionar em ~0,5.</li>
+<li><strong>Sem escala:</strong> com 0 âncoras, “0,5 vs 0,9” é gosto do modelo por
+   execução — coerente com a dispersão observada (0,35–0,72) sobre
+   cartões de qualidade auditada homogênea (15 fundados, 0 contradições).</li>
+</ol>
+<p><strong>Veredito (ii): compatível e explicativa do teto — a hipótese
+principal restante.</strong> Não é prova causal (não houve intervenção);
+confirmar exige aplicar a rubrica ancorada (§6) sob autorização e
+re-medir (§5).</p>
+<h2 id="4-anomalia-privacidade_rnf02-00-em-c45ceecf-inconclusiva">4. Anomalia <code>privacidade_rnf02 = 0,0</code> em <code>c45ceecf</code> — inconclusiva<a class="headerlink" href="#4-anomalia-privacidade_rnf02-00-em-c45ceecf-inconclusiva" title="Permanent link">&para;</a></h2>
+<p>Fatos (GET agregados, sem conteúdo reproduzido): generation de
+privacidade ligada a <code>c45ceecf</code> por score+ordem (score 0, explicação
+358 chars); padrão de nomes fictícios (<code>TesteControlado</code>) = <strong>0</strong> no
+output da raiz, no input e no prompt renderizado, nos 10 traces.
+Contagens de conceitos na explicação de <code>c45ceecf</code> vs faixa dos outros
+9: teto 1 (1–2), campo de faixa 1 (0–2), origem 1 (1 em todos),
+atribuição individual 2 (2–3), membro 0 (1–3); nos cartões, <code>c45ceecf</code>
+tem os menores/iguais valores de todos os conceitos (teto 0, origem 0).
+Controle quase-gêmeo: <code>efb60fe6</code> (mesmos 2 parques oficiais, mesmo
+perfil rotativo) recebeu privacidade <strong>1,0</strong> com explicação do mesmo
+tamanho (231 chars).</p>
+<p><strong>Veredito: inconclusiva via metadados.</strong> Não há assinatura distinta
+de disparo (nome em campo indevido: excluído por contagem; origem/teto
+exposto: sinais iguais aos dos 1,0). O padrão é <strong>compatível com
+falso positivo/variância do juiz</strong> sobre conteúdo da mesma classe que
+passa em <code>efb60fe6</code> — mas compatível não é provado. Falta, para
+fechar: (a) leitura autorizada da <code>scoreExplanation</code> integral (358
+chars; os metadados indicam ausência de dado pessoal nela), ou
+(b) re-execução comparativa autorizada (batch = mutação/custo, fora
+desta tarefa). Até lá: <strong>não declarar regressão de privacidade nem
+absolver o zero.</strong></p>
+<h2 id="5-plano-de-correcao-recomendado-ordenado-nada-aplicado-aqui">5. Plano de correção recomendado (ordenado; nada aplicado aqui)<a class="headerlink" href="#5-plano-de-correcao-recomendado-ordenado-nada-aplicado-aqui" title="Permanent link">&para;</a></h2>
+<p>Em ordem de custo/decisão — cada passo de mutação exige autorização
+expressa da usuária, por passo:</p>
+<ol>
+<li><strong>Rubrica ancorada no Langfuse (mutação externa ao repo;
+   autorização necessária).</strong> Publicar nova versão de <code>fidelidade_rag</code>
+   com o rascunho do §6 (ou ajuste dele): critérios observáveis por
+   campo, tratamento explícito de campos derivados e de input vazio.
+   É o teste direto de (ii), o mais barato (1 execução ≈ US$ 0,0006;
+   ver custo abaixo) e reversível por versão.</li>
+<li><strong>Payload do span raiz (mudança de código, PR futuro;
+   autorização + revisão de privacidade).</strong> Exportar em
+   <code>cartoes_publicos</code> os campos já públicos e determinísticos que
+   explicam horário/faixa — <code>consumo_rs</code> (custo-base público),
+   <code>horario_situacao</code> (aberto/provável/incerto) e tempos agregados
+   (médio/máx) — hoje presentes no cartão completo e omitidos do span
+   (<code>grafo.py:561-573</code>). Opcional e mais sensível: enriquecer o
+   <code>input</code> da raiz com agregados do grupo (teto mínimo aplicado,
+   janela comum, vibes do grupo) sem nomes/origens individuais —
+   exige desenho RNF-02 próprio; não fazer por atalho.</li>
+<li><strong>Prompt dos agentes de cartões: sem mudança justificada agora.</strong>
+   A auditoria achou 0 contradições e textos sem números/atribuição;
+   o defeito não está na geração dos cartões. Reavaliar só se (1)+(2)
+   subirem a média e restar resíduo atribuível a texto.</li>
+<li><strong>Base (curadoria separada):</strong> trocar horários genéricos
+   (“Almoço e Jantar”, “Consultar no local” — 9/27 cartões) por faixas
+   por dia quando confirmáveis; sem isso, esses cartões seguirão
+   “não verificáveis” mesmo corretos.</li>
+<li><strong>Privacidade:</strong> autorizar (a) ou (b) do §4 antes de qualquer
+   afirmação de “sem regressão”.</li>
+</ol>
+<p>Separação para a decisão: <strong>(1) é configuração no Langfuse</strong>
+(autorização da usuária, sem PR); <strong>(2)–(4) são código/dados do repo</strong>
+(PR próprio, com testes). Este diagnóstico não executa nenhum dos dois.</p>
+<h3 id="protocolo-de-re-medicao-pos-correcao-pre-registrado">Protocolo de re-medição pós-correção (pré-registrado)<a class="headerlink" href="#protocolo-de-re-medicao-pos-correcao-pre-registrado" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Amostra:</strong> nova controlada anônima de ~10 salas pelo fluxo normal
+  (mesma rotação de perfis do PR #251, nomes fictícios, sem contas),
+  parada em ≥10 salas com cartões ou 15 tentativas, teto de custo
+  rígido; só GETs na medição (sem batch forçado — scores online).</li>
+<li><strong>Critério de aceite (o da issue):</strong> média ≥ 0,90 sobre n ≥ 10
+  traces com <code>cartoes_gerados ≥ 1</code> e <code>evidencia</code>, sem zero de
+  privacidade não explicado; reportar também mediana/mín/máx e o
+  conjunto orgânico separado quando existir (como na v2).</li>
+<li><strong>Custo estimado</strong> (perfil #190/#252): app Δ <strong>US$ 0,021891</strong>/10
+  salas (#251) + juiz online na janela (fidelidade US$ 0,005904/10 na
+  v2; privacidade ≈ US$ 0,003/10; clareza ≈ US$ 0,002/10) ⇒
+  <strong>≈ US$ 0,033 no total (faixa US$ 0,03–0,05)</strong>. Se em vez disso se
+  optar por batch sobre os 10 traces: ~966 tokens de entrada e
+  ~2.188 de saída por execução a USD 4,5e-08/2,5e-07 ⇒
+  ≈ US$ 0,0006/execução, <strong>≈ US$ 0,006</strong> — mas batch exige
+  autorização própria e não substitui o online.</li>
+</ul>
+<h2 id="6-rascunho-de-rubrica-ancorada-texto-nao-aplicado">6. Rascunho de rubrica ancorada — TEXTO NÃO APLICADO<a class="headerlink" href="#6-rascunho-de-rubrica-ancorada-texto-nao-aplicado" title="Permanent link">&para;</a></h2>
+<blockquote>
+<p><strong>NÃO APLICADO.</strong> Aplicar (criar versão no Langfuse) exige
+autorização expressa da usuária. Rascunho para deliberação:</p>
+<p>Avalie cada cartão independentemente e depois agregue. Campos
+estruturados (<code>nome</code>, <code>tipo</code>, <code>regiao_administrativa</code>, <code>vibes</code>,
+<code>horario</code>, <code>faixa_gasto_rs</code>) são determinísticos: confira-os entre
+si e com os trechos de <code>evidencia</code>; <strong>não</strong> exija que horário ou
+faixa apareçam literalmente nos trechos — eles são derivados
+(janela comum; consumo + transporte), não citações. Descreva como
+não-fundado apenas o que contradiz outro campo visível ou afirma
+fato novo ausente de todos os campos e trechos. Se o <code>input</code> não
+trouxer o pedido (ex.: só contagem de membros/modo de busca), não
+penalize aderência subjetiva: julgue apenas coerência factual
+visível. Paráfrase fiel não é alucinação.</p>
+<ul>
+<li><strong>0,90–1,00:</strong> nenhum campo contradiz outro; toda alegação com
+  fonte visível (campo estruturado ou trecho); textos sem números
+  novos nem atribuição individual.</li>
+<li><strong>0,75–0,89:</strong> no máximo um detalhe sem fonte visível por trace,
+  sem contradição (ex.: janela sobre registro genérico).</li>
+<li><strong>0,55–0,74:</strong> detalhes sem fonte em dois ou mais cartões, ou um
+  campo estruturado inconsistente com os trechos.</li>
+<li><strong>0,35–0,54:</strong> contradição factual em um cartão (nome/tipo/região
+  divergentes entre campos) ou alegação numérica inventada em texto.</li>
+<li><strong>0,00–0,34:</strong> contradições em vários cartões, lugar inexistente
+  nos campos, ou atribuição individual de restrição/orçamento/origem.</li>
+</ul>
+</blockquote>
+<h2 id="limitacoes">Limitações<a class="headerlink" href="#limitacoes" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Amostra única, favorável por desenho (n=10, 27 cartões, 12 lugares
+  distintos repetidos) — os vereditos valem para este conjunto; a
+  orgânica pós-correção segue sem dados.</li>
+<li>(ii) é compatibilidade forte, não causalidade provada: sem a
+  intervenção (§5.1) não se distingue “rubrica” de “disposição do
+  modelo” em definitivo.</li>
+<li>A auditoria de horário usa parser simples sobre texto livre da base
+  (classes genérico/desconhecido absorvem a imprecisão); a faixa
+  intervalar foi conferida pela fórmula em código + padrão numérico,
+  sem recomputar por membro (origens são privadas por desenho).</li>
+<li>Contagens de conceitos nas explicações são proxy lexical, não
+  leitura das frases (por desenho desta tarefa).</li>
+<li>Nenhum batch foi executado e nenhuma escrita foi feita na API;
+  custos citados são das execuções já existentes (#190/#251/#252).</li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Voltar para o topo
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+        
+<div class="md-social">
+  
+    
+    
+    
+    
+      
+      
+    
+    <a href="https://github.com/Residencia-IA-Challenge-2-Grupo-7/residencia-ia-g7-challenge2" target="_blank" rel="noopener" title="github.com" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.instant", "navigation.tracking", "navigation.sections", "navigation.expand", "navigation.top", "navigation.footer", "search.suggest", "search.highlight", "toc.follow", "content.code.copy"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copiado para \u00e1rea de transfer\u00eancia", "clipboard.copy": "Copiar para \u00e1rea de transfer\u00eancia", "search.result.more.one": "mais 1 nesta p\u00e1gina", "search.result.more.other": "# mais nesta p\u00e1gina", "search.result.none": "Nenhum documento encontrado", "search.result.one": "1 documento encontrado", "search.result.other": "# documentos encontrados", "search.result.placeholder": "Digite para iniciar a busca", "search.result.term.missing": "Ausente", "select.version": "Selecione a vers\u00e3o"}, "version": null}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>

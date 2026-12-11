@@ -1,0 +1,2048 @@
+
+<!doctype html>
+<html lang="pt" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Documentação Oficial de Engenharia, DevOps e Arquitetura do Grupo 7 (Residência em IA Eldorado/UnB)">
+      
+      
+        <meta name="author" content="Grupo 7">
+      
+      
+        <link rel="canonical" href="https://residencia-ia-challenge-2-grupo-7.github.io/residencia-ia-g7-challenge2/experimentos/2026-12-11-139-polimento/">
+      
+      
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>Polimento final de acessibilidade/mobile — auditoria e correções (issue #139, 11/12) - Orquestrador de Rolês — Docs</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="deep-purple" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#polimento-final-de-acessibilidademobile-auditoria-e-correcoes-issue-139-1112" class="md-skip">
+          Pular para conteúdo
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Cabeçalho">
+    <a href="../.." title="Orquestrador de Rolês — Docs" class="md-header__button md-logo" aria-label="Orquestrador de Rolês — Docs" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Orquestrador de Rolês — Docs
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Polimento final de acessibilidade/mobile — auditoria e correções (issue #139, 11/12)
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="default" data-md-color-primary="deep-purple" data-md-color-accent="indigo"  aria-label="Mudar para modo escuro"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Mudar para modo escuro" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="slate" data-md-color-primary="deep-purple" data-md-color-accent="indigo"  aria-label="Mudar para modo claro"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Mudar para modo claro" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Buscar" placeholder="Buscar" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Pesquisar">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Limpar" aria-label="Limpar" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Inicializando busca
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/Residencia-IA-Challenge-2-Grupo-7/residencia-ia-g7-challenge2" title="Ir para repositório" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    Residencia-IA-Challenge-2-Grupo-7/residencia-ia-g7-challenge2
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navegação" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="Orquestrador de Rolês — Docs" class="md-nav__button md-logo" aria-label="Orquestrador de Rolês — Docs" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Orquestrador de Rolês — Docs
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/Residencia-IA-Challenge-2-Grupo-7/residencia-ia-g7-challenge2" title="Ir para repositório" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    Residencia-IA-Challenge-2-Grupo-7/residencia-ia-g7-challenge2
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Início
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Arquitetura & Decisões
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Arquitetura & Decisões
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquitetura/multiagente/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Arquitetura Multiagente
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../produto/visao/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Visão do Produto
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../produto/requisitos/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Requisitos
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../decisoes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Decisões Técnicas (ADRs)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../auditoria_repositorio/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Auditoria do Repositório
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dados & RAG
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Dados & RAG
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../dados/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Visão Geral de Dados
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../dados/esquema-base/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Esquema da Base
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../dados/guia-curadoria/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Guia de Curadoria
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../dados/golden-dataset-semana3/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Golden Dataset (Semana 3)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Semanas & Entregas
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Semanas & Entregas
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../semanas/semana-01/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Semana 01
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../semanas/semana-02/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Semana 02
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../entregas/semana-02/RELATORIO_TECNICO_RAG_SEMANA_02/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Relatório Semana 2 (RAG)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../semanas/semana-03/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Semana 03
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../entregas/semana-03/RELATORIO_TECNICO_SEMANA_03/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Relatório Semana 3
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../semanas/semana-04/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Semana 04
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../entregas/semana-04/RELATORIO_TECNICO_SEMANA_04/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Relatório Semana 4 (Multiagente)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../semanas/semana-05/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Semana 05
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../entregas/semana-05/ASSISTENTE_MULTIMODAL/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Assistente Multimodal (Semana 5)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../entregas/semana-05/RELATORIO_TECNICO_SEMANA_05/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Relatório Semana 5
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../semanas/semana-06/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Semana 06
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../semanas/semana-07/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Semana 07
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../entregas/roteiro-demo-e-checklist-release/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Roteiro de Demo e Release
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Experimentos & Pesquisa
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Experimentos & Pesquisa
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../2026-12-08-avaliacao-final-consolidada/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Avaliação Final Consolidada (289 + 79)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../2026-12-08-e2e-rnf02-sla-multiagente/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    E2E, RNF-02 e SLA Multiagente
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../2026-12-09-analise-observabilidade-langfuse/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Observabilidade Langfuse (Pré)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../2026-12-09-analise-observabilidade-langfuse-pos-otimizacao/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Observabilidade Langfuse (Pós)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../2026-12-09-validacao-usuarios-producao/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Validação com Usuários em Produção
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../2026-11-13-benchmark-semana3/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Benchmark Semana 3
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../2026-11-24-horarios-fala/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Voz — Campo de Horários (Fala)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../2026-11-24-voz-horarios/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Voz — Horários (Sintética)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../2026-11-26-voz-real-m2/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Voz Real (m2)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../pesquisa/questionario-validacao/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Questionário de Validação
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Índice">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Índice
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#pergunta" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Pergunta
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#metodo" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Método
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#achados-por-severidade" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Achados por severidade
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Achados por severidade">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#alta-contraste-wcag-aa-reprovado-em-controles-primarios" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Alta — contraste WCAG AA reprovado em controles primários
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#media-foco-de-teclado-so-por-sombra-nos-inputs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Média — foco de teclado só por sombra nos inputs
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#media-alvos-de-toque-44px-em-ponteiro-coarse" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Média — alvos de toque &lt; 44px em ponteiro coarse
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#baixa-aria-e-anuncios" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Baixa — ARIA e anúncios
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#informacao-residual-aceito" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Informação / residual aceito
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#correcoes-aplicadas-arquivo-a-arquivo" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Correções aplicadas (arquivo a arquivo)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#numeros-antesdepois-re-medicoes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Números antes/depois (re-medições)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Números antes/depois (re-medições)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#contraste-mesma-formula-wcag-2x-recalculada-sobre-o-css-final" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Contraste (mesma fórmula WCAG 2.x, recalculada sobre o CSS final)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#toque-a-360px-antes-depois-rotas-autenticadas-c-demo" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Toque a 360px (antes → depois, rotas autenticadas c/ demo)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#teclado" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Teclado
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#aria-pos-correcao" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ARIA (pós-correção)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#validacoes-finais-deste-lote-comandos-reais-1112" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Validações finais deste lote (comandos reais, 11/12)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#limitacoes-e-o-que-resta-humano" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Limitações e o que resta humano
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="polimento-final-de-acessibilidademobile-auditoria-e-correcoes-issue-139-1112">Polimento final de acessibilidade/mobile — auditoria e correções (issue #139, 11/12)<a class="headerlink" href="#polimento-final-de-acessibilidademobile-auditoria-e-correcoes-issue-139-1112" title="Permanent link">&para;</a></h1>
+<h2 id="pergunta">Pergunta<a class="headerlink" href="#pergunta" title="Permanent link">&para;</a></h2>
+<p>O checklist de acessibilidade e responsividade da issue #139 (contraste,
+navegação por teclado, <code>aria-label</code>, mobile 360px) está cumprido no frontend
+atual, ou há correções pendentes antes do freeze?</p>
+<p>Resposta curta: <strong>a auditoria headless encontrou falhas reais e elas foram
+corrigidas neste lote</strong> — 4 pares de contraste abaixo de 4,5:1, foco de
+teclado invisível (só sombra) em todos os inputs de texto, 49 alvos de toque
+autônomos abaixo de 44px em ponteiro coarse e usos indevidos de
+<code>role="tablist"/"tab"</code> em grupos de alternância. Depois das correções, todas
+as re-medições passam nos critérios adotados (detalhes e números abaixo).
+<strong>Fora deste lote, por dependerem de pessoa:</strong> a gravação do vídeo backup
+(roteiro pronto em <code>docs/entregas/semana-07/roteiro-video-backup.md</code>), a
+exportação dos slides em PDF para a banca e a revisão visual humana dos
+ajustes; a validação de produção no Azure foi feita no lote anterior da
+mesma issue (10/12, ver <code>docs/status/2026-12-10-139-release.md</code>) e deve ser
+repetida após o merge deste PR — nada disso foi simulado aqui.</p>
+<h2 id="metodo">Método<a class="headerlink" href="#metodo" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>Instrumento de tela/teclado:</strong> Chrome headless via CDP (os scripts da
+  auditoria ficaram em <code>/tmp/opencode/audit139.mjs</code>, <code>audit139b.mjs</code> e
+  <code>modal139b.mjs</code>), viewport 360×740px com emulação mobile/coarse, conta
+  fake local (<code>/api/auth/me</code> interceptado, nenhum dado real) e sala DEMO
+  (mock do próprio frontend) para renderizar <code>/</code>, <code>/meus-dados</code>,
+  <code>/votacao</code> e <code>/resultado</code> autenticadas. Telas não autenticadas também
+  foram medidas (rota <code>/</code> pública).</li>
+<li><strong>Contraste:</strong> script WCAG 2.x (<code>/tmp/opencode/contrast139.py</code>) sobre os
+  pares texto/fundo efetivamente usados, com os tokens finais do
+  <code>theme.css</code> (claro e escuro), incluindo composição dos fundos pastéis
+  <code>rgba()</code> do tema escuro sobre a superfície. Limiar: 4,5:1 para texto
+  normal, 3:1 para texto grande.</li>
+<li><strong>Toque:</strong> contagem de elementos interativos visíveis com altura &lt; 44px
+  por rota, agrupada por classe; e contagem de elementos transbordando a
+  largura de 360px.</li>
+<li><strong>Teclado:</strong> ordem real de Tab (CDP <code>Input.dispatchKeyEvent</code>) com leitura
+  de <code>outline</code> computado do elemento focado, e fluxo do modal nativo de
+  confirmação de encerramento (foco inicial, ciclos de Tab, Esc, retorno
+  de foco ao gatilho).</li>
+<li><strong>ARIA:</strong> leitura dos atributos no DOM renderizado + grep estático no
+  <code>frontend/src</code> pós-correção.</li>
+</ul>
+<h2 id="achados-por-severidade">Achados por severidade<a class="headerlink" href="#achados-por-severidade" title="Permanent link">&para;</a></h2>
+<h3 id="alta-contraste-wcag-aa-reprovado-em-controles-primarios">Alta — contraste WCAG AA reprovado em controles primários<a class="headerlink" href="#alta-contraste-wcag-aa-reprovado-em-controles-primarios" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Par (antes)</th>
+<th>Razão</th>
+<th>Limiar</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Branco sobre o stop <code>#FF7E5F</code> do <code>.btn-hero-primary</code></td>
+<td>2,50</td>
+<td>4,5</td>
+</tr>
+<tr>
+<td>Branco sobre o stop <code>#F95738</code> do <code>.btn-hero-primary</code></td>
+<td>3,26</td>
+<td>4,5</td>
+</tr>
+<tr>
+<td>Branco sobre o stop claro <code>#8B5CF6</code> do <code>.btn-primary</code></td>
+<td>4,23</td>
+<td>4,5</td>
+</tr>
+<tr>
+<td>Placeholder escuro <code>#64748B</code> sobre <code>#0F172A</code></td>
+<td>3,75</td>
+<td>4,5</td>
+</tr>
+<tr>
+<td>Branco sobre <code>.chip-toggle.selected</code>/<code>.period-btn.active</code> escuro <code>#6366F1</code></td>
+<td>4,47</td>
+<td>4,5</td>
+</tr>
+</tbody>
+</table>
+<h3 id="media-foco-de-teclado-so-por-sombra-nos-inputs">Média — foco de teclado só por sombra nos inputs<a class="headerlink" href="#media-foco-de-teclado-so-por-sombra-nos-inputs" title="Permanent link">&para;</a></h3>
+<p>Nas paradas reais de Tab, todo <code>input</code>/<code>textarea</code> tinha
+<code>outline: none</code> (a regra <code>.text-input:focus { outline: none }</code> vencia o
+anel global de <code>:focus-visible</code> por especificidade), restando apenas a
+sombra como sinal. Botões tinham <code>outline=solid/3px</code> — o problema era
+específico dos campos de texto, justamente os da Tela 2.</p>
+<h3 id="media-alvos-de-toque-44px-em-ponteiro-coarse">Média — alvos de toque &lt; 44px em ponteiro coarse<a class="headerlink" href="#media-alvos-de-toque-44px-em-ponteiro-coarse" title="Permanent link">&para;</a></h3>
+<p>49 alvos autônomos entre 24px e 40px de altura nas 4 rotas autenticadas:
+<code>mascote-pause-btn</code> 24×24, <code>sort-pill-btn</code> 26px, <code>step-item</code> 31px,
+<code>period-btn</code> 32px, vários 38–39px (<code>btn-compact</code>, chips, <code>skip-link</code>,
+<code>brand-link</code>). As 84 células <code>.cal-slot</code> da grade (28px) foram tratadas
+à parte — ver "Decisão" abaixo.</p>
+<h3 id="baixa-aria-e-anuncios">Baixa — ARIA e anúncios<a class="headerlink" href="#baixa-aria-e-anuncios" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Três grupos de alternância usavam <code>role="tablist"</code> + <code>role="tab"</code> +
+  <code>aria-selected</code> sem o padrão de abas (sem <code>tabpanel</code>, sem setas de
+  teclado): seletor de período em <code>ScheduleGrid.tsx</code>, abas
+  Entrar/Criar conta/Convidado em <code>AuthPage.tsx</code> e Criar/Entrar em sala
+  em <code>HomePage.tsx</code>. Para leitor de tela, prometiam um widget que não
+  existe.</li>
+<li>Mascote decorativo anunciava seu <code>alt</code> mesmo quando badge + legenda
+  vizinhos já diziam o estado (variantes <code>card</code>/<code>inline</code>), e a legenda
+  de erro duplicava a mensagem já impressa logo abaixo
+  (<code>caption={roomError.message}</code> em MeusDados/Resultado/Votacao, onde o
+  <code>&lt;p class="card-sub"&gt;</code> repete o mesmo texto).</li>
+<li>Imagem do carrinho em <code>BrasiliaProgress.tsx</code> com <code>alt="Brasília
+  Amarela"</code> num elemento puramente decorativo (o progresso já é texto).</li>
+<li>Botão de voz da Tela 2 não anunciava o estado "ocupado" (transcrevendo)
+  no <code>aria-label</code>.</li>
+<li>O vídeo do mascote não pausava com a aba oculta (só o throttling do
+  browser segurava o loop).</li>
+</ul>
+<h3 id="informacao-residual-aceito">Informação / residual aceito<a class="headerlink" href="#informacao-residual-aceito" title="Permanent link">&para;</a></h3>
+<ul>
+<li><code>.auth-showcase-glow</code> (decorativo, <code>position:absolute</code>) ultrapassa a
+  viewport na tela pública (<code>right=418</code> a 360px), mas <strong>sem</strong> rolagem
+  horizontal do documento (<code>scrollWidth == clientWidth == 360</code>):
+  transbordamento contido pelo <code>overflow</code> do contêiner. Registrado, sem
+  correção neste lote.</li>
+<li>Modal de confirmação: no 2º Tab o foco pousou em <code>BODY</code> antes de
+  voltar aos botões do diálogo (o diálogo segue aberto e o Esc devolve o
+  foco ao gatilho — ver re-medição). Observado, não corrigido neste lote;
+  entrou para a revisão humana de teclado.</li>
+</ul>
+<h2 id="correcoes-aplicadas-arquivo-a-arquivo">Correções aplicadas (arquivo a arquivo)<a class="headerlink" href="#correcoes-aplicadas-arquivo-a-arquivo" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Arquivo</th>
+<th>Correção</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>frontend/src/styles/theme.css</code></td>
+<td>Contraste: stop claro do <code>.btn-primary</code> <code>#8B5CF6 → #7E4BE0</code>; texto do <code>.btn-hero-primary</code> branco → <code>#2E1D47</code>; chip/período ativo escuro <code>#6366F1 → #6063EC</code>; placeholder escuro <code>#64748B → #72859E</code>. Foco: anel <code>outline: 3px solid var(--lilac-vivid)</code> em <code>:focus-visible</code> para <code>.text-input</code>, <code>.text-area</code>, <code>.compact-input</code>, <code>.pos-role-feedback-textarea</code>. Toque: bloco <code>@media (pointer: coarse)</code> com <code>min-height: 44px</code> para 17 classes de ações autônomas (e <code>min-width: 44px</code> onde a classe é quadrada: pausa do mascote, toggle do menu, <code>step-item</code>).</td>
+</tr>
+<tr>
+<td><code>frontend/src/components/BrasiliaMascote.tsx</code></td>
+<td>Pausa o vídeo em <code>visibilitychange</code> quando a aba oculta (e retoma ao voltar, se não pausado pelo usuário); nas variantes <code>card</code>/<code>inline</code> a mídia vira decorativa (<code>aria-hidden</code> + <code>alt=""</code>), mantendo o <code>alt</code> como nome acessível só no <code>medallion</code>.</td>
+</tr>
+<tr>
+<td><code>frontend/src/components/BrasiliaProgress.tsx</code></td>
+<td>Carrinho lateral decorativo: <code>alt=""</code> + <code>aria-hidden="true"</code>.</td>
+</tr>
+<tr>
+<td><code>frontend/src/components/ScheduleGrid.tsx</code></td>
+<td>Período do dia: <code>tablist/tab/aria-selected</code> → <code>group</code> + <code>aria-pressed</code>; botão de voz anuncia "Lendo voz, aguarde" enquanto <code>voiceBusy</code>.</td>
+</tr>
+<tr>
+<td><code>frontend/src/pages/AuthPage.tsx</code></td>
+<td>Entrar/Criar conta/Convidado: idem (<code>group</code> + <code>aria-pressed</code>).</td>
+</tr>
+<tr>
+<td><code>frontend/src/pages/HomePage.tsx</code></td>
+<td>Criar/Entrar em sala: idem (<code>group</code> + <code>aria-pressed</code>).</td>
+</tr>
+<tr>
+<td><code>frontend/src/pages/MeusDadosPage.tsx</code>, <code>ResultadoPage.tsx</code>, <code>VotacaoPage.tsx</code></td>
+<td>Removida a <code>caption</code> duplicada do mascote de erro (a mensagem continua integral no <code>&lt;p class="card-sub"&gt;</code> vizinho).</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Decisão registrada (grade de horários):</strong> as células <code>.cal-slot</code>
+ficaram em 28px também no coarse. São 84 células densas (7 dias ×
+12 horários); 44px quebraria a grade a 360px. 28px já supera o mínimo
+absoluto de 24px do WCAG 2.5.8 (AA) e a mesma tarefa tem caminhos
+≥ 44px (atalhos "Sex noite" etc. e ditado por voz). A regra de 44px
+vale, neste lote, para as ações autônomas da jornada.</p>
+<h2 id="numeros-antesdepois-re-medicoes">Números antes/depois (re-medições)<a class="headerlink" href="#numeros-antesdepois-re-medicoes" title="Permanent link">&para;</a></h2>
+<h3 id="contraste-mesma-formula-wcag-2x-recalculada-sobre-o-css-final">Contraste (mesma fórmula WCAG 2.x, recalculada sobre o CSS final)<a class="headerlink" href="#contraste-mesma-formula-wcag-2x-recalculada-sobre-o-css-final" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Par corrigido</th>
+<th>Antes</th>
+<th>Depois</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Branco / <code>.btn-primary</code> stop claro</td>
+<td>4,23 (<code>#8B5CF6</code>)</td>
+<td><strong>5,29</strong> (<code>#7E4BE0</code>)</td>
+</tr>
+<tr>
+<td><code>.btn-hero-primary</code> stop <code>#FF7E5F</code></td>
+<td>2,50 (branco)</td>
+<td><strong>6,08</strong> (<code>#2E1D47</code>)</td>
+</tr>
+<tr>
+<td><code>.btn-hero-primary</code> stop <code>#F95738</code></td>
+<td>3,26 (branco)</td>
+<td><strong>4,66</strong> (<code>#2E1D47</code>)</td>
+</tr>
+<tr>
+<td>Branco / chip ativo escuro</td>
+<td>4,47 (<code>#6366F1</code>)</td>
+<td><strong>4,67</strong> (<code>#6063EC</code>)</td>
+</tr>
+<tr>
+<td>Placeholder escuro / <code>#0F172A</code></td>
+<td>3,75 (<code>#64748B</code>)</td>
+<td><strong>4,73</strong> (<code>#72859E</code>)</td>
+</tr>
+</tbody>
+</table>
+<p>Varredura completa de pares efetivos (claro + escuro): 67 pares, <strong>0
+abaixo do limiar</strong> depois da correção (o script imprime 69 linhas porque
+inclui 2 referências "antes", que falham de propósito como contraste de
+referência).</p>
+<h3 id="toque-a-360px-antes-depois-rotas-autenticadas-c-demo">Toque a 360px (antes → depois, rotas autenticadas c/ demo)<a class="headerlink" href="#toque-a-360px-antes-depois-rotas-autenticadas-c-demo" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Rota</th>
+<th>Alvos &lt; 44px antes</th>
+<th>Depois</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>/</code></td>
+<td>2</td>
+<td><strong>0</strong></td>
+</tr>
+<tr>
+<td><code>/meus-dados</code></td>
+<td>107 (23 autônomos + 84 <code>.cal-slot</code>)</td>
+<td><strong>84</strong> (só <code>.cal-slot</code>, decisão acima)</td>
+</tr>
+<tr>
+<td><code>/votacao</code></td>
+<td>17</td>
+<td><strong>0</strong></td>
+</tr>
+<tr>
+<td><code>/resultado</code></td>
+<td>7</td>
+<td><strong>0</strong></td>
+</tr>
+</tbody>
+</table>
+<p>Elementos transbordando 360px nas rotas autenticadas: <strong>0 antes e 0
+depois</strong>. A re-medição "depois" foi reproduzida sobre o build final
+deste lote (mesmos números).</p>
+<h3 id="teclado">Teclado<a class="headerlink" href="#teclado" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Ordem de Tab na home pública (360px): mesmos 7 stops antes/depois,
+  mas os dois inputs passaram de <code>outline=none/3px</code> para
+  <strong><code>outline=solid/3px</code></strong> (foco visível real, não só sombra).</li>
+<li>Em <code>/meus-dados</code>, os stops 12/16/17 (inputs/textarea) tinham o mesmo
+  <code>outline=none</code> antes; a regra <code>:focus-visible</code> cobre exatamente essas
+  classes.</li>
+<li>Modal de encerramento (re-medição): abre com foco em "Continuar
+  votando", Tab percorre os dois botões e mantém o diálogo aberto,
+  Esc fecha e <strong>devolve o foco ao botão gatilho</strong>. Residual observado:
+  um passo de Tab pousa em <code>BODY</code> entre os dois botões.</li>
+</ul>
+<h3 id="aria-pos-correcao">ARIA (pós-correção)<a class="headerlink" href="#aria-pos-correcao" title="Permanent link">&para;</a></h3>
+<p>Grep em todo <code>frontend/src</code>: <strong>nenhum</strong> <code>role="tab"</code> restante; nos três
+arquivos de grupos de alternância, nenhum <code>tablist</code>/<code>aria-selected</code> —
+todos viraram <code>role="group"</code> + <code>aria-pressed</code>, que é o contrato correto
+para botões que ligam/desligam estado.</p>
+<h2 id="validacoes-finais-deste-lote-comandos-reais-1112">Validações finais deste lote (comandos reais, 11/12)<a class="headerlink" href="#validacoes-finais-deste-lote-comandos-reais-1112" title="Permanent link">&para;</a></h2>
+<ul>
+<li><code>npm run typecheck</code> → OK (sem saída de erro). <code>npm run lint</code> <strong>não
+  existe</strong> no <code>package.json</code> (scripts atuais: <code>dev</code>, <code>build</code>,
+  <code>typecheck</code>, <code>preview</code>) — nada a executar nesse item.</li>
+<li><code>npm run build</code> → OK (<code>tsc -b &amp;&amp; vite build</code>, 54 módulos; CSS
+  93,29 kB / gzip 17,38 kB, JS 407,98 kB / gzip 121,58 kB). As regras
+  <code>text-input:focus-visible</code> e <code>@media (pointer:coarse)</code> conferidas no
+  CSS compilado.</li>
+<li>Suíte automatizada completa:
+  <code>ROLES_REPOSITORIO=memoria OFFLINE=1 LANGFUSE_TRACING_ENABLED=false
+  python -m pytest -q tests -p no:cacheprovider</code> →
+  <strong>1667 passed em 66,86s</strong>, nenhuma regressão. Divergência de ambiente:
+  o <code>.venv</code> do clone principal contém só a toolchain do MkDocs (sem
+  pytest); a suíte rodou com o venv completo de
+  <code>/tmp/opencode/amostra188/venv</code> (pytest 9.2.0) — mesmo conjunto de
+  dependências usado pelos demais lotes de hoje.</li>
+<li>Re-medições headless reexecutadas sobre o <code>dist</code> final:
+  <code>audit139b.mjs</code> (toque — números idênticos ao "depois" da auditoria),
+  <code>audit139.mjs</code> (ordem de Tab — inputs com <code>outline=solid/3px</code>) e
+  <code>modal139b.mjs</code> (fluxo de foco do modal acima). O script de contraste
+  foi recalculado integralmente.</li>
+</ul>
+<h2 id="limitacoes-e-o-que-resta-humano">Limitações e o que resta humano<a class="headerlink" href="#limitacoes-e-o-que-resta-humano" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>Vídeo backup: NÃO gravado.</strong> Depende de pessoa narrando diante da
+  tela (1080p), seguindo <code>roteiro-video-backup.md</code>, com o registro
+  preenchido após assistir ao arquivo completo. Este lote não simula
+  essa etapa — por isso o PR usa <code>Refs #139</code>, e não <code>Closes</code>.</li>
+<li><strong>Revisão visual humana pendente:</strong> legibilidade dos novos contrastes
+  em tela real (os dois stops do hero/primário), densidade do layout a
+  360px com os alvos coarse maiores, chips ativos no tema escuro, pausa
+  do mascote ao trocar de aba em uso real e o passo de Tab em <code>BODY</code>
+  no modal de encerramento.</li>
+<li><strong>Ambiente de medição:</strong> Chrome headless com conta fake e sala DEMO,
+  viewport único de 360px. Não houve teste em dispositivo físico nem
+  com leitor de tela real; o aceite de acessibilidade com tecnologia
+  assistiva continua sendo uma verificação humana recomendada.</li>
+<li><strong>Produção:</strong> a validação Azure/Supabase/OpenRouter/Langfuse da
+  issue foi feita em 10/12 no lote anterior (<code>docs/status/</code>
+  <code>2026-12-10-139-release.md</code>); com este PR ela precisa ser refeita
+  (deploy da nova versão + <code>/health</code>/<code>/status</code>) — passo de ops
+  pós-merge, fora do alcance desta medição local.</li>
+<li>Na re-medição "depois" original, <code>/resultado</code> foi capturada antes do
+  <code>h1</code> renderizar (<code>h1: null</code> no artefato); a contagem de toque da rota
+  (0 alvos &lt; 44px, 0 transbordamentos) foi reproduzida na reexecução
+  sobre o build final.</li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Voltar para o topo
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+        
+<div class="md-social">
+  
+    
+    
+    
+    
+      
+      
+    
+    <a href="https://github.com/Residencia-IA-Challenge-2-Grupo-7/residencia-ia-g7-challenge2" target="_blank" rel="noopener" title="github.com" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.instant", "navigation.tracking", "navigation.sections", "navigation.expand", "navigation.top", "navigation.footer", "search.suggest", "search.highlight", "toc.follow", "content.code.copy"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copiado para \u00e1rea de transfer\u00eancia", "clipboard.copy": "Copiar para \u00e1rea de transfer\u00eancia", "search.result.more.one": "mais 1 nesta p\u00e1gina", "search.result.more.other": "# mais nesta p\u00e1gina", "search.result.none": "Nenhum documento encontrado", "search.result.one": "1 documento encontrado", "search.result.other": "# documentos encontrados", "search.result.placeholder": "Digite para iniciar a busca", "search.result.term.missing": "Ausente", "select.version": "Selecione a vers\u00e3o"}, "version": null}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>

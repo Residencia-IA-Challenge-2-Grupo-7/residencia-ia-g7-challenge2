@@ -1,0 +1,2373 @@
+
+<!doctype html>
+<html lang="pt" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Documentação Oficial de Engenharia, DevOps e Arquitetura do Grupo 7 (Residência em IA Eldorado/UnB)">
+      
+      
+        <meta name="author" content="Grupo 7">
+      
+      
+        <link rel="canonical" href="https://residencia-ia-challenge-2-grupo-7.github.io/residencia-ia-g7-challenge2/experimentos/2026-12-11-190-perfil-custo/">
+      
+      
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>Perfil de custo por etapa da geração (issue #190, Lote 2 — relatório de perfil) - Orquestrador de Rolês — Docs</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="deep-purple" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#perfil-de-custo-por-etapa-da-geracao-issue-190-lote-2-relatorio-de-perfil" class="md-skip">
+          Pular para conteúdo
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Cabeçalho">
+    <a href="../.." title="Orquestrador de Rolês — Docs" class="md-header__button md-logo" aria-label="Orquestrador de Rolês — Docs" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Orquestrador de Rolês — Docs
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Perfil de custo por etapa da geração (issue #190, Lote 2 — relatório de perfil)
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="default" data-md-color-primary="deep-purple" data-md-color-accent="indigo"  aria-label="Mudar para modo escuro"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Mudar para modo escuro" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="slate" data-md-color-primary="deep-purple" data-md-color-accent="indigo"  aria-label="Mudar para modo claro"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Mudar para modo claro" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Buscar" placeholder="Buscar" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Pesquisar">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Limpar" aria-label="Limpar" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Inicializando busca
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/Residencia-IA-Challenge-2-Grupo-7/residencia-ia-g7-challenge2" title="Ir para repositório" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    Residencia-IA-Challenge-2-Grupo-7/residencia-ia-g7-challenge2
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navegação" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="Orquestrador de Rolês — Docs" class="md-nav__button md-logo" aria-label="Orquestrador de Rolês — Docs" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Orquestrador de Rolês — Docs
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/Residencia-IA-Challenge-2-Grupo-7/residencia-ia-g7-challenge2" title="Ir para repositório" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    Residencia-IA-Challenge-2-Grupo-7/residencia-ia-g7-challenge2
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Início
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Arquitetura & Decisões
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Arquitetura & Decisões
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../arquitetura/multiagente/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Arquitetura Multiagente
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../produto/visao/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Visão do Produto
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../produto/requisitos/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Requisitos
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../decisoes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Decisões Técnicas (ADRs)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../auditoria_repositorio/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Auditoria do Repositório
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dados & RAG
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Dados & RAG
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../dados/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Visão Geral de Dados
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../dados/esquema-base/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Esquema da Base
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../dados/guia-curadoria/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Guia de Curadoria
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../dados/golden-dataset-semana3/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Golden Dataset (Semana 3)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Semanas & Entregas
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Semanas & Entregas
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../semanas/semana-01/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Semana 01
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../semanas/semana-02/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Semana 02
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../entregas/semana-02/RELATORIO_TECNICO_RAG_SEMANA_02/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Relatório Semana 2 (RAG)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../semanas/semana-03/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Semana 03
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../entregas/semana-03/RELATORIO_TECNICO_SEMANA_03/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Relatório Semana 3
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../semanas/semana-04/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Semana 04
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../entregas/semana-04/RELATORIO_TECNICO_SEMANA_04/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Relatório Semana 4 (Multiagente)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../semanas/semana-05/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Semana 05
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../entregas/semana-05/ASSISTENTE_MULTIMODAL/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Assistente Multimodal (Semana 5)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../entregas/semana-05/RELATORIO_TECNICO_SEMANA_05/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Relatório Semana 5
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../semanas/semana-06/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Semana 06
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../semanas/semana-07/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Semana 07
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../entregas/roteiro-demo-e-checklist-release/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Roteiro de Demo e Release
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Experimentos & Pesquisa
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Experimentos & Pesquisa
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../2026-12-08-avaliacao-final-consolidada/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Avaliação Final Consolidada (289 + 79)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../2026-12-08-e2e-rnf02-sla-multiagente/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    E2E, RNF-02 e SLA Multiagente
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../2026-12-09-analise-observabilidade-langfuse/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Observabilidade Langfuse (Pré)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../2026-12-09-analise-observabilidade-langfuse-pos-otimizacao/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Observabilidade Langfuse (Pós)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../2026-12-09-validacao-usuarios-producao/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Validação com Usuários em Produção
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../2026-11-13-benchmark-semana3/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Benchmark Semana 3
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../2026-11-24-horarios-fala/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Voz — Campo de Horários (Fala)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../2026-11-24-voz-horarios/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Voz — Horários (Sintética)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../2026-11-26-voz-real-m2/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Voz Real (m2)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../pesquisa/questionario-validacao/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Questionário de Validação
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Índice">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Índice
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#veredito-reconciliacao-em-4-denominadores" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Veredito (reconciliação em 4 denominadores)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#1-inventario-das-fontes-no-repo-o-que-cada-uma-permite-derivar" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Inventário das fontes no repo — o que cada uma permite derivar
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="1. Inventário das fontes no repo — o que cada uma permite derivar">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#11-artefatos-em-evalresultados" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.1 Artefatos em eval/resultados/**
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#12-analises-existentes-em-docsexperimentos" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.2 Análises existentes em docs/experimentos/
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-mapa-estatico-de-chamadas-por-geracao-grafo-atual-72ff6c1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Mapa estático de chamadas por geração (grafo atual, 72ff6c1)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="2. Mapa estático de chamadas por geração (grafo atual, 72ff6c1)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#chamadas-esperadas-por-sala-logicas-tentativa-http-e-multiplicador-nao-chamada-logica" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Chamadas esperadas por sala (lógicas; tentativa HTTP é multiplicador, não chamada lógica)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-custo-por-etapatrace-derivado-so-de-artefato-versionado" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Custo por etapa/trace — derivado só de artefato versionado
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3. Custo por etapa/trace — derivado só de artefato versionado">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#31-por-etapa-demo-0812-us-por-sala-juiz-falhou-nas-ctrl-us-0-registrado" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.1 Por etapa (demo 08/12, US$ por sala; juiz falhou nas CTRL ⇒ US$ 0 registrado)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#32-por-trace-completo-juiz-bem-sucedido-onde-indicado" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.2 Por trace completo (juiz bem-sucedido onde indicado)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#33-ancoras-por-chamada-para-dimensionar-voltas-nao-para-re-precificar" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.3 Âncoras por chamada (para dimensionar voltas, não para re-precificar)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-reconciliacao-experimento-producao-os-denominadores" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Reconciliação experimento × produção — os denominadores
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-desperdicios-candidatas-para-o-lote-3-ranqueadas-sem-otimizar-agora" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. Desperdícios candidatas para o Lote 3 (ranqueadas, sem otimizar agora)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-orcamento-alvo-por-geracao-e-leitura-do-alarme-diario" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. Orçamento-alvo por geração e leitura do alarme diário
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="6. Orçamento-alvo por geração e leitura do alarme diário">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#61-alvo-proposto" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6.1 Alvo proposto
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#62-como-ler-o-alarme-existente-com-fallbacks-zero-na-janela" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6.2 Como ler o alarme existente (com fallbacks zero na janela)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-lacunas-o-que-so-o-workspace-langfuse-resolve" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. Lacunas — o que só o workspace Langfuse resolve
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#8-como-reproduzir-offline-sem-credencial" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8. Como reproduzir (offline, sem credencial)
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="perfil-de-custo-por-etapa-da-geracao-issue-190-lote-2-relatorio-de-perfil">Perfil de custo por etapa da geração (issue #190, Lote 2 — relatório de perfil)<a class="headerlink" href="#perfil-de-custo-por-etapa-da-geracao-issue-190-lote-2-relatorio-de-perfil" title="Permanent link">&para;</a></h1>
+<ul>
+<li><strong>Issue:</strong> #190 ([LLMOps] Custo por geração em produção 4–10× acima dos experimentos)</li>
+<li><strong>Data:</strong> 2026-12-11 · <strong>Base de código:</strong> <code>origin/main@72ff6c1</code> · branch <code>docs/190-perfil-custo</code></li>
+<li><strong>Natureza:</strong> relatório <strong>docs-only</strong>. Nenhum código foi alterado, nenhuma otimização foi aplicada e
+  nenhuma chamada a LLM/Langfuse com credencial foi feita. Preço novo <strong>não</strong> foi buscado na web:
+  todo número abaixo ou já vem com custo no artefato versionado, ou vem marcado como <strong>invisível</strong>.</li>
+<li><strong>Fontes:</strong> artefatos em <code>eval/resultados/**</code>, análises em <code>docs/experimentos/</code>, leitura do código
+  em <code>72ff6c1</code> e <strong>um</strong> snapshot público <code>GET /metrics</code> (sem credencial) em
+  <code>2026-12-11T17:48:11Z</code>, URL padrão de <code>scripts/checar_producao.py:26</code>. Os números de produção
+  06–10/12 são os registrados na issue #190 (87 observações com preço somando US$ 0,09206 — ver §4).</li>
+</ul>
+<h2 id="veredito-reconciliacao-em-4-denominadores">Veredito (reconciliação em 4 denominadores)<a class="headerlink" href="#veredito-reconciliacao-em-4-denominadores" title="Permanent link">&para;</a></h2>
+<ol>
+<li><strong>Os “4–10×” comparam denominadores diferentes.</strong> US$ 0,0011–0,0015/sala é a <em>demo</em> de 08/12 com o
+   juiz falhando (US$ 0 registrado) e um cenário sem cartões; US$ ~0,006 é a média <em>por trace com preço</em>
+   em produção (só traces com observação precificada entram); US$ 0,0104 citado na issue era o
+   <code>custo_medio_geracao_usd</code> do <code>/metrics</code> numa revisão/janela anterior; o snapshot de hoje marca
+   <strong>US$ 0,000149</strong> para esse mesmo campo (§4). Nenhum dos quatro é “o custo por geração” sem dizer o denominador.</li>
+<li><strong>Por etapa, quem pesa é Pesquisa (plano+seleção, repetida por volta) e o Juiz da 2ª passagem</strong> —
+   não o Pessoal, que no grafo é 100% determinístico (US$ 0). Embeddings são centavos de centavo
+   (≤ US$ 0,000007 por consulta nos artefatos) embora pesem em latência.</li>
+<li><strong>O gap experimento×produção é explicável sem supor erro de medição único:</strong> juiz bem-sucedido em
+   produção (na demo ele falhou por JSON e custou US$ 0 registrado), voltas extras de convergência
+   (issue #190: <code>iteracoes_pesquisa</code> média 1,6), contexto de seleção maior em salas reais e seleção
+   enviesada do denominador “trace com preço”. O resíduo que sobra <strong>não é derivável do repo</strong> —
+   depende da precificação do workspace Langfuse (§6).</li>
+<li><strong>Orçamento-alvo proposto (§5): US$ 0,0030 por geração multiagente com cartões</strong> (custo
+   <code>ClienteLLM</code> + embeddings registrados, excluindo avaliadores do workspace enquanto não precificados),
+   com teto de investigação em US$ 0,006 (a média por trace com preço hoje). Abaixo disso sem perder
+   cartões — nunca por trocar cartão entregue por fallback silencioso.</li>
+</ol>
+<hr />
+<h2 id="1-inventario-das-fontes-no-repo-o-que-cada-uma-permite-derivar">1. Inventário das fontes no repo — o que cada uma permite derivar<a class="headerlink" href="#1-inventario-das-fontes-no-repo-o-que-cada-uma-permite-derivar" title="Permanent link">&para;</a></h2>
+<h3 id="11-artefatos-em-evalresultados">1.1 Artefatos em <code>eval/resultados/**</code><a class="headerlink" href="#11-artefatos-em-evalresultados" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Arquivo</th>
+<th>Campos de custo/tokens presentes</th>
+<th>Granularidade derivável por etapa</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>demo-multiagente-base289-lexica-2026-12-08.txt</code> e <code>...-vetorial-2026-12-08.txt</code> (4 salas: PADR/CTRL × léxica/vetorial)</td>
+<td>Por agente: nº de chamadas, segundos, tokens, <code>US$</code> (some <code>cliente.chamadas</code> — <code>scripts/demo_multiagente.py:211-226,235</code>); resumo por sala com voltas/reescritas/falhas</td>
+<td><strong>Por etapa do grafo</strong> (<code>pesquisa_planejar</code>, <code>pesquisa_selecionar</code>, <code>comunicacao</code>, <code>juiz_comunicacao</code>): é a única fonte versionada com custo por agente em sala completa. <strong>Não</strong> inclui embeddings (fora de <code>ClienteLLM.chamadas</code>) nem avaliadores do workspace; juiz com falha entra como 0 tokens/US$ 0</td>
+</tr>
+<tr>
+<td><code>sla-multiagente-2026-12-08.json</code> (5 rodadas)</td>
+<td>Por rodada: <code>chamadas_llm</code>, <code>tokens</code>, <code>custo_usd</code>/<code>custo_brl</code>, <code>voltas_pesquisa</code>, <code>reescritas</code>, <code>tempos_nos_s</code> por nó, <code>modelos_chamados</code></td>
+<td><strong>Agregado por sala</strong> (tempo por nó, custo só total). Custo também é soma de <code>cliente.chamadas</code> (<code>scripts/medir_sla_multiagente.py:236-255</code>): embedding fora, juiz dentro quando sucede</td>
+</tr>
+<tr>
+<td><code>revalidacao-base-expandida-2026-12-08.json</code> (configs 3/4/6/7, 20 casos cada, <code>dolar_brl=5.8</code> no próprio artefato)</td>
+<td>Por caso: <code>custo_usd</code>, <code>latencia_ms</code>, <code>guardrails.embedding_custo_usd</code>; resumo: <code>custo_medio_usd</code>, p50/p90</td>
+<td><strong>Por consulta RAG (1 chamada LLM)</strong>, não por sala: léxica US$ 0,000064, vetorial US$ 0,000096, híbrida US$ 0,000074 de média; embedding vetorial/híbrida ≈ US$ 0,0000033/caso. Serve de preço-âncora por chamada, não de custo de sala</td>
+</tr>
+<tr>
+<td><code>comparativo-ab-*-golden-01-10-2026-11-12.json</code> (4 arquivos, 10 perguntas cada)</td>
+<td>Por pergunta/modo: <code>tokens_total</code>, <code>custo_estimado_brl</code>, <code>latencia_ms</code>; modo B traz <code>embedding_custo_usd</code> em amostras (~US$ 0,000003)</td>
+<td><strong>Por pergunta, 1 chamada</strong> (Modo B RAG média ≈ R$ 0,00065–0,00083 nas configs sem raciocínio). Inclui zeros de guardrail que recusou sem chamar LLM — média diluída, como o <code>/metrics</code> (§4)</td>
+</tr>
+<tr>
+<td><code>juiz-glm-5.3-flash-vs-mimo-2026-11-17.json</code> (94 respostas × 2 juízes)</td>
+<td>Por julgamento: <code>custo_usd</code>, <code>tokens</code>, <code>latencia_ms</code>; resumo com custo total por juiz</td>
+<td><strong>Por julgamento avulso do avaliador da semana 3</strong> (não é o juiz de comunicações do grafo, que julga até 4 cartões num prompt só): GLM-5.3-Flash média US$ 0,000606/mediana de tokens 2.366; MiMo US$ 0,00777. Ordem de grandeza do juiz, não custo dele no grafo</td>
+</tr>
+<tr>
+<td><code>llm-pura-raciocinio-deepseek-v4.1-flash-2026-11-10.json</code> (32 linhas)</td>
+<td><code>tokens_entrada/saida/raciocinio/total</code>, <code>custo_estimado_usd/brl</code> por pergunta</td>
+<td>Por pergunta LLM-pura (sem RAG): desligado média US$ 0,000129; raciocínio alto US$ 0,000399 (3,1×). Fora do grafo — só calibra o efeito de <code>reasoning</code> no preço</td>
+</tr>
+<tr>
+<td><code>interpretador-texto-*-2026-11-05.json</code> (2 arquivos, 50 frases)</td>
+<td><code>custo_usd</code> por frase, <code>custo_por_frase_usd</code>, p50/p90</td>
+<td><strong>Fora do grafo</strong> (Tela 2, antes de gerar): sem raciocínio US$ 0,0000913/frase, total US$ 0,00457/50; com raciocínio US$ 0,000167/frase. Não entra no <code>custo_medio_geracao</code> (§4)</td>
+</tr>
+<tr>
+<td><code>validacao-usuarios/langfuse.csv</code> + <code>resumo.json</code> (M5) + <code>rodadas.csv</code> (piloto 10/12, 2 rodadas)</td>
+<td>Por trace de sala: <code>duracao_s</code>, <code>chamadas_llm</code>, <code>erros_llm</code>, <code>custo_usd</code>, <code>cartoes_gerados</code>, <code>motor_inferido</code></td>
+<td><strong>Agregado por trace/sala real</strong> (R1 US$ 0,010439/8 chamadas/1 cartão; R2 US$ 0,008914/6 chamadas/0 cartões do grafo → regras). Sem quebra por etapa no artefato</td>
+</tr>
+<tr>
+<td><code>calibracao-busca-2026-11-12.json</code>, <code>funil/antes.json</code>, <code>funil/depois.json</code></td>
+<td>Posições/recall e vetos por motivo; <strong>nenhum campo de custo/token</strong></td>
+<td>Não derivam custo. O funil ancora o <em>porquê</em> das voltas (vetos por horário/orçamento/restrição/deslocamento)</td>
+</tr>
+<tr>
+<td><code>voz-*.json</code> (7 arquivos: sintetico/equipe, vários modelos)</td>
+<td><code>custo_usd</code> por áudio e por conjunto, latência</td>
+<td><strong>Fora do grafo</strong> (transcrição de horários): custo por áudio de transcrição, não compõe o custo por geração de sugestões. Listados para o inventário ser completo; não entram nas tabelas de etapa</td>
+</tr>
+</tbody>
+</table>
+<h3 id="12-analises-existentes-em-docsexperimentos">1.2 Análises existentes em <code>docs/experimentos/</code><a class="headerlink" href="#12-analises-existentes-em-docsexperimentos" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Documento</th>
+<th>O que já mede (e este relatório reutiliza)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="../2026-12-08-e2e-rnf02-sla-multiagente/">2026-12-08-e2e-rnf02-sla-multiagente.md</a></td>
+<td>SLA 5 rodadas 33,6–45,1 s (RNF-14 ≤60 s), custo/sala US$ 0,001984–0,003106, tempo por nó: <code>no_validacao_textos</code> 58,8%, <code>no_pesquisa</code> 32,8%</td>
+</tr>
+<tr>
+<td><a href="../2026-12-08-avaliacao-final-consolidada/">2026-12-08-avaliacao-final-consolidada.md</a></td>
+<td>Tabela demo 08/12 (US$ 0,0011–0,0015/sala) × Semana 4; revalidação RAG por consulta</td>
+</tr>
+<tr>
+<td><a href="../2026-12-09-analise-observabilidade-langfuse/">2026-12-09-analise-observabilidade-langfuse.md</a></td>
+<td>Trace real <code>ROLE-7G66</code> decomposto por componente: Pesquisa 3 voltas US$ 0,00287 (49,7%), Comunicação US$ 0,00052, Juiz GLM US$ 0,00238 (41,3%), total US$ 0,005775/60,99 s</td>
+</tr>
+<tr>
+<td><a href="../2026-12-09-analise-observabilidade-langfuse-pos-otimizacao/">2026-12-09-analise-observabilidade-langfuse-pos-otimizacao.md</a></td>
+<td>Antes×depois: <code>ROLE-922C</code> (juiz Qwen em prod via env) total US$ 0,002776/27,61 s; por etapa: planejar US$ 0,000142, selecionar US$ 0,001496, comunicação US$ 0,000344, juiz US$ 0,000793</td>
+</tr>
+<tr>
+<td><a href="../2026-12-09-validacao-usuarios-producao/">2026-12-09-validacao-usuarios-producao.md</a></td>
+<td>Piloto 10/12 em prod: R1 US$ 0,0104/35,1 s/8 chamadas/1 cartão; R2 US$ 0,0089/16,1 s/6 chamadas/0 cartões do grafo → motor de regras; “nas duas rodadas, a pesquisa rodou 3 ciclos”</td>
+</tr>
+<tr>
+<td><a href="../2026-11-17-juiz-glm/">2026-11-17-juiz-glm.md</a> + <a href="../../decisoes/0014-juiz-glm-5.3-flash/">ADR 0014</a></td>
+<td>Juiz avulso: MiMo US$ 0,731/94 → GLM US$ 0,057/94 (−92%); preço efetivo mediano GLM US$ 0,26/milhão de tokens</td>
+</tr>
+<tr>
+<td><a href="../2026-11-12-busca-vetorial/">2026-11-12-busca-vetorial.md</a>, <a href="../2026-11-05-voz-e-interpretador/">2026-11-05-voz-e-interpretador.md</a>, <a href="../2026-11-10-llm-pura-raciocinio/">2026-11-10-llm-pura-raciocinio.md</a>, <a href="../2026-11-12-comparativo-raciocinio/">2026-11-12-comparativo-raciocinio.md</a>, <a href="../2026-11-13-benchmark-semana3/">2026-11-13-benchmark-semana3.md</a></td>
+<td>Embedding &lt; R$ 0,0001/pergunta mas +~1,6 s; interpretador ~US$ 0,0002/mensagem com voz; raciocínio alto ≈3× custo e estoura RNF-14 por pergunta — efeitos reaproveitados como evidência, sem re-preço</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Regra de leitura usada em todo o relatório:</strong> onde o artefato traz <code>custo_usd</code>/<code>custo_estimado_*</code>
+ele é citado como está (moeda e data do artefato); onde não traz, a célula é <strong>invisível</strong> — nunca
+derivada multiplicando tokens por preço novo.</p>
+<hr />
+<h2 id="2-mapa-estatico-de-chamadas-por-geracao-grafo-atual-72ff6c1">2. Mapa estático de chamadas por geração (grafo atual, <code>72ff6c1</code>)<a class="headerlink" href="#2-mapa-estatico-de-chamadas-por-geracao-grafo-atual-72ff6c1" title="Permanent link">&para;</a></h2>
+<p>Fontes das linhas: <code>src/orquestracao/grafo.py</code>, <code>src/orquestracao/llm.py</code>, <code>src/agentes/*.py</code>,
+<code>src/rag/busca_vetorial.py</code>, todos em <code>72ff6c1</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Etapa (nó)</th>
+<th>Chamada LLM lógica</th>
+<th><code>max_tokens</code> de saída</th>
+<th>Tentativas × timeout por tentativa</th>
+<th>Observação</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>no_pessoal</code> ×N membros (<code>grafo.py:176</code>, via <code>Send</code> paralelo)</td>
+<td><strong>0</strong> — <code>agente_pessoal</code> é determinístico</td>
+<td>—</td>
+<td>—</td>
+<td>O “Pessoal” do grafo <strong>não</strong> chama LLM. Quem chama é <code>pessoal_pos_role</code>, <strong>fora</strong> do grafo (pós-rolê): 1 chamada, <code>max_tokens=800</code> (<code>src/agentes/pessoal.py:228-230</code>), custo dela entra no numerador do <code>/metrics</code> via <code>registrar_custo_llm</code> (<code>src/salas/gerenciador_salas.py:1673</code>) mas <strong>fora</strong> do denominador de gerações</td>
+</tr>
+<tr>
+<td><code>no_pesquisa</code> → <code>pesquisa_planejar</code> (<code>src/agentes/pesquisa.py:114-115</code>)</td>
+<td>1 por volta</td>
+<td>600</td>
+<td>padrão do cliente: <strong>2 × 40 s</strong> (<code>llm.py:57,73</code>)</td>
+<td>1–3 consultas por resposta (<code>src/orquestracao/contratos.py:81-83</code>), cada uma ≤300 chars (<code>contratos.py:75</code>)</td>
+</tr>
+<tr>
+<td>busca (<code>ferramentas.buscar</code>, <code>src/orquestracao/ferramentas.py:68</code>)</td>
+<td><strong>embedding por consulta</strong> se vetorial: 1–3 por volta, em paralelo se &gt;1 (<code>pesquisa.py:135-141</code>)</td>
+<td>— (embedding)</td>
+<td><strong>2 × 15 s</strong> (<code>src/rag/busca_vetorial.py:38-39</code>)</td>
+<td>Cache em memória de texto exato normalizado, máx. 512 (<code>busca_vetorial.py:40,79,123-125</code>): só acerta repetição idêntica no mesmo processo; texto novo do <code>planejar</code> a cada volta ⇒ miss provável. Custo vai ao <code>/metrics</code> por busca (<code>ferramentas.py:93-97</code>), mas <strong>não</strong> entra em <code>ClienteLLM.chamadas</code> nem nos somatórios demo/SLA</td>
+</tr>
+<tr>
+<td><code>no_pesquisa</code> → <code>pesquisa_selecionar</code> (<code>pesquisa.py:201-203</code>)</td>
+<td>1 por volta, <strong>se</strong> houver documentos e cliente disponível</td>
+<td>1800</td>
+<td>2 × 40 s</td>
+<td>Lê até <code>MAX_DOCUMENTOS=20</code> documentos (<code>pesquisa.py:46,175</code>), cada um com 5 campos públicos (<code>ferramentas.py:43-48</code>). Sem documentos/falha ⇒ reserva por regras, 0 seleção LLM</td>
+</tr>
+<tr>
+<td><code>no_logistica</code>, <code>no_validacao</code> (regras)</td>
+<td><strong>0</strong> (1ª passagem do juiz — abaixo)</td>
+<td>—</td>
+<td>—</td>
+<td>Determinísticos; a triagem pré-busca (<code>grafo.py:222-232</code>, <code>src/agentes/validacao.py:312-342</code>) já corta antes da busca os vetos certos de horário/restrição/orçamento-por-consumo (mitigação da #189 já na <code>main</code>)</td>
+</tr>
+<tr>
+<td>Juiz 1ª passagem (<code>juiz_parecer</code>, <code>grafo.py:156,280-281</code>)</td>
+<td>1 <strong>em lote</strong> por validação, só com <code>juiz_parecer=True</code></td>
+<td>2800 via <code>obter_max_tokens_juiz</code> (<code>src/agentes/juiz.py:76,244,295</code>)</td>
+<td>padrão 2 × 40 s (não passa <code>tentativas</code>)</td>
+<td><strong>Desligado por padrão</strong> em <code>executar</code> (<code>grafo.py:498</code>) e não é ligado pelo gerenciador de salas: custo de produção atual = <strong>0 chamadas</strong>. Se ligado, duplica a conferência que <code>conferir_trecho</code> já faz</td>
+</tr>
+<tr>
+<td><code>no_comunicacao</code> (<code>grafo.py:334,342</code>; <code>src/agentes/comunicacao.py:192-197</code>)</td>
+<td>1 por passagem (+1 na reescrita)</td>
+<td>1500</td>
+<td>2 × 40 s</td>
+<td>Escreve todos os cartões numa chamada só; na reescrita, só os reprovados voltam ao LLM</td>
+</tr>
+<tr>
+<td><code>no_validacao_textos</code> → Juiz 2ª passagem (<code>grafo.py:358,373-375</code>; <code>src/agentes/juiz.py:440,514</code>)</td>
+<td>1 por passagem de textos (+1 se houver reescrita)</td>
+<td>3500 via <code>obter_max_tokens_juiz</code> (env <code>JUIZ_COMUNICACAO_MAX_TOKENS</code>, clamp 512–6000: <code>juiz.py:106-121</code>)</td>
+<td><strong>1 × 25 s</strong> (26 s se couber no deadline; pulado se restarem &lt;5 s do prazo de 54 s: <code>grafo.py:364-375,500</code>)</td>
+<td>Modelo de <code>JUIZ_LLM_MODELO</code> ou GLM default (<code>juiz.py:80-82</code>, <code>llm.py:29</code>); GLM exige <code>reasoning</code> ligado e ele conta no <code>max_tokens</code> (<code>llm.py:30-32,84</code>). Fallback sem LLM = regras do próprio juiz, US$ 0</td>
+</tr>
+<tr>
+<td><code>no_finalizar</code></td>
+<td><strong>0</strong></td>
+<td>—</td>
+<td>—</td>
+<td>Monta cartões por código</td>
+</tr>
+</tbody>
+</table>
+<h3 id="chamadas-esperadas-por-sala-logicas-tentativa-http-e-multiplicador-nao-chamada-logica">Chamadas esperadas por sala (lógicas; tentativa HTTP é multiplicador, não chamada lógica)<a class="headerlink" href="#chamadas-esperadas-por-sala-logicas-tentativa-http-e-multiplicador-nao-chamada-logica" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Caminho</th>
+<th style="text-align: right;">Chamadas LLM do grafo</th>
+<th style="text-align: right;">Embeddings</th>
+<th>Conferência com artefato</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Feliz, 1 volta, sem reescrita</strong></td>
+<td style="text-align: right;"><strong>4</strong> = planejar+selecionar+comunicação+juiz</td>
+<td style="text-align: right;">1–3</td>
+<td>SLA rodadas 1,3,4,5: 4 chamadas, US$ 0,001984–0,002358</td>
+</tr>
+<tr>
+<td><strong>Convergência extra</strong> (+1 volta)</td>
+<td style="text-align: right;"><strong>6</strong> (+2 de pesquisa)</td>
+<td style="text-align: right;">+1–3</td>
+<td>SLA rodada 2: 6 chamadas, US$ 0,003106, <code>voltas=1</code></td>
+</tr>
+<tr>
+<td><strong>Máximo de voltas</strong> (2 extras = 3 passagens de pesquisa) com cartões</td>
+<td style="text-align: right;"><strong>8</strong> (+2 se reescrita ⇒ 10)</td>
+<td style="text-align: right;">até 9</td>
+<td>Piloto R1: 8 chamadas, US$ 0,010439. Tetos estruturais: <code>MAX_VOLTAS_PESQUISA=2</code> (<code>grafo.py:51</code>), <code>MAX_REESCRITAS=1</code> (<code>grafo.py:52</code>)</td>
+</tr>
+<tr>
+<td><strong>Sem lugar viável após as voltas</strong></td>
+<td style="text-align: right;"><strong>6</strong> (só pesquisa ×3) e <strong>0 cartões do grafo</strong>, direto a <code>no_finalizar</code> (<code>grafo.py:58-69</code>)</td>
+<td style="text-align: right;">até 9</td>
+<td>Demo PADR: 6 chamadas, US$ 0,0012–0,0015, 0 cartões — e o gerenciador ainda entrega pelo motor de regras depois (<strong>custo afundado</strong> + regras)</td>
+</tr>
+<tr>
+<td><strong>Fallback regras direto / sem janela / offline</strong></td>
+<td style="text-align: right;"><strong>0</strong> (planejar/selecionar/comunicação/juiz caem nas reservas por regras; busca resolve léxica: <code>pesquisa.py:74-94</code>)</td>
+<td style="text-align: right;">0</td>
+<td>Custo LLM ~zero <strong>e</strong> denominador de geração +1 no <code>/metrics</code> — é isto que dilui a média (§4). Atenção à assimetria: “fallback” <strong>depois</strong> de o grafo rodar e gastar não é zero (custo da tentativa já entrou via <code>gerenciador_salas.py:981,1063</code>)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Multiplicadores invisíveis no pior caso:</strong> cada chamada lógica dos agentes (exceto juiz de
+comunicação, travado em 1 tentativa) pode virar <strong>2 tentativas HTTP de até 40 s</strong> — uma chamada
+lógica sozinha pode passar do RNF-14 de 60 s só em timeout. HTTP 400/401/402/403/404 não tenta de
+novo (<code>llm.py:127-130</code>); 5xx/exceção/JSON inválido tentam. Tentativa falha é registrada com
+0 tokens e US$ 0 (<code>llm.py:127,157</code>): <strong>o custo registrado subestima o faturado pelo provedor
+quando ele processou e a resposta não vingou</strong> — magnitude não derivável do repo.
+O deadline de 54 s (<code>grafo.py:500</code>) <strong>não</strong> aborta o grafo: só encolhe/pula o juiz da 2ª passagem.
+<code>recursion_limit=40</code> (<code>grafo.py:507</code>) é trava de segurança, não orçamento.</p>
+<hr />
+<h2 id="3-custo-por-etapatrace-derivado-so-de-artefato-versionado">3. Custo por etapa/trace — derivado só de artefato versionado<a class="headerlink" href="#3-custo-por-etapatrace-derivado-so-de-artefato-versionado" title="Permanent link">&para;</a></h2>
+<h3 id="31-por-etapa-demo-0812-us-por-sala-juiz-falhou-nas-ctrl-us-0-registrado">3.1 Por etapa (demo 08/12, US$ por sala; juiz falhou nas CTRL ⇒ US$ 0 registrado)<a class="headerlink" href="#31-por-etapa-demo-0812-us-por-sala-juiz-falhou-nas-ctrl-us-0-registrado" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Etapa</th>
+<th style="text-align: right;">PADR léxica (3 voltas pesquisa, 0 cartões)</th>
+<th style="text-align: right;">PADR vetorial</th>
+<th style="text-align: right;">CTRL léxica (2 voltas, 3 cartões)</th>
+<th style="text-align: right;">CTRL vetorial (2 voltas, 4 cartões)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>pesquisa_planejar</code></td>
+<td style="text-align: right;">3 ch · US$ 0,00029</td>
+<td style="text-align: right;">3 ch · US$ 0,00024</td>
+<td style="text-align: right;">2 ch · US$ 0,00013</td>
+<td style="text-align: right;">2 ch · US$ 0,00015</td>
+</tr>
+<tr>
+<td><code>pesquisa_selecionar</code></td>
+<td style="text-align: right;">3 ch · US$ 0,00122 (<strong>81%</strong> da sala)</td>
+<td style="text-align: right;">3 ch · US$ 0,00101</td>
+<td style="text-align: right;">2 ch · US$ 0,00082</td>
+<td style="text-align: right;">2 ch · US$ 0,00073</td>
+</tr>
+<tr>
+<td><code>comunicacao</code></td>
+<td style="text-align: right;">— (sem cartões)</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">1 ch · US$ 0,00019</td>
+<td style="text-align: right;">1 ch · US$ 0,00018</td>
+</tr>
+<tr>
+<td><code>juiz_comunicacao</code></td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">2 tentativas falhas (75,6 s) · US$ 0,00000</td>
+<td style="text-align: right;">2 tentativas falhas (65,4 s) · US$ 0,00000</td>
+</tr>
+<tr>
+<td><strong>Total registrado</strong></td>
+<td style="text-align: right;"><strong>US$ 0,0015</strong></td>
+<td style="text-align: right;"><strong>US$ 0,0012</strong></td>
+<td style="text-align: right;"><strong>US$ 0,0012</strong></td>
+<td style="text-align: right;"><strong>US$ 0,0011</strong></td>
+</tr>
+<tr>
+<td>Embeddings</td>
+<td style="text-align: right;"><strong>invisível nesta soma</strong> (≈US$ 0,000003/consulta na revalidação)</td>
+<td style="text-align: right;">idem</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">idem</td>
+</tr>
+</tbody>
+</table>
+<p>Leitura: <code>selecionar</code> domina o custo de grafo sempre que o juiz falha; cada volta extra de
+pesquisa custa ~US$ 0,0004–0,0009 (planejar+selecionar por volta nas PADR).</p>
+<h3 id="32-por-trace-completo-juiz-bem-sucedido-onde-indicado">3.2 Por trace completo (juiz bem-sucedido onde indicado)<a class="headerlink" href="#32-por-trace-completo-juiz-bem-sucedido-onde-indicado" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Trace/série</th>
+<th style="text-align: right;">Chamadas</th>
+<th style="text-align: right;">Custo total</th>
+<th>Por etapa (quando o artefato decompõe)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SLA 08/12, 5 salas (média)</td>
+<td style="text-align: right;">4–6</td>
+<td style="text-align: right;"><strong>US$ 0,00235</strong> (0,001984–0,003106); 1 volta média ≈ US$ 0,00216</td>
+<td>Só tempo por nó: validação_textos (juiz) 58,8% do tempo, pesquisa 32,8%</td>
+</tr>
+<tr>
+<td><code>ROLE-7G66</code> 09/12 (baseline, 3 voltas, juiz GLM)</td>
+<td style="text-align: right;">8</td>
+<td style="text-align: right;"><strong>US$ 0,005775</strong> / 60,99 s</td>
+<td>Pesquisa US$ 0,00287 · juiz US$ 0,00238 · comunicação US$ 0,00052 · determinísticos US$ 0</td>
+</tr>
+<tr>
+<td><code>ROLE-922C</code> 09/12 (pós-otimização, 1 volta, juiz Qwen em prod)</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;"><strong>US$ 0,002776</strong> / 27,61 s</td>
+<td>Selecionar US$ 0,001496 (<strong>54%</strong>) · juiz US$ 0,000793 · comunicação US$ 0,000344 · planejar US$ 0,000142</td>
+</tr>
+<tr>
+<td>Piloto R1 10/12 (3 ciclos, 1 cartão)</td>
+<td style="text-align: right;">8</td>
+<td style="text-align: right;"><strong>US$ 0,010439</strong> / 35,08 s</td>
+<td><strong>invisível por etapa</strong> no artefato (só total do trace)</td>
+</tr>
+<tr>
+<td>Piloto R2 10/12 (3 ciclos, 0 cartões do grafo → regras)</td>
+<td style="text-align: right;">6</td>
+<td style="text-align: right;"><strong>US$ 0,008914</strong> / 16,05 s</td>
+<td>idem — e é gasto <strong>afundado</strong>: o grafo não entregou cartão</td>
+</tr>
+<tr>
+<td>Produção 06–10/12 (issue #190)</td>
+<td style="text-align: right;">planejar/selecionar 36 obs. cada</td>
+<td style="text-align: right;"><strong>média ~US$ 0,006/trace com preço; topo US$ 0,0131</strong> (87 obs. = US$ 0,09206)</td>
+<td>Por etapa <strong>invisível</strong> sem o workspace (§6): a issue não decompõe os 87</td>
+</tr>
+</tbody>
+</table>
+<h3 id="33-ancoras-por-chamada-para-dimensionar-voltas-nao-para-re-precificar">3.3 Âncoras por chamada (para dimensionar voltas, não para re-precificar)<a class="headerlink" href="#33-ancoras-por-chamada-para-dimensionar-voltas-nao-para-re-precificar" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Consulta RAG avulsa (revalidação): <strong>US$ 0,000064–0,000096</strong> por pergunta (1 chamada) —
+  uma sala feliz é ~4 chamadas + contexto maior de seleção, por isso sala ≫ consulta.</li>
+<li>Juiz avulso semana 3: GLM <strong>US$ 0,000606</strong>/julgamento (MiMo US$ 0,00777) — ordem de grandeza
+  do juiz de comunicações bem-sucedido (US$ 0,0008–0,0024 nos traces acima, prompt maior).</li>
+<li>Embedding: <strong>≈US$ 0,0000033/consulta</strong> (revalidação vetorial/híbrida; máx. US$ 0,0000066) —
+  ≤US$ 0,00003/sala mesmo com 9 consultas: irrelevante no custo, relevante nos ~1,7 s/consulta quando sequencial.</li>
+<li>Interpretador (Tela 2, fora da geração): US$ 0,0000913/frase sem raciocínio ⇒ ~US$ 0,0003/sala
+  de 3–4 pessoas no ciclo de vida completo — contabilmente fora do <code>/metrics</code> de geração.</li>
+</ul>
+<p><strong>Invisíveis (não somados em nenhuma tabela acima):</strong> avaliadores LLM-as-a-judge do workspace
+Langfuse (<code>fidelidade_rag</code>, <code>privacidade_rnf02</code>, <code>clareza_tom_cartoes</code> — ambiente
+<code>langfuse-llm-as-a-judge</code> soma US$ 0,00 em 56 execuções na evidência da #215, por falta de preço
+configurado), observações <code>sdk-experiment</code> (US$ 0,00 em 1.928 na mesma evidência), custo de
+tentativas falhas além do registrado US$ 0, modelo do juiz efetivamente servindo em produção
+(código default GLM; doc de 09/12 registra Qwen via env — não verificável offline) e a quebra
+por etapa dos 87 de produção.</p>
+<hr />
+<h2 id="4-reconciliacao-experimento-producao-os-denominadores">4. Reconciliação experimento × produção — os denominadores<a class="headerlink" href="#4-reconciliacao-experimento-producao-os-denominadores" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Número</th>
+<th>Numerador</th>
+<th>Denominador</th>
+<th>Viés principal</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>US$ 0,0011–0,0015</td>
+<td><code>ClienteLLM.chamadas</code> bem-sucedidas da demo</td>
+<td>sala de demo (CTRL com juiz <strong>falho</strong> US$ 0; PADR sem comunicação/juiz)</td>
+<td><strong>Para baixo</strong>: exclui juiz bem-sucedido, embeddings e avaliadores</td>
+</tr>
+<tr>
+<td>US$ 0,00235 (média SLA)</td>
+<td>idem, 5 salas, juiz sucedido</td>
+<td>sala controlada 1–2 voltas</td>
+<td>Comparável ao grafo, mas sala sintética com turnaround bom de provedor</td>
+</tr>
+<tr>
+<td>~US$ 0,006 (issue)</td>
+<td>soma das observações <strong>com preço</strong> do trace</td>
+<td>só traces <strong>com</strong> preço (87 obs.)</td>
+<td><strong>Para cima</strong>: trace sem preço/zero/fallback não entra; ambiente mistura <code>default</code> histórico e <code>producao</code> (só existe desde 09/12 — #215)</td>
+</tr>
+<tr>
+<td>US$ 0,0104 (issue, “<code>/metrics</code> da revisão atual”)</td>
+<td><code>custo_total</code> persistido à época</td>
+<td><code>geracao_total</code> persistido à época</td>
+<td>Janela/estado pequeno pode dominar: o piloto R1 vale US$ 0,010439 sozinho</td>
+</tr>
+<tr>
+<td><strong>US$ 0,000149</strong> (snapshot 11/12T17:48Z)</td>
+<td><code>custo_total_usd=0,006686</code></td>
+<td><code>geracao_total=45</code> (20 multiagente + 25 fallback-regras + 0 direto)</td>
+<td><strong>Para baixo extremo</strong>: ver decomposição abaixo</td>
+</tr>
+<tr>
+<td>US$ 0,010439 / 0,008914 (piloto)</td>
+<td>custo do trace no workspace</td>
+<td>1 trace de sala real cada</td>
+<td>Sem seleção por preço, mas n=2 e com 3 ciclos de pesquisa</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Decomposição do snapshot de hoje</strong> (<code>GET /metrics</code>, 2026-12-11T17:48:11Z; janela desde
+2026-12-10T18:27:29Z, 84.041,95 s): <code>custo_medio_geracao_usd = custo_total / ger_total</code>
+(<code>src/telemetria/metricas_operacionais.py:862</code>), com <code>custo_total_usd=0,006686</code>,
+<code>custo_diario_usd=0,006686</code> (13 eventos de custo em 24 h), <code>geracao_total=45</code>
+(multiagente 20, fallback 25, <code>fallback_por_causa={outra:25}</code>). Aritmética dos denominadores
+alternativos sobre o <strong>mesmo</strong> numerador: /45 = <strong>0,000149</strong>; /20 multiagente = 0,000334;
+/13 eventos = 0,000514. Nenhum é custo por trace com LLM precificado. Três efeitos ao mesmo tempo:</p>
+<ol>
+<li><strong>Diluição por geração de custo zero:</strong> fallback/motor-direto somam denominador sem numerador
+   (<code>_adicionar_custo_unlocked</code> ignora valor ≤0: <code>metricas_operacionais.py:600-606</code>; geração
+   registra +1 sempre: <code>metricas_operacionais.py:648-670</code>). “Multiagente” no contador também
+   inclui grafo entregue <strong>por reservas por regras</strong> com LLM fora do ar (0 chamadas) — nem todo
+   multiagente gastou.</li>
+<li><strong>Contaminação para cima (pequena):</strong> o mesmo numerador recebe embedding por busca
+   (<code>ferramentas.py:93-97</code>) e pós-rolê avulso (<code>gerenciador_salas.py:1673</code>), que não são
+   “geração de sugestões”. Interpretador e voz, ao contrário, <strong>não</strong> entram (lacuna contábil).</li>
+<li><strong>Cego para falhas e avaliadores:</strong> tentativa sem resposta vale US$ 0 e avaliador do workspace
+   vale US$ 0 sem preço (§6) — o numerador é custo <em>registrado</em>, não faturado.</li>
+</ol>
+<p><strong>Do experimento à produção (decomposição aditiva, só com âncoras versionadas):</strong> demo CTRL
+US$ 0,0011–0,0012 + juiz bem-sucedido em vez de falho (+US$ 0,0008–0,0024, traces de 09/12)
++ volta(s) extra de pesquisa (+US$ 0,0004–0,0009/cada) ⇒ US$ 0,0023–0,0045 — faixa do SLA e do
+baseline <code>ROLE-7G66</code> (US$ 0,005775, 3 voltas). Até a média por trace com preço (~US$ 0,006) e o
+topo (US$ 0,0131) falta o resíduo: contexto de seleção em sala real (tokens de entrada maiores),
+roteamento para provedor mais caro (o fenômeno medido no MiMo da ADR 0014 pode repetir em menor
+escala), possíveis observações de avaliador precificadas na soma do trace e mistura de
+ambientes/releases na amostra 06–10/12. <strong>Esse resíduo é exatamente o que só o workspace resolve.</strong></p>
+<hr />
+<h2 id="5-desperdicios-candidatas-para-o-lote-3-ranqueadas-sem-otimizar-agora">5. Desperdícios candidatas para o Lote 3 (ranqueadas, sem otimizar agora)<a class="headerlink" href="#5-desperdicios-candidatas-para-o-lote-3-ranqueadas-sem-otimizar-agora" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Candidata</th>
+<th>Evidência quantificada</th>
+<th>Onde medir o antes/depois no Lote 3</th>
+<th>Guarda-corpos</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><strong>Voltas extras de convergência da Pesquisa</strong></td>
+<td>Issue #190: <code>iteracoes_pesquisa</code> média 1,6 em traces; <code>ROLE-7G66</code>: 3 voltas = 49,7% do custo; demo PADR 3× planejar/selecionar; piloto R1/R2 3 ciclos — R2 gastou US$ 0,008914 por <strong>0 cartões do grafo</strong>. Triagem da #189 já existe na <code>main</code> (§2): medir o resíduo, não recriá-la</td>
+<td>Score <code>iteracoes_pesquisa</code> + <code>_metricas_chamadas</code> do nó pesquisa por volta (<code>grafo.py:113-127,236</code>); custo por sala <strong>com ≥3 cartões</strong> (meta da #189), não por geração crua</td>
+<td>Reavaliação da #188 (mesmo conjunto, <code>fidelidade_rag</code> com evidência no span raiz) sem queda; RNF-14 p90 ≤60 s; PADR continua sem cartão (não afrouxar veto para “gastar menos voltas”)</td>
+</tr>
+<tr>
+<td>2</td>
+<td><strong>Juiz de comunicações (2ª passagem) caro/lento</strong></td>
+<td>41% do custo e 59% do tempo em <code>ROLE-7G66</code> (GLM com raciocínio, 35,6 s); ainda 69% do tempo em <code>ROLE-922C</code> mesmo a US$ 0,000793. Falhas de JSON na demo: 65–76 s por nada (mitigado hoje a 1 tentativa × 25 s)</td>
+<td><code>llm:juiz_comunicacao</code>: tokens/custo/latência por trace + <code>juiz.pulados_*</code>/<code>taxa_erro_juiz</code> do <code>/metrics</code> (snapshot: 0 avaliações — investigar por que o contador está zerado antes de otimizar às cegas)</td>
+<td><strong>ADR 0014:</strong> juiz de família independente do executor e configurável (<code>JUIZ_LLM_MODELO</code>); trocar por modelo da mesma família do executor ou mexer em <code>max_tokens</code> (o episódio dos 1800 truncados) exige revalidar concordância e, se mudar a decisão, ADR novo. Fidelidade #188 + privacidade determinística (RNF-02) intactas</td>
+</tr>
+<tr>
+<td>3</td>
+<td><strong>Contexto longo do <code>selecionar</code></strong></td>
+<td>Até 20 documentos por volta (<code>pesquisa.py:46</code>); <code>ROLE-922C</code>: selecionar = US$ 0,001496 (54% da sala), 5.027 tokens de entrada; <code>ROLE-7G66</code>: 12.022 tokens de entrada em 3 voltas. <code>planejar</code> é barato (600 tokens) — o peso é entrada, não saída</td>
+<td><code>tokens_entrada</code> de <code>pesquisa_selecionar</code>/volta e candidatos descartados por <code>conferir_trecho</code>; recall@… do golden no mesmo instrumento da revalidação</td>
+<td>Fidelidade #188 (os trechos de 240 chars de <code>montar_fatos</code> são a evidência que o avaliador lê — compactar sem amputar evidência); manter <code>conferir_trecho</code> e a seleção de até 10</td>
+</tr>
+<tr>
+<td>4</td>
+<td><strong>Retries/timeouts do cliente padrão (2 × 40 s)</strong></td>
+<td>Fora o juiz (1 × 25 s), toda chamada lógica pode dobrar em tempo; falha registrada US$ 0 pode ter custo de provedor invisível. Pior caso teórico de 1 chamada &gt; RNF-14 inteiro</td>
+<td><code>tentativas_sem_resposta</code> por nó (<code>grafo.py:120</code>) + latência por agente antes/depois; contar chamadas com <code>falhou</code> em <code>ClienteLLM.chamadas</code></td>
+<td>RNF-14 p90; nenhuma mudança de comportamento visível (fallback por regras continua) — candidata de menor risco</td>
+</tr>
+<tr>
+<td>5</td>
+<td><strong>Avaliadores LLM-as-a-judge em produção sem preço</strong></td>
+<td>#215: <code>langfuse-llm-as-a-judge</code> US$ 0,00 em 56 execuções e <code>sdk-experiment</code> US$ 0,00 em 1.928 obs. — o custo de avaliar <strong>não está em nenhum número acima</strong>. Se um avaliador por trace custa ordem de juiz avulso (US$ 0,0006 GLM), 3 avaliadores/trace ≈ US$ 0,0018 invisíveis — hipótese a confirmar, não medição</td>
+<td><strong>Pré-requisito externo:</strong> precificar no workspace e ler custo/trace por ambiente; só então decidir amostragem (ex.: avaliar 1 a cada N) vs desligar avaliador de clareza em prod</td>
+<td>#188 depende do <code>fidelidade_rag</code> estar certo (filtro <code>cartoes_gerados&gt;=1</code>): não desligar o instrumento antes de corrigir a régua; privacidade pode ir para varredura determinística</td>
+</tr>
+<tr>
+<td>6</td>
+<td><strong>Embeddings repetidos por volta</strong></td>
+<td>Cache existe (512, texto exato, mesmo processo) mas consulta nova do LLM a cada volta ⇒ miss estrutural; até 9/sala. Custo ínfimo (≤US$ 0,00003/sala), latência não (1,7 s/consulta sequencial na revalidação; paralelo na pesquisa)</td>
+<td>Generation <code>embedding:busca_vetorial</code> (#215): <code>cache_hit</code>, latência e tokens por volta; no <code>/metrics</code>, <code>rag.*</code> (snapshot: 252 buscas, só 9 vetoriais-ok — a maioria já é léxica direta)</td>
+<td>RNF-14; qualidade da busca (recall da revalidação) se trocar vetorial por léxica em alguma volta</td>
+</tr>
+<tr>
+<td>7</td>
+<td><strong>Reescrita de comunicação</strong> (+1 comunicação +1 juiz)</td>
+<td>Tetos baixos (<code>MAX_REESCRITAS=1</code>) e frequência baixa observada (0 na demo, no SLA e em <code>ROLE-7G66</code>) — desperdício potencial, não demonstrado</td>
+<td>Score <code>reescritas_comunicacao</code> por trace</td>
+<td>Fidelidade/privacidade da #188: reescrita é o mecanismo que corrige cartão reprovado; cortar por custo pode trocar custo por cartão ruim</td>
+</tr>
+</tbody>
+</table>
+<p>Fora do ranking de geração, registrar (não otimizar como “custo por geração”): <code>pessoal_pos_role</code>
+(US$ avulso no numerador do <code>/metrics</code>) e interpretador de Tela 2 (US$ 0,00009/frase) são custos
+do ciclo de vida da sala; devem ganhar rubrica própria se o Lote 3 quiser custo por sala completa.</p>
+<hr />
+<h2 id="6-orcamento-alvo-por-geracao-e-leitura-do-alarme-diario">6. Orçamento-alvo por geração e leitura do alarme diário<a class="headerlink" href="#6-orcamento-alvo-por-geracao-e-leitura-do-alarme-diario" title="Permanent link">&para;</a></h2>
+<h3 id="61-alvo-proposto">6.1 Alvo proposto<a class="headerlink" href="#61-alvo-proposto" title="Permanent link">&para;</a></h3>
+<blockquote>
+<p><strong>US$ 0,0030 por geração multiagente que entrega cartões</strong> — custo <code>ClienteLLM</code> + embeddings
+registrados, <strong>excluindo</strong> avaliadores do workspace até serem precificados (rubrica separada
+quando existirem). <strong>Teto de investigação: US$ 0,006</strong> (média por trace com preço hoje);
+acima de US$ 0,006, abrir trace e classificar: volta extra? juiz? contexto? provedor?
+<strong>Não</strong> usar o <code>custo_medio_geracao_usd</code> do <code>/metrics</code> como régua de cumprimento (§4).</p>
+</blockquote>
+<p>Fundamentação: 1 volta típica bem-sucedida custa US$ 0,001984–0,002358 (SLA) e a sala otimizada
+de 09/12 custou US$ 0,002776 já com juiz trocado; US$ 0,0030 ≈ essas âncoras + folga de ~30% para
+1 volta extra ocasional (+US$ 0,0004–0,0009) — e é metade da média por trace com preço e ~1/3 do
+piloto R1 (US$ 0,010439, 3 ciclos + 1 cartão). A 1.000 salas/mês multipagente, são ~US$ 3,00/mês
+de grafo — ordem de grandeza que o teto diário atual (abaixo) nem enxerga. Métrica companheira
+obrigatória: <strong>custo por geração com ≥1 e com ≥3 cartões do grafo</strong>; um alvo batido via fallback
+de custo zero é derrota (caso R2: caro <strong>e</strong> sem cartão do grafo), não economia.</p>
+<h3 id="62-como-ler-o-alarme-existente-com-fallbacks-zero-na-janela">6.2 Como ler o alarme existente (com fallbacks zero na janela)<a class="headerlink" href="#62-como-ler-o-alarme-existente-com-fallbacks-zero-na-janela" title="Permanent link">&para;</a></h3>
+<p>O alarme é <code>slo_custo_diario_usd</code>: dispara quando a <strong>soma</strong> dos eventos de custo das últimas
+24 h (<code>_JANELA_CUSTO_S=86_400</code>, <code>metricas_operacionais.py:42,594-606</code>) passa de
+<code>SLO_MAX_CUSTO_DIARIO_USD</code> (default <strong>US$ 5,0</strong>: <code>metricas_operacionais.py:149,961-973</code>).
+Não há no código nenhuma env chamada <code>SOMAX_*</code> — o nome na issue/tarefa é o teto desse SLO.</p>
+<ul>
+<li><strong>Fallback zero não dilui o alarme diário</strong> (é uma soma, não uma média): geração de custo zero
+  simplesmente não adiciona evento (<code>metricas_operacionais.py:600-606</code>). O que ela dilui é só o
+  <code>custo_medio_geracao_usd</code> — portanto alarme lê-se por <code>custo_diario_usd</code> + <code>amostras</code> (nº de
+  eventos &gt;0), nunca pela média por geração.</li>
+<li><strong>Snapshot de hoje:</strong> <code>custo_diario_usd=0,006686</code> com 13 eventos = <strong>0,13% do teto de US$ 5,0</strong>.
+  A US$ 0,0030/geração, o teto só dispara com ~1.667 gerações pagas/dia — ou seja, hoje ele é um
+  <em>breaker</em> anti-desastre, não um orçamento operacional. Leitura correta: teto diário útil =
+  <code>alvo × volume planejado</code> (ex.: 100 gerações/dia ⇒ US$ 0,30/dia; 20/dia ⇒ US$ 0,06/dia),
+  calibrado por env no Lote 3 quando houver volume real estável — não mudar o default às cegas.</li>
+<li><strong>Cegueiras do alarme (qualquer leitura honesta precisa citá-las):</strong> tentativas falhas a US$ 0
+  registrado, avaliadores do workspace sem preço, interpretador/voz fora do registro e o fato de
+  <code>custo_total</code> (base do <code>custo_medio</code>) misturar embedding + pós-rolê. O alarme mede <strong>gasto
+  registrado em 24 h</strong>, não gasto faturado total.</li>
+</ul>
+<hr />
+<h2 id="7-lacunas-o-que-so-o-workspace-langfuse-resolve">7. Lacunas — o que só o workspace Langfuse resolve<a class="headerlink" href="#7-lacunas-o-que-so-o-workspace-langfuse-resolve" title="Permanent link">&para;</a></h2>
+<ol>
+<li><strong>Precificação dos modelos dos ambientes avaliadores</strong> (<code>langfuse-llm-as-a-judge</code>,
+   <code>sdk-experiment</code>): sem ela, “custo por trace” de produção continuará invisível por construção
+   (a instrumentação de código da #215 já emitiu as generations; falta preço no workspace —
+   configuração externa, fora do escopo deste lote e não tentada aqui).</li>
+<li><strong>Quebra por etapa dos 87 observações com preço (06–10/12)</strong> e do resíduo experimento→produção
+   estimado em §4: exige custo por span com filtro <code>environment</code>+<code>version</code> (produção só existe
+   desde 09/12; <code>default</code> histórico não se mistura — evidência da #215).</li>
+<li><strong>Modelo/provedor efetivo do juiz em produção</strong> por trace (código default GLM × env Qwen
+   documentado em 09/12) e a variância de preço por provedor roteado.</li>
+<li><strong>Filtro do avaliador <code>fidelidade_rag</code></strong> para traces com <code>cartoes_gerados&gt;=1</code> (configuração do
+   workspace, follow-up já registrado no diagnóstico da #188): sem isso, média de custo <em>e</em> de
+   fidelidade por trace continuam contaminadas por traces sem cartão.</li>
+<li><strong>Composição dos 13 eventos de custo/24 h</strong> do snapshot (com 45 gerações e 252 buscas,
+   das quais só 9 vetoriais tentadas): o código explica o mecanismo — evento só nasce de custo<blockquote>
+<p>0 em geração, busca ou pós-rolê (§4) —, mas confirmar quantos dos 13 são de cada rubrica
+   exige os traces da janela no workspace, não o agregado público.</p>
+</blockquote>
+</li>
+</ol>
+<h2 id="8-como-reproduzir-offline-sem-credencial">8. Como reproduzir (offline, sem credencial)<a class="headerlink" href="#8-como-reproduzir-offline-sem-credencial" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Agregados dos artefatos: ler os JSON/CSV de <code>eval/resultados/</code> citados em §1 (campos listados
+  por arquivo); as demos originais, com LLM, são <code>scripts/demo_multiagente.py</code> (saídas em §3.1) e
+  <code>scripts/medir_sla_multiagente.py</code> (saída <code>sla-multiagente-2026-12-08.json</code>) — <strong>não</strong> rodar
+  neste lote (chamadas pagas).</li>
+<li>Mapa de chamadas: leitura de <code>72ff6c1</code> nas linhas citadas em §2 (<code>grep -n</code> nos arquivos).</li>
+<li>Snapshot §4/§6: um <code>GET</code> público ao <code>/metrics</code> na URL padrão de
+  <code>scripts/checar_producao.py:26</code> (agregados sem PII), em 2026-12-11T17:48:11Z.</li>
+<li>Teste de integridade deste doc: <code>test_documentacao_integridade</code> (ver fragmento de status).</li>
+</ul>
+<hr />
+<p><em>Refs #190 (Lote 2 = perfil). Lote 3 (otimização do código) fica para depois, com as candidatas
+de §5 medidas na ordem proposta e os guarda-corpos da #188/#189 e do RNF-14.</em></p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Voltar para o topo
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+        
+<div class="md-social">
+  
+    
+    
+    
+    
+      
+      
+    
+    <a href="https://github.com/Residencia-IA-Challenge-2-Grupo-7/residencia-ia-g7-challenge2" target="_blank" rel="noopener" title="github.com" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.instant", "navigation.tracking", "navigation.sections", "navigation.expand", "navigation.top", "navigation.footer", "search.suggest", "search.highlight", "toc.follow", "content.code.copy"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copiado para \u00e1rea de transfer\u00eancia", "clipboard.copy": "Copiar para \u00e1rea de transfer\u00eancia", "search.result.more.one": "mais 1 nesta p\u00e1gina", "search.result.more.other": "# mais nesta p\u00e1gina", "search.result.none": "Nenhum documento encontrado", "search.result.one": "1 documento encontrado", "search.result.other": "# documentos encontrados", "search.result.placeholder": "Digite para iniciar a busca", "search.result.term.missing": "Ausente", "select.version": "Selecione a vers\u00e3o"}, "version": null}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>
