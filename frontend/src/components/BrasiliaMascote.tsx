@@ -73,6 +73,21 @@ export interface BrasiliaMascoteProps {
   className?: string;
 }
 
+/**
+ * Safari e todos os navegadores no iOS/iPadOS (WebKit) não suportam
+ * vídeo WebM/VP9 com canal alfa e caem no MP4 H.264 opaco (fundo branco).
+ * Nesses casos, servimos o WebP animado com transparência via <img>.
+ */
+function usesAnimatedWebpFallback(): boolean {
+  if (typeof navigator === 'undefined') return false;
+  const ua = navigator.userAgent;
+  const isIos =
+    /iP(ad|hone|od)/i.test(ua) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const isDesktopSafari = /^((?!chrome|android|chromium|edg|opr).)*safari/i.test(ua);
+  return isIos || isDesktopSafari;
+}
+
 export function BrasiliaMascote({
   mood,
   variant = 'card',
@@ -96,16 +111,18 @@ export function BrasiliaMascote({
   const preset = MASCOTE_PRESETS[mood];
   const basePath = `/assets/mascote/${mood}`;
   const posterSrc = `${basePath}.webp?v=3`;
+  const animWebpSrc = `${basePath}-anim.webp?v=1`;
   const webmSrc = `${basePath}.webm?v=3`;
   const mp4Src = `${basePath}.mp4?v=2`;
   const isPaused = paused || userPaused;
+  const useWebpFallback = usesAnimatedWebpFallback();
 
   useEffect(() => {
     setVideoFailed(false);
   }, [mood]);
 
   useEffect(() => {
-    if (videoFailed) return;
+    if (videoFailed || useWebpFallback) return;
     const el = videoRef.current;
     if (!el) return;
     if (isPaused) {
@@ -119,7 +136,7 @@ export function BrasiliaMascote({
         // Alguns navegadores bloqueiam autoplay antes de interação; poster permanece visível.
       });
     }
-  }, [mood, isPaused, videoFailed]);
+  }, [mood, isPaused, videoFailed, useWebpFallback]);
 
   // Aba oculta: pausa o loop (o throttling do browser sozinho nao basta) e retoma ao voltar.
   useEffect(() => {
@@ -128,13 +145,13 @@ export function BrasiliaMascote({
       if (!el) return;
       if (document.hidden) {
         el.pause();
-      } else if (!isPaused && !videoFailed) {
+      } else if (!isPaused && !videoFailed && !useWebpFallback) {
         el.play().catch(() => {});
       }
     };
     document.addEventListener('visibilitychange', onVisibilityChange);
     return () => document.removeEventListener('visibilitychange', onVisibilityChange);
-  }, [isPaused, videoFailed]);
+  }, [isPaused, videoFailed, useWebpFallback]);
 
   const labelBadge = badge ?? preset.badge;
   const labelCaption = caption ?? preset.caption;
@@ -144,16 +161,19 @@ export function BrasiliaMascote({
   // No medallion (sem texto vizinho) o alt continua sendo o nome acessivel.
   const mediaDecorative = variant !== 'medallion';
 
-  const mediaElement = videoFailed ? (
-    <img
-      src={posterSrc}
-      alt={mediaDecorative ? '' : preset.alt}
-      aria-hidden={mediaDecorative || undefined}
-      className="mascote-media"
-      loading="lazy"
-      decoding="async"
-    />
-  ) : (
+  const imgSrc = useWebpFallback && !isPaused ? animWebpSrc : posterSrc;
+
+  const mediaElement =
+    videoFailed || useWebpFallback ? (
+      <img
+        src={imgSrc}
+        alt={mediaDecorative ? '' : preset.alt}
+        aria-hidden={mediaDecorative || undefined}
+        className="mascote-media"
+        loading={variant === 'medallion' ? 'eager' : 'lazy'}
+        decoding="async"
+      />
+    ) : (
     <video
       key={mood}
       ref={videoRef}
