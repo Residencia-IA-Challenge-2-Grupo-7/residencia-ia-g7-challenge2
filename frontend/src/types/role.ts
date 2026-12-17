@@ -242,6 +242,7 @@ export interface AuthResponse {
   token: string;
   usuario: AuthUser;
   salas_vinculadas: LinkedSala[];
+  demo_credenciais?: Record<string, RoomCredentials>;
 }
 
 export type TipoChavePix = 'cpf' | 'cnpj' | 'email' | 'telefone' | 'aleatoria' | 'evp';

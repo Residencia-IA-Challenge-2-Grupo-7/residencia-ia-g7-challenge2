@@ -1,11 +1,13 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { BrasiliaMascote } from '../components/BrasiliaMascote';
 import {
   ApiError,
   cadastrarUsuario,
+  entrarContaDemo,
   loginUsuario,
   normalizeRoomCode,
   obterPainel,
+  obterStatusDemo,
 } from '../api/salasApi';
 import {
   TRANSPORT_MODES,
@@ -28,7 +30,41 @@ interface AuthPageProps {
 export function AuthPage({ onAuthSuccess, onGuestJoinRoom, onToast }: AuthPageProps) {
   const [tab, setTab] = useState<'login' | 'signup' | 'guest'>('login');
   const [busy, setBusy] = useState(false);
+  const [demoBusy, setDemoBusy] = useState(false);
+  const [demoMode, setDemoMode] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    obterStatusDemo()
+      .then((res) => {
+        if (!active) return;
+        const ativo = Boolean(res.modo_demo);
+        setDemoMode(ativo);
+        if (ativo) {
+          setTab((curr) => (curr === 'signup' ? 'login' : curr));
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const handleDemoEnter = async () => {
+    if (demoBusy || busy) return;
+    setError(null);
+    setDemoBusy(true);
+    try {
+      const res = await entrarContaDemo();
+      onAuthSuccess(res);
+      onToast('Conta demo pronta! Escolha uma sala já criada ou crie a sua.');
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Não foi possível entrar na conta demo agora.');
+    } finally {
+      setDemoBusy(false);
+    }
+  };
 
   // Login
   const [loginEmail, setLoginEmail] = useState('');
@@ -189,11 +225,29 @@ export function AuthPage({ onAuthSuccess, onGuestJoinRoom, onToast }: AuthPagePr
               className="auth-logo"
             />
             <p className="card-sub">
-              Entre com sua conta, crie uma em 30 segundos ou use um código de sala.
+              {demoMode
+                ? 'Versão demo de portfólio: entre com 1 clique e teste salas já criadas, sem precisar de cadastro.'
+                : 'Entre com sua conta, crie uma em 30 segundos ou use um código de sala.'}
             </p>
           </div>
 
-        <div className="modal-tabs modal-tabs--three" role="group" aria-label="Como você quer entrar">
+        {demoMode && (
+          <div className="panel-card" style={{ marginBottom: '1rem', padding: '1rem', background: 'rgba(16, 185, 129, 0.08)', border: '1px solid rgba(16, 185, 129, 0.3)' }}>
+            <button
+              type="button"
+              className="btn-primary btn-full"
+              disabled={demoBusy}
+              onClick={() => void handleDemoEnter()}
+            >
+              {demoBusy ? 'Preparando salas demo…' : '⚡ Entrar na Conta Demo (1 clique)'}
+            </button>
+            <p className="card-sub" style={{ marginTop: '0.5rem', marginBottom: 0, fontSize: '0.85rem' }}>
+              Já vem com 3 salas prontas (coleta, votação e resultado com divisão Pix) para testar sozinho.
+            </p>
+          </div>
+        )}
+
+        <div className={`modal-tabs ${demoMode ? '' : 'modal-tabs--three'}`} role="group" aria-label="Como você quer entrar">
           <button
             type="button"
             aria-pressed={tab === 'login'}
@@ -206,18 +260,20 @@ export function AuthPage({ onAuthSuccess, onGuestJoinRoom, onToast }: AuthPagePr
           >
             Entrar
           </button>
-          <button
-            type="button"
-            aria-pressed={tab === 'signup'}
-            className={`modal-tab-btn ${tab === 'signup' ? 'active' : ''}`}
-            onClick={() => {
-              setTab('signup');
-              setError(null);
-              setGuestError(null);
-            }}
-          >
-            Criar conta
-          </button>
+          {!demoMode && (
+            <button
+              type="button"
+              aria-pressed={tab === 'signup'}
+              className={`modal-tab-btn ${tab === 'signup' ? 'active' : ''}`}
+              onClick={() => {
+                setTab('signup');
+                setError(null);
+                setGuestError(null);
+              }}
+            >
+              Criar conta
+            </button>
+          )}
           <button
             type="button"
             aria-pressed={tab === 'guest'}

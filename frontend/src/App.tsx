@@ -21,6 +21,7 @@ import {
   obterMeuPerfil,
   obterMinhaVisao,
   obterPainel,
+  obterStatusDemo,
   removeSavedRoom,
   saveRoomCredentials,
   setActiveRoomCode,
@@ -103,6 +104,19 @@ function isRoomRoute(r: AppRoute): boolean {
 
 export function App() {
   const isTestEnv = detectTestEnv();
+  const [demoMode, setDemoMode] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    obterStatusDemo()
+      .then((res) => {
+        if (active) setDemoMode(Boolean(res.modo_demo));
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
   const initialUrlCode = getRoomCodeFromUrl();
   const initialActiveCode = getActiveRoomCode();
   const initialRoute: AppRoute = (() => {
@@ -353,6 +367,11 @@ export function App() {
 
   const handleAuthSuccess = (res: AuthResponse) => {
     setCredentialScope(res.usuario.id);
+    if (res.demo_credenciais) {
+      for (const [codigo, creds] of Object.entries(res.demo_credenciais)) {
+        saveRoomCredentials(codigo, creds);
+      }
+    }
     setAuthToken(res.token);
     setAuthTokenState(res.token);
     setUser(res.usuario);
@@ -647,7 +666,7 @@ export function App() {
         badgeText={topbarBadge}
         currentRoute={route}
         user={user}
-        showTestTab={isTestEnv}
+        showTestTab={isTestEnv && !demoMode}
         onNavigate={navigate}
         onOpenModal={(modal) => setActiveModal(modal)}
         onRequestAuth={() => setGuestRoomMode(false)}

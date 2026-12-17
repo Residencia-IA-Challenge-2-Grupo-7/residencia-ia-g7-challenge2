@@ -36,6 +36,7 @@ from src.auth.repositorio import (
     Sessao,
     Usuario,
 )
+from src.demo_seed import DEMO_EMAIL, garantir_ambiente_demo, modo_demo_ativo
 from src.rate_limit import limitador_cadastro, limitador_login, verificar_rate_limit
 from src.salas.gerenciador_salas import ErroSala, GerenciadorSalas
 from src.salas.rotas import obter_gerenciador
@@ -340,6 +341,11 @@ def _hidratar_salas(salas: list[dict[str, str]], g: GerenciadorSalas) -> list[di
 
 @router.post("/cadastro", status_code=201)
 def cadastrar_usuario(req: CadastroReq, request: Request, auth: GerenciadorAuth = Depends(obter_auth)):
+    if modo_demo_ativo():
+        raise HTTPException(
+            403,
+            "Cadastro oficial desativado nesta versão demo. Use 'Entrar na conta demo' para testar.",
+        )
     # Antes da derivação da senha (PBKDF2) e da checagem de duplicado (issue #238):
     # o 429 é genérico e não revela se o e-mail já tem conta.
     verificar_rate_limit(limitador_cadastro, request, escopo="cadastro")
@@ -347,6 +353,35 @@ def cadastrar_usuario(req: CadastroReq, request: Request, auth: GerenciadorAuth 
         req.nome, req.email, req.senha, req.maior_de_idade, req.bairro_padrao, req.transporte_padrao
     )
     return {"token": token, "usuario": usuario.publico(), "salas_vinculadas": []}
+
+
+@router.get("/demo-status")
+def status_demo():
+    """Informa ao frontend se a versão está rodando em modo demo (sem cadastro oficial)."""
+    return {"modo_demo": modo_demo_ativo()}
+
+
+@router.post("/demo")
+def entrar_conta_demo(
+    request: Request,
+    auth: GerenciadorAuth = Depends(obter_auth),
+    g: GerenciadorSalas = Depends(obter_gerenciador),
+):
+    """Entra na conta demo pré-populada com salas em todos os estágios (portfólio)."""
+    if not modo_demo_ativo():
+        raise HTTPException(404, "Modo demo desativado.")
+    verificar_rate_limit(limitador_login, request, escopo="login")
+    credenciais = garantir_ambiente_demo(auth, g)
+    usuario = auth._repo.obter_por_email(DEMO_EMAIL)
+    if usuario is None:
+        raise HTTPException(500, "Não foi possível inicializar a conta demo.")
+    token = auth._abrir_sessao(usuario.id)
+    return {
+        "token": token,
+        "usuario": usuario.publico(),
+        "salas_vinculadas": _hidratar_salas(auth.salas_do_usuario(usuario.id), g),
+        "demo_credenciais": credenciais,
+    }
 
 
 @router.post("/login")

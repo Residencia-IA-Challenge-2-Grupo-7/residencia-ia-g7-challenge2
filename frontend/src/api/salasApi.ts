@@ -666,6 +666,14 @@ export function loginUsuario(email: string, senha: string): Promise<AuthResponse
   return apiFetch<AuthResponse>('POST', '/api/auth/login', { email, senha });
 }
 
+export function obterStatusDemo(): Promise<{ modo_demo: boolean }> {
+  return apiFetch<{ modo_demo: boolean }>('GET', '/api/auth/demo-status');
+}
+
+export function entrarContaDemo(): Promise<AuthResponse> {
+  return apiFetch<AuthResponse>('POST', '/api/auth/demo');
+}
+
 export function obterMeuPerfil(authToken: string): Promise<{ usuario: AuthUser; salas_vinculadas: LinkedSala[] }> {
   return apiFetch<{ usuario: AuthUser; salas_vinculadas: LinkedSala[] }>(
     'GET',
